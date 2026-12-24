@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { LEVELS, makeTuner } from '../src/game/quality.js';
+import { makeCaster } from '../src/game/comment.js';
+import { makePlayer, pitch } from '../src/game/music.js';
+import { makeLead, makeTilt } from '../src/pad/steer.js';
+
+const play = (fpsAt, sec = 30) => { let q = LEVELS[0]; const log = [], t = makeTuner((v) => { q = v; log.push(v); }); for (let s = 0; s < sec;) { const dt = 1 / fpsAt(q); t.frame(dt); s += dt; } return { q, log }; };
+test('fluidità: resta al massimo se va bene, cala solo quanto serve', () => {
+  assert.deepEqual(play(() => 60).log, []);
+  assert.equal(play((q) => (q > 1 ? 38 : 60)).q, 0.85);
+});
+test('fluidità: se calare non aiuta, torna nitido', () => { assert.equal(play(() => 30).q, LEVELS[0]); });
+
+test('inclinazione: verso giusto nei due orientamenti, anche a telefono sdraiato', () => {
+  const a = (deg, back = 0) => { const r = deg * Math.PI / 180, b = back * Math.PI / 180; return { x: 9.8 * Math.cos(r) * Math.cos(b), y: 9.8 * Math.sin(r), z: 9.8 * Math.cos(r) * Math.sin(b) }; };
+  const flip = ({ x, y, z }) => ({ x: -x, y: -y, z }), ios = ({ x, y, z }) => ({ x: -x, y: -y, z: -z });
+  // In senso orario il lato alto del telefono (y, a sinistra) sale: si gira a destra. Vale capovolto e su iPhone.
+  for (const f of [(g) => g, flip, ios, (g) => ios(flip(g))]) {
+    const tilt = makeTilt();
+    assert.equal(tilt(f(a(0))), 0); assert.ok(tilt(f(a(20))) > 0.5); assert.ok(tilt(f(a(-20))) < -0.5);
+    assert.equal(tilt(f(a(60))), 1); assert.ok(tilt(f(a(20, 85))) > 0.5);
+  }
+  assert.equal(makeTilt()({ x: 0, y: 0, z: 0 }), null); assert.equal(makeTilt()({ x: null, y: null, z: null }), null);
+});
+
+test('anticipo: con 80 ms di ritardo lo sterzo segue meglio la mano', () => {
+  const hand = (t) => 0.8 * Math.sin(t * 5), lead = makeLead(), delay = 0.08; let raw = 0, fixed = 0, n = 0;
+  for (let t = 0; t < 6; t += 0.025) { const s = lead(hand(t), t, delay); if (t > 0.5) { raw += Math.abs(hand(t) - hand(t + delay)); fixed += Math.abs(s - hand(t + delay)); n++; } }
+  console.log(`errore medio ${(raw / n).toFixed(3)} -> ${(fixed / n).toFixed(3)}`); assert.ok(fixed < raw * 0.6);
+  assert.equal(lead(0, 7, delay), 0);
+});
+
+test('musica: ogni nota una volta per giro, a tempo, più svelta all\'ultimo giro', () => {
+  assert.equal(Math.round(pitch('A4')), 440); assert.equal(Math.round(pitch('C5')), 523); assert.equal(Math.round(pitch('Bb3')), 233);
+  const T = (n) => ({ onda: 'square', volume: 0.1, note: n }), list = { gara: { bpm: 120, battute: 1, tracce: [T([[0, 'A4', 1], [2.5, 'C5', 1]])], ultimoGiro: { bpm: 240, traccia: T([[1, 'E5', 1]]) } }, fine: { bpm: 120, battute: 1, tracce: [T([[0, 'G4', 1]])], ultimoGiro: null } };
+  let now = 0; const log = [], p = makePlayer((f, l, o) => log.push([Math.round(f), +(now + o.at).toFixed(3)]), () => now, list);
+  const run = (sec) => { for (const end = now + sec; now < end; now += 1 / 60) p.tick(); };
+  p.set('gara'); run(3.8);
+  assert.deepEqual(log, [[440, 0], [523, 1.25], [440, 2], [523, 3.25]]);
+  log.length = 0; p.hurry(); run(2); assert.ok(log.filter(([f]) => f === 659).length >= 1); assert.ok(log.length >= 5);
+  log.length = 0; p.set('fine', 'gara'); run(3); assert.equal(log.filter(([f]) => f === 392).length, 1); assert.ok(log.some(([f]) => f === 440));
+  p.set('manca'); p.tick(); p.set('manca', 'gara'); log.length = 0; run(0.5); assert.ok(log.length);
+});
+
+test('telecronaca: non si accavalla e dà la precedenza ai momenti forti', () => {
+  const said = [], say = makeCaster((t) => said.push(t), { lines: { sorpasso: ['{nome} 1', '{nome} 2'], vittoria: ['Vince {nome}'] }, rng: () => 0 });
+  assert.ok(say('sorpasso', 'Anna', 0)); assert.ok(!say('sorpasso', 'Luca', 2)); assert.ok(say('vittoria', 'Luca', 3)); assert.ok(!say('sorpasso', 'Anna', 4)); assert.ok(say('sorpasso', 'Anna', 9)); assert.ok(!say('manca', 'Anna', 99));
+  assert.deepEqual(said, ['Anna 1', 'Vince Luca', 'Anna 2']);
+});

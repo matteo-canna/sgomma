@@ -28,7 +28,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
 #results b { width:1.6em; } #results span { margin-left:auto; font-variant-numeric:tabular-nums; }
 
 #results u { text-decoration:none; min-width:2em; text-align:right; font-weight:800; } #results li { padding-block:6px; }
-#evening { font-weight:800; }
+#evening { font-weight:800; } #quote { font-style:italic; } #extra { display:flex; flex-wrap:wrap; justify-content:center; column-gap:8px; } #extra:not(:has(button:not([hidden]))) { display:none; }
 #tracks { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:6px; } #tracks button { position:relative; font:700 15px 'Nunito Variable',sans-serif; color:inherit; background:var(--road2); border:3px solid transparent; border-radius:16px; padding:8px 4px; display:grid; justify-items:center; gap:2px; } #tracks svg { width:44px; height:44px; } #tracks button[aria-pressed=true] { background:var(--cream); color:var(--ink); border-color:var(--sun); } #tracks b { position:absolute; right:-5px; top:-7px; min-width:26px; line-height:26px; border-radius:99px; background:var(--sun); color:var(--ink); } #tracks b:empty { display:none; }
 
 #drive { position:fixed; inset:0; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
@@ -51,7 +51,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
 @media (orientation:landscape) and (max-height:480px) {
   /* In orizzontale la classifica è già sul Mac: qui servono voto e rivincita. */
   #wait #results { display:none; }
-  #wait { gap:7px; } #me svg { height:min(24vh,110px); } #wait h2 { font-size:26px; } #wait .go { font-size:21px; padding:11px 20px; } #wait .plain { padding:6px; }
+  #wait { gap:7px; max-width:760px; } #tracks { grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); } #me svg { height:min(24vh,110px); } #wait h2 { font-size:26px; } #wait .go { font-size:21px; padding:11px 20px; } #wait .plain { padding:6px; } #quote { display:none; }
   #tracks button { display:flex; justify-content:center; align-items:center; padding:4px; } #tracks svg { width:26px; height:26px; } #vote p { display:none; } #wait #me svg { height:min(17vh,80px); }
   #chars { grid-template-columns:repeat(4,1fr); } #chars button { flex-direction:column; text-align:center; gap:4px; } #join { max-width:720px; gap:10px; } #join h1 { font-size:32px; }
 }

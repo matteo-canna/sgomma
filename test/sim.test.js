@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHARS } from '../src/game/characters.js';
+import { CHARS as ALL } from '../src/game/characters.js';
 import { DT, IDLE, makeRace, step, useItem } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
 import { TRACKS } from '../src/game/tracks.js';
 
-const track = makeTrack(), ITEMS = ['turbo', 'olio', 'razzo', 'scudo', 'bomba', 'fulmine', 'vernice', 'capogiro'];
+const CHARS = ALL.slice(0, 4), track = makeTrack(), ITEMS = ['turbo', 'olio', 'razzo', 'scudo', 'bomba', 'fulmine', 'vernice', 'capogiro'];
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const grid = (humans = 0) => CHARS.map((c, i) => ({ char: c.id, name: c.name, human: i < humans }));
 const run = (race, sec, input = () => []) => { const ev = []; for (let t = 0; t < sec && !race.over; t += DT) { step(race, input(race)); ev.push(...race.events.splice(0)); } return ev; };

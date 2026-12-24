@@ -4,25 +4,25 @@ Aggiornata il 24 dicembre 2026. Claude e Gemini lavorano nello stesso momento.
 Gemini consegna solo dati in `gemini/risposte/`; il codice lo tocca solo Claude. Regole in `gemini/LEGGIMI.md`.
 
 ## Fase 0. Prima di partire
-- [ ] **Cronologia con Git:** un punto di ritorno prima di ogni unione.
+- [x] **Cronologia con Git:** la 0.2 è il punto di ritorno `v0.2.0`; il lavoro nuovo sta sul ramo `serata-0.3`.
 
-## Fase 1. Mentre Gemini lavora (non dipende dalle sue consegne)
-**Gli attacchi per i contenuti**, provati con dati finti:
-- [ ] Piste, colori e ostacoli letti da file.
-- [ ] Personaggi con viso e testa 3D letti da file; scelta sul telefono per 8 personaggi.
-- [ ] Lettore musicale e suoni da file, con volume e muto.
-- [ ] Telecronaca e battute sullo schermo.
+## Fase 1. Mentre Gemini lavora (fatta il 24 dicembre 2026)
+**Gli attacchi per i contenuti**, in `src/contenuti/`, provati con dati finti:
+- [x] Piste, colori e ostacoli.
+- [x] Personaggi con viso e testa 3D; scelta sul telefono per 8 personaggi.
+- [x] Lettore musicale e suoni; volume pieno, basso o spento dal Mac e dal telefono del primo giocatore.
+- [x] Telecronaca sullo schermo, battute sul telefono e sul podio.
 
 **La serata:**
-- [ ] **Pulsanti sopra la posizione:** "Schermo intero" ed "Esci dalla gara" coprono il numero in basso a destra a schermo diviso.
-- [ ] **Più di 4 amici:** a fine gara l'ultimo lascia il posto a chi attende. *Fatto quando:* 6 telefoni ruotano da soli.
-- [ ] **Classifica che non si perde** chiudendo la finestra.
-- [ ] **Torneo** di 4 gare con podio finale.
+- [x] Pulsanti che non coprono più la posizione.
+- [x] Turni automatici da 5 a 8 amici: chi arriva ultimo lascia il posto. Nel torneo si cambia alla fine.
+- [x] Classifica che resta per 12 ore anche chiudendo il gioco.
+- [x] Torneo di 4 gare con podio.
 
 **Solidità:**
-- [ ] **Fluidità automatica:** se il Mac rallenta, cala la qualità e non la velocità.
-- [ ] **Ritardo via internet** (misurati 50-190 ms): attenuarlo quando manca il canale diretto.
-- [ ] **Sterzo inclinando il telefono**, facoltativo.
+- [x] Fluidità automatica: cala il dettaglio, e se non serve torna nitido. Provata con numeri simulati, non su un Mac lento.
+- [x] Anticipo dello sterzo quando manca il canale diretto: errore medio da 0,20 a 0,08 con 80 ms simulati.
+- [x] Sterzo inclinando il telefono, facoltativo. Da provare su un telefono vero.
 
 ## Fase 2. Unione, una consegna alla volta
 Ordine dal meno rischioso al più delicato. Ogni riga è indipendente: se una consegna tarda, si passa alla successiva.
@@ -37,7 +37,7 @@ Ordine dal meno rischioso al più delicato. Ogni riga è indipendente: se una co
 | 6 | `oggetti.json` | Da programmare uno per uno: scelta con Matteo |
 | 7 | `critica.md` | Ogni problema verificato nel gioco prima di correggerlo |
 
-Per ogni unione: controllo automatico, punto di ritorno, inserimento, tutti i test, una gara intera. Se qualcosa si rompe si torna indietro solo di quella consegna.
+Per ogni unione: copia in `src/contenuti/` (i cinque brani diventano un solo `musica.json`), controllo automatico, punto di ritorno, inserimento, tutti i test, una gara intera. Se qualcosa si rompe si torna indietro solo di quella consegna.
 
 ## Fase 3. Chiusura
 - [ ] Prova con telefoni veri insieme a Matteo: iPhone in Wi-Fi e con dati mobili, un Android.

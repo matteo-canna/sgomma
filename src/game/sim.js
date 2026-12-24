@@ -70,10 +70,10 @@ function blocked(race, k) {
   k.shield = 0; k.safe = Math.max(k.safe, 0.8); emit(race, 'block', k);
   return true;
 }
-function hit(race, k) {
+function hit(race, k, by) {
   if (k.spin > 0 || k.safe > 0 || blocked(race, k)) return false;
   k.spin = 1.1; k.safe = 2.6; k.boost = 0; k.drift = 0; k.charge = 0;
-  emit(race, 'hit', k);
+  emit(race, 'hit', k, { by });
   return true;
 }
 
@@ -271,7 +271,7 @@ export function step(race, inputs) {
   if (race.time > 0) collide(race);
   moveMovers(race);
   if (race.time > 0) for (const m of race.movers) for (const k of race.karts) {
-    if (k.y < 1.2 && (k.x - m.x) ** 2 + (k.z - m.z) ** 2 < 5.8) hit(race, k);
+    if (k.y < 1.2 && (k.x - m.x) ** 2 + (k.z - m.z) ** 2 < 5.8) hit(race, k, 'mover');
   }
 
   for (const b of race.boxes) {
@@ -325,7 +325,10 @@ export function step(race, inputs) {
     }
   }
   const order = standings(race);
-  order.forEach((k, i) => { k.place = i + 1; });
+  order.forEach((k, i) => {
+    if (race.time > 5 && i + 1 < k.place && k.done === null) emit(race, i ? 'overtake' : 'lead', k);
+    k.place = i + 1;
+  });
 
   const humans = race.karts.filter((k) => k.human), waiting = (humans.length ? humans : race.karts).filter((k) => k.done === null);
   if (!race.over && ((!waiting.length && race.time > Math.max(...race.karts.map((k) => k.done ?? 0)) + 2.5)

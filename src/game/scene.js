@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CHARS } from './characters.js';
+import { newHeads, newMovers, newThemes } from '../contenuti/index.js';
 import { RAMP } from './sim.js';
 
 /** Colori e arredo di ogni mondo. */
@@ -7,6 +8,7 @@ const THEMES = {
   prato: { top: '#2f9bea', low: '#bfe9ff', light: ['#ffffff', '#7fae4f', 2.1], sun: ['#fff1cf', 2.2], ground: ['#6cc04a', '#63b542', '#78cb55'], verge: '#9ad664', road: '#4a4e5a', line: '#fff6e2', curb: '#e8372c', wall: ['#e8372c', '#fff6e2'], plant: 'albero', leaves: ['#2f8f3e', '#3da34a', '#52b24d', '#e79a2f'], bush: ['#3da34a', '#58bb50', '#ff8fb0'], hill: ['#7cc65a', '#68b551', '#8ed06a'], clouds: '#ffffff' },
   deserto: { top: '#d9502e', low: '#ffd08a', light: ['#fff0d8', '#d08a4a', 1.9], sun: ['#ffc27a', 2.6], ground: ['#e3ad63', '#d9a057', '#ecbb74'], verge: '#f0c988', road: '#6b5148', line: '#fff0d0', curb: '#c2452d', wall: ['#c2452d', '#ffe2b0'], plant: 'cactus', leaves: ['#3f8a4d', '#4f9c55', '#357a45'], bush: ['#b8683c', '#a55a34', '#cf8350'], hill: ['#c9643a', '#b85530', '#d97a4a'], clouds: '#ffe1b8' },
   ghiaccio: { top: '#0a1038', low: '#5a6fc0', light: ['#dbe6ff', '#8aa4e0', 1.9], sun: ['#cfdcff', 1.5], ground: ['#e4efff', '#d8e6fb', '#f2f7ff'], verge: '#c4d8f5', road: '#7fa9cf', line: '#ffffff', curb: '#3a56c8', wall: ['#3a56c8', '#ffffff'], plant: 'abete', leaves: ['#2f6f78', '#3a7f86', '#2a5f70'], bush: ['#ffffff', '#cfe2ff', '#b7d0f7'], hill: ['#c9d9f7', '#b3c8ee', '#dfe9fd'], stars: true },
+  ...newThemes,
 };
 
 const mat = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
@@ -32,7 +34,16 @@ function ribbon(track, a, b, y, tile, material) {
   return new THREE.Mesh(g, material);
 }
 
+/** Monta un oggetto dalle forme semplici consegnate come dati. */
+function fromShapes(list) {
+  const g = new THREE.Group(), deg = Math.PI / 180;
+  const make = { sfera: (r) => new THREE.SphereGeometry(r, 18, 14), scatola: (w, h, d) => new THREE.BoxGeometry(w, h, d), cilindro: (a, b, h) => new THREE.CylinderGeometry(a, b, h, 16), cono: (r, h) => new THREE.ConeGeometry(r, h, 16), anello: (r, t) => new THREE.TorusGeometry(r, t, 8, 22) };
+  for (const f of list) { const m = mesh(make[f.tipo](...f.misure), mat(f.colore), ...f.posizione); if (f.rotazione) m.rotation.set(...f.rotazione.map((v) => v * deg)); g.add(m); }
+  return g;
+}
+
 function animalHead(id) {
+  if (newHeads[id]) return fromShapes(newHeads[id]);
   const g = new THREE.Group(), S = (r) => new THREE.SphereGeometry(r, 18, 14), black = mat('#16181d'), white = mat('#ffffff');
   const eye = (x, y, z, r = 0.09) => g.add(mesh(S(r), black, x, y, z), mesh(S(r), black, -x, y, z));
   const pair = (geo, m, x, y, z, f) => { for (const s of [1, -1]) { const o = mesh(geo, m, x * s, y, z); f?.(o, s); g.add(o); } };
@@ -82,7 +93,8 @@ function makeKart(id) {
 
 export function makeScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const setQuality = (q) => renderer.setPixelRatio(Math.min(devicePixelRatio, q));
+  setQuality(1.5);
   const stage = new THREE.Scene(), horizon = new THREE.Color(), zenith = new THREE.Color();
   stage.background = horizon; stage.fog = new THREE.Fog(horizon, 130, 430);
   const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); sun.position.set(-60, 120, 40); stage.add(hemi, sun);
@@ -214,6 +226,8 @@ export function makeScene(canvas) {
     },
   };
 
+  for (const [id, list] of Object.entries(newMovers)) MOVERS[id] = () => fromShapes(list);
+
   let karts = [], boxes = [], movers = [], race = null;
   const live = new Map(), booms = [];
   const cams = Array.from({ length: 4 }, () => Object.assign(new THREE.PerspectiveCamera(68, 1, 0.3, 1000), { fresh: true, yaw: 0 }));
@@ -288,5 +302,5 @@ export function makeScene(canvas) {
       karts.forEach((m, j) => { m.visible = shown[j]; });
     });
   }
-  return { setRace, sync, render, boom, renderer };
+  return { setRace, setQuality, sync, render, boom, renderer };
 }

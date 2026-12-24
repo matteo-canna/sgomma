@@ -2,11 +2,13 @@ import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource-variable/nunito/index.css';
 import './pad.css';
 import { FACES, ITEMS } from '../art.js';
+import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
 import { trackIcon } from '../game/track.js';
 import { TRACKS } from '../game/tracks.js';
 import { directPad } from '../direct.js';
 import { connect } from '../net.js';
+import { makeLead, makeTilt } from './steer.js';
 
 const $ = (id) => document.getElementById(id);
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
@@ -44,18 +46,20 @@ function paintChars() {
 let seq = 0, uses = 0;
 const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses }); if (!direct.alive()) direct.start(); };
 const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n); });
-let msAt = 0;
-function showMs(n) { const t = performance.now(); if (t - msAt > 900) { msAt = t; $('ms').textContent = `${Math.round(t - n)} ms${direct.alive() ? ' diretto' : ''}`; } }
+let msAt = 0, rtt = 0;
+function showMs(n) { const t = performance.now(); rtt += (t - n - rtt) * (rtt ? 0.3 : 1); if (t - msAt > 900) { msAt = t; $('ms').textContent = `${Math.round(t - n)} ms${direct.alive() ? ' diretto' : ''}`; } }
 $('form').onsubmit = (e) => {
   e.preventDefault();
   const name = $('name').value.trim();
   if (!name) return;
   char ??= CHARS.find((c) => !(st?.taken ?? []).includes(c.id))?.id ?? CHARS[0].id;
   store('sgomma.name', name); store('sgomma.char', char);
-  $('name').blur(); entered = true; hello(); keepAwake(); render();
+  $('name').blur(); entered = true; if (tilting) askTilt(); hello(); keepAwake(); render();
 };
 $('change').onclick = () => { entered = false; render(); };
 $('start').onclick = () => { link.send({ t: 'start' }); keepAwake(); };
+$('cup').onclick = () => { link.send({ t: 'start', cup: true }); keepAwake(); };
+$('audio').onclick = () => { link.send({ t: 'vol' }); buzz(15); };
 $('retry').onclick = () => location.reload();
 
 // ---- Stato mandato dal gioco
@@ -64,13 +68,13 @@ function render() {
   if (!hostOn && st) { $('net').textContent = 'Il gioco sul Mac non risponde. Aspetto…'; $('net').hidden = false; }
   if (!entered) return show('join');
   if (!st?.you) {
-    if (st?.full) { $('me').innerHTML = ''; wait('Partita piena', 'Ci sono già 4 piloti. Appena si libera un posto entri tu.'); } else wait('Entro in gara…', '');
+    if (st?.full) { $('me').innerHTML = ''; wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? 'È in corso un torneo: entri appena finisce.' : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 4: entri dopo questa gara.'); } else wait('Entro in gara…', '');
     return;
   }
   const { you, phase } = st, c = charById(you.char);
   document.documentElement.style.setProperty('--me', c.color);
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
-    if ($('drive').hidden) { show('drive'); layout(); }
+    if ($('drive').hidden) { show('drive'); $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Trascina qui per sterzare'; $('hint').hidden = false; tilt = makeTilt(); layout(); }
     $('pos').textContent = phase === 'count' ? 'Pronti…' : `${you.pos}º`;
     $('lap').textContent = you.dizzy ? 'Sterzo al contrario!' : `Giro ${you.lap}/${st.laps}`;
     $('item').className = `btn${you.item ? ' full' : ''}${you.roll ? ' roll' : ''}`;
@@ -78,7 +82,7 @@ function render() {
     return;
   }
   $('me').innerHTML = FACES[you.char];
-  if (st.res) wait(you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.cap ? 'Quando siete pronti, rivincita?' : 'La rivincita parte dal telefono del primo giocatore.');
+  if (st.res) wait(you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : 'La prossima parte dal telefono del primo giocatore.');
   else if (you.fin !== null) wait(`${you.pos}º al traguardo!`, 'Aspettiamo che arrivino gli altri.');
   else if (you.wait) wait('Gara in corso', 'Corri dalla prossima!');
   else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : 'Tieni il telefono in orizzontale. Sta per iniziare.');
@@ -86,12 +90,16 @@ function render() {
 function wait(title, text) {
   $('waitTitle').textContent = title; $('waitText').textContent = text;
   const free = st?.phase === 'lobby' || st?.phase === 'end';
-  $('start').hidden = !(st?.you && st.cap && free); $('start').textContent = st?.phase === 'end' ? 'Rivincita' : 'Inizia la gara';
+  $('start').hidden = !(st?.you && st.cap && free); $('start').textContent = st?.cup && !st.cup.done ? 'Prossima gara' : st?.phase === 'end' ? 'Rivincita' : 'Inizia la gara';
+  $('cup').hidden = $('start').hidden || !!(st.cup && !st.cup.done);
+  $('audio').hidden = $('start').hidden; $('audio').textContent = `Audio: ${st?.vol ?? ''}`;
+  $('steer').hidden = !(st?.you && free && canTilt); $('steer').textContent = tilting ? 'Sterzo: inclinando' : 'Sterzo: col dito';
+  paintQuote();
   $('change').hidden = !(st?.you && free);
   $('vote').hidden = !(st?.you && st.votes);
   if (st?.votes) for (const b of $('tracks').children) { b.setAttribute('aria-pressed', st.vote === b.dataset.id); b.lastChild.textContent = st.votes[b.dataset.id] || ''; }
   const rank = st?.rank?.length > 1 ? st.rank : null;
-  $('evening').hidden = !rank; $('evening').textContent = rank ? `Serata: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(' · ')}` : '';
+  $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? 'Torneo finito' : `Torneo ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(' · ')}` : '';
   $('results').hidden = !st?.res;
   $('results').replaceChildren(...(st?.res ?? []).map((r, i) => {
     const li = document.createElement('li'); li.classList.toggle('me', r.slot === st.you?.slot);
@@ -100,6 +108,31 @@ function wait(title, text) {
   }));
   show('wait');
 }
+
+// Una battuta del personaggio per chi vince e per chi arriva ultimo: scelta una volta per gara.
+let quoted = null;
+function paintQuote() {
+  const { res, you } = st ?? {}, key = res && you ? JSON.stringify(res) : null;
+  if (key !== quoted) { quoted = key; const all = key ? lines[you.char]?.[{ 0: 'vittoria', [res.length - 1]: 'ultimo' }[res.findIndex((r) => r.slot === you.slot)]] ?? [] : []; $('quote').textContent = all[Math.floor(Math.random() * all.length)] ?? ''; }
+  $('quote').hidden = !$('quote').textContent;
+}
+
+// ---- Sterzo inclinando il telefono (serve una pagina sicura: non c'è sulla sola rete locale)
+const canTilt = isSecureContext && 'DeviceMotionEvent' in window && navigator.maxTouchPoints > 0;
+let tilting = canTilt && store('sgomma.tilt') === '1', tilt = makeTilt(), hearing = false;
+async function askTilt() {
+  let ok = true; // iPhone chiede il permesso, e solo dopo un tocco
+  try { if (DeviceMotionEvent.requestPermission) ok = await DeviceMotionEvent.requestPermission() === 'granted'; } catch { ok = false; }
+  if (!ok) { tilting = false; store('sgomma.tilt', '0'); render(); $('waitText').textContent = 'Il telefono non dà il permesso per il movimento: si sterza col dito.'; return; }
+  if (!hearing) { hearing = true; addEventListener('devicemotion', onMotion); }
+}
+function onMotion(e) {
+  if (!tilting || $('drive').hidden || steerTouch.id !== null || !e.accelerationIncludingGravity) return;
+  const s = tilt(e.accelerationIncludingGravity); if (s === null) return;
+  const next = input.s + (s - input.s) * 0.4; input.s = s === 0 && Math.abs(next) < 0.02 ? 0 : Math.abs(s) === 1 && Math.abs(next) > 0.97 ? s : next;
+  refresh();
+}
+$('steer').onclick = () => { tilting = !tilting; store('sgomma.tilt', tilting ? '1' : '0'); if (tilting) askTilt(); render(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
 const stage = $('stage'), BUTTONS = ['gas', 'drift', 'item'], circles = {};
@@ -171,14 +204,17 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Al massimo ~40 invii al secondo, sempre con l'ultimo valore.
-let sentAt = 0, last = '', queued = null;
+let sentAt = 0, last = '', queued = null; const lead = makeLead();
 function push(force) {
   if ($('drive').hidden || !link) return;
-  const msg = { t: 'in', s: Math.round(input.s * 100) / 100, g: input.g, b: input.b, u: uses }, key = JSON.stringify(msg);
-  if (key === last && !force) return;
-  const late = 25 - (performance.now() - sentAt);
+  const now = performance.now(), late = 25 - (now - sentAt);
   if (late > 0 && !force) { queued ??= setTimeout(() => { queued = null; push(); }, late); return; }
-  sentAt = performance.now(); last = key; msg.q = ++seq;
+  // Passando da internet il comando arriva tardi: mando dove sarà il dito, non dov'è.
+  const s = lead(input.s, now / 1000, direct.alive() ? 0 : rtt / 2000);
+  const msg = { t: 'in', s: Math.round(s * 100) / 100, g: input.g, b: input.b, u: uses }, key = JSON.stringify(msg);
+  if (Math.abs(s - input.s) > 0.01) queued ??= setTimeout(() => { queued = null; push(); }, 50); // il dito si è fermato? si corregge subito
+  if (key === last && !force) return;
+  sentAt = now; last = key; msg.q = ++seq;
   if (!(direct.alive() && direct.send(msg))) link.send(msg);
 }
 // Il canale diretto può perdere un messaggio: lì ripeto lo stato più spesso.

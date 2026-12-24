@@ -1,16 +1,26 @@
-// Suoni sintetizzati: niente file da scaricare.
-let ctx, master, engines = [];
+// Suoni e musica sintetizzati: niente file da scaricare.
+import { sounds } from '../contenuti/schermo.js';
+import { makePlayer } from './music.js';
+
+let ctx, master, engines = [], noise, volume = 0.5;
 export function unlock() {
-  if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination); }
+  if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); }
   if (ctx.state === 'suspended') ctx.resume();
 }
 function tone(freq, len, { type = 'square', to = freq, vol = 0.16, at = 0 } = {}) {
   if (ctx?.state !== 'running') return;
-  const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  const t = ctx.currentTime + at, g = ctx.createGain(), hiss = type === 'noise', o = hiss ? ctx.createBufferSource() : ctx.createOscillator();
+  if (hiss) o.buffer = noiseBuffer(); else { o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + len); }
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
   o.connect(g).connect(master); o.start(t); o.stop(t + len);
 }
+function noiseBuffer() {
+  if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  return noise;
+}
+/** Volume generale: 0 = muto, 1 = pieno. */
+export function setVolume(v) { volume = v * 0.5; if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.03); }
+
 const SFX = {
   count: () => tone(330, 0.22), go: () => tone(660, 0.6),
   pickup: () => [660, 880, 1175].forEach((f, i) => tone(f, 0.09, { at: i * 0.06, vol: 0.1 })),
@@ -26,7 +36,12 @@ const SFX = {
   lap: () => [784, 1047].forEach((f, i) => tone(f, 0.15, { at: i * 0.12, vol: 0.12 })),
   finish: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.26, { at: i * 0.13 })),
 };
-export const play = (name) => SFX[name]?.();
+for (const [name, list] of Object.entries(sounds)) SFX[name] = () => list.forEach((t) => tone(t.da, t.durata, { type: t.onda, to: t.a, vol: t.volume, at: t.ritardo ?? 0 }));
+/** Suona il primo dei nomi che esiste. */
+export const play = (...names) => { const n = names.find((x) => SFX[x]); if (n) SFX[n](); };
+
+const player = makePlayer(tone, () => (ctx?.state === 'running' ? ctx.currentTime : null));
+export const music = player.set, hurry = player.hurry, musicTick = player.tick;
 
 /** Motori di chi gioca, molto bassi per non stancare. */
 export function engine(speeds) {

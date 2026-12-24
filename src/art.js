@@ -1,4 +1,6 @@
 // Disegni vettoriali condivisi da schermo e telefono.
+import { newFaces } from './contenuti/index.js';
+
 const svg = (body, vb = '0 0 64 64') => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
 const eyes = (y = 32, dx = 9, r = 4.2) => [-dx, dx].map((d) => `<circle cx="${32 + d}" cy="${y}" r="${r}" fill="#16181d"/><circle cx="${33.4 + d}" cy="${y - 1.5}" r="1.4" fill="#fff"/>`).join('');
 
@@ -8,6 +10,8 @@ export const FACES = {
   rana: svg(`<circle cx="17" cy="17" r="12" fill="#37b34a"/><circle cx="47" cy="17" r="12" fill="#37b34a"/><ellipse cx="32" cy="38" rx="27" ry="21" fill="#37b34a"/><circle cx="17" cy="16" r="8" fill="#fff"/><circle cx="47" cy="16" r="8" fill="#fff"/><circle cx="18.5" cy="17" r="4.4" fill="#16181d"/><circle cx="45.5" cy="17" r="4.4" fill="#16181d"/><path d="M14 41q18 15 36 0" stroke="#14521f" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="12" cy="37" r="3.6" fill="#ff9d9d"/><circle cx="52" cy="37" r="3.6" fill="#ff9d9d"/>`),
   pinguino: svg(`<ellipse cx="32" cy="33" rx="25" ry="27" fill="#26324d"/><path d="M32 22c4-7 19-5 18 10-1 14-9 25-18 25S15 46 14 32c-1-15 14-17 18-10z" fill="#fff"/>${eyes(30, 8.5)}<path d="M24 38h16l-8 9z" fill="#ffae1a"/>`),
 };
+
+for (const [id, body] of Object.entries(newFaces)) FACES[id] = svg(body);
 
 /** Macchie di vernice che coprono lo schermo di un giocatore. */
 export const SPLATS = (() => {

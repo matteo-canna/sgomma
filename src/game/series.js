@@ -21,3 +21,33 @@ export function pickTrack(ids, votes, current, rng = Math.random) {
   const tied = ids.filter((_, i) => n[i] === top);
   return tied[Math.floor(rng() * tied.length)];
 }
+
+/**
+ * Turni quando ci sono più di 4 amici: gli ultimi arrivati lasciano il posto a chi aspetta.
+ * seated e waiting sono pid (waiting in ordine d'attesa), order l'ordine d'arrivo dell'ultima gara.
+ */
+export function turnover(seated, waiting, order) {
+  const n = Math.min(waiting.length, order.length), ranked = seated.filter((p) => order.includes(p)).sort((a, b) => order.indexOf(b) - order.indexOf(a));
+  const out = ranked.slice(0, n);
+  return { out, in: waiting.slice(0, out.length) };
+}
+
+export const CUP_RACES = 4;
+/** Torneo: punti separati dalla serata; corrono anche i kart del computer. */
+export const newCup = () => ({ race: 0, of: CUP_RACES, scores: new Map() });
+export function addCupRace(cup, rows) {
+  cup.race++;
+  for (const [i, r] of rows.entries()) {
+    const id = r.pid ?? `cpu:${r.char}`, s = cup.scores.get(id) ?? { pts: 0, wins: 0 };
+    cup.scores.set(id, { name: r.name, char: r.char, pts: s.pts + (r.pid ? r.pts : POINTS[i] ?? 0), wins: s.wins + (i === 0 ? 1 : 0) });
+  }
+  return cup;
+}
+export const cupDone = (cup) => cup.race >= cup.of;
+
+const KEEP = 12 * 3600e3;
+/** La serata si riprende se il gioco è stato chiuso da meno di 12 ore. */
+export const packSeries = (series, now = Date.now()) => JSON.stringify({ at: now, rows: [...series] });
+export function unpackSeries(text, now = Date.now()) {
+  try { const { at, rows } = JSON.parse(text); return new Map(now - at < KEEP ? rows : []); } catch { return new Map(); }
+}

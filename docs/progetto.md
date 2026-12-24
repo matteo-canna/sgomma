@@ -25,4 +25,11 @@
 ## Versione 0.2: caos da serata
 - **Piste:** Prato (pecore), Deserto (rotolacampo), Ghiaccio (aderenza ridotta, palle di neve). Una pista nuova è una voce in `src/game/tracks.js`.
 - **Oggetti:** turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro. Chi è ultimo riceve quelli più forti; le probabilità sono in `CHANCES` dentro `src/game/sim.js`.
-- **Serata:** ognuno vota dal telefono; senza voti si passa alla pista successiva. La classifica resta finché non si chiude la finestra o si preme "Azzera la serata".
+- **Serata:** ognuno vota dal telefono; senza voti si passa alla pista successiva. La classifica resta finché non si preme "Azzera la serata" (dalla 0.3, per 12 ore anche chiudendo il gioco).
+
+## Versione 0.3 (in lavorazione, non pubblicata)
+- **Contenuti separati dal codice:** `src/contenuti/` contiene solo dati; `index.js` è l'unico ingresso, `schermo.js` quello che il telefono non scarica.
+- **Turni:** `turnover` in `series.js` decide chi riposa; il cambio avviene alla partenza, così chi esce vede il suo risultato.
+- **Torneo:** punti a parte, contano anche i kart del computer.
+- **Musica:** `music.js` programma le note 0,15 secondi prima, così il ritmo non dipende dalla fluidità.
+- **Inclinazione:** richiede una pagina sicura, quindi non c'è quando si gioca senza internet sulla sola rete locale.

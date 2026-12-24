@@ -1,3 +1,5 @@
+import { newTracks } from '../contenuti/index.js';
+
 // Le piste: punti della curva, tema e sorprese. `f` = frazione di giro, `lat` = metri a destra del centro.
 export const TRACKS = [
   {
@@ -24,5 +26,6 @@ export const TRACKS = [
     ],
     pads: [{ f: 0.1, lat: 5 }, { f: 0.1, lat: -5 }, { f: 0.485, lat: 0 }], ramps: [{ f: 0.795, lat: 0, w: 10 }], movers: [{ f: 0.22, amp: 8, speed: 0.8 }, { f: 0.43, amp: 8, speed: 0.9 }, { f: 0.66, amp: 9, speed: 1 }, { f: 0.9, amp: 7, speed: 0.7 }],
   },
+  ...newTracks,
 ];
 export const trackById = (id) => TRACKS.find((t) => t.id === id);
