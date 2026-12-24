@@ -1,0 +1,28 @@
+# Sgomma: scelte di progetto (24 dicembre 2026)
+
+**Cosa:** gioco di kart multiplayer per Mac, il telefono fa da telecomando tramite QR.
+**Perché:** serate con amici. Partite immediate, caos e rivincite veloci contano più del realismo.
+
+**Richieste:** app Mac installabile (Intel e Apple Silicon) e web app; telefoni collegabili anche da reti diverse; una pista, 4 personaggi; prima il collegamento, poi il gioco.
+
+**Fuori dal prototipo:** sterzo a inclinazione, partite tra due schermi lontani.
+
+## Strade considerate
+| Strada | Pro | Contro |
+|---|---|---|
+| **Ponte su Cloudflare + canale diretto (scelta)** | Funziona da qualsiasi rete, niente da installare sul telefono | Serve un servizio online |
+| Solo rete locale | Nessun servizio | Non rispetta la richiesta "reti diverse" |
+| Tunnel dal Mac | Nessun account | Indirizzo che cambia, niente web app |
+
+## Come è fatto
+- `src/`: gioco (schermo) e `src/pad/`: telecomando. Stesso codice per web app e app Mac.
+- `src/game/sim.js`, `track.js`: fisica e gara, senza grafica, testate da sole.
+- `shared/room.js`: logica delle stanze. `worker/` la fa girare su Cloudflare, `server/` in locale e dentro l'app Mac.
+- `src/direct.js`: canale diretto telefono-Mac (WebRTC); se non si apre, i comandi passano dal ponte.
+- `electron/`: finestra dell'app Mac. Se il ponte online non risponde entro 7 secondi passa da sola alla rete locale.
+- `src/game/series.js`: punti della serata (10, 7, 5, 3) e voto della pista.
+
+## Versione 0.2: caos da serata
+- **Piste:** Prato (pecore), Deserto (rotolacampo), Ghiaccio (aderenza ridotta, palle di neve). Una pista nuova è una voce in `src/game/tracks.js`.
+- **Oggetti:** turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro. Chi è ultimo riceve quelli più forti; le probabilità sono in `CHANCES` dentro `src/game/sim.js`.
+- **Serata:** ognuno vota dal telefono; senza voti si passa alla pista successiva. La classifica resta finché non si chiude la finestra o si preme "Azzera la serata".

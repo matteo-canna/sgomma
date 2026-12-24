@@ -1,0 +1,57 @@
+:root { --ink:#16181d; --road:#1b1e26; --road2:#2a2f3b; --cream:#fff6e2; --sun:#ffd21f; --me:#ffd21f; color-scheme:dark; }
+* { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; overflow:hidden; background:var(--road); color:var(--cream); font:600 17px/1.4 'Nunito Variable',system-ui,sans-serif; overscroll-behavior:none; -webkit-text-size-adjust:100%; }
+[hidden] { display:none !important; }
+h1,h2,.go,#gas,#drift,#pos,#lap { font-family:'Lilita One',sans-serif; font-weight:400; }
+.screen { height:100dvh; overflow:auto; padding:max(20px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left)); max-width:520px; margin:auto; display:flex; flex-direction:column; gap:14px; }
+h1 { font-size:44px; line-height:1; color:var(--sun); transform:skewX(-8deg); }
+h2 { font-size:32px; line-height:1.1; text-wrap:balance; }
+form { display:contents; }
+input { width:100%; font:700 20px 'Nunito Variable',sans-serif; padding:13px 16px; border-radius:14px; border:3px solid transparent; background:var(--cream); color:var(--ink); margin-top:-8px; user-select:text; -webkit-user-select:text; }
+input:focus { outline:none; border-color:var(--sun); }
+fieldset { border:0; padding:0; } legend { padding:0 0 8px; }
+#chars { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#chars button { position:relative; font:inherit; color:inherit; background:var(--road2); border:3px solid transparent; border-radius:18px; padding:10px; display:flex; align-items:center; gap:10px; text-align:left; line-height:1.15; }
+#chars svg { width:50px; height:50px; flex:none; }
+#chars b { display:block; font:400 21px 'Lilita One',sans-serif; } #chars small { font-size:13px; opacity:.85; }
+#chars button[aria-pressed=true] { background:var(--c); border-color:var(--cream); color:var(--ink); }
+#chars button:disabled { opacity:.35; }
+.go { font-size:25px; padding:15px 20px; border:0; border-radius:18px; background:var(--sun); color:var(--ink); box-shadow:0 5px 0 #b98d00; }
+.go:active { transform:translateY(4px); box-shadow:0 1px 0 #b98d00; }
+.go:disabled { opacity:.45; }
+.plain { font:inherit; color:var(--cream); background:none; border:0; text-decoration:underline; text-underline-offset:4px; padding:12px; }
+button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+#wait,#stop { justify-content:safe center; text-align:center; align-items:stretch; }
+#me svg { width:min(34vh,150px); height:min(34vh,150px); }
+#results { list-style:none; padding:0; display:grid; gap:6px; text-align:left; }
+#results li { display:flex; gap:12px; background:var(--road2); border-radius:12px; padding:8px 14px; } #results li.me { background:var(--me); color:var(--ink); }
+#results b { width:1.6em; } #results span { margin-left:auto; font-variant-numeric:tabular-nums; }
+
+#results u { text-decoration:none; min-width:2em; text-align:right; font-weight:800; } #results li { padding-block:6px; }
+#evening { font-weight:800; }
+#tracks { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:6px; } #tracks button { position:relative; font:700 15px 'Nunito Variable',sans-serif; color:inherit; background:var(--road2); border:3px solid transparent; border-radius:16px; padding:8px 4px; display:grid; justify-items:center; gap:2px; } #tracks svg { width:44px; height:44px; } #tracks button[aria-pressed=true] { background:var(--cream); color:var(--ink); border-color:var(--sun); } #tracks b { position:absolute; right:-5px; top:-7px; min-width:26px; line-height:26px; border-radius:99px; background:var(--sun); color:var(--ink); } #tracks b:empty { display:none; }
+
+#drive { position:fixed; inset:0; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#stage { position:absolute; top:0; left:0; width:100vw; height:100dvh; background:var(--me); color:var(--ink); }
+/* Telefono dritto o rotazione bloccata: giro io il telecomando. */
+#stage.turned { width:100dvh; height:100vw; transform-origin:0 0; transform:translateX(100vw) rotate(90deg); }
+#left { position:absolute; inset:0 52% 0 0; display:grid; place-items:center; }
+#wheel { width:min(64%,46vmin); aspect-ratio:1; border-radius:50%; border:min(5vmin,24px) solid var(--ink); position:relative; pointer-events:none; }
+#wheel i { position:absolute; left:50%; top:50%; width:50%; height:14%; background:var(--ink); transform-origin:0 50%; transform:translateY(-50%) rotate(0deg); }
+#wheel i:nth-child(2) { transform:translateY(-50%) rotate(90deg); } #wheel i:nth-child(3) { transform:translateY(-50%) rotate(180deg); }
+#hint { position:absolute; bottom:max(14px,env(safe-area-inset-bottom)); font-size:15px; pointer-events:none; }
+#right { position:absolute; inset:0 0 0 48%; }
+.btn { position:absolute; border-radius:50%; display:grid; place-content:center; place-items:center; text-align:center; pointer-events:none; line-height:1; background:var(--road); color:var(--cream); width:var(--d); height:var(--d); left:calc(var(--x) - var(--d)/2); top:calc(var(--y) - var(--d)/2); }
+.btn.on { background:var(--cream); color:var(--ink); transform:scale(.95); }
+#gas { font-size:calc(var(--d)*.27); } #drift { font-size:calc(var(--d)*.2); } #drift small { font:700 13px 'Nunito Variable',sans-serif; margin-top:3px; }
+#item { background:none; border:4px dashed rgb(22 24 29/.45); } #item.full { background:var(--cream); border:4px solid var(--ink); } #item svg { width:calc(var(--d)*.6); height:calc(var(--d)*.6); display:block; } #item.roll span { opacity:.35; }
+#top { position:absolute; top:max(8px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; gap:12px; align-items:baseline; pointer-events:none; white-space:nowrap; }
+#pos { font-size:30px; } #lap { font-size:19px; } #ms { font-size:13px; font-variant-numeric:tabular-nums; }
+#net { position:fixed; left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%); background:#ff4b3e; color:var(--ink); padding:8px 18px; border-radius:99px; z-index:5; }
+@media (orientation:landscape) and (max-height:480px) {
+  /* In orizzontale la classifica è già sul Mac: qui servono voto e rivincita. */
+  #wait #results { display:none; }
+  #wait { gap:7px; } #me svg { height:min(24vh,110px); } #wait h2 { font-size:26px; } #wait .go { font-size:21px; padding:11px 20px; } #wait .plain { padding:6px; }
+  #tracks button { display:flex; justify-content:center; align-items:center; padding:4px; } #tracks svg { width:26px; height:26px; } #vote p { display:none; } #wait #me svg { height:min(17vh,80px); }
+  #chars { grid-template-columns:repeat(4,1fr); } #chars button { flex-direction:column; text-align:center; gap:4px; } #join { max-width:720px; gap:10px; } #join h1 { font-size:32px; }
+}

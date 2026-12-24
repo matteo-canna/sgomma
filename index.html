@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gioco di kart multiplayer: inquadra il QR e il telefono diventa il telecomando.">
+  <title>Sgomma</title>
+  <link rel="icon" href="/icon.svg">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="huds"></div>
+  <canvas id="map" hidden></canvas>
+  <div id="flash"></div>
+  <div id="big" role="status"></div>
+
+  <section id="lobby">
+    <header>
+      <h1>Sgomma</h1>
+      <p>Inquadra il QR con la fotocamera del telefono: diventa il tuo volante.</p>
+    </header>
+    <div id="card">
+      <div id="qr"></div>
+      <p id="where"></p>
+      <button id="online" class="plain" hidden>Riprova il collegamento online</button>
+    </div>
+    <div class="vote"><p>Votate la pista dal telefono</p><ul class="tracks"></ul></div>
+    <ul id="seats"></ul>
+    <button id="start" class="go" disabled>Inizia la gara</button>
+  </section>
+
+  <section id="end" hidden>
+    <h2>Arrivo!</h2>
+    <div id="boards">
+      <div><h3>Questa gara</h3><ol id="table" class="board"></ol></div>
+      <div><h3>La serata</h3><ol id="rank" class="board"></ol></div>
+    </div>
+    <div class="vote"><p>Prossima pista: votate dal telefono</p><ul class="tracks"></ul></div>
+    <div class="row"><button id="again" class="go">Rivincita</button><button id="back" class="plain">Torna al QR</button><button id="reset" class="plain">Azzera la serata</button></div>
+  </section>
+
+  <div id="tools"><button id="full" class="chip">Schermo intero</button><button id="quit" class="chip" hidden>Esci dalla gara</button></div>
+  <div id="net" role="status" hidden></div>
+</body>
+</html>

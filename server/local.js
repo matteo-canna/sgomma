@@ -1,0 +1,80 @@
+// Server locale: pagine + stanze, con la stessa logica di Cloudflare.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { networkInterfaces } from 'node:os';
+import { extname, join, normalize, sep } from 'node:path';
+import { WebSocketServer } from 'ws';
+import { MAX_BYTES, RATE, admit, limiter, onClose, onMessage, onOpen, parseConnect } from '../shared/room.js';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
+};
+
+/** Indirizzo del Mac sulla rete locale (o null se non è collegato). */
+export function lanAddress() {
+  const all = Object.entries(networkInterfaces())
+    .flatMap(([name, list]) => list.map((a) => ({ name, ...a })))
+    .filter((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'));
+  const score = (a) => (a.name.startsWith('en') ? 0 : a.name.startsWith('bridge') ? 1 : 2);
+  return all.sort((a, b) => score(a) - score(b))[0]?.address ?? null;
+}
+
+export async function startServer({ root, port = 4747 }) {
+  const rooms = new Map();
+
+  const http = createServer(async (req, res) => {
+    const { pathname } = new URL(req.url, 'http://x');
+    if (pathname === '/lan.json') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ ip: lanAddress(), port: http.address().port }));
+    }
+    let rel;
+    try { rel = normalize(decodeURIComponent(pathname)); } catch { rel = '/'; }
+    if (rel === '/') rel = '/index.html';
+    if (!extname(rel)) rel += '.html';
+    const file = join(root, rel);
+    try {
+      if (!file.startsWith(root + sep)) throw new Error('fuori cartella');
+      const body = await readFile(file);
+      res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
+      res.end(body);
+    } catch {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Pagina non trovata');
+    }
+  });
+
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_BYTES * 4 });
+  http.on('upgrade', (req, socket, head) => {
+    const conn = parseConnect(new URL(req.url, 'http://x'));
+    if (!conn) return socket.destroy();
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      let state = rooms.get(conn.code);
+      const view = state ?? { key: null, socks: new Map() };
+      const room = {
+        info: (s) => view.socks.get(s),
+        list: (role, pid) => [...view.socks].filter(([s, i]) => s.readyState === 1 && i.role === role && (!pid || i.pid === pid)).map(([s]) => s),
+      };
+      const refused = admit(room, conn, view.key);
+      if (refused) return ws.close(refused, 'refused');
+      if (!state) rooms.set(conn.code, (state = view));
+      if (conn.role === 'host') state.key = conn.key;
+      const info = conn.role === 'host' ? { role: 'host' } : { role: 'pad', pid: conn.pid };
+      state.socks.set(ws, info);
+      req.socket.setNoDelay(true);
+      const ok = limiter(RATE[info.role]);
+      ws.on('message', (data, binary) => { if (!binary && ok()) onMessage(room, ws, info, data.toString()); });
+      ws.on('close', () => { state.socks.delete(ws); onClose(room, ws, info); });
+      ws.on('error', () => {});
+      onOpen(room, ws, info);
+    });
+  });
+
+  const listen = (p) => new Promise((ok, ko) => {
+    http.once('error', ko);
+    http.listen(p, () => { http.off('error', ko); ok(); });
+  });
+  await listen(port).catch((e) => { if (e.code !== 'EADDRINUSE') throw e; return listen(0); });
+  return { port: http.address().port, close: () => { wss.clients.forEach((c) => c.terminate()); http.close(); } };
+}

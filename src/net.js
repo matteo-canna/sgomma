@@ -1,0 +1,42 @@
+// Connessione a una stanza, con riconnessione automatica.
+// Codici che non hanno senso ritentare: vedi CLOSE in shared/room.js.
+const FINAL = new Set([4000, 4003, 4004, 4005, 4006]);
+
+export function connect(url, { onmessage, onstate, maxFirstMs = 0 }) {
+  let ws, tries = 0, stopped = false, everOpen = false, timer;
+  const giveUp = (code) => { stopped = true; clearTimeout(timer); onstate({ on: false, final: true, code }); };
+  const born = Date.now();
+
+  function open() {
+    if (stopped) return;
+    const sock = ws = new WebSocket(url);
+    const slow = setTimeout(() => sock.readyState === 0 && sock.close(), 6000);
+    sock.onopen = () => { clearTimeout(slow); tries = 0; everOpen = true; onstate({ on: true }); };
+    sock.onmessage = (e) => { if (sock === ws) onmessage(JSON.parse(e.data)); };
+    sock.onclose = (e) => {
+      clearTimeout(slow);
+      if (stopped || sock !== ws) return;
+      if (FINAL.has(e.code)) return giveUp(e.code);
+      if (!everOpen && maxFirstMs && Date.now() - born > maxFirstMs) return giveUp(0);
+      onstate({ on: false });
+      timer = setTimeout(open, Math.min(4000, 300 * 2 ** tries++) * (0.7 + Math.random() * 0.6));
+    };
+  }
+  // Al ritorno dal blocco schermo la vecchia connessione può essere morta senza dirlo.
+  const wake = () => {
+    if (document.visibilityState !== 'visible' || stopped) return;
+    if (!ws || ws.readyState > 1) { clearTimeout(timer); tries = 0; open(); }
+  };
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('online', wake);
+  open();
+  return {
+    send: (o) => { if (ws?.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; },
+    /** Butta la connessione attuale e ne apre una nuova. */
+    reset: () => { const old = ws; ws = null; old?.close(); clearTimeout(timer); open(); },
+    close: () => { stopped = true; clearTimeout(timer); ws?.close(); },
+  };
+}
+
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const randomCode = (n = 6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => ABC[b % 32]).join('');

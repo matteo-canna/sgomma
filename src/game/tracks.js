@@ -1,0 +1,28 @@
+// Le piste: punti della curva, tema e sorprese. `f` = frazione di giro, `lat` = metri a destra del centro.
+export const TRACKS = [
+  {
+    id: 'prato', name: 'Prato', theme: 'prato', grip: 1, mover: 'pecora',
+    points: [
+      [0, -80], [0, 0], [0, 75], [28, 128], [84, 142], [130, 108], [128, 52], [100, 6], [118, -44],
+      [172, -58], [226, -46], [262, -88], [244, -146], [186, -168], [130, -140], [82, -152], [44, -180], [10, -146],
+    ],
+    pads: [{ f: 0.27, lat: 4 }, { f: 0.77, lat: -3 }], ramps: [{ f: 0.525, lat: 0, w: 9 }], movers: [{ f: 0.3, amp: 6, speed: 0.7 }, { f: 0.68, amp: 7, speed: 0.6 }],
+  },
+  {
+    id: 'deserto', name: 'Deserto', theme: 'deserto', grip: 1, mover: 'rotolacampo',
+    points: [
+      [0, -70], [0, 10], [0, 90], [34, 142], [92, 146], [132, 104], [126, 48], [150, 0], [206, -4], [240, 44], [290, 72],
+      [338, 36], [344, -30], [306, -84], [240, -98], [180, -122], [120, -118], [70, -150], [16, -136],
+    ],
+    pads: [{ f: 0.1, lat: 0 }, { f: 0.455, lat: 5 }, { f: 0.455, lat: -5 }, { f: 0.72, lat: 0 }], ramps: [{ f: 0.31, lat: 3, w: 8 }, { f: 0.745, lat: 0, w: 10 }], movers: [{ f: 0.24, amp: 9, speed: 0.9 }, { f: 0.55, amp: 9, speed: 1.1 }, { f: 0.9, amp: 8, speed: 1 }],
+  },
+  {
+    id: 'ghiaccio', name: 'Ghiaccio', theme: 'ghiaccio', grip: 0.4, mover: 'palla',
+    points: [
+      [0, -90], [0, 0], [0, 84], [-36, 136], [-98, 140], [-138, 96], [-136, 34], [-176, -8], [-236, -6],
+      [-280, -50], [-276, -116], [-222, -152], [-160, -136], [-108, -164], [-50, -186], [-8, -148],
+    ],
+    pads: [{ f: 0.1, lat: 5 }, { f: 0.1, lat: -5 }, { f: 0.485, lat: 0 }], ramps: [{ f: 0.795, lat: 0, w: 10 }], movers: [{ f: 0.22, amp: 8, speed: 0.8 }, { f: 0.43, amp: 8, speed: 0.9 }, { f: 0.66, amp: 9, speed: 1 }, { f: 0.9, amp: 7, speed: 0.7 }],
+  },
+];
+export const trackById = (id) => TRACKS.find((t) => t.id === id);

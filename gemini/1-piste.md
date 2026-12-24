@@ -1,0 +1,66 @@
+# Tre piste nuove per un gioco di kart
+
+## Il gioco
+"Sgomma" è un gioco di kart 3D per serate tra amici. Lo schermo è un Mac, ogni telefono diventa il volante inquadrando un QR. Giocano da 1 a 4 persone a schermo diviso, il computer guida i kart rimasti liberi. Una gara dura 3 giri, circa 100 secondi.
+Contano divertimento immediato, risate e rivincite veloci, non il realismo. Stile: 3D a poligoni semplici, colori pieni e allegri, interfaccia scura con giallo #ffd21f e crema #fff6e2.
+Già presenti: piste Prato, Deserto, Ghiaccio; personaggi Zoe la volpe, Bruno l'orso, Gigi la rana, Ugo il pinguino; oggetti turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro.
+
+## Regole per tutti i compiti
+- Tutto originale: niente nomi, personaggi, oggetti, musiche o grafica di Nintendo o di altri giochi.
+- Testi in italiano semplice, adatti anche ai bambini.
+- Svolgi tutti i compiti nell'ordine, con un titolo per ognuno. Non farmi domande: se manca qualcosa scegli tu e scrivilo in una riga.
+- Un altro sviluppatore sta modificando il gioco nello stesso momento. Tu consegni solo i file indicati in "Consegna": non proporre modifiche al codice esistente e non riscriverlo.
+- Se hai accesso alla cartella del progetto, scrivi soltanto dentro `gemini/risposte/`. Non toccare nient'altro.
+- I formati sono fissi: non aggiungere, togliere o rinominare campi. Il JSON deve essere valido: virgolette doppie, niente commenti, niente virgola finale, niente puntini di sospensione.
+- `id` sempre in minuscolo, una parola, senza accenti e diverso da quelli già presenti: prato, deserto, ghiaccio, volpe, orso, rana, pinguino, turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro.
+
+Il tuo ruolo: progettista di livelli.
+
+## Formato di una pista (esempio reale)
+```js
+  {
+    id: 'deserto', name: 'Deserto', theme: 'deserto', grip: 1, mover: 'rotolacampo',
+    points: [
+      [0, -70], [0, 10], [0, 90], [34, 142], [92, 146], [132, 104], [126, 48], [150, 0], [206, -4], [240, 44], [290, 72],
+      [338, 36], [344, -30], [306, -84], [240, -98], [180, -122], [120, -118], [70, -150], [16, -136],
+    ],
+    pads: [{ f: 0.1, lat: 0 }, { f: 0.455, lat: 5 }, { f: 0.455, lat: -5 }, { f: 0.72, lat: 0 }], ramps: [{ f: 0.31, lat: 3, w: 8 }, { f: 0.745, lat: 0, w: 10 }], movers: [{ f: 0.24, amp: 9, speed: 0.9 }, { f: 0.55, amp: 9, speed: 1.1 }, { f: 0.9, amp: 8, speed: 1 }],
+  },
+```
+- `points`: punti [x, z] in metri di una curva chiusa e morbida (Catmull-Rom); l'ultimo punto si ricollega al primo.
+- `f`: posizione lungo il giro da 0 a 1. `lat`: metri a destra del centro (negativo = sinistra).
+- `pads`: strisce turbo. `ramps`: rampe, `w` è la larghezza. `movers`: ostacoli che attraversano la pista, `amp` è l'ampiezza in metri.
+- `grip`: 1 = asfalto, 0.4 = ghiaccio.
+
+## Limiti obbligatori
+- 15-20 punti, a 40-80 metri l'uno dall'altro; lunghezza totale 950-1200 metri.
+- I primi tre punti sono [0, -80], [0, 0], [0, 80]: è il rettilineo di partenza e si percorre verso z crescente. L'ultimo punto deve arrivarci senza angoli bruschi.
+- Raggio di ogni curva almeno 25 metri. Tratti diversi della pista distanti almeno 50 metri. Nessun incrocio.
+- Rampe solo su rettilinei, con altri 30 metri dritti dopo. Niente rampe, strisce o ostacoli con `f` sotto 0.08.
+- Le scatole degli oggetti stanno a f = 0.13, 0.38, 0.60, 0.84: tieni gli ostacoli ad almeno 0.03 da lì.
+- `lat` tra -6 e 6; `w` tra 8 e 10; `amp` tra 6 e 9; `speed` tra 0.6 e 1.1.
+
+## Formato dei colori (esempio reale)
+```js
+  deserto: { top: '#d9502e', low: '#ffd08a', light: ['#fff0d8', '#d08a4a', 1.9], sun: ['#ffc27a', 2.6], ground: ['#e3ad63', '#d9a057', '#ecbb74'], verge: '#f0c988', road: '#6b5148', line: '#fff0d0', curb: '#c2452d', wall: ['#c2452d', '#ffe2b0'], plant: 'cactus', leaves: ['#3f8a4d', '#4f9c55', '#357a45'], bush: ['#b8683c', '#a55a34', '#cf8350'], hill: ['#c9643a', '#b85530', '#d97a4a'], clouds: '#ffe1b8' },
+```
+`plant` può essere solo 'albero', 'cactus' o 'abete'. Per una pista notturna usa `stars: true` al posto di `clouds`.
+
+## Formato delle forme 3D
+`{ "tipo": "sfera", "misure": [0.6], "posizione": [0, 1, 0], "rotazione": [0, 0, 0], "colore": "#ff7a1f" }`
+Misure in metri: sfera [raggio], scatola [larghezza, altezza, profondità], cilindro [raggio sopra, raggio sotto, altezza], cono [raggio, altezza], anello [raggio, spessore]. Posizione [x, y, z] con y in alto e z in avanti. Rotazione in gradi.
+
+## Compiti
+1. Proponi 6 idee di pista molto diverse tra loro e dalle tre esistenti, due righe ciascuna. Poi scegli le 3 più divertenti per una serata e spiega perché.
+2. Per ognuna delle 3 scrivi l'oggetto pista completo nel formato sopra.
+3. Per ognuna scrivi i colori completi nel formato sopra.
+4. Per ognuna inventa un ostacolo mobile buffo. Componilo con al massimo 8 forme 3D. L'ingombro deve stare in circa 2,5 metri.
+5. Controlla i limiti: calcola lunghezza, raggio minimo e distanza minima tra tratti. Se puoi eseguire codice, fallo davvero; altrimenti scrivi chiaramente che è una stima. Correggi le piste fuori limite prima di rispondere.
+6. Chiudi con una tabella: pista, difficoltà da 1 a 5, momento più divertente, lunghezza.
+
+## Consegna: un solo file, `piste.json`
+Un elenco di 3 elementi, in un unico blocco di codice:
+```json
+[ { "pista": { "id": "", "name": "", "theme": "", "grip": 1, "mover": "", "points": [], "pads": [], "ramps": [], "movers": [] }, "colori": { }, "ostacolo": { "id": "", "nome": "", "forme": [] } } ]
+```
+`theme` è uguale a `id` della pista, `mover` è uguale a `id` dell'ostacolo. `colori` ha gli stessi campi dell'esempio.

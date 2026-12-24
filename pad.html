@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1e26">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="robots" content="noindex">
+  <title>Sgomma: telecomando</title>
+  <link rel="icon" href="/icon.svg">
+  <script type="module" src="/src/pad/main.js"></script>
+</head>
+<body>
+  <main id="join" class="screen">
+    <h1>Sgomma</h1>
+    <form id="form">
+      <label for="name">Come ti chiami?</label>
+      <input id="name" maxlength="12" autocomplete="nickname" enterkeyhint="done" placeholder="Il tuo nome" required>
+      <fieldset>
+        <legend>Scegli chi guida</legend>
+        <div id="chars"></div>
+      </fieldset>
+      <button class="go" id="enter">Entra in gara</button>
+    </form>
+  </main>
+
+  <main id="wait" class="screen" hidden>
+    <div id="me"></div>
+    <h2 id="waitTitle"></h2>
+    <p id="waitText"></p>
+    <ol id="results" hidden></ol>
+    <p id="evening" hidden></p>
+    <div id="vote" hidden><p>Vota la prossima pista</p><div id="tracks"></div></div>
+    <button class="go" id="start" hidden>Inizia la gara</button>
+    <button class="plain" id="change">Cambia nome o personaggio</button>
+  </main>
+
+  <main id="drive" hidden>
+    <div id="stage">
+      <div id="left" aria-label="Sterzo: trascina a sinistra o a destra">
+        <div id="wheel"><i></i><i></i><i></i></div>
+        <span id="hint">Trascina qui per sterzare</span>
+      </div>
+      <div id="right">
+        <div id="gas" class="btn">Gas</div>
+        <div id="drift" class="btn">Derapa<small>e freno</small></div>
+        <div id="item" class="btn"><span></span></div>
+      </div>
+      <div id="top"><b id="pos"></b><span id="lap"></span><span id="ms"></span></div>
+    </div>
+  </main>
+
+  <main id="stop" class="screen" hidden>
+    <h2 id="stopTitle"></h2>
+    <p id="stopText"></p>
+    <button class="go" id="retry">Riprova</button>
+  </main>
+  <div id="net" role="status" hidden>Mi ricollego…</div>
+</body>
+</html>
