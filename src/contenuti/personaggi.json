@@ -1,1 +1,852 @@
-{ "personaggi": [], "battute": {} }
+{
+ "personaggi": [
+  {
+   "id": "leone",
+   "name": "Milo",
+   "kind": "Leone",
+   "trait": "Spinge sul dritto",
+   "color": "#f2b705",
+   "dark": "#a67400",
+   "speed": 1.008,
+   "accel": 0.96,
+   "turn": 0.94,
+   "mass": 1.35,
+   "viso": "<path d='M32 6l6 5 8-2 3 8 8 3-2 8 5 6-5 6 2 8-8 3-3 8-8-2-6 5-6-5-8 2-3-8-8-3 2-8-5-6 5-6-2-8 8-3 3-8 8 2z' fill='#d97706'/><circle cx='16' cy='16' r='7' fill='#f2b705'/><circle cx='48' cy='16' r='7' fill='#f2b705'/><circle cx='16' cy='16' r='3.5' fill='#a65a00'/><circle cx='48' cy='16' r='3.5' fill='#a65a00'/><circle cx='32' cy='34' r='20' fill='#ffd23f'/><ellipse cx='32' cy='42' rx='11' ry='8' fill='#fff2c2'/><circle cx='24' cy='30' r='4.8' fill='#ffffff'/><circle cx='40' cy='30' r='4.8' fill='#ffffff'/><circle cx='24.5' cy='30' r='2.6' fill='#16181d'/><circle cx='40.5' cy='30' r='2.6' fill='#16181d'/><circle cx='23' cy='28.5' r='1.1' fill='#ffffff'/><circle cx='39' cy='28.5' r='1.1' fill='#ffffff'/><path d='M27 36.5h10l-5 5.5z' fill='#6b3610'/><path d='M26 45q6 5 12 0' stroke='#16181d' stroke-width='2.4' fill='none' stroke-linecap='round'/>",
+   "testa": [
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.58
+     ],
+     "posizione": [
+      0,
+      0,
+      0
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#ffd23f"
+    },
+    {
+     "tipo": "anello",
+     "misure": [
+      0.62,
+      0.22
+     ],
+     "posizione": [
+      0,
+      0.02,
+      -0.04
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#d97706"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.32
+     ],
+     "posizione": [
+      0,
+      0.64,
+      -0.04
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#d97706"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.2
+     ],
+     "posizione": [
+      -0.44,
+      0.48,
+      0.06
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#f2b705"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.2
+     ],
+     "posizione": [
+      0.44,
+      0.48,
+      0.06
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#f2b705"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.28
+     ],
+     "posizione": [
+      0,
+      -0.14,
+      0.44
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#fff2c2"
+    },
+    {
+     "tipo": "cono",
+     "misure": [
+      0.12,
+      0.14
+     ],
+     "posizione": [
+      0,
+      -0.02,
+      0.68
+     ],
+     "rotazione": [
+      180,
+      0,
+      0
+     ],
+     "colore": "#6b3610"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.11
+     ],
+     "posizione": [
+      -0.22,
+      0.14,
+      0.51
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#16181d"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.11
+     ],
+     "posizione": [
+      0.22,
+      0.14,
+      0.51
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#16181d"
+    },
+    {
+     "tipo": "cono",
+     "misure": [
+      0.16,
+      0.24
+     ],
+     "posizione": [
+      0,
+      0.58,
+      0.26
+     ],
+     "rotazione": [
+      25,
+      0,
+      0
+     ],
+     "colore": "#f2b705"
+    }
+   ]
+  },
+  {
+   "id": "maiale",
+   "name": "Lola",
+   "kind": "Maialino",
+   "trait": "Robusta e scattante",
+   "color": "#ff5ea8",
+   "dark": "#b82e6e",
+   "speed": 1.006,
+   "accel": 1.12,
+   "turn": 0.95,
+   "mass": 1.45,
+   "viso": "<path d='M9 24L13 8l13 9z' fill='#ff5ea8'/><path d='M55 24L51 8l-13 9z' fill='#ff5ea8'/><path d='M12.5 21L15 11.5l7.5 5.5z' fill='#b82e6e'/><path d='M51.5 21L49 11.5l-7.5 5.5z' fill='#b82e6e'/><circle cx='32' cy='35' r='23' fill='#ff82bc'/><circle cx='22' cy='28' r='4.8' fill='#ffffff'/><circle cx='42' cy='28' r='4.8' fill='#ffffff'/><circle cx='22.5' cy='28' r='2.7' fill='#16181d'/><circle cx='42.5' cy='28' r='2.7' fill='#16181d'/><circle cx='21' cy='26.5' r='1.1' fill='#ffffff'/><circle cx='41' cy='26.5' r='1.1' fill='#ffffff'/><ellipse cx='32' cy='40' rx='12.5' ry='8.5' fill='#ff5ea8'/><ellipse cx='27.5' cy='39.5' rx='2.4' ry='3.6' fill='#8c1b52'/><ellipse cx='36.5' cy='39.5' rx='2.4' ry='3.6' fill='#8c1b52'/><path d='M25 50.5q7 4.5 14 0' stroke='#8c1b52' stroke-width='2.4' fill='none' stroke-linecap='round'/>",
+   "testa": [
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.6
+     ],
+     "posizione": [
+      0,
+      0,
+      0
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#ff82bc"
+    },
+    {
+     "tipo": "cono",
+     "misure": [
+      0.2,
+      0.34
+     ],
+     "posizione": [
+      -0.42,
+      0.5,
+      0.05
+     ],
+     "rotazione": [
+      12,
+      0,
+      32
+     ],
+     "colore": "#ff5ea8"
+    },
+    {
+     "tipo": "cono",
+     "misure": [
+      0.2,
+      0.34
+     ],
+     "posizione": [
+      0.42,
+      0.5,
+      0.05
+     ],
+     "rotazione": [
+      12,
+      0,
+      -32
+     ],
+     "colore": "#ff5ea8"
+    },
+    {
+     "tipo": "cilindro",
+     "misure": [
+      0.26,
+      0.28,
+      0.24
+     ],
+     "posizione": [
+      0,
+      -0.1,
+      0.56
+     ],
+     "rotazione": [
+      90,
+      0,
+      0
+     ],
+     "colore": "#ff5ea8"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.06
+     ],
+     "posizione": [
+      -0.1,
+      -0.09,
+      0.67
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#8c1b52"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.06
+     ],
+     "posizione": [
+      0.1,
+      -0.09,
+      0.67
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#8c1b52"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.11
+     ],
+     "posizione": [
+      -0.24,
+      0.16,
+      0.51
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#16181d"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.11
+     ],
+     "posizione": [
+      0.24,
+      0.16,
+      0.51
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#16181d"
+    },
+    {
+     "tipo": "anello",
+     "misure": [
+      0.14,
+      0.05
+     ],
+     "posizione": [
+      0.24,
+      0.56,
+      0.16
+     ],
+     "rotazione": [
+      20,
+      0,
+      -25
+     ],
+     "colore": "#ffd21f"
+    }
+   ]
+  },
+  {
+   "id": "gatto",
+   "name": "Cleo",
+   "kind": "Gatto",
+   "trait": "Velocissima e leggera",
+   "color": "#934dff",
+   "dark": "#5b21b6",
+   "speed": 1.009,
+   "accel": 0.91,
+   "turn": 1.08,
+   "mass": 0.82,
+   "viso": "<path d='M11 32L12 7l17 13z' fill='#934dff'/><path d='M53 32L52 7l-17 13z' fill='#934dff'/><path d='M14.5 27L15 12l10 8z' fill='#ff8fd8'/><path d='M49.5 27L49 12l-10 8z' fill='#ff8fd8'/><circle cx='32' cy='36' r='22' fill='#934dff'/><ellipse cx='32' cy='45' rx='11' ry='7.5' fill='#e3d1ff'/><circle cx='23' cy='33' r='5' fill='#ffd21f'/><circle cx='41' cy='33' r='5' fill='#ffd21f'/><ellipse cx='23' cy='33' rx='2.1' ry='3.8' fill='#16181d'/><ellipse cx='41' cy='33' rx='2.1' ry='3.8' fill='#16181d'/><circle cx='21.5' cy='31.2' r='1.1' fill='#ffffff'/><circle cx='39.5' cy='31.2' r='1.1' fill='#ffffff'/><path d='M28.5 40h7l-3.5 3.8z' fill='#ff5ea8'/><path d='M25 46q3.5 3.5 7 0q3.5 3.5 7 0' stroke='#16181d' stroke-width='2.2' fill='none' stroke-linecap='round'/><path d='M6 39l11 2M6 45l11-1' stroke='#fff6e2' stroke-width='2' fill='none' stroke-linecap='round'/><path d='M58 39l-11 2M58 45l-11-1' stroke='#fff6e2' stroke-width='2' fill='none' stroke-linecap='round'/>",
+   "testa": [
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.58
+     ],
+     "posizione": [
+      0,
+      0,
+      0
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#934dff"
+    },
+    {
+     "tipo": "cono",
+     "misure": [
+      0.22,
+      0.44
+     ],
+     "posizione": [
+      -0.36,
+      0.56,
+      0
+     ],
+     "rotazione": [
+      0,
+      0,
+      20
+     ],
+     "colore": "#934dff"
+    },
+    {
+     "tipo": "cono",
+     "misure": [
+      0.22,
+      0.44
+     ],
+     "posizione": [
+      0.36,
+      0.56,
+      0
+     ],
+     "rotazione": [
+      0,
+      0,
+      -20
+     ],
+     "colore": "#934dff"
+    },
+    {
+     "tipo": "cono",
+     "misure": [
+      0.12,
+      0.26
+     ],
+     "posizione": [
+      -0.35,
+      0.52,
+      0.09
+     ],
+     "rotazione": [
+      0,
+      0,
+      20
+     ],
+     "colore": "#ff8fd8"
+    },
+    {
+     "tipo": "cono",
+     "misure": [
+      0.12,
+      0.26
+     ],
+     "posizione": [
+      0.35,
+      0.52,
+      0.09
+     ],
+     "rotazione": [
+      0,
+      0,
+      -20
+     ],
+     "colore": "#ff8fd8"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.13
+     ],
+     "posizione": [
+      -0.23,
+      0.12,
+      0.5
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#ffd21f"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.13
+     ],
+     "posizione": [
+      0.23,
+      0.12,
+      0.5
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#ffd21f"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.09
+     ],
+     "posizione": [
+      0,
+      -0.06,
+      0.57
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#ff5ea8"
+    },
+    {
+     "tipo": "scatola",
+     "misure": [
+      0.38,
+      0.04,
+      0.04
+     ],
+     "posizione": [
+      -0.42,
+      -0.1,
+      0.42
+     ],
+     "rotazione": [
+      0,
+      18,
+      -8
+     ],
+     "colore": "#fff6e2"
+    },
+    {
+     "tipo": "scatola",
+     "misure": [
+      0.38,
+      0.04,
+      0.04
+     ],
+     "posizione": [
+      0.42,
+      -0.1,
+      0.42
+     ],
+     "rotazione": [
+      0,
+      -18,
+      8
+     ],
+     "colore": "#fff6e2"
+    }
+   ]
+  },
+  {
+   "id": "coniglio",
+   "name": "Toto",
+   "kind": "Coniglio",
+   "trait": "Rimbalza al via",
+   "color": "#14c7b8",
+   "dark": "#0c7c73",
+   "speed": 0.996,
+   "accel": 1.24,
+   "turn": 1.1,
+   "mass": 0.85,
+   "viso": "<ellipse cx='22' cy='15' rx='6.2' ry='13.5' fill='#fff6e2'/><ellipse cx='42' cy='15' rx='6.2' ry='13.5' fill='#fff6e2'/><ellipse cx='22' cy='15.5' rx='3.2' ry='9.5' fill='#14c7b8'/><ellipse cx='42' cy='15.5' rx='3.2' ry='9.5' fill='#14c7b8'/><circle cx='32' cy='41' r='19.5' fill='#fff6e2'/><circle cx='18.5' cy='45' r='3.5' fill='#7ae8de'/><circle cx='45.5' cy='45' r='3.5' fill='#7ae8de'/><circle cx='24' cy='38' r='4.2' fill='#16181d'/><circle cx='40' cy='38' r='4.2' fill='#16181d'/><circle cx='22.6' cy='36.4' r='1.5' fill='#ffffff'/><circle cx='38.6' cy='36.4' r='1.5' fill='#ffffff'/><ellipse cx='32' cy='44.5' rx='3.8' ry='2.6' fill='#14c7b8'/><rect x='28.5' y='48.5' width='7' height='5.5' rx='1.5' fill='#ffffff' stroke='#16181d' stroke-width='1.5'/><path d='M25 48.5q7 3.5 14 0M32 49v5' stroke='#16181d' stroke-width='1.8' fill='none' stroke-linecap='round'/>",
+   "testa": [
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.58
+     ],
+     "posizione": [
+      0,
+      0,
+      0
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#fff6e2"
+    },
+    {
+     "tipo": "cilindro",
+     "misure": [
+      0.11,
+      0.14,
+      0.72
+     ],
+     "posizione": [
+      -0.24,
+      0.78,
+      -0.02
+     ],
+     "rotazione": [
+      0,
+      0,
+      10
+     ],
+     "colore": "#fff6e2"
+    },
+    {
+     "tipo": "cilindro",
+     "misure": [
+      0.11,
+      0.14,
+      0.72
+     ],
+     "posizione": [
+      0.24,
+      0.78,
+      -0.02
+     ],
+     "rotazione": [
+      0,
+      0,
+      -10
+     ],
+     "colore": "#fff6e2"
+    },
+    {
+     "tipo": "scatola",
+     "misure": [
+      0.11,
+      0.52,
+      0.06
+     ],
+     "posizione": [
+      -0.24,
+      0.76,
+      0.09
+     ],
+     "rotazione": [
+      0,
+      0,
+      10
+     ],
+     "colore": "#14c7b8"
+    },
+    {
+     "tipo": "scatola",
+     "misure": [
+      0.11,
+      0.52,
+      0.06
+     ],
+     "posizione": [
+      0.24,
+      0.76,
+      0.09
+     ],
+     "rotazione": [
+      0,
+      0,
+      -10
+     ],
+     "colore": "#14c7b8"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.11
+     ],
+     "posizione": [
+      -0.22,
+      0.14,
+      0.52
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#16181d"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.11
+     ],
+     "posizione": [
+      0.22,
+      0.14,
+      0.52
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#16181d"
+    },
+    {
+     "tipo": "sfera",
+     "misure": [
+      0.1
+     ],
+     "posizione": [
+      0,
+      -0.04,
+      0.58
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#14c7b8"
+    },
+    {
+     "tipo": "scatola",
+     "misure": [
+      0.18,
+      0.14,
+      0.08
+     ],
+     "posizione": [
+      0,
+      -0.2,
+      0.56
+     ],
+     "rotazione": [
+      0,
+      0,
+      0
+     ],
+     "colore": "#ffffff"
+    },
+    {
+     "tipo": "anello",
+     "misure": [
+      0.55,
+      0.07
+     ],
+     "posizione": [
+      0,
+      0.28,
+      0
+     ],
+     "rotazione": [
+      90,
+      0,
+      0
+     ],
+     "colore": "#14c7b8"
+    }
+   ]
+  }
+ ],
+ "battute": {
+  "volpe": {
+   "vittoria": [
+    "Furba in curva, prima al traguardo!",
+    "Avete visto solo la mia coda!",
+    "Vittoria pulita, quasi troppo facile!"
+   ],
+   "ultimo": [
+    "Stavo solo ammirando il panorama!",
+    "Ho lasciato vincere gli amici, dai.",
+    "Rivincita subito, ora corro davvero!"
+   ]
+  },
+  "orso": {
+   "vittoria": [
+    "Quando parto io non mi ferma nessuno!",
+    "Peso massimo, vittoria massima!",
+    "Adesso mi merito un barattolo di miele!"
+   ],
+   "ultimo": [
+    "Colpa del pisolino prima della gara...",
+    "Le curve strette non sono il mio forte!",
+    "Ho fatto da scopa per pulire la pista!"
+   ]
+  },
+  "rana": {
+   "vittoria": [
+    "Un salto al via e via verso l'oro!",
+    "Cra-cra! Oggi nessuno mi acchiappa!",
+    "Piccolo kart, grandissimo trionfo!"
+   ],
+   "ultimo": [
+    "Ho saltato nella direzione sbagliata!",
+    "Troppo vento, mi ha spostato il kart!",
+    "Cra... almeno ho riso un sacco!"
+   ]
+  },
+  "pinguino": {
+   "vittoria": [
+    "In curva scivolo che è una meraviglia!",
+    "Elegante, preciso e primo sul podio!",
+    "Sangue freddo e gas sempre aperto!"
+   ],
+   "ultimo": [
+    "Mancava un po' di ghiaccio in pista!",
+    "Ho fatto troppo stile e poca fretta.",
+    "Almeno lo smoking è rimasto perfetto!"
+   ]
+  },
+  "leone": {
+   "vittoria": [
+    "Re della pista e criniera perfetta!",
+    "Ruggito sul dritto e coppa in tasca!",
+    "Fate spazio al campione più stiloso!"
+   ],
+   "ultimo": [
+    "Il vento mi ha spettinato la criniera!",
+    "Andavo piano per farmi fotografare!",
+    "Un vero re lascia il passo ogni tanto."
+   ]
+  },
+  "maiale": {
+   "vittoria": [
+    "Primo posto! Adesso si fa merenda!",
+    "Oink! Ho fiutato subito il traguardo!",
+    "Chi porta la torta per festeggiare?"
+   ],
+   "ultimo": [
+    "Mi sono distratta per un buon profumo!",
+    "Arrivo per ultima ma mangio per prima!",
+    "Niente paura, ho fame di rivincita!"
+   ]
+  },
+  "gatto": {
+   "vittoria": [
+    "Vinto senza nemmeno sudare. Miao!",
+    "Riflessi felini, vittoria garantita!",
+    "Troppo veloce, sembravo un lampo!"
+   ],
+   "ultimo": [
+    "Non ci stavo provando davvero, chiaro?",
+    "Ho visto una lucina e l'ho inseguita...",
+    "Cado sempre in piedi, anche da ultima!"
+   ]
+  },
+  "coniglio": {
+   "vittoria": [
+    "Zompa, scatta e vinci! Che energia!",
+    "Con queste orecchie volo come un razzo!",
+    "Evviva! Posso farne subito un'altra?"
+   ],
+   "ultimo": [
+    "Ho finito le carote all'ultimo giro!",
+    "Ho saltellato troppo e corso poco!",
+    "Pronto a ripartire! Dai, un'altra gara!"
+   ]
+  }
+ }
+}
