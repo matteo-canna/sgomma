@@ -23,6 +23,8 @@ button:focus-visible { outline:3px solid #2f7de1; outline-offset:3px; }
 
 .hud { position:fixed; pointer-events:none; color:#fff; border:0 solid var(--road); }
 .hud > * { position:absolute; }
+/* A schermo diviso ognuno riconosce il suo riquadro dal colore. */
+.split::after { content:''; position:absolute; inset:0; border:5px solid var(--c); }
 .pos { left:22px; bottom:12px; font-size:clamp(44px,9vh,92px); line-height:1; -webkit-text-stroke:8px var(--ink); paint-order:stroke fill; } .pos small { font-size:.5em; }
 .lap { right:20px; top:16px; font-size:clamp(20px,3.2vh,30px); -webkit-text-stroke:6px var(--ink); paint-order:stroke fill; }
 .who { left:20px; top:16px; display:flex; align-items:center; gap:8px; background:var(--road); border-radius:99px; padding:4px 16px 4px 6px; font-size:16px; } .who svg { width:30px; height:30px; }
@@ -38,11 +40,13 @@ button:focus-visible { outline:3px solid #2f7de1; outline-offset:3px; }
 #end h2 { font-size:72px; line-height:1; color:var(--sun); transform:skewX(-8deg); }
 .board { list-style:none; padding:0; display:grid; gap:8px; align-content:start; } .board li { display:flex; align-items:center; gap:12px; background:var(--road); border-radius:16px; padding:7px 18px 7px 14px; font-size:19px; } .board li:first-child { background:var(--sun); color:var(--ink); } .board svg { width:40px; height:40px; } .board b { font:400 27px 'Lilita One',sans-serif; width:1.5em; } .board em { font:400 24px 'Lilita One',sans-serif; min-width:1.8em; text-align:right; } .board span + span { margin-left:auto; font-variant-numeric:tabular-nums; } #rank em { margin-left:auto; }
 #boards { display:grid; grid-template-columns:minmax(0,500px) minmax(0,340px); gap:28px; width:min(868px,92vw); } #boards h3 { font:400 24px 'Lilita One',sans-serif; margin-bottom:8px; }
-.vote { text-align:center; font-size:15px; } .tracks { list-style:none; padding:0; margin-top:6px; display:flex; flex-wrap:wrap; gap:10px; justify-content:center; } .tracks li { position:relative; flex:0 1 130px; display:flex; align-items:center; justify-content:center; gap:7px; background:#2a2f3b; color:var(--cream); border-radius:14px; padding:5px 10px; font-size:14px; } .tracks svg { width:28px; height:28px; flex:none; } .tracks .on { background:var(--cream); color:var(--ink); } .tracks b { position:absolute; right:-6px; top:-8px; min-width:24px; border-radius:99px; background:var(--sun); color:var(--ink); line-height:24px; } .tracks b:empty { display:none; }
+.vote { text-align:center; font-size:15px; } .tracks { list-style:none; padding:0; margin-top:6px; display:flex; flex-wrap:wrap; gap:10px; justify-content:center; } .tracks li { position:relative; width:138px; height:clamp(44px,9vh,84px); display:grid; place-items:end center; background:#2a2f3b center/cover; color:#fff; border-radius:14px; padding:3px 4px; font:400 18px/1.1 'Lilita One',sans-serif; white-space:nowrap; } .tracks span { -webkit-text-stroke:4px var(--ink); paint-order:stroke fill; } .tracks .on { box-shadow:0 0 0 4px var(--sun); }
+/* Un pallino per ogni voto, del colore di chi ha votato. */
+.tracks b { position:absolute; right:-5px; top:-6px; display:flex; gap:2px; } .tracks i { width:18px; height:18px; border-radius:50%; border:3px solid var(--ink); }
 .hud .paint { inset:0; overflow:hidden; } .paint svg { width:100%; height:100%; display:block; }
 #flash { position:fixed; inset:0; pointer-events:none; background:#fff; opacity:0; } #flash.on { animation:flash .6s ease-out; } @keyframes flash { from { opacity:.75; } to { opacity:0; } }
 .row { display:flex; align-items:center; gap:14px; }
-#tools { position:fixed; right:16px; bottom:14px; display:flex; gap:8px; transition:opacity .3s; } .idle #tools { opacity:0; } .idle { cursor:none; }
+#tools { position:fixed; right:16px; bottom:14px; display:flex; gap:8px; transition:opacity .3s; } .idle #tools { opacity:0; pointer-events:none; } #end:not([hidden]) ~ #tools { top:14px; bottom:auto; } .idle { cursor:none; }
 .chip { font:inherit; font-size:14px; border:0; border-radius:99px; padding:7px 15px; background:rgb(27 30 38/.8); color:var(--cream); cursor:pointer; } .chip:hover { background:var(--road); }
 #net { position:fixed; left:50%; top:16px; transform:translateX(-50%); background:#ff4b3e; border-radius:99px; padding:8px 20px; z-index:5; }
 /* A schermo diviso l'angolo in basso a destra serve alla posizione: i pulsanti vanno in alto, sulla linea centrale. */
@@ -50,11 +54,12 @@ button:focus-visible { outline:3px solid #2f7de1; outline-offset:3px; }
 #cast { position:fixed; left:50%; bottom:26px; transform:translate(-50%,14px); max-width:min(64vw,760px); text-align:center; background:var(--cream); color:var(--ink); border-radius:16px; padding:7px 22px; font-size:clamp(17px,2.7vh,25px); line-height:1.25; font-weight:800; opacity:0; transition:opacity .2s,transform .2s; pointer-events:none; } #cast.on { opacity:1; transform:translate(-50%,0); }
 .two #cast { bottom:calc(min(24vh,210px) + 24px); }
 .turns { text-align:center; font-size:16px; color:var(--sun); } #night { font-size:14px; text-align:center; } #night .plain { font-size:14px; padding:2px 4px; }
-#lobby { overflow:hidden auto; } #lobby .tracks { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; } #lobby .tracks li { padding:4px 6px; font-size:13px; gap:4px; } #lobby .tracks svg { width:22px; height:22px; }
+#lobby { overflow:hidden auto; } #lobby .tracks { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; } #lobby .tracks li { width:auto; height:clamp(30px,6vh,58px); font-size:clamp(13px,1.9vh,17px); }
 @media (max-height:760px) { #lobby { gap:8px; } #lobby header p { display:none; } #qr { padding:10px; } #lobby .go { font-size:20px; padding:9px 10px; white-space:nowrap; }
   #card { min-height:170px; } #where { margin-top:5px; font-size:13px; } #lobby .vote p { display:none; } #lobby .vote .tracks { margin-top:0; } #seats .f { max-height:7vh; } #seats li,.turns,#night,#night .plain { font-size:13px; } #lobby h1 { font-size:46px; } #lobby .row .plain { font-size:14px; }
   #end { gap:9px; } #end h2 { font-size:46px; } #end .board { gap:5px; } #end .board li { padding-block:3px; font-size:17px; } #end .board svg { width:30px; height:30px; } #end .go { font-size:23px; padding:9px 24px; } #podium { height:56vh; } #podium svg { width:64px; height:64px; } }
-#lobby .row { justify-content:space-between; } #lobby .row .go { flex:1; padding-inline:16px; } #lobby .row .plain { font-size:16px; padding:6px; }
+#lobby .row { justify-content:space-between; } #lobby .row .go { flex:1; padding-inline:16px; } #lobby .row .plain { font-size:16px; padding:6px 0; white-space:nowrap; }
+#trophy { width:min(15vh,130px); aspect-ratio:1; border-radius:50%; border:5px solid var(--sun); }
 #podium { list-style:none; padding:0; display:flex; align-items:flex-end; justify-content:center; gap:12px; height:min(52vh,440px); }
 #podium li { width:min(200px,26vw); display:flex; flex-direction:column; align-items:center; } #podium svg { width:92px; height:92px; } #podium strong { font:400 26px 'Lilita One',sans-serif; margin:4px 0 8px; } #podium q { font-size:17px; text-align:center; margin-bottom:8px; } #podium q:empty { display:none; }
 #podium div { width:100%; border-radius:16px 16px 0 0; background:var(--road); display:grid; place-content:center; justify-items:center; line-height:1.1; animation:rise .7s cubic-bezier(.2,.9,.3,1) both; transform-origin:50% 100%; } #podium b { font:400 44px 'Lilita One',sans-serif; } #podium small { font-size:16px; }

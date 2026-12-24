@@ -69,15 +69,3 @@ export function makeTrack(def = TRACKS[0]) {
   };
   return track;
 }
-
-const drawn = new Map();
-/** Disegnino della pista, orientato come la mappa in gara. */
-export function trackIcon(def) {
-  if (!drawn.has(def.id)) {
-    const t = makeTrack(def), xs = [...t.x], zs = [...t.z], a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...zs), d = Math.max(...zs), f = 84 / Math.max(b - a, d - c);
-    let p = '';
-    for (let i = 0; i < t.N; i += 12) p += `${i ? 'L' : 'M'}${(50 - (t.x[i] - (a + b) / 2) * f).toFixed(1)} ${(50 - (t.z[i] - (c + d) / 2) * f).toFixed(1)}`;
-    drawn.set(def.id, `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${p}z" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round"/></svg>`);
-  }
-  return drawn.get(def.id);
-}

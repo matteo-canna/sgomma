@@ -8,7 +8,7 @@ import { MAX_BYTES, RATE, admit, limiter, onClose, onMessage, onOpen, parseConne
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
 };
 
 /** Indirizzo del Mac sulla rete locale (o null se non è collegato). */

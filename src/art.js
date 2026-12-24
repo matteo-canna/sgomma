@@ -13,7 +13,7 @@ export const FACES = {
 
 for (const [id, body] of Object.entries(newFaces)) FACES[id] = svg(body);
 
-/** Macchie di vernice che coprono lo schermo di un giocatore. */
+/** Macchie di vernice sullo schermo di un giocatore: ai lati, al centro resta uno spiraglio per guidare. */
 export const SPLATS = (() => {
   // Curve morbide tra i punti medi: bordo irregolare ma tondo, più qualche schizzo.
   const blob = (x, y, r, c) => {
@@ -22,7 +22,7 @@ export const SPLATS = (() => {
     const drops = [0.7, 2.5, 4.4].map((a, i) => `<circle cx="${(x + Math.cos(a) * r * 1.45).toFixed(1)}" cy="${(y + Math.sin(a) * r * 1.45).toFixed(1)}" r="${(r * (0.1 + i * 0.05)).toFixed(1)}" fill="${c}"/>`).join('');
     return `<path d="M${mid(13)}${pts.map((p, i) => `Q${p.map((v) => v.toFixed(1)).join(' ')} ${mid(i)}`).join('')}z" fill="${c}"/>${drops}`;
   };
-  return `<svg viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">${blob(42, 38, 21, '#ff4fa0')}${blob(104, 30, 18, '#58d6ff')}${blob(68, 86, 13, '#ffd21f')}${blob(130, 66, 15, '#7ddb4a')}${blob(22, 74, 13, '#c98bff')}</svg>`;
+  return `<svg viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">${blob(32, 40, 22, '#ff4fa0')}${blob(122, 30, 18, '#58d6ff')}${blob(62, 88, 13, '#ffd21f')}${blob(131, 68, 17, '#7ddb4a')}${blob(18, 80, 13, '#c98bff')}</svg>`;
 })();
 
 export const ITEMS = {

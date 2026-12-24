@@ -4,9 +4,9 @@ import './pad.css';
 import { FACES, ITEMS } from '../art.js';
 import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
-import { trackIcon } from '../game/track.js';
 import { TRACKS } from '../game/tracks.js';
 import { directPad } from '../direct.js';
+import { img } from '../img.js';
 import { connect } from '../net.js';
 import { makeLead, makeTilt } from './steer.js';
 
@@ -33,7 +33,7 @@ for (const c of CHARS) {
 }
 for (const t of TRACKS) {
   const b = document.createElement('button');
-  b.type = 'button'; b.dataset.id = t.id; b.innerHTML = `${trackIcon(t)}<span>${t.name}</span><b></b>`;
+  b.type = 'button'; b.dataset.id = t.id; b.style.backgroundImage = `url(${img(t.id)})`; b.innerHTML = `<span>${t.name}</span><b></b>`;
   b.onclick = () => { link.send({ t: 'vote', k: t.id }); buzz(15); };
   $('tracks').append(b);
 }
@@ -82,10 +82,10 @@ function render() {
     return;
   }
   $('me').innerHTML = FACES[you.char];
-  if (st.res) wait(you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : 'La prossima parte dal telefono del primo giocatore.');
+  if (st.res) wait(you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : `La prossima la fa partire ${st.boss}.`);
   else if (you.fin !== null) wait(`${you.pos}º al traguardo!`, 'Aspettiamo che arrivino gli altri.');
   else if (you.wait) wait('Gara in corso', 'Corri dalla prossima!');
-  else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : 'Tieni il telefono in orizzontale. Sta per iniziare.');
+  else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : `Tieni il telefono in orizzontale. La gara la fa partire ${st.boss}.`);
 }
 function wait(title, text) {
   $('waitTitle').textContent = title; $('waitText').textContent = text;

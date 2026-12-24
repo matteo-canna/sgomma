@@ -25,6 +25,16 @@ Gemini consegna solo dati in `gemini/risposte/`; il codice lo tocca solo Claude.
 - [x] Sterzo inclinando il telefono, facoltativo. Da provare su un telefono vero.
 
 ## Fase 2. Unione, una consegna alla volta
+**Fatta il 25 dicembre 2026**, tranne gli oggetti.
+- [x] Testi, musica e suoni; tolto il maschile per chi gioca, conto alla rovescia diviso in singole note.
+- [x] Piste: 20 gare simulate ciascuna nelle prove automatiche; Notte e Vulcano schiariti.
+- [x] Personaggi: velocità riequilibrate, ognuno vince tra il 22% e il 28% delle gare simulate.
+- [x] Immagini: icona, copertina, coppa, vedute per il voto. Spiaggia, Notte e Vulcano sono riprese dal gioco.
+- [x] Critica, prime correzioni: riquadri colorati, vernice ai lati, nome di chi fa partire la gara, conferma prima di azzerare.
+- [ ] Critica, il resto: posizione e giro più leggibili, telecamera più alta in quattro, puntini della mappa.
+- [ ] Oggetti: Gemini consiglia Molla e Colla. Modalità: Sfida a Coppie.
+- [ ] Immagini mancanti: prompt in `gemini/7-immagini-mancanti.md`.
+
 Ordine dal meno rischioso al più delicato. Ogni riga è indipendente: se una consegna tarda, si passa alla successiva.
 
 | Ordine | Consegna | Cosa verifico |

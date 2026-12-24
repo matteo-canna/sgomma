@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Gioco di kart multiplayer: inquadra il QR e il telefono diventa il telecomando.">
   <title>Sgomma</title>
-  <link rel="icon" href="/icon.svg">
+  <link rel="icon" href="/icona-64.png">
+  <link rel="apple-touch-icon" href="/icona-180.png">
+  <meta property="og:title" content="Sgomma">
+  <meta property="og:description" content="Kart tra amici: inquadra il QR e il telefono diventa il volante.">
+  <meta property="og:image" content="https://sgomma.matteo-parkfinder.workers.dev/copertina.jpg">
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
@@ -34,7 +38,7 @@
   </section>
 
   <section id="end" hidden>
-    <h2 id="endTitle">Arrivo!</h2>
+    <div class="row"><img id="trophy" alt="" hidden><h2 id="endTitle">Arrivo!</h2></div>
     <ol id="podium" hidden></ol>
     <div id="boards">
       <div><h3>Questa gara</h3><ol id="table" class="board"></ol></div>
