@@ -128,7 +128,8 @@ export function makeScene(canvas) {
     const r = seeded(9); x.fillStyle = T.road; x.fillRect(0, 0, 256, 512);
     for (let i = 0; i < 2600; i++) { x.fillStyle = r() > 0.5 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.07)'; x.fillRect(r() * 256, r() * 512, 3, 3); }
     x.fillStyle = T.line; x.fillRect(6, 0, 6, 512); x.fillRect(244, 0, 6, 512); x.globalAlpha = 0.75; x.fillRect(124, 60, 8, 200); x.globalAlpha = 1;
-    if (track.grip < 1) { x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = r() * 230, b = r() * 480; x.beginPath(); x.moveTo(a, b); x.lineTo(a + r() * 60 - 30, b + 20 + r() * 50); x.lineTo(a + r() * 70 - 35, b + 60 + r() * 60); x.stroke(); } }
+    if (track.grip < 0.6) { // crepe del ghiaccio
+      x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = r() * 230, b = r() * 480; x.beginPath(); x.moveTo(a, b); x.lineTo(a + r() * 60 - 30, b + 20 + r() * 50); x.lineTo(a + r() * 70 - 35, b + 60 + r() * 60); x.stroke(); } }
   }); asphalt.wrapT = THREE.RepeatWrapping;
   const curb = canvasTexture(16, 64, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 16, 32); x.fillStyle = T.curb; x.fillRect(0, 32, 16, 32); }); curb.wrapT = THREE.RepeatWrapping;
   const h = track.half;
@@ -155,13 +156,16 @@ export function makeScene(canvas) {
   for (const s of [-1, 1]) for (let d = 0, i = 0; d < track.length; d += 2.3, i++) { const p = track.at(d, s * track.wall); tyres.push({ x: p.x, z: p.z, y: 0.55, r: p.h, c: T.wall[(i >> 2) % 2] }); }
   instanced(new THREE.BoxGeometry(1.0, 1.1, 2.4), mat('#ffffff'), tyres);
   const clear = (x, z, m) => { for (let i = 0; i < track.N; i += 6) if ((x - track.x[i]) ** 2 + (z - track.z[i]) ** 2 < m * m) return false; return true; };
-  const plants = [], bushes = [], many = T.plant === 'cactus' ? 170 : 420;
+  const plants = [], bushes = [], many = T.plant === 'cactus' ? 170 : T.plant === 'palma' ? 190 : 420;
   while (plants.length < many) { const x = x0 - 130 + rnd() * (x1 - x0 + 260), z = z0 - 110 + rnd() * (z1 - z0 + 220); if (clear(x, z, track.wall + 5)) plants.push({ x, z, s: 0.8 + rnd() * 0.9, r: rnd() * 6, c: T.leaves[Math.floor(rnd() * 3.35) % T.leaves.length] }); }
   while (bushes.length < 160) { const p = track.at(rnd() * track.length, (rnd() > 0.5 ? 1 : -1) * (track.wall + 2.5 + rnd() * 3)); if (clear(p.x, p.z, track.wall + 1.5)) bushes.push({ x: p.x, z: p.z, y: 0.3, s: 0.8 + rnd(), c: T.bush[Math.floor(rnd() * 3)] }); }
   const flat = () => mat('#ffffff', { flatShading: true });
   if (T.plant === 'cactus') {
     const arm = (side, y, up) => [new THREE.CapsuleGeometry(0.34, 1.1, 4, 8).rotateZ(Math.PI / 2).translate(side * 0.95, y, 0), new THREE.CapsuleGeometry(0.34, up, 4, 8).translate(side * 1.6, y + up / 2, 0)];
     for (const g of [new THREE.CapsuleGeometry(0.62, 4.6, 4, 10).translate(0, 2.6, 0), ...arm(1, 2.2, 1.7), ...arm(-1, 3, 1.3)]) instanced(g, mat('#ffffff'), plants);
+  } else if (T.plant === 'palma') {
+    instanced(new THREE.CylinderGeometry(0.28, 0.5, 7, 7).translate(0, 3.5, 0), mat('#a8743f'), plants.map((t) => ({ ...t, c: null })));
+    for (let i = 0; i < 6; i++) instanced(new THREE.ConeGeometry(0.75, 4.2, 4).scale(1, 1, 0.22).rotateX(Math.PI / 2 + 0.38).translate(0, 6.4, 1.9).rotateY(i * 1.047), flat(), plants);
   } else {
     const snow = T.plant === 'abete';
     instanced(new THREE.CylinderGeometry(0.35, 0.5, 2.6, 7).translate(0, 1.3, 0), mat('#7a5233'), plants.map((t) => ({ ...t, c: null })));
@@ -185,7 +189,7 @@ export function makeScene(canvas) {
   }
 
   // Strisce turbo e rampe
-  const arrows = canvasTexture(128, 128, (x) => { x.fillStyle = '#ff7a1f'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#ffe14d'; x.lineWidth = 17; for (const y of [58, 98, 138]) { x.beginPath(); x.moveTo(14, y); x.lineTo(64, y - 42); x.lineTo(114, y); x.stroke(); } });
+  const arrows = canvasTexture(128, 128, (x) => { x.fillStyle = '#ff7a1f'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#ffe14d'; x.lineWidth = 17; for (const y of [58, 98, 138]) { x.beginPath(); x.moveTo(14, y); x.lineTo(64, y - 42); x.lineTo(114, y); x.stroke(); } x.strokeStyle = '#fff6e2'; x.lineWidth = 12; x.strokeRect(6, 6, 116, 116); });
   const lay = (d, lat, o) => { const p = track.at(d, lat), g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.h; g.add(...o); scene.add(g); };
   const up = new THREE.PlaneGeometry(4.8, 5.4).rotateX(-Math.PI / 2).rotateY(Math.PI);
   for (const p of track.pads) lay(p.d, p.lat, [mesh(up, mat('#ffffff', { map: arrows, emissive: '#7a2c00' }), 0, 0.07, 0)]);
@@ -226,7 +230,7 @@ export function makeScene(canvas) {
     },
   };
 
-  for (const [id, list] of Object.entries(newMovers)) MOVERS[id] = () => fromShapes(list);
+  for (const [id, list] of Object.entries(newMovers)) MOVERS[id] = () => { const g = new THREE.Group(), m = fromShapes(list); m.scale.setScalar(1.35); return g.add(m); };
 
   let karts = [], boxes = [], movers = [], race = null;
   const live = new Map(), booms = [];

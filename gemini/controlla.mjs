@@ -7,9 +7,11 @@ import { CHARS } from '../src/game/characters.js';
 import { makeTrack } from '../src/game/track.js';
 import { TRACKS } from '../src/game/tracks.js';
 import { ITEMS } from '../src/art.js';
+import { newChars, newTracks } from '../src/contenuti/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), dir = path.resolve(process.argv[2] ?? path.join(here, 'risposte'));
-const used = new Set([...CHARS, ...TRACKS].map((o) => o.id).concat(Object.keys(ITEMS)));
+const merged = new Set([...newChars, ...newTracks].map((o) => o.id)); // già unite: non contano come doppioni
+const used = new Set([...CHARS, ...TRACKS].map((o) => o.id).filter((id) => !merged.has(id)).concat(Object.keys(ITEMS)));
 let bad = 0, found = 0, errs;
 const need = (ok, msg) => { if (!ok) errs.push(msg); };
 const num = (v, a, b) => typeof v === 'number' && v >= a && v <= b, str = (v) => typeof v === 'string' && v.trim().length > 0, hex = (v) => /^#[0-9a-f]{6}$/i.test(v);
