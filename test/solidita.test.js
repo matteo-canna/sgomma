@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { LEVELS, makeTuner } from '../src/game/quality.js';
 import { makeCaster } from '../src/game/comment.js';
 import { makePlayer, pitch } from '../src/game/music.js';
+import { commentary, songFor, songs, sounds } from '../src/contenuti/schermo.js';
+import { MOVER_NAMES, TRACKS } from '../src/game/tracks.js';
 import { makeLead, makeTilt } from '../src/pad/steer.js';
 
 const play = (fpsAt, sec = 30) => { let q = LEVELS[0]; const log = [], t = makeTuner((v) => { q = v; log.push(v); }); for (let s = 0; s < sec;) { const dt = 1 / fpsAt(q); t.frame(dt); s += dt; } return { q, log }; };
@@ -47,4 +49,16 @@ test('telecronaca: non si accavalla e dà la precedenza ai momenti forti', () =>
   const said = [], say = makeCaster((t) => said.push(t), { lines: { sorpasso: ['{nome} 1', '{nome} 2'], vittoria: ['Vince {nome}'] }, rng: () => 0 });
   assert.ok(say('sorpasso', 'Anna', 0)); assert.ok(!say('sorpasso', 'Luca', 2)); assert.ok(say('vittoria', 'Luca', 3)); assert.ok(!say('sorpasso', 'Anna', 4)); assert.ok(say('sorpasso', 'Anna', 9)); assert.ok(!say('manca', 'Anna', 99));
   assert.deepEqual(said, ['Anna 1', 'Vince Luca', 'Anna 2']);
+});
+
+test('contenuti: ogni pista ha musica, verso e nome per il suo ostacolo', () => {
+  for (const t of TRACKS) { assert.ok(songs[songFor(t.id)], t.id); assert.ok(sounds[{ palla: 'neve' }[t.mover] ?? t.mover], t.mover); assert.ok(MOVER_NAMES[t.mover], t.mover); }
+  for (const id of ['attesa', 'arrivo']) assert.ok(songs[id]);
+  for (const id of ['conto1', 'conto2', 'conto3', 'via']) assert.ok(sounds[id].every((n) => !n.ritardo), id);
+});
+test('telecronaca: nessun segnaposto o nome vuoto resta sullo schermo', () => {
+  for (const [kind, list] of Object.entries(commentary)) for (const line of list) {
+    let shown = ''; makeCaster((t) => { shown = t; }, { lines: { [kind]: [line] } })(kind, 'Maria Chiara', 0, 'una palla di neve');
+    assert.ok(shown.includes('Maria Chiara') && !/[{}]| ,/.test(shown) && shown.length <= 62, shown);
+  }
 });

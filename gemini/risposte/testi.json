@@ -1,0 +1,47 @@
+{
+  "guida": "Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare, a destra premi Gas per correre e Derapa per stringere le curve. Quando prendi una scatola gialla, tocca l'icona in alto a destra per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!",
+  "telecronaca": {
+    "partenza": [
+      "Via! {nome} scatta subito a razzo!",
+      "Semaforo verde: {nome} brucia tutti!",
+      "Partenza lampo per {nome}, che grinta!",
+      "Tutti giù il piede: {nome} è già lì!",
+      "Si parte! {nome} cerca subito la fuga!"
+    ],
+    "sorpasso": [
+      "Che sorpasso di {nome} all'interno!",
+      "{nome} mette la freccia e saluta tutti!",
+      "Occhio: {nome} sfreccia via come un lampo!",
+      "Sorpasso pulito di {nome}, applausi!",
+      "{nome} passa davanti con un gran numero!"
+    ],
+    "colpito": [
+      "Ahi! {nome} gira come una trottola!",
+      "Colpo in pieno per {nome}, che botta!",
+      "Povero {nome}, finito nella trappola!",
+      "Che scherzo! {nome} frena di colpo!",
+      "{nome} vola in testacoda, risate sul divano!"
+    ],
+    "pecora": [
+      "Beee! {nome} ha salutato la pecora!",
+      "Attenzione! La pecora ferma {nome}!",
+      "{nome} fa amicizia con la pecora in pista!",
+      "Strada bloccata: la pecora frena {nome}!",
+      "Incredibile, {nome} centra la pecora!"
+    ],
+    "ultimogiro": [
+      "Ultimo giro! {nome} spinge al massimo!",
+      "Suona la campana: forza {nome}!",
+      "Ultimo giro per {nome}, cuore in gola!",
+      "Adesso o mai più per {nome}, tutto gas!",
+      "Ultimo giro: {nome} non molla un metro!"
+    ],
+    "vittoria": [
+      "Traguardo! {nome} vince alla grande!",
+      "Tutti in piedi: oggi comanda {nome}!",
+      "Coppa sul divano per {nome}, che gara!",
+      "Vittoria spettacolare di {nome}!",
+      "{nome} taglia per primo: subito rivincita!"
+    ]
+  }
+}

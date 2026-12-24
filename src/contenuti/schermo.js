@@ -4,9 +4,11 @@ import suoni from './suoni.json' with { type: 'json' };
 import testi from './testi.json' with { type: 'json' };
 
 export { musica as songs, suoni as sounds };
+/** Le piste senza un brano proprio usano quello più vicino per atmosfera. */
+export const songFor = (track) => (musica[track] ? track : { spiaggia: 'prato', notte: 'ghiaccio', vulcano: 'deserto' }[track] ?? 'prato');
 /** Frasi di riserva, sostituite da quelle consegnate. */
 export const commentary = {
   partenza: ['E sono partiti!'], sorpasso: ['{nome} passa avanti!'], colpito: ['Che botta per {nome}!'],
-  pecora: ['{nome} e un ostacolo di troppo!'], ultimogiro: ['Ultimo giro per {nome}!'], vittoria: ['{nome} vince la gara!'],
+  pecora: ['{nome} saluta la pecora!'], ostacolo: ['{nome} centra {cosa}!'], ultimogiro: ['Ultimo giro per {nome}!'], vittoria: ['{nome} vince la gara!'],
   ...testi.telecronaca,
 };

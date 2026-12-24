@@ -28,4 +28,6 @@ export const TRACKS = [
   },
   ...newTracks,
 ];
+/** Come la telecronaca chiama gli ostacoli. */
+export const MOVER_NAMES = { pecora: 'una pecora', rotolacampo: 'un rotolacampo', palla: 'una palla di neve', granchio: 'un granchio gigante', fantasma: 'un fantasmino', tizzone: 'un tizzone ardente' };
 export const trackById = (id) => TRACKS.find((t) => t.id === id);

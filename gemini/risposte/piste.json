@@ -1,0 +1,223 @@
+[
+  {
+    "pista": {
+      "id": "spiaggia",
+      "name": "Spiaggia",
+      "theme": "spiaggia",
+      "grip": 0.95,
+      "mover": "granchio",
+      "points": [
+        [0, -80],
+        [0, 0],
+        [0, 80],
+        [24, 140],
+        [82, 168],
+        [148, 168],
+        [210, 144],
+        [244, 90],
+        [244, 24],
+        [244, -42],
+        [244, -108],
+        [206, -162],
+        [144, -180],
+        [80, -180],
+        [26, -172],
+        [0, -134]
+      ],
+      "pads": [
+        { "f": 0.095, "lat": 0 },
+        { "f": 0.3, "lat": -4 },
+        { "f": 0.5, "lat": 4 },
+        { "f": 0.76, "lat": 0 }
+      ],
+      "ramps": [
+        { "f": 0.54, "lat": 0, "w": 10 },
+        { "f": 0.8, "lat": -2, "w": 9 }
+      ],
+      "movers": [
+        { "f": 0.24, "amp": 8, "speed": 0.7 },
+        { "f": 0.68, "amp": 9, "speed": 0.85 }
+      ]
+    },
+    "colori": {
+      "top": "#1ea7e1",
+      "low": "#b6f0ff",
+      "light": ["#ffffff", "#f5d79b", 2.0],
+      "sun": ["#fff4c2", 2.5],
+      "ground": ["#f5dca0", "#ebd090", "#fae4b2"],
+      "verge": "#40c9d4",
+      "road": "#596673",
+      "line": "#fff8dc",
+      "curb": "#ff6b4a",
+      "wall": ["#ff6b4a", "#fff6e2"],
+      "plant": "albero",
+      "leaves": ["#2ec46b", "#45d67d", "#22a858"],
+      "bush": ["#2db574", "#3cc983", "#249961"],
+      "hill": ["#42bf77", "#36ab68", "#55cf88"],
+      "clouds": "#ffffff"
+    },
+    "ostacolo": {
+      "id": "granchio",
+      "nome": "Granchio Gigante",
+      "forme": [
+        { "tipo": "cilindro", "misure": [0.75, 0.85, 0.55], "posizione": [0, 0.55, 0], "rotazione": [0, 0, 0], "colore": "#e63946" },
+        { "tipo": "scatola", "misure": [1.2, 0.28, 0.9], "posizione": [0, 0.22, 0], "rotazione": [0, 0, 0], "colore": "#ffd166" },
+        { "tipo": "sfera", "misure": [0.22], "posizione": [-0.32, 1.05, 0.42], "rotazione": [0, 0, 0], "colore": "#ffffff" },
+        { "tipo": "sfera", "misure": [0.22], "posizione": [0.32, 1.05, 0.42], "rotazione": [0, 0, 0], "colore": "#ffffff" },
+        { "tipo": "sfera", "misure": [0.1], "posizione": [-0.32, 1.07, 0.59], "rotazione": [0, 0, 0], "colore": "#1d1e2c" },
+        { "tipo": "sfera", "misure": [0.1], "posizione": [0.32, 1.07, 0.59], "rotazione": [0, 0, 0], "colore": "#1d1e2c" },
+        { "tipo": "anello", "misure": [0.28, 0.11], "posizione": [-0.76, 0.92, 0.26], "rotazione": [15, 25, 20], "colore": "#ff595e" },
+        { "tipo": "anello", "misure": [0.28, 0.11], "posizione": [0.76, 0.92, 0.26], "rotazione": [15, -25, -20], "colore": "#ff595e" }
+      ]
+    }
+  },
+  {
+    "pista": {
+      "id": "notte",
+      "name": "Notte Stellata",
+      "theme": "notte",
+      "grip": 0.78,
+      "mover": "fantasma",
+      "points": [
+        [0, -80],
+        [0, 0],
+        [0, 80],
+        [20, 142],
+        [74, 176],
+        [136, 166],
+        [180, 118],
+        [236, 94],
+        [298, 74],
+        [322, 12],
+        [298, -48],
+        [250, -92],
+        [202, -136],
+        [154, -180],
+        [92, -198],
+        [34, -182],
+        [4, -138]
+      ],
+      "pads": [
+        { "f": 0.095, "lat": -3 },
+        { "f": 0.29, "lat": 4 },
+        { "f": 0.65, "lat": 0 },
+        { "f": 0.88, "lat": -4 }
+      ],
+      "ramps": [
+        { "f": 0.085, "lat": 2, "w": 9 },
+        { "f": 0.68, "lat": 0, "w": 9 }
+      ],
+      "movers": [
+        { "f": 0.22, "amp": 8, "speed": 0.75 },
+        { "f": 0.47, "amp": 7, "speed": 0.9 },
+        { "f": 0.78, "amp": 9, "speed": 0.95 }
+      ]
+    },
+    "colori": {
+      "top": "#0b1033",
+      "low": "#2c2463",
+      "light": ["#7d8cff", "#29224d", 1.5],
+      "sun": ["#c8dcff", 1.8],
+      "ground": ["#1d2a4d", "#182342", "#24335c"],
+      "verge": "#3b4e87",
+      "road": "#2f3347",
+      "line": "#ffd21f",
+      "curb": "#00e5ff",
+      "wall": ["#00e5ff", "#ffd21f"],
+      "plant": "abete",
+      "leaves": ["#1e5f74", "#28748a", "#174b5e"],
+      "bush": ["#6d4aff", "#8766ff", "#5736db"],
+      "hill": ["#222654", "#1b1e45", "#2d326b"],
+      "stars": true
+    },
+    "ostacolo": {
+      "id": "fantasma",
+      "nome": "Fantasmino Burlone",
+      "forme": [
+        { "tipo": "cilindro", "misure": [0.58, 0.82, 1.05], "posizione": [0, 0.72, 0], "rotazione": [0, 0, 0], "colore": "#eef6ff" },
+        { "tipo": "sfera", "misure": [0.58], "posizione": [0, 1.25, 0], "rotazione": [0, 0, 0], "colore": "#eef6ff" },
+        { "tipo": "cono", "misure": [0.42, 0.65], "posizione": [0.06, 2.05, 0], "rotazione": [0, 0, -12], "colore": "#ffd21f" },
+        { "tipo": "sfera", "misure": [0.13], "posizione": [-0.22, 1.34, 0.5], "rotazione": [0, 0, 0], "colore": "#141830" },
+        { "tipo": "sfera", "misure": [0.13], "posizione": [0.22, 1.34, 0.5], "rotazione": [0, 0, 0], "colore": "#141830" },
+        { "tipo": "anello", "misure": [0.12, 0.05], "posizione": [0, 1.08, 0.56], "rotazione": [0, 0, 0], "colore": "#ff66b2" },
+        { "tipo": "sfera", "misure": [0.22], "posizione": [-0.76, 1.02, 0.18], "rotazione": [0, 0, 0], "colore": "#d6ebff" },
+        { "tipo": "sfera", "misure": [0.22], "posizione": [0.76, 1.02, 0.18], "rotazione": [0, 0, 0], "colore": "#d6ebff" }
+      ]
+    }
+  },
+  {
+    "pista": {
+      "id": "vulcano",
+      "name": "Vulcano",
+      "theme": "vulcano",
+      "grip": 1,
+      "mover": "tizzone",
+      "points": [
+        [0, -80],
+        [0, 0],
+        [0, 80],
+        [18, 142],
+        [74, 172],
+        [134, 148],
+        [156, 86],
+        [194, 34],
+        [256, 26],
+        [318, 30],
+        [364, -18],
+        [344, -80],
+        [292, -116],
+        [230, -132],
+        [168, -148],
+        [106, -164],
+        [44, -166],
+        [4, -134]
+      ],
+      "pads": [
+        { "f": 0.095, "lat": 4 },
+        { "f": 0.29, "lat": -5 },
+        { "f": 0.52, "lat": 5 },
+        { "f": 0.73, "lat": -3 }
+      ],
+      "ramps": [
+        { "f": 0.082, "lat": -2, "w": 9 },
+        { "f": 0.76, "lat": 0, "w": 8 }
+      ],
+      "movers": [
+        { "f": 0.21, "amp": 9, "speed": 0.85 },
+        { "f": 0.45, "amp": 8, "speed": 1.0 },
+        { "f": 0.9, "amp": 9, "speed": 1.1 }
+      ]
+    },
+    "colori": {
+      "top": "#3d131a",
+      "low": "#ff6b2b",
+      "light": ["#ffad75", "#4a231c", 1.8],
+      "sun": ["#ff9b4a", 2.3],
+      "ground": ["#3b3538", "#302b2e", "#474044"],
+      "verge": "#ff5e1a",
+      "road": "#4e464d",
+      "line": "#ffe680",
+      "curb": "#ff9f1c",
+      "wall": ["#ff4800", "#ffd21f"],
+      "plant": "cactus",
+      "leaves": ["#6b5344", "#7d604e", "#594438"],
+      "bush": ["#d94814", "#eb5e28", "#bf390b"],
+      "hill": ["#54373b", "#452c30", "#664348"],
+      "clouds": "#7a4448"
+    },
+    "ostacolo": {
+      "id": "tizzone",
+      "nome": "Tizzone Matto",
+      "forme": [
+        { "tipo": "sfera", "misure": [0.78], "posizione": [0, 0.88, 0], "rotazione": [0, 0, 0], "colore": "#3a2e33" },
+        { "tipo": "anello", "misure": [0.72, 0.16], "posizione": [0, 0.88, 0], "rotazione": [82, 0, 10], "colore": "#ff5500" },
+        { "tipo": "cono", "misure": [0.34, 0.72], "posizione": [0, 1.92, 0], "rotazione": [0, 0, 0], "colore": "#ffd21f" },
+        { "tipo": "cono", "misure": [0.22, 0.48], "posizione": [-0.3, 1.72, 0], "rotazione": [0, 0, 22], "colore": "#ff6b00" },
+        { "tipo": "cono", "misure": [0.22, 0.48], "posizione": [0.3, 1.72, 0], "rotazione": [0, 0, -22], "colore": "#ff6b00" },
+        { "tipo": "sfera", "misure": [0.18], "posizione": [-0.28, 1.02, 0.68], "rotazione": [0, 0, 0], "colore": "#fff6e2" },
+        { "tipo": "sfera", "misure": [0.18], "posizione": [0.28, 1.02, 0.68], "rotazione": [0, 0, 0], "colore": "#fff6e2" },
+        { "tipo": "scatola", "misure": [0.42, 0.18, 0.16], "posizione": [0, 0.66, 0.72], "rotazione": [0, 0, 0], "colore": "#ffbe0b" }
+      ]
+    }
+  }
+]

@@ -4,6 +4,7 @@ import './main.css';
 import QRCode from 'qrcode';
 import { FACES, ITEMS, SPLATS } from './art.js';
 import { lines } from './contenuti/index.js';
+import { songFor } from './contenuti/schermo.js';
 import { engine, hurry, music, musicTick, play, setVolume, unlock } from './game/audio.js';
 import { CHARS, charById } from './game/characters.js';
 import { makeCaster } from './game/comment.js';
@@ -12,7 +13,7 @@ import { makeScene } from './game/scene.js';
 import { DT, LAPS, makeRace, standings, step, useItem } from './game/sim.js';
 import { CUP_RACES, addCupRace, addRace, cupDone, newCup, packSeries, pickTrack, ranking, turnover, unpackSeries } from './game/series.js';
 import { makeTrack, trackIcon } from './game/track.js';
-import { TRACKS, trackById } from './game/tracks.js';
+import { MOVER_NAMES, TRACKS, trackById } from './game/tracks.js';
 import { directHost } from './direct.js';
 import { connect, randomCode } from './net.js';
 
@@ -170,7 +171,7 @@ function startRace(asCup = false) {
   race = makeRace(track, grid, { laps: laps() });
   race.karts.forEach((k, i) => { k.pid = grid[i].pid ?? null; });
   results = null; evening = null; phase = 'count'; lastCount = 4;
-  hush(); tuner.restart(); music(track.id); scene.setRace(race); setViews(); refresh(); wakeUi();
+  hush(); tuner.restart(); music(songFor(track.id)); scene.setRace(race); setViews(); refresh(); wakeUi();
 }
 
 const clock = (t) => { const m = Math.floor(t / 60), s = (t - m * 60).toFixed(2).padStart(5, '0'); return `${m}:${s}`; };
@@ -250,7 +251,7 @@ function drawMap() {
 function bigText(t) { const b = $('big'); b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 
 // ---------------------------------------------------------------- ciclo
-let last = performance.now(), acc = 0, lastCount = 4, tellAt = 0;
+let last = performance.now(), acc = 0, lastCount = 4, tellAt = 0, opened = false;
 function frame(now) {
   requestAnimationFrame(frame);
   const real = (now - last) / 1000, dt = Math.min(0.1, real); last = now; acc += dt;
@@ -259,7 +260,9 @@ function frame(now) {
   const inputs = [];
   for (const p of players.values()) { const k = kartOf(p); if (k) inputs[k.slot] = p.input; }
   while (acc >= DT) { acc -= DT; step(race, inputs); for (const k of race.karts) k.lapMsg = Math.max(0, (k.lapMsg ?? 0) - DT); events(); }
-  if (phase === 'count') { const n = Math.ceil(-race.time); if (n < lastCount && n > 0) { lastCount = n; bigText(String(n)); play('conto', 'count'); } if (race.time >= 0) phase = 'race'; }
+  if (phase === 'count') { const n = Math.ceil(-race.time); if (n < lastCount && n > 0) { lastCount = n; bigText(String(n)); play(`conto${n}`, 'count'); } if (race.time >= 0) { phase = 'race'; opened = false; } }
+  // La partenza si commenta quando c'è davvero qualcuno in testa.
+  if (phase === 'race' && !opened && race.time > 2.2) { opened = true; say('partenza', standings(race)[0].name, race.time); }
   if (phase === 'race' && race.over) endRace();
   scene.sync(acc / DT, dt, now / 1000); scene.render(views, dt, now / 1000); drawHud(); drawMap();
   engine(phase === 'race' || phase === 'count' ? race.karts.filter((k) => k.human).map((k) => k.v) : []);
@@ -270,11 +273,11 @@ function events() {
     if (e.type === 'boom') scene.boom(e.x, e.z, e.big);
     if (phase === 'lobby' || phase === 'end') continue;
     const human = race.karts[e.slot]?.human;
-    if (e.type === 'go') { bigText('Via!'); play('go'); say('partenza', '', race.time); }
+    if (e.type === 'go') { bigText('Via!'); play('via', 'go'); }
     else if (e.type === 'overtake' || e.type === 'lead') { if (human) { play(e.type === 'lead' ? 'primo' : 'sorpasso'); say('sorpasso', race.karts[e.slot].name, race.time); } }
     else if (e.type === 'zap') { play('zap'); const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
     else if (human || e.type === 'boom') play(e.type === 'use' && e.item === 'turbo' ? 'boost' : e.type);
-    if (e.type === 'hit' && human) { if (e.by === 'mover') { const m = trackById(track.id).mover; play({ palla: 'neve' }[m] ?? m); } say(e.by === 'mover' ? 'pecora' : 'colpito', race.karts[e.slot].name, race.time); }
+    if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say('colpito', name, race.time); else { play({ palla: 'neve' }[m] ?? m); say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); } }
     if (e.type === 'lap') { const k = race.karts[e.slot]; k.lapMsg = 1.8; if (human && k.lap === race.laps && race.laps > 1) { hurry(); say('ultimogiro', k.name, race.time); } }
     if (e.type === 'finish' && race.karts[e.slot].place === 1) say('vittoria', race.karts[e.slot].name, race.time);
     if (human && ['hit', 'pickup', 'boost', 'land', 'shrink', 'paint', 'dizzy', 'block'].includes(e.type)) fx(e.slot, e.type);

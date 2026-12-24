@@ -1,15 +1,15 @@
 // Telecronaca: poche frasi, mai una sull'altra, mai la stessa due volte di fila.
 import { commentary } from '../contenuti/schermo.js';
 
-const RANK = { sorpasso: 1, colpito: 2, pecora: 2, partenza: 3, ultimogiro: 4, vittoria: 5 };
+const RANK = { sorpasso: 1, colpito: 2, pecora: 2, ostacolo: 2, partenza: 3, ultimogiro: 4, vittoria: 5 };
 export function makeCaster(show, { lines = commentary, gap = 5, rng = Math.random } = {}) {
   let until = 0, level = 0; const lastLine = {};
-  return (kind, name, now) => {
+  return (kind, name, now, thing = '') => {
     const rank = RANK[kind];
     if (now < until && rank <= level) return false;
     const all = lines[kind] ?? [], pool = all.length > 1 ? all.filter((l) => l !== lastLine[kind]) : all;
     if (!pool.length) return false;
     const line = pool[Math.floor(rng() * pool.length)];
-    lastLine[kind] = line; until = now + gap; level = rank; show(line.replaceAll('{nome}', name ?? '')); return true;
+    lastLine[kind] = line; until = now + gap; level = rank; show(line.replaceAll('{nome}', name).replaceAll('{cosa}', thing)); return true;
   };
 }
