@@ -1,7 +1,7 @@
 {
   "name": "sgomma",
   "productName": "Sgomma",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Gioco di kart multiplayer: il telefono è il telecomando",
   "author": "Sgomma",
   "private": true,
@@ -9,11 +9,11 @@
   "main": "electron/main.js",
   "scripts": {
     "dev": "cf dev",
-    "build:app": "vite build --config vite.app.config.js",
+    "build:app": "vite build --config vite.app.config.js && node scripts/pacchetto.mjs",
     "start": "npm run build:app && electron .",
     "serve": "npm run build:app && node server/cli.js",
     "dist:mac": "npm run build:app && electron-builder --mac --universal",
-    "deploy": "cf deploy",
+    "deploy": "npm run build:app && cf deploy",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; font-src 'self' file:; style-src 'unsafe-inline'">
+<title>Sgomma</title>
+<style>
+@font-face { font-family:Titoli; src:url(titoli.woff2); }
+* { margin:0; box-sizing:border-box; }
+html,body { height:100%; }
+body { background:#1b1e26; color:#fff6e2; font:400 clamp(20px,3vh,28px)/1.25 Titoli,sans-serif; display:grid; grid-template-rows:1fr auto; overflow:hidden; user-select:none; cursor:default; }
+/* La copertina riempie lo spazio libero; sotto resta la fascia con lo stato. */
+#foto { background:url(../app-web/copertina.jpg) center 40%/cover; }
+#versione { position:fixed; right:18px; top:16px; background:#16181d; border-radius:99px; padding:6px 16px; font-size:18px; }
+footer { padding:clamp(18px,3.4vh,34px) clamp(24px,4vw,60px) clamp(24px,4.4vh,44px); }
+#riga { display:flex; justify-content:space-between; gap:24px; min-height:1.25em; }
+#pista { margin-top:14px; height:18px; border-radius:99px; background:#2f3542; overflow:hidden; }
+#barra { height:100%; width:100%; border-radius:99px; background:#ffd21f; transform:translateX(-100%); transition:transform .25s ease-out; }
+/* Quando non si sa quanto manca, la barra scorre. */
+.attesa #barra { width:30%; transition:none; animation:va 1.1s ease-in-out infinite alternate; }
+@keyframes va { from { transform:translateX(0); } to { transform:translateX(233%); } }
+@media (prefers-reduced-motion:reduce) { .attesa #barra { animation:none; width:100%; transform:none; opacity:.5; } }
+</style>
+</head>
+<body class="attesa">
+<div id="foto"></div>
+<div id="versione"></div>
+<footer><div id="riga"><span id="testo" role="status">Scaldo i motori…</span><span id="quanto"></span></div><div id="pista"><div id="barra"></div></div></footer>
+</body>
+</html>

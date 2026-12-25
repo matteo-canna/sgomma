@@ -6,3 +6,4 @@ app-web
 .DS_Store
 .env*
 .dev.vars*
+public/aggiornamento

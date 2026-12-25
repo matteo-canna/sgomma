@@ -65,3 +65,5 @@ button:focus-visible { outline:3px solid #2f7de1; outline-offset:3px; }
 #podium div { width:100%; border-radius:16px 16px 0 0; background:var(--road); display:grid; place-content:center; justify-items:center; line-height:1.1; animation:rise .7s cubic-bezier(.2,.9,.3,1) both; transform-origin:50% 100%; } #podium b { font:400 44px 'Lilita One',sans-serif; } #podium small { font-size:16px; }
 #podium .p1 div { height:min(21vh,190px); background:var(--sun); color:var(--ink); animation-delay:.9s; } #podium .p2 div { height:min(15vh,130px); animation-delay:.45s; } #podium .p3 div { height:min(10vh,90px); } @keyframes rise { from { transform:scaleY(0); } }
 @media (prefers-reduced-motion:reduce) { #podium div { animation:none; } #cast { transition:none; } #big.pop,.slot.roll svg,#flash.on { animation:none; } }
+/* La versione in uso, solo nella schermata iniziale. */
+#version { position:fixed; right:18px; top:16px; background:var(--road); color:var(--cream); border-radius:99px; padding:6px 16px; font:400 17px 'Lilita One',sans-serif; } #lobby[hidden] ~ #version { display:none; }

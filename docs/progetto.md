@@ -27,12 +27,13 @@
 - **Oggetti:** turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro. Chi è ultimo riceve quelli più forti; le probabilità sono in `CHANCES` dentro `src/game/sim.js`.
 - **Serata:** ognuno vota dal telefono; senza voti si passa alla pista successiva. La classifica resta finché non si preme "Azzera la serata" (dalla 0.3, per 12 ore anche chiudendo il gioco).
 
-## Versione 0.3 (in lavorazione, non pubblicata)
+## Versione 0.3
 - **Contenuti separati dal codice:** `src/contenuti/` contiene solo dati; `index.js` è l'unico ingresso, `schermo.js` quello che il telefono non scarica.
 - **Turni:** `turnover` in `series.js` decide chi riposa; il cambio avviene alla partenza, così chi esce vede il suo risultato.
 - **Torneo:** punti a parte, contano anche i kart del computer.
 - **Contenuti di Gemini:** gli originali sono in `gemini/risposte/` (le immagini grandi in `../gemini/risposte/`); in `src/contenuti/` c'è la versione corretta, che è quella che vale.
 - **Personaggi:** le velocità stanno tra 0,996 e 1,015. L'equilibrio si misura con `node test/equilibrio.mjs prato 200`.
+- **Aggiornamento automatico (app Mac):** `electron/aggiorna.js` confronta la versione con `/aggiornamento/versione.json` sul sito, scarica il pacchetto (meno di 1 MB), ne controlla l'impronta e lo mette in `Application Support/Sgomma/giochi`. Il pacchetto contiene solo le pagine del gioco. Se una versione non parte si torna all'ultima buona. Prova completa: `test/aggiorna.test.js`.
 - **Musica:** Spiaggia, Notte e Vulcano usano i brani di Prato, Ghiaccio e Deserto (`songFor`).
 - **Musica:** `music.js` programma le note 0,15 secondi prima, così il ritmo non dipende dalla fluidità.
 - **Inclinazione:** richiede una pagina sicura, quindi non c'è quando si gioca senza internet sulla sola rete locale.

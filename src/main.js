@@ -372,6 +372,8 @@ async function goOnline() {
 }
 $('online').onclick = goOnline;
 
+$('version').textContent = `Versione ${import.meta.env.VITE_VERSIONE}`;
 demo();
 requestAnimationFrame(frame);
 goOnline();
+document.documentElement.dataset.pronto = '1'; // l'app Mac controlla che il gioco sia partito
