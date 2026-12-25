@@ -1,6 +1,6 @@
 // Modelli fatti in Blender (sorgenti in modelli/*.py): caricamento, versione da lontano, vernice.
 import * as THREE from 'three';
-import { put } from './base.js';
+import { put, rimmed } from './base.js';
 import { insist } from './insisti.js';
 
 const files = import.meta.glob('./modelli/*.{json,webp}', { query: '?url', import: 'default', eager: true }), url = (name) => files[`./modelli/${name}`];
@@ -24,7 +24,7 @@ async function read(id) {
   const [g, map, stuff, normalMap] = await Promise.all([insist(() => fetch(url(`${id}.json`)).then((r) => { if (!r.ok) throw new Error(`risposta ${r.status}`); return r.json(); })), tex('colore', true), tex('materia'), tex('rilievo')]);
   // Le coordinate della texture sono capovolte rispetto a quelle di three: il rilievo va girato con loro.
   const skin = { map, roughnessMap: stuff, metalnessMap: stuff, normalMap, normalScale: new THREE.Vector2(1, -1), roughness: 1, metalness: 1 };
-  return { parts: Object.fromEntries(Object.entries(g).map(([name, s]) => [name, unpack(s)])), skin, plain: new THREE.MeshStandardMaterial(skin) };
+  return { parts: Object.fromEntries(Object.entries(g).map(([name, s]) => [name, unpack(s)])), skin, plain: rimmed(new THREE.MeshStandardMaterial(skin)) };
 }
 
 /** Più pezzi fermi in uno solo, tenendo separate la versione vicina e quella lontana. */
@@ -52,7 +52,7 @@ export function painted(color, many = false, of = 'kart') {
   const key = color + many + of; if (!paints.has(key)) {
     const { skin } = model(of), m = new THREE.MeshPhysicalMaterial({ ...skin, clearcoat: 0.8, clearcoatRoughness: 0.1, clearcoatMap: skin.roughnessMap }), tone = { value: new THREE.Color(color) };
     m.onBeforeCompile = (s) => { s.uniforms.tone = tone; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tone;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.), tone, texture2D(roughnessMap, vRoughnessMapUv).r);'); };
-    m.customProgramCacheKey = () => 'vernice'; paints.set(key, m);
+    m.customProgramCacheKey = () => 'vernice'; paints.set(key, rimmed(m));
   }
   return paints.get(key);
 }
@@ -76,6 +76,8 @@ export function makeCrowd(group) {
     return s;
   };
   return {
+    /** Sole basso: `x`, `z` metri d'ombra per metro d'altezza. Serve a non far comparire di colpo le ombre lunghe di chi è ancora lontano. */
+    slant: null,
     /** `list`: { x, y, z, r, s, sy, c }. `reach`: oltre, modello leggero. `max`: oltre, niente. */
     add(geometry, material, list, { reach = 40, max = 1e9, cast = true } = {}) {
       if (!list.length) return; geometry.computeBoundingSphere(); const ball = geometry.boundingSphere, n = list.length, k = { geometry, material, faraway: distant(material), ball, reach, max, cast, n, slots: [], colors: list.some((o) => o.c) ? new Float32Array(n * 3).fill(1) : null, mats: new Float32Array(n * 16), pos: new Float32Array(n * 4) };
@@ -84,6 +86,7 @@ export function makeCrowd(group) {
     },
     /** Prepara il riquadro `view`; `dark` è il centro della zona con le ombre, o null se si riusano quelle del riquadro prima. `lazy`: tiene la scelta del fotogramma prima, fatta con un po' di margine. */
     aim(view, cam, dark, half, px = 1e4, lazy = false) {
+      const S = this.slant, run = S ? Math.hypot(S.x, S.z) : 0;
       cam.updateMatrixWorld(); eye.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const P = eye.planes, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
       for (const k of kinds) {
         k.slots.forEach((s, i) => { if (i !== view && s) { s.near.visible = s.far.visible = false; if (s.dark) s.dark.visible = false; } });
@@ -92,7 +95,10 @@ export function makeCrowd(group) {
         const copy = (m, at, i) => { const A = m.instanceMatrix.array, M = k.mats; for (let j = 0, f = i * 16, t = at * 16; j < 16; j++) A[t + j] = M[f + j]; if (k.colors) { const C = m.instanceColor.array; C[at * 3] = k.colors[i * 3]; C[at * 3 + 1] = k.colors[i * 3 + 1]; C[at * 3 + 2] = k.colors[i * 3 + 2]; } };
         for (let i = 0; i < k.n; i++) {
           const x = k.pos[i * 4], y = k.pos[i * 4 + 1], z = k.pos[i * 4 + 2], r = k.pos[i * 4 + 3];
-          if (s.dark && dark && VIEW.dark && Math.abs(x - dark.x) < half + r && Math.abs(z - dark.z) < half + r) copy(s.dark, d++, i);
+          if (s.dark && dark && VIEW.dark) {
+            let sx = x - dark.x, sz = z - dark.z; if (S) { const on = Math.min(2 * r * run, Math.max(0, (sx * S.x + sz * S.z) / run)) / run; sx -= S.x * on; sz -= S.z * on; } // il punto dell'ombra più vicino al centro
+            if (Math.abs(sx) < half + r && Math.abs(sz) < half + r) copy(s.dark, d++, i);
+          }
           const q = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; if (q > max2 || q > (r * px / VIEW.tiny) ** 2) continue;
           let seen = true; const slack = r + 1 + Math.sqrt(q) * 0.05; for (let j = 0; j < 6 && seen; j++) { const n = P[j].normal; if (n.x * x + n.y * y + n.z * z + P[j].constant < -slack) seen = false; } if (!seen) continue;
           if (q < far2) copy(s.near, a++, i); else copy(s.far, b++, i);

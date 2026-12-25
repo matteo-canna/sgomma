@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RAMP } from '../sim.js';
-import { CLOCK, LUME, bake, colorMap, hook, layers, normalMap, put, seeded, std, tint } from './base.js';
+import { CLOCK, EDGE, HAZE, LUME, bake, colorMap, hook, layers, normalMap, put, seeded, std, tint } from './base.js';
 import { lighten, load, makeCrowd } from './modelli.js';
 import { atlasesOf, recipeOf } from './ricette.js';
 import { AIR, CLIP, POOLS, roadLook, soilLook } from './suolo.js';
@@ -33,6 +33,9 @@ function field2(seed) { const r = seeded(seed), t = Float32Array.from({ length: 
 
 export function buildWorld(track) {
   const W = recipeOf(track), group = new THREE.Group(), rnd = seeded(77), half = track.half, wall = track.wall, L = track.length, near = [], beats = [], pick = (list) => list[Math.floor(rnd() * list.length)], SUN = new THREE.Vector3(...W.sun).normalize(), v3 = (a) => `vec3(${a.map((v) => v.toFixed(3)).join(',')})`;
+  // Tramonto: contorni accesi, stoffa in controluce, foschia verso il sole, rilievi più profondi.
+  const T0 = W.tramonto, lin = (hex, k = 1) => v3(new THREE.Color(hex).multiplyScalar(k).toArray()), haze = T0 ? HAZE(v3(SUN.toArray()), lin(T0.glow)) : '', edge = T0 ? EDGE(lin(...T0.rim)) : '', deep = T0?.relief ?? 1, waves = T0?.waves ?? 1;
+  const through = T0 ? `\n#if NUM_DIR_LIGHTS > 0\n totalEmissiveRadiance+=diffuseColor.rgb*${lin(T0.glow)}*(.12+.95*smoothstep(0.,.9,-dot(normal,directionalLights[0].direction)));\n#endif\n` : '';
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < track.N; i++) { x0 = Math.min(x0, track.x[i]); x1 = Math.max(x1, track.x[i]); z0 = Math.min(z0, track.z[i]); z1 = Math.max(z1, track.z[i]); }
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, reach = Math.max(x1 - x0, z1 - z0), span = reach + 300, land2 = survey(track, cx, cz, span), D = land2.dist, face = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
@@ -57,14 +60,14 @@ export function buildWorld(track) {
 
   // ---------------------------------------------------------------- suolo
   const G = W.ground, soil0 = soilLook(G), lawnColor = (more) => `float big=n2(vW.xz*.018)*.6+n2(vW.xz*.06)*.4; diffuseColor.rgb*=mix(${v3(G.lo)},${v3(G.hi)},big);${more}`, water = pool ? POOLS[pool.look](pool) : null;
-  const field = hook(std('#ffffff', { map: soil0.map.clone(), normalMap: soil0.normal.clone(), roughness: G.rough ?? 0.95 }), { head: water ? 'uniform sampler2D pool; uniform vec3 poolAt;' : '', uniforms: { pool: { value: wet }, poolAt: { value: new THREE.Vector3(cx, cz, span) } }, late: water?.late ?? '',
-    color: lawnColor(`float away=smoothstep(25.,90.,distance(vW,cameraPosition)),wide=n2(vW.xz*.035),tuft=n2(vW.xz*.13+7.); diffuseColor.rgb*=1.+away*((wide-.5)*.5+(tuft-.5)*.22); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*${v3(G.dry)},away*smoothstep(.58,.85,n2(vW.xz*.022+31.)));${soil0.extra}${water?.color ?? ''}`), key: `campo-${W.id}-${!!W.night}` }); field.map.repeat.set(200, 200); field.normalMap.repeat.set(200, 200); field.normalScale.setScalar(soil0.bump);
+  const field = hook(std('#ffffff', { map: soil0.map.clone(), normalMap: soil0.normal.clone(), roughness: G.rough ?? 0.95 }), { head: water ? 'uniform sampler2D pool; uniform vec3 poolAt;' : '', uniforms: { pool: { value: wet }, poolAt: { value: new THREE.Vector3(cx, cz, span) } }, haze, late: T0 ? 'vec2 dq=vW.xz*.075; float d0=n2(dq)+.4*n2(dq*3.1); vec2 dg=vec2(n2(dq+vec2(.12,0.))+.4*n2((dq+vec2(.12,0.))*3.1),n2(dq+vec2(0.,.12))+.4*n2((dq+vec2(0.,.12))*3.1))-d0; normal=normalize(normal-(viewMatrix*vec4(dg.x,0.,dg.y,0.)).xyz*1.1);' : water?.late ?? '',
+    color: lawnColor(`float away=smoothstep(25.,90.,distance(vW,cameraPosition)),wide=n2(vW.xz*.035),tuft=n2(vW.xz*.13+7.); diffuseColor.rgb*=1.+away*((wide-.5)*.5+(tuft-.5)*.22); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*${v3(G.dry)},away*smoothstep(.58,.85,n2(vW.xz*.022+31.)));${soil0.extra}${water?.color ?? ''}`), key: `campo-${W.id}-${!!W.night}-${!!T0}` }); field.map.repeat.set(200, 200); field.normalMap.repeat.set(200, 200); field.normalScale.setScalar(soil0.bump * waves);
   const land = put(new THREE.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2), field, cx, -0.03, cz); land.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = (v * 2600) / 1800; }); land.receiveShadow = true; group.add(land);
-  const verge = hook(std('#ffffff', { map: soil0.map, normalMap: soil0.normal, roughness: G.rough ?? 0.95 }), { color: lawnColor(`${G.stripe ? `diffuseColor.rgb*=mix(${(1.14 - G.stripe).toFixed(2)},${(1.14 + G.stripe).toFixed(2)},smoothstep(-.12,.12,sin((vW.x+vW.z)*.62)));` : 'diffuseColor.rgb*=1.06;'}${soil0.extra}`), key: `bordo-${W.id}` }); soil0.map.repeat.set(4, 1); soil0.normal.repeat.set(4, 1); verge.normalScale.setScalar(soil0.bump * 0.8);
+  const verge = hook(std('#ffffff', { map: soil0.map, normalMap: soil0.normal, roughness: G.rough ?? 0.95 }), { color: lawnColor(`${G.stripe ? `diffuseColor.rgb*=mix(${(1.14 - G.stripe).toFixed(2)},${(1.14 + G.stripe).toFixed(2)},smoothstep(-.12,.12,sin((vW.x+vW.z)*.62)));` : 'diffuseColor.rgb*=1.06;'}${soil0.extra}`), haze, key: `bordo-${W.id}-${!!T0}` }); soil0.map.repeat.set(4, 1); soil0.normal.repeat.set(4, 1); verge.normalScale.setScalar(soil0.bump * 0.8 * waves);
   group.add(loft(track, [[-wall - 1, 0.005], [0, 0.005], [wall + 1, 0.005]], 9, verge));
 
   // ---------------------------------------------------------------- strada
-  const way = roadLook(W.road), tarmac = hook(std('#ffffff', { map: way.map, normalMap: way.normal, roughness: W.road.rough }), { color: `diffuseColor.rgb*=.88+.24*n2(vW.xz*.05);${W.road.glow ? `float ln=step(.025,vMapUv.x)*step(vMapUv.x,.047)+step(.953,vMapUv.x)*step(vMapUv.x,.975)+step(.489,vMapUv.x)*step(vMapUv.x,.511)*step(.46,fract(vMapUv.y))*step(fract(vMapUv.y),.873); totalEmissiveRadiance+=diffuseColor.rgb*ln*${W.road.glow.toFixed(2)};` : ''}`, late: way.late ?? '', key: `strada-${W.road.kind}-${W.road.glow ?? 0}` }); tarmac.normalScale.setScalar(way.bump);
+  const way = roadLook(W.road), tarmac = hook(std('#ffffff', { map: way.map, normalMap: way.normal, roughness: W.road.rough }), { color: `diffuseColor.rgb*=.88+.24*n2(vW.xz*.05);${W.road.glow ? `float ln=step(.025,vMapUv.x)*step(vMapUv.x,.047)+step(.953,vMapUv.x)*step(vMapUv.x,.975)+step(.489,vMapUv.x)*step(vMapUv.x,.511)*step(.46,fract(vMapUv.y))*step(fract(vMapUv.y),.873); totalEmissiveRadiance+=diffuseColor.rgb*ln*${W.road.glow.toFixed(2)};` : ''}`, haze, late: way.late ?? '', key: `strada-${W.road.kind}-${W.road.glow ?? 0}-${T0 ? W.id : ''}` }); tarmac.normalScale.setScalar(way.bump);
   group.add(loft(track, [[-half, 0.03], [half, 0.03]], 16, tarmac));
   const dust = layers(256, [[6, 0.6], [24, 0.6], [70, 0.7]], 63), earth = W.soil.map(rgb), soil = colorMap(256, (x, y, i) => mix(earth[0], earth[1], CLIP(0.5 + dust[i]))), soilM = hook(std('#ffffff', { map: soil, normalMap: normalMap(256, dust, 2.4), roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { color: 'float edge=abs(vMapUv.x-.5)*2.; float ragged=n2(vW.xz*1.6)*.55+n2(vW.xz*5.)*.25; diffuseColor.a*=smoothstep(1.,.62,edge+ragged*.6);', key: 'terra' });
   for (const s of [-1, 1]) { const m = loft(track, [[(half - 0.2) * s, 0.02], [(half + 1.6) * s, 0.02], [(half + 3.4) * s, 0.02]], 5, soilM); m.renderOrder = -1; group.add(m); }
@@ -86,7 +89,7 @@ export function buildWorld(track) {
   for (const list of stretch.values()) { const m = new THREE.Mesh(mergeGeometries(list), panel); m.castShadow = m.receiveShadow = true; group.add(m); }
 
   // ---------------------------------------------------------------- arredi: chi prende posto per primo tiene lontani gli altri
-  const crowd = makeCrowd(group), jobs = [], want = (a, p, list, o) => { if (list.length) jobs.push({ a, p, list, o }); }, own = W.atlas?.[0] ?? 'natura', tone = (q) => (q.c ? (q.odd && rnd() > 0.93 ? pick(q.odd) : pick(q.c)) : null);
+  const crowd = makeCrowd(group); if (T0) crowd.slant = { x: SUN.x / SUN.y, z: SUN.z / SUN.y }; const jobs = [], want = (a, p, list, o) => { if (list.length) jobs.push({ a, p, list, o }); }, own = W.atlas?.[0] ?? 'natura', tone = (q) => (q.c ? (q.odd && rnd() > 0.93 ? pick(q.odd) : pick(q.c)) : null);
   const stands = [[34, 1], [34, -1]].map(([d, s]) => ({ d, s, ...track.at(d, s * (wall + 11)) })), taken = stands.map((q) => ({ x: q.x, z: q.z, r: 23 })), open = (x, z, m) => D(x, z) > m && P(x, z) < -0.12 && taken.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > (q.r + 3) ** 2);
   const toRoad = (x, z) => { let b = 0, m = 1e9; for (let i = 0; i < track.N; i += 4) { const d = (x - track.x[i]) ** 2 + (z - track.z[i]) ** 2; if (d < m) { m = d; b = i; } } return Math.atan2(track.x[b] - x, track.z[b] - z); };
   // Archi sopra la strada, dove è dritta e nessun altro tratto passa vicino.
@@ -160,6 +163,7 @@ export function buildWorld(track) {
   const adPlain = std('#ffffff', { map: adT, roughness: 0.4 }), adBoard = (i) => { const b = new THREE.BoxGeometry(4.2, 0.95, 0.06), uv = b.attributes.uv; for (let n = 0; n < uv.count; n++) uv.setXY(n, (uv.getX(n) + i) / 4, uv.getY(n) * 0.8 + 0.2); return b; };
   for (const m of [adPlain, sign, bulb]) m.userData.shadeless = true;
   const fans = [], roofT = std('#ffffff', { side: THREE.DoubleSide, roughness: 0.6, map: face(512, 16, (x) => { for (let i = 0; i < 16; i++) { x.fillStyle = W.tent[(i + 1) % 2]; x.fillRect(i * 32, 0, 32, 16); } }) });
+  if (T0) hook(roofT, { late: through, key: `tendone-${W.id}` });
   // Tribune di legno con il tendone a strisce, come a una fiera di paese.
   const grain = layers(256, [[3, 0.3], [90, 0.5]], 77), plank = (hex, hex2) => { const a = rgb(hex), b = rgb(hex2); return std('#ffffff', { roughness: 0.85, map: colorMap(256, (x, y) => { const row = Math.floor(y / 32), g = grain[((y * 5) % 256) * 256 + ((x >> 3) + row * 37) % 256], c = mix(a, b, CLIP(0.5 + g + ((row * 7) % 5 - 2) * 0.11)); return y % 32 < 2 ? c.map((v) => v * 0.45) : c; }) }); };
   const oakW = plank('#a8693a', '#cf9257'), seatW = plank('#c98a4e', '#ecb87a'), canvas = (geo, bend) => { const g = geo, q = g.attributes.position; for (let i = 0; i < q.count; i++) bend(q, i); g.computeVertexNormals(); return g; };
@@ -179,14 +183,14 @@ export function buildWorld(track) {
   // Tutto ciò che si ripete arriva dai modelli di Blender, appena caricati. Un materiale per atlante e per movimento.
   let gone = false; const skins = new Map(), skinOf = (a, m, o) => {
     if (o.sky) return new THREE.MeshLambertMaterial({ map: m.skin.map, emissive: W.clouds.emissive, emissiveIntensity: 0.62, fog: false });
-    const move = o.move ?? (o.wind ? WIND('.011') : ''), key = `${a}|${move}`; if (!skins.has(key)) skins.set(key, hook(new THREE.MeshStandardMaterial({ ...m.skin, envMapIntensity: a === 'natura' ? 0.8 : 1, side: move && a !== 'folla' ? THREE.DoubleSide : THREE.FrontSide }), { move, color: `${a === 'natura' ? 'diffuseColor.rgb*=1.+.55*texture2D(roughnessMap,vRoughnessMapUv).r;' : ''}${LUME(W.glow)}`, key: `arredo-${a === 'natura'}-${W.glow}-${move}`, mask: true })); return skins.get(key);
+    const move = o.move ?? (o.wind ? WIND('.011') : ''), key = `${a}|${move}`; if (!skins.has(key)) skins.set(key, hook(new THREE.MeshStandardMaterial({ ...m.skin, envMapIntensity: a === 'natura' ? 0.8 : 1, side: move && a !== 'folla' ? THREE.DoubleSide : THREE.FrontSide }), { move, color: `${a === 'natura' ? 'diffuseColor.rgb*=1.+.55*texture2D(roughnessMap,vRoughnessMapUv).r;' : ''}${LUME(W.glow)}`, late: edge, haze, key: `arredo-${a === 'natura'}-${W.glow}-${move}-${T0 ? W.id : ''}`, mask: true })); if (T0 && a === own) skins.get(key).normalScale = m.skin.normalScale.clone().multiplyScalar(deep); return skins.get(key);
   };
   const place = (a, m) => { if (!m || gone) return; for (const j of jobs) if (j.a === a) { const g = m.parts[j.p]; if (!g) { console.warn('Manca il modello', a, j.p); continue; }
     if (j.o.spin) { const q = j.list[0], o = lighten(put(g, m.plain, 0, 0, 0), 120), hub = new THREE.Group(); hub.position.set(q.x, 0, q.z); hub.rotation.y = q.r; o.position.set(0, j.o.spin.y * q.s, j.o.spin.z * q.s); o.scale.setScalar(q.s); o.castShadow = true; hub.add(o); group.add(hub); beats.push((t) => { o.rotation.z = t * 0.5; }); continue; }
     crowd.add(g, skinOf(a, m, j.o), j.list, j.o.sky ? { reach: 1e5, cast: false } : j.o); } };
   const arrived = Promise.all(atlasesOf(track).map((a) => load(a).then((m) => place(a, m))));
 
-  const cloth = hook(std('#ffffff', { side: THREE.DoubleSide, roughness: 0.7 }), { move: 'transformed.z += sin(uT*6.+transformed.x*2.6+iw.z)*.16*transformed.x;', key: 'bandiere' }), flags = [], masts = [];
+  const cloth = hook(std('#ffffff', { side: THREE.DoubleSide, roughness: 0.7 }), { late: through, move: 'transformed.z += sin(uT*6.+transformed.x*2.6+iw.z)*.16*transformed.x;', key: `bandiere-${T0 ? W.id : ''}` }), flags = [], masts = [];
   for (let d = -48, i = 0; d < 95; d += 11, i++) for (const s of [1, -1]) { const p = track.at(d, s * (wall + 2.2)); masts.push({ x: p.x, z: p.z, y: 3.6 }); flags.push({ x: p.x, z: p.z, y: 6.5, r: 0.6, c: W.flags[i % 4] }); }
   scatter(new THREE.PlaneGeometry(2.6, 1.3, 10, 1).translate(1.3, 0, 0), cloth, flags); scatter(new THREE.CylinderGeometry(0.07, 0.09, 7.4, 8), chalk, masts);
   (W.balloons ? [[-58, 40, -22], [62, 62, 108], [-218, 55, 78], [22, 48, -242], [202, 70, -42]] : []).forEach(([x, y, z], i) => {
@@ -246,18 +250,20 @@ function hook2(m, k) {
 
 /** Cielo di una ricetta: tre tinte, sole o luna, alone, stelle, aurora. */
 export function makeSky() {
-  const u = { s: { value: new THREE.Vector3(0, 1, 0) }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, h: { value: new THREE.Color() }, stars: { value: 0 }, moon: { value: 0 }, aurora: { value: 0 }, uT: CLOCK };
+  const u = { s: { value: new THREE.Vector3(0, 1, 0) }, a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, c: { value: new THREE.Color() }, h: { value: new THREE.Color() }, stars: { value: 0 }, moon: { value: 0 }, aurora: { value: 0 }, rays: { value: 0 }, uT: CLOCK };
   const m = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 p; uniform vec3 s,a,b,c,h; uniform float stars,moon,aurora,uT;
+    fragmentShader: `varying vec3 p; uniform vec3 s,a,b,c,h; uniform float stars,moon,aurora,rays,uT;
       float h3(vec3 q){ q=fract(q*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.x+q.y)*q.z); }
       void main(){ vec3 d=normalize(p); float y=max(0.,d.y); vec3 k=mix(a,b,smoothstep(0.,.42,y)); k=mix(k,c,smoothstep(.35,1.,y)); float m=max(0.,dot(d,s));
         if(stars>0.){ vec3 q=d*150.,i=floor(q); float r=h3(i); k+=stars*step(.9955,r)*smoothstep(.42,0.,length(fract(q)-.5))*(1.6+1.2*sin(uT*(1.+r*3.)+r*900.))*smoothstep(.02,.25,y)*mix(vec3(1.,.9,.75),vec3(.75,.88,1.),fract(r*777.)); }
         if(aurora>0.){ float x=atan(d.x,d.z); for(int j=0;j<3;j++){ float f=float(j),e=.20+.08*f+.05*sin(x*3.+f*2.+uT*.12)+.03*sin(x*7.-uT*.2+f); float v=smoothstep(0.,.02,d.y-e)*exp(-max(0.,d.y-e)*(9.+f*3.)); v*=.55+.45*sin(x*38.+sin(x*9.+uT*.3)*4.+f*9.); v*=smoothstep(.1,.7,.5+.5*sin(x*1.7+f*1.9+uT*.05)); k+=aurora*v*mix(vec3(.12,1.,.55),vec3(.55,.25,1.),smoothstep(0.,.22,d.y-e))*.75; } }
         if(moon>0.){ float t=smoothstep(.9972,.9976,m); vec3 q=(d-s)*40.; float g=.82+.18*sin(q.x*5.+sin(q.y*4.))*cos(q.y*6.); k=mix(k,vec3(1.75,1.7,1.5)*g,t); k+=h*(pow(m,24.)*.16+pow(m,300.)*.35)*(1.-t); }
+        else if(rays>0.){ vec3 r=normalize(cross(vec3(0.,1.,0.),s)),q=cross(s,r); float w=atan(dot(d,q),dot(d,r)),b=.5+.25*sin(w*9.+uT*.05)+.17*sin(w*17.-uT*.07+1.3)+.08*sin(w*31.+uT*.04); // grande sole velato e raggi che ne escono
+          k+=h*(pow(m,5.)*.22+pow(m,40.)*.4+smoothstep(.45,.95,b)*pow(m,14.)*smoothstep(1.,.985,m)*.38*rays)+vec3(1.,.82,.5)*smoothstep(.9966,.9975,m)*5.; }
         else k+=h*(pow(m,6.)*.16+pow(m,60.)*.45)+vec3(1.,.93,.75)*smoothstep(.9988,.9994,m)*14.;
         gl_FragColor=vec4(k,1.); \n#include <colorspace_fragment>\n }`,
   }));
-  m.set = (W) => { u.s.value.set(...W.sun).normalize(); u.a.value.set(W.sky.low); u.b.value.set(W.sky.mid); u.c.value.set(W.sky.high); u.h.value.set(W.sky.halo); u.stars.value = W.sky.stars ?? 0; u.moon.value = W.sky.moon ?? 0; u.aurora.value = W.sky.aurora ?? 0; return m; };
+  m.set = (W) => { u.s.value.set(...W.sun).normalize(); u.a.value.set(W.sky.low); u.b.value.set(W.sky.mid); u.c.value.set(W.sky.high); u.h.value.set(W.sky.halo); u.stars.value = W.sky.stars ?? 0; u.moon.value = W.sky.moon ?? 0; u.aurora.value = W.sky.aurora ?? 0; u.rays.value = W.tramonto ? 1 : 0; return m; };
   return m;
 }

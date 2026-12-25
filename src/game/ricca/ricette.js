@@ -19,8 +19,10 @@ const DAY = {
     rings: [{ dome: 2, low: '#8fb070', n: 30, far: [0, 80], s: [62, 50], sy: [26, 26], y: -6, c: ['#82b45c', '#73a653', '#98c26a'], trees: ['Quercia', 'Pino'], tc: ['#5c9e46', '#6bab4a', '#4f9152'] }, { dome: 5, low: '#e2ecf6', n: 22, far: [210, 60], s: [90, 60], sy: [75, 75], y: -8, c: ['#8fb9e6', '#a3c7ee', '#86aee0'] }],
   },
   deserto: {
-    atlas: ['deserto'], sun: [-0.72, 0.42, 0.3], light: { hemi: ['#d3e4ff', '#c99a70', 1.0], sun: ['#ffdcae', 3.9], env: 0.55, fog: ['#ffe2c2', 190, 950], floor: '#b98a60' },
-    sky: { low: '#ffe9cc', mid: '#7cc4ea', high: '#2f7fc8', halo: '#ffd08a' },
+    // Tramonto: il sole sta basso in fondo al rettilineo di partenza. `tramonto` accende gli effetti che le altre piste non hanno.
+    atlas: ['deserto'], sun: [0.13, 0.27, 0.95], light: { hemi: ['#c9c6f0', '#c98f58', 1.0], sun: ['#ffbf73', 6.2], env: 0.55, fog: ['#f3b67c', 160, 920], floor: '#b07a52' },
+    sky: { low: '#ffc47c', mid: '#b98cae', high: '#4a62b8', halo: '#ffb45a' },
+    tramonto: { rim: ['#ffb05e', 3], glow: '#ffd08a', smoke: '#ffdcb8', relief: 1.5, waves: 1.15 },
     ground: { kind: 'sabbia', c: ['#cf9a5c', '#e2b274', '#f2cf9a'], lo: [0.86, 0.8, 0.74], hi: [1.1, 1.05, 1.0], dry: [1.12, 0.84, 0.7], stripe: 0 }, soil: ['#c07a45', '#dc9a5c'],
     road: { kind: 'asfalto', c: ['#5f5a5e', '#7d7473'], line: '#fff6e0', rough: 0.88 }, curb: ['#ffe9c4', '#c2452d'], tyres: ['#ffe2b0', '#c2452d'],
     ads: [['#c2452d', '#ffe2b0', 'SGOMMA'], ['#ffc13a', '#3a1f16', 'TURBO!'], ['#1f8f8a', '#fff3dc', 'CACTUS COLA'], ['#fff0d8', '#c2452d', 'SETE?']],
@@ -29,7 +31,7 @@ const DAY = {
     wood: { n: 190, of: [{ p: 'Saguaro', w: 1, c: ['#5fae4e', '#4f9c55', '#6cb65a'] }, { p: 'Botte', w: 0.5, c: ['#5fae4e', '#7dbb55'], s: [0.9, 0.8] }, { p: 'Fico', w: 0.6, c: ['#6cb65a', '#4f9c55'], s: [0.9, 0.8] }, { p: 'Lastra', w: 0.45, s: [1, 1.8] }, { p: 'Guglia', w: 1.6, grove: 5, s: [0.8, 0.9] }] },
     edge: [{ p: 'Botte', n: 60, s: [0.55, 0.6], c: ['#5fae4e', '#7dbb55'] }, { p: 'Fico', n: 60, s: [0.7, 0.5], c: ['#6cb65a', '#4f9c55'] }, { p: 'Lastra', n: 70, s: [0.5, 0.9] }, { p: 'Teschio', n: 12, s: [0.8, 0.5] }],
     arches: { p: 'Arco', n: 2, s: 2.7 }, marks: [{ p: 'Guglia', n: 3, s: 2.4, r: 11 }],
-    rings: [{ p: 'Mesa', n: 20, far: [10, 120], s: [0.8, 0.7], sy: [0.8, 0.9], y: -2 }, { p: 'Mesa', n: 16, far: [230, 80], s: [1.6, 1], sy: [1.7, 1.3], y: -4 }], clouds: { n: 18, emissive: '#ffe0c4', c: ['#ffffff', '#fff0e0'] },
+    rings: [{ p: 'Mesa', n: 20, far: [10, 120], s: [0.8, 0.7], sy: [0.8, 0.9], y: -2 }, { p: 'Mesa', n: 16, far: [230, 80], s: [1.6, 1], sy: [1.7, 1.3], y: -4 }], clouds: { n: 18, emissive: '#e6a08c', c: ['#ffdfc0', '#ffcbb0'] },
     air: { kind: 'polvere', n: 260, c: ['#ffd9a0'], size: 0.09, fall: 0.15, wind: [2.4, 0.8], alpha: 0.5 },
   },
   ghiaccio: {
@@ -148,7 +150,7 @@ const DAY = {
 
 /** Di notte: la stessa pista al chiaro di luna, con i lampioni accesi. */
 const nightly = (r) => ({
-  ...r, night: true, lamps: true, sun: [-0.45, 0.62, 0.5], glow: Math.max(2.6, r.glow), adGlow: 0.5, balloons: null, atlas: [...new Set([...(r.atlas ?? []), 'notte'])],
+  ...r, night: true, tramonto: null, lamps: true, sun: [-0.45, 0.62, 0.5], glow: Math.max(2.6, r.glow), adGlow: 0.5, balloons: null, atlas: [...new Set([...(r.atlas ?? []), 'notte'])],
   light: { hemi: ['#93a8ee', '#474c78', 1.2], sun: ['#b9caff', 1.75], env: 0.5, fog: ['#2f3d74', 90, 560], floor: '#2a3050' }, sky: { low: '#4a5a9c', mid: '#1f2a62', high: '#080c28', halo: '#a8b8ff', stars: 1, moon: 1 },
   road: { ...r.road, glow: 0.7 }, clouds: r.clouds && { n: 12, emissive: '#3f4a80', c: ['#9aa6e0'] }, air: r.air?.hot ? r.air : { kind: 'lucciola', n: 200, c: ['#fff29a', '#c8ff9a'], size: 0.14, fall: -0.05, wind: [0.2, 0.1], flutter: 1.6, low: true, hot: 2 }, float: { p: 'Lanterna', a: 'notte', n: 40, y: [16, 50], s: [0.8, 0.8] },
 });

@@ -57,12 +57,12 @@ function skids(max) {
 }
 
 export function makeEffects() {
-  const smoke = cloud(900, false), light = cloud(700, true), marks = skids(1400), group = new THREE.Group(), R = () => Math.random() - 0.5, was = []; let ground = ['#b99a63', '#4f9a35'];
+  const smoke = cloud(900, false), light = cloud(700, true), marks = skids(1400), group = new THREE.Group(), R = () => Math.random() - 0.5, was = []; let ground = ['#b99a63', '#4f9a35'], puff = '#eef0f2', lit = 1;
   group.add(marks.mesh, smoke.mesh, light.mesh);
   return {
     group,
-    /** `dust`: polvere e zolle nel colore del mondo. */
-    reset(dust) { ground = dust ?? ground; marks.wipe(); was.length = 0; },
+    /** `dust`: polvere e zolle nel colore del mondo; `smoke`: fumo delle gomme. */
+    reset(dust, smoke) { ground = dust ?? ground; puff = smoke ?? '#eef0f2'; lit = smoke ? 1.35 : 1; marks.wipe(); was.length = 0; },
     lens(px) { smoke.px.value = light.px.value = px; },
     burst(x, z, big) {
       for (let i = 0; i < (big ? 46 : 22); i++) { const a = Math.random() * 6.28, v = (big ? 15 : 8) * (0.4 + Math.random()); light.add(x, 1, z, Math.cos(a) * v, 3 + Math.random() * 9, Math.sin(a) * v, { color: i % 3 ? '#ff8a1f' : '#ffe27a', life: 0.55 + Math.random() * 0.4, from: 0.7, to: 0.1, alpha: 1, fall: 22, hot: 3 }); }
@@ -78,7 +78,7 @@ export function makeEffects() {
           if (k.drift && !air) {
             const tone = k.charge > SLIDE.big ? '#ff7a1a' : k.charge > SLIDE.small ? '#ffd21f' : '#4bc4ff';
             for (let j = 0; j < 2; j++) if (Math.random() < 0.75 * n) light.add(x, 0.15, z, -fx * v * 0.25 + rx * side * 3 + R() * 5, 2 + Math.random() * 4, -fz * v * 0.25 + rz * side * 3 + R() * 5, { color: tone, life: 0.22 + Math.random() * 0.25, from: 0.34, to: 0.06, alpha: 1, fall: 15, hot: 3.4 });
-            if (Math.random() < 0.55 * n) smoke.add(x, 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: '#eef0f2', life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4 });
+            if (Math.random() < 0.55 * n) smoke.add(x, 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: puff, life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4, hot: lit });
           }
           if (k.off && !air && v > 6 && Math.random() < 0.6 * n) { smoke.add(x, 0.2, z, R() * 3, 1.2 + Math.random() * 1.5, R() * 3, { color: ground[0], life: 0.7 + Math.random() * 0.4, from: 0.5, to: 2.3, alpha: 0.42 }); if (Math.random() < 0.5) smoke.add(x, 0.2, z, R() * 5 - fx * 4, 3 + Math.random() * 4, R() * 5 - fz * 4, { color: ground[1], life: 0.6, from: 0.22, to: 0.16, alpha: 1.6, fall: 16, drag: 0.4 }); }
           if (k.boost > 0) for (let j = 0; j < 2; j++) if (Math.random() < 0.8 * n) { const [ex, ez] = at(0.5 * side, -2.4); light.add(ex, m.position.y + 1.05 * s, ez, -fx * 6 + R() * 2, R() * 2, -fz * 6 + R() * 2, { color: Math.random() > 0.4 ? '#ff7a1a' : '#ffd21f', life: 0.28 + Math.random() * 0.22, from: 0.3, to: 0.05, alpha: 1, hot: 3.2 }); }

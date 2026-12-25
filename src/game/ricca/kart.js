@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CHARS } from '../characters.js';
-import { enrich, put, std, tint } from './base.js';
+import { CLOCK, enrich, put, std, tint } from './base.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { stickerSvg } from '../../garage.js';
 import { DARK, fuse, lighten, load, model, painted, piece } from './modelli.js';
@@ -63,6 +63,24 @@ function decal(id) {
 const plaque = new THREE.PlaneGeometry(0.38, 0.38);
 const flameGeo = [[0.23, 1.5], [0.12, 0.9]].map(([r, l]) => new THREE.ConeGeometry(r, l, 14, 1, true).translate(0, l / 2, 0));
 const flameMat = [['#ff7a12', 3], ['#fff0a0', 5]].map(([col, hot]) => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(hot), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
+
+/** Fiamme del tramonto: nucleo quasi bianco, bordo che sfuma, coda che trema, e la loro luce per terra. Vanno messe dopo `dress`. */
+let fire = null;
+export function torch(k) {
+  if (!k.rich) return;
+  fire ??= {
+    jet: new THREE.SphereGeometry(1, 18, 14).scale(0.3, 1.05, 0.3).translate(0, 0.95, 0), pool: new THREE.PlaneGeometry(4.6, 5.6).rotateX(-Math.PI / 2),
+    hot: new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: CLOCK },
+      vertexShader: 'varying vec3 n,e,ax; varying float l; uniform float uT; void main(){ l=clamp(position.y/2.,0.,1.); ax=(modelViewMatrix*vec4(0.,1.,0.,0.)).xyz; vec3 p=position; p.xz*=mix(1.2,.45,l); float w=l*l*.16; p.x+=sin(uT*47.-l*9.+modelMatrix[3].x)*w; p.z+=cos(uT*39.-l*8.)*w; vec4 q=modelViewMatrix*vec4(p,1.); n=normalMatrix*normal; e=-q.xyz; gl_Position=projectionMatrix*q; }',
+      fragmentShader: 'varying vec3 n,e,ax; varying float l; uniform float uT; void main(){ vec3 E=normalize(e); float c=abs(dot(normalize(n),E)),u=dot(normalize(ax),E),o=mix(1.-l*l,c,u*u),b=.86+.14*sin(l*26.-uT*70.),h=c*sqrt(c)*o*b; vec3 k=mix(vec3(1.7,.42,.03),vec3(3.,1.35,.2),smoothstep(.02,.25,h)); k=mix(k,vec3(4.2,3.5,2.3),smoothstep(.25,.6,h)); gl_FragColor=vec4(k*smoothstep(.08,.5,c)*pow(max(o,0.),.6),1.); }' }),
+    warm: new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: CLOCK }, vertexShader: 'varying vec2 p; void main(){ p=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'varying vec2 p; uniform float uT; void main(){ float a=max(0.,1.-dot(p,p)); gl_FragColor=vec4(vec3(1.,.36,.07)*a*a*(.42+.07*sin(uT*53.)),1.); }' }),
+  };
+  for (const f of k.flames) k.body.remove(f);
+  k.flames = [1, -1].map((s) => { const f = put(fire.jet, fire.hot, 0.5 * s, 0.99, -2.06, [-Math.PI / 2 - 0.12, 0, 0]); k.body.add(f); return f; });
+  const g = put(fire.pool, fire.warm, 0, 0.02, -3); k.shadow.add(g); k.flames.push(g); // appesa all'ombra: resta a terra anche nei salti
+  for (const f of k.flames) f.visible = false;
+}
 
 /** Veste un kart già montato; scudo, stelle e molla rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
 export function dress(k, id, look = {}) {

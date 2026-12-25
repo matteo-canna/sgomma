@@ -14,9 +14,12 @@ Sgomma resta un cartone: dal video si prende la luce, non la ruggine. Vincoli: 6
 - [ ] **Aria nel Deserto** (Volumetric Fog): polvere bassa e raggi attorno al sole. Oggi c'è solo una foschia che cresce con la distanza. Versione finta e leggera, non nebbia vera.
 
 ## 2. Una pista campione: Deserto al tramonto
-- [ ] Sole basso davanti al rettilineo, ombre lunghe e cielo caldo (Soft Directional Shadows: le ombre ci sono già, cambia l'angolo).
-- [ ] Sabbia con increspature e rocce con crepe più profonde (Procedural Noise e Normal Mapping: ci sono già, vanno rinforzati).
-- [ ] Confronto prima e dopo, poi Matteo decide se portarlo sulle altre piste.
+Fatto il 25 dicembre 2026, non ancora pubblicato. Tutto dipende dalla voce `tramonto` nella ricetta del Deserto (`src/game/ricca/ricette.js`): toglierla spegne gli effetti, metterla in un'altra ricetta li accende lì. Il Deserto di notte e le altre piste non cambiano. Qui ci sono già anche luce di bordo, stoffa in controluce, fiamme nuove, polvere bassa e raggi del punto 1.
+- [x] Sole basso davanti al rettilineo, ombre lunghe e cielo caldo (Soft Directional Shadows: le ombre ci sono già, cambia l'angolo).
+- [x] Sabbia con increspature e rocce con crepe più profonde (Procedural Noise e Normal Mapping: ci sono già, vanno rinforzati).
+- [x] Confronto prima e dopo.
+- [ ] Misura dei 60 fps in quattro a Mac freddo.
+- [ ] Matteo decide se portarlo sulle altre piste.
 
 ## 3. Acqua
 - [ ] **Riflessi di luce sul fondo** (Water Caustics) nell'acqua bassa di Spiaggia, Giungla e Ciliegi.

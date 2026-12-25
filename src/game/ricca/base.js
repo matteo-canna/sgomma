@@ -69,8 +69,20 @@ export const normalMap = (n, h, k) => texture(n, (d) => { for (let y = 0; y < n;
 /** Parti luminose dei modelli: nella texture «materia» hanno ruvidità zero. */
 export const LUME = (k) => `totalEmissiveRadiance += diffuseColor.rgb*(1.-smoothstep(.015,.04,texture2D(roughnessMap,vRoughnessMapUv).g))*${k.toFixed(2)};`;
 
-/** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. `late`: dopo ruvidità e rilievo, per cambiarli. */
-export function hook(m, { color = '', move = '', late = '', key, mask = false, uniforms = {}, head = '' }) {
+/** Filo di luce del sole sul contorno. Si ferma un attimo prima del taglio esatto, dove nascerebbero puntini sfavillanti; `rim` è il colore per la forza. */
+export const EDGE = (rim) => `\n#if NUM_DIR_LIGHTS > 0\n { vec3 eV=normalize(vViewPosition),eL=directionalLights[0].direction; float eN=dot(nonPerturbedNormal,eV),eF=1.-clamp(eN,0.,1.); totalEmissiveRadiance+=${rim}*eF*eF*eF*smoothstep(.02,.2,eN)*smoothstep(-.3,.3,dot(nonPerturbedNormal,eL))*(.3+.7*max(0.,-dot(eV,eL))); }\n#endif\n`;
+/** Il filo di luce per kart e piloti, che passano da una pista all'altra: nero = spento. Lo accende chi disegna la gara. */
+export const RIM = { value: new THREE.Color(0) };
+export function rimmed(m) {
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.rimC = RIM; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimC;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if(rimC.r>0.) ${EDGE('rimC').trim().replace(/^#if.*\n|\n#endif$/g, '')}`); };
+  m.customProgramCacheKey = () => `orlo-${key}`; return m;
+}
+/** Aria del tramonto: polvere bassa sul suolo e foschia che si accende verso il sole. `sun` e `glow` sono già scritti per lo shader. */
+export const HAZE = (sun, glow) => `\n#ifdef USE_FOG\n { float aF=smoothstep(fogNear,fogFar,vFogDepth),aL=.42*(1.-exp(-max(0.,vFogDepth-28.)*.008))*exp(-max(0.,vW.y)*.11),aS=max(0.,dot(normalize(vW-cameraPosition),${sun})); aS*=aS*aS; gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,${glow},aS*.8),1.-(1.-aF)*(1.-aL*(.55+.75*aS))); }\n#endif\n`;
+
+/** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. `late`: dopo ruvidità e rilievo, per cambiarli. `haze`: foschia propria (vuole anche `color`). */
+export function hook(m, { color = '', move = '', late = '', haze = '', key, mask = false, uniforms = {}, head = '' }) {
   m.onBeforeCompile = (s) => {
     s.uniforms.uT = CLOCK; Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -80,6 +92,7 @@ export function hook(m, { color = '', move = '', late = '', key, mask = false, u
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>\n${color}`);
     if (late) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${late}`);
+    if (haze) s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', haze);
     // Con `mask` la tinta del singolo oggetto colora solo le parti segnate nel rosso della texture «materia».
     if (mask) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)\n diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, texture2D(roughnessMap, vRoughnessMapUv).r);\n#endif');
   };
