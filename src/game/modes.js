@@ -23,7 +23,7 @@ export const doubled = (race) => race.mode === 'stelle' && left(race) <= LAST;
 
 function giveCrown(race, k, from = null) {
   const c = race.crown;
-  Object.assign(c, { holder: k.slot, lock: CROWN_LOCK });
+  Object.assign(c, { holder: k.slot, lock: CROWN_LOCK, free: 0 });
   k.stat.corona = (k.stat.corona ?? 0) + 1;
   if (from) say(race, 'crownlost', from);
   say(race, 'crown', k, { from: from?.slot ?? null });
@@ -40,6 +40,10 @@ const corona = {
     const c = race.crown; c.lock = Math.max(0, c.lock - dt);
     if (c.holder !== null) { const k = race.karts[c.holder]; if (k.done === null) k.pts += dt; return; }
     if (c.lock > 0) return;
+    // Nessuno la raccoglie e l'hanno superata tutti: torna davanti al gruppo, così la si rincorre ancora.
+    c.free = (c.free ?? 0) + dt;
+    const g = race.karts.map((k) => gap(race.track.length, c.d, k.dist));
+    if (c.free > 2.5 && g.every((n) => n < -6 || n > 150)) { const front = race.karts.reduce((a, b) => (gap(race.track.length, b.dist, a.dist) > 0 ? b : a)), d = front.dist + 70, p = race.track.at(d, 0); Object.assign(c, { x: p.x, z: p.z, d, lat: 0, free: 0 }); say(race, 'crownback'); return; }
     for (const k of race.karts) if (k.done === null && k.spin <= 0 && k.y < 2.5 && (k.x - c.x) ** 2 + (k.z - c.z) ** 2 < 9) return giveCrown(race, k);
   },
   /** Chi porta la corona va piano, chi è rimasto indietro lo raggiunge in fretta. */

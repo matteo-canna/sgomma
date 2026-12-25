@@ -91,3 +91,12 @@ test('caos: più oggetti in giro e più colpi quando è scatenato', () => {
   const sum = [0, 1, 2].map((caos) => { const n = { use: 0, hit: 0 }; for (let s = 1; s <= 10; s++) { const c = count(run(make('gara', { caos, rng: rng(s * 7) }), 240)); n.use += c.use; n.hit += c.hit ?? 0; } return [n.use / 10, n.hit / 10]; });
   console.log('oggetti e colpi per gara', JSON.stringify(sum)); assert.ok(sum[0][0] < sum[1][0] && sum[1][0] < sum[2][0] && sum[0][1] < sum[2][1]);
 });
+
+test('corona: se la superano tutti torna davanti al gruppo', () => {
+  const race = make('corona', { rng: rng(3) }); while (race.time < 8) step(race, []);
+  const L = race.track.length, back = Math.min(...race.karts.map((k) => k.dist)) - 60, p = race.track.at(back);
+  Object.assign(race.crown, { holder: null, lock: 0, d: back, x: p.x, z: p.z, lat: 0, free: 0 });
+  let seen = false; for (let i = 0; i < 240 && !seen; i++) { race.events.length = 0; step(race, []); seen = race.events.some((e) => e.type === 'crownback'); }
+  if (!seen) return assert.notEqual(race.crown.holder, null); // il computer è tornato a prenderla prima
+  for (const k of race.karts) assert.ok(((((race.crown.d - k.dist) % L) + L * 1.5) % L) - L / 2 > 0);
+});

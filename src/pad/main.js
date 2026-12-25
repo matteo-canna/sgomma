@@ -176,7 +176,8 @@ function wait(title, text) {
 // Mentre si aspetta: un consiglio o una regola di casa. A chi chiude il torneo tocca la penitenza.
 const tips = [...waiting.consigli, ...waiting.varianti.map((v) => `Regola di casa: ${v}`)]; let tipAt = Math.floor(Math.random() * tips.length);
 function paintTip() {
-  const p = st?.penalty; $('tip').hidden = !p && !(st && (st.phase !== 'end' || !st.res) && !st.cap); $('tip').classList.toggle('penalty', !!p); $('tip').textContent = p ? `Penitenza: ${p}` : tips[tipAt];
+  const p = st?.penalty; $('penance').hidden = !p; $('penance').textContent = p ? `Penitenza: ${p}` : '';
+  $('tip').hidden = !(st && (st.phase !== 'end' || !st.res) && !st.cap); $('tip').textContent = tips[tipAt];
 }
 setInterval(() => { tipAt = (tipAt + 1 + Math.floor(Math.random() * 5)) % tips.length; if (!$('wait').hidden) paintTip(); }, 9000);
 

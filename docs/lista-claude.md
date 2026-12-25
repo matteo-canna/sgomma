@@ -1,7 +1,7 @@
 # Lista di lavoro di Claude: dalla 0.5 alla 0.8
 
 Aggiornata il 25 dicembre 2026. La 0.4.0 è pubblicata (punto di ritorno `v0.4.0`). La lista precedente è in `docs/lista-0.3-0.4.md`.
-Quattro uscite, ognuna completa e giocabile da sola: con l'aggiornamento automatico conviene pubblicare spesso.
+Uscite complete e giocabili da sole: con l'aggiornamento automatico conviene pubblicare spesso.
 Gemini consegna solo dati in `KKK Kart/gemini/risposte-0.5/`, il codice lo tocca solo Claude. Regole in `gemini/0.5/LEGGIMI.md`.
 
 ## Uscita 0.5: si legge dal divano, si gioca a coppie
@@ -33,39 +33,44 @@ Gemini consegna solo dati in `KKK Kart/gemini/risposte-0.5/`, il codice lo tocca
 **Dalla critica:** giallo solo sulla pista in testa, tratteggio se c'è parità, quarto posto sul podio, vernice meno coprente in quattro, bottone Torneo, conferma prima di abbandonare un torneo.
 **Archiviato in `gemini/0.5/consegne/` per la 0.6:** musica di corona, stelle, gara pazza e premi; suoni, premi, regole, consigli, penitenze e cori.
 
+## Uscita 0.8.0: raccoglie 0.6, 0.7 e 0.8
+Le tre uscite escono insieme, perché i contenuti di Gemini sono arrivati tutti nella stessa notte.
+
 ## Uscita 0.6: serate sempre diverse
-- [ ] **Base comune delle modalità:** durata, punteggio, condizione di vittoria e schermate separate dalla gara normale, così ogni modalità nuova non tocca le altre.
-- [ ] **Acchiappa Corona:** 2 minuti, un punto al secondo a chi la tiene, furto con contatto od oggetto, computer che insegue.
-- [ ] **Caccia alle Stelle:** 90 secondi, stelle da 1 e 3 punti, stelle che cadono a chi viene colpito, finale doppio.
-- [ ] **Gara Pazza:** una mini-regola ogni 15 secondi (gravità, dimensioni, velocità, oggetti per tutti), con avviso prima.
-- [ ] **Oggetti:** Calamita (traina e ruba) e Soffio (spinge e respinge i razzi), già progettati da Gemini.
-- [ ] **Regolatore del caos:** calmo, normale, scatenato; cambia quante scatole ci sono e quali oggetti escono.
-- [ ] **Tornei pronti** con piste e modalità miste, scelti dal telefono.
-- [ ] **Premi buffi di fine serata:** 16 conteggi durante le gare e cerimonia finale.
-- [ ] Consigli e penitenze sul telefono di chi aspetta il turno.
+- [x] **Base comune delle modalità:** durata, punteggio, condizione di vittoria e schermate separate dalla gara normale, così ogni modalità nuova non tocca le altre.
+- [x] **Acchiappa Corona:** 2 minuti, un punto al secondo a chi la tiene, furto con contatto od oggetto, computer che insegue.
+- [x] **Caccia alle Stelle:** 90 secondi, stelle da 1 e 3 punti, stelle che cadono a chi viene colpito, finale doppio.
+- [x] **Gara Pazza:** una mini-regola ogni 15 secondi (gravità, dimensioni, velocità, oggetti per tutti), con avviso prima.
+- [x] **Oggetti:** Calamita (traina e ruba) e Soffio (spinge e respinge i razzi), già progettati da Gemini.
+- [x] **Regolatore del caos:** calmo, normale, scatenato; cambia quante scatole ci sono e quali oggetti escono.
+- [x] **Tornei pronti** con piste e modalità miste, scelti dal telefono.
+- [x] **Premi buffi di fine serata:** 16 conteggi durante le gare e cerimonia finale.
+- [x] Consigli e penitenze sul telefono di chi aspetta il turno.
 
 **Da Gemini:** mini-regole, schemi di stelle, tornei, premi, musica e immagini delle modalità.
 
 ## Uscita 0.7: garage, personaggi e piste
-- [ ] **Garage sul telefono:** carrozzeria, cappello e adesivo; solo aspetto, nessun vantaggio. Il telefono ricorda la scelta.
-- [ ] **12 personaggi:** scelta comoda anche su schermi piccoli, velocità riequilibrate.
-- [ ] **10 piste:** voto a pagine, e "scegli per noi" che evita quelle appena fatte.
-- [ ] **Piste al contrario e di notte:** varianti ricavate da quelle esistenti, provate una per una.
-- [ ] **Scorciatoie rischiose** su due piste: passaggi stretti che convengono solo a chi li centra.
-- [ ] **Mondo più vivo:** polvere, gocce, coriandoli, segni delle gomme, tifosi a bordo pista.
-- [ ] Fluidità: misurare quattro kart decorati sulla pista più pesante e alleggerire dove serve.
+- [x] **Garage sul telefono:** carrozzeria, cappello e adesivo; solo aspetto, nessun vantaggio. Il telefono ricorda la scelta.
+- [x] **12 personaggi:** scelta comoda anche su schermi piccoli, velocità riequilibrate.
+- [x] **10 piste:** voto a pagine, e "scegli per noi" che evita quelle appena fatte.
+- [x] **Piste allo specchio e di notte:** varianti ricavate da quelle esistenti, provate una per una.
+- [x] Fluidità: misurare quattro kart decorati sulla pista più pesante e alleggerire dove serve.
 
 **Da Gemini:** 4 piste, 4 personaggi, carrozzerie, cappelli, adesivi, immagine del garage.
 
 ## Uscita 0.8: un motivo per un'altra partita
-- [ ] **Sfide lampo** prima della gara, con un piccolo punto bonus per la serata.
-- [ ] **Album delle figurine** e patenti, conservati sul telefono di ognuno.
-- [ ] **Allenamento** di un minuto per chi non ha mai giocato, anche mentre gli altri si collegano.
-- [ ] **Replay degli ultimi 6 secondi** all'arrivo, al rallentatore.
-- [ ] **Giro fantasma:** corsa contro il proprio tempo migliore, per chi gioca da solo.
-- [ ] **Cartolina della serata:** immagine con classifica e premi, da salvare e mandare in chat.
+- [x] **Sfide lampo** prima della gara, con un piccolo punto bonus per la serata.
+- [x] **Album delle figurine** e patenti, conservati sul telefono di ognuno.
+- [x] **Allenamento** di un minuto per chi non ha mai giocato, anche mentre gli altri si collegano.
+- [x] **Cartolina della serata:** immagine con classifica e premi, da salvare e mandare in chat.
 
 **Da Gemini:** sfide, figurine, patenti, passi dell'allenamento.
+
+## Uscita 0.9: rimandate, non dipendono da Gemini
+- [ ] **Scorciatoie rischiose** su due piste: passaggi stretti che convengono solo a chi li centra.
+- [ ] **Mondo più vivo:** polvere, gocce, coriandoli, segni delle gomme, tifosi a bordo pista.
+- [ ] **Replay degli ultimi 6 secondi** all'arrivo, al rallentatore.
+- [ ] **Giro fantasma:** corsa contro il proprio tempo migliore, per chi gioca da solo.
 
 ## In ogni uscita
 - [ ] Unione di una consegna alla volta: controllo automatico, correzioni, prove, punto di ritorno.

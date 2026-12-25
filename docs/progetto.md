@@ -39,3 +39,13 @@
 - **Musica:** Spiaggia, Notte e Vulcano usano i brani di Prato, Ghiaccio e Deserto (`songFor`).
 - **Musica:** `music.js` programma le note 0,15 secondi prima, così il ritmo non dipende dalla fluidità.
 - **Inclinazione:** richiede una pagina sicura, quindi non c'è quando si gioca senza internet sulla sola rete locale.
+
+## Versione 0.8
+- **Modalità:** ognuna è un gruppo di agganci in `RULES` (`src/game/modes.js`); `sim.js` li chiama e non sa quale modalità si gioca. La Gara Pazza cambia solo `race.fx`.
+- **Corona dimenticata:** se tutti la superano, dopo 2,5 s ricompare 70 m davanti al gruppo.
+- **Una sola tabella di misure** (`awards.js`) per premi, sfide lampo (`dares.js`) e figurine (`pad/album.js`).
+- **Album:** sta nel telefono (`localStorage`); ogni gara ha un codice, così conta una volta sola.
+- **Allenamento:** gara senza rivali, i passi sono in `school.js`.
+- **Varianti:** una pista già corsa nella serata torna allo specchio, poi di notte (`variant` in `tracks.js`).
+- **Miniature** di Ciliegi, Giungla, Sapone e Autunno: riprese dal gioco, non disegnate.
+- **Equilibrio misurato** su 2614 gare: ogni personaggio vince tra il 21 e il 27%.

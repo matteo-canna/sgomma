@@ -351,7 +351,7 @@ const CROWN = '<svg class="crown" viewBox="0 0 64 64" aria-hidden="true"><path d
 /** Dov'è la corona per chi guida `k`. */
 function crownInfo(k) {
   const c = race.crown, h = c.holder === null ? null : race.karts[c.holder]; if (h === k) return 'Hai la corona: scappa!';
-  const g = Math.round(gap(track, h ? h.dist : c.d, k.dist) / 5) * 5; return `Corona${h ? ` a ${h.name}` : ' libera'}: ${Math.abs(g)} m ${g >= 0 ? 'avanti' : 'dietro'}`;
+  const g = Math.round(gap(track, h ? h.dist : c.d, k.dist) / 5) * 5; return `Corona${h ? ` a ${h.name}` : ' libera'}: ${Math.abs(g) < 10 ? 'vicinissima!' : `${Math.abs(g)} m ${g >= 0 ? 'avanti' : 'dietro'}`}`;
 }
 const note = (k, text, sec = 1.6) => { k.note = text; k.noteUntil = race.time + sec; };
 const setText = (h, key, val, f) => { if (h.seen[key] !== val) { h.seen[key] = val; f(val); } };
@@ -371,11 +371,11 @@ function drawHud() {
     const danger = k.done === null && threat(race, k), side = danger ? { '-1': '◀ Razzo!', 0: '▼ Razzo!', 1: 'Razzo! ▶' }[danger.side] : '';
     setText(h, 'alert', side, (v) => { if (v && h.alert.hidden) { play('avviso'); fx(k.slot, 'alert'); } h.alert.hidden = !v; h.alert.textContent = v; });
     // In basso al centro: la sfida lampo prima del via, o l'istruzione dell'allenamento.
-    const d = dares.get(k.pid), l = school && lesson(k.slot), task = l ? (k.done === null || l.ok ? l.mac : '') : d && phase === 'count' ? `${d.nome}: ${d.testo}` : d && k.dareUntil > race.time ? `Sfida riuscita: ${d.nome}` : '';
+    const d = dares.get(k.pid), l = school && lesson(k.slot), task = l ? (k.done === null || l.ok ? l.mac : '') : d && phase === 'count' && $('rule').hidden ? `${d.nome}: ${d.testo}` : d && k.dareUntil > race.time ? `Sfida riuscita: ${d.nome}` : '';
     setText(h, 'task', task, (v) => { h.task.hidden = !v; h.task.textContent = v; h.task.classList.toggle('ok', l ? l.ok : !!d?.done); h.task.classList.toggle('dare', !l && !d?.done); });
     setText(h, 'paint', k.paint > 0, (v) => { h.paint.hidden = !v; });
     if (k.paint > 0) h.paint.style.opacity = Math.min(0.85, k.paint / 1.4);
-    setText(h, 'msg', school && k.done !== null ? 'Allenamento finito!' : k.done !== null ? (race.limit ? 'Tempo scaduto!' : 'Traguardo!') : k.auto ? 'Telefono scollegato: guida il computer' : phase === 'count' ? ($('rule').hidden ? track.name : '') : k.noteUntil > race.time ? k.note : k.wrong > 0.7 && !race.crown ? 'Contromano!' : k.dizzy > 0 ? 'Sterzo al contrario!' : k.small > 0 ? 'Rimpicciolito!' : k.lapMsg > 0 && !race.limit ? (k.lap === race.laps ? 'Ultimo giro!' : `Giro ${k.lap}`) : '', (v) => { h.msg.textContent = v; });
+    setText(h, 'msg', school && k.done !== null ? 'Allenamento finito!' : k.done !== null ? (race.limit ? 'Tempo scaduto!' : 'Traguardo!') : k.auto ? 'Guida il computer' : phase === 'count' ? ($('rule').hidden ? track.name : '') : k.noteUntil > race.time ? k.note : k.wrong > 0.7 && !race.crown ? 'Contromano!' : k.dizzy > 0 ? 'Sterzo al contrario!' : k.small > 0 ? 'Rimpicciolito!' : k.lapMsg > 0 && !race.limit ? (k.lap === race.laps ? 'Ultimo giro!' : `Giro ${k.lap}`) : '', (v) => { h.msg.textContent = v; });
   }
 }
 
@@ -432,6 +432,7 @@ function events() {
     if (e.type === 'mini') { play('regola', 'zap'); continue; }
     if (e.type === 'miniwarn') { play('avviso'); for (const k of race.karts) fx(k.slot, 'mini'); continue; }
     if (e.type === 'miniend') continue;
+    if (e.type === 'crownback') { play('stellona', 'primo'); for (const k of race.karts) note(k, 'La corona è davanti!'); continue; }
     if (e.type === 'lastcall') { hurry(); play('scade', 'avviso'); if (race.mode === 'stelle') bigText('x2'); continue; }
     if (e.type === 'timeup') { play('traguardo', 'finish'); bigText('Stop!'); continue; }
     if (e.type === 'crown') { play('corona', 'primo'); say('corona', who.name, race.time); note(who, 'Corona presa!'); }
@@ -481,14 +482,14 @@ function refresh() {
   $('mode').hidden = !ready; $('mode').innerHTML = `<img src="${modeImg(mode)}" alt=""><span><b>${MODES[mode].name}</b><small>${pairs() ? `${badge(0)}${names[0]} – ${names[1]}${badge(1)}` : MODES[mode].brief}</small></span>`;
   for (const id of ['caos', 'caosEnd']) { $(id).hidden = !ready; $(id).textContent = `Caos: ${CHAOS[chaos]}`; }
   const m = MODES[modeNow()]; $('ruleImg').src = modeImg(modeNow()); $('ruleName').textContent = m.name; $('ruleText').textContent = m.brief;
-  $('nextMode').hidden = cupOn(); $('nextMode').textContent = MODES[mode].name; $('prizes').hidden = !night.size; $('prizes').textContent = $('awards').hidden ? 'Premi della serata' : 'Chiudi i premi';
+  $('nextMode').hidden = cupOn(); $('nextMode').textContent = `Si gioca: ${MODES[mode].name}`; $('prizes').hidden = !night.size; $('prizes').textContent = $('awards').hidden ? 'Premi della serata' : 'Chiudi i premi';
   $('school').hidden = !ready; $('cup').hidden = !ready; $('cupAgain').hidden = cupOn();
   $('again').disabled = !ready; $('again').textContent = cupOn() ? 'Prossima gara' : cup ? 'Gara singola' : 'Rivincita';
   if (!leaving) $('back').textContent = cupOn() ? 'Abbandona il torneo' : 'Torna al QR'; if (!leaving) $('quit').textContent = cupOn() ? 'Abbandona il torneo' : 'Esci dalla gara'; $('reset').hidden = cupOn();
   const c = changes(), listed = (l) => l.map((id) => players.get(id).name).join(', '), wait = queue().length;
   const text = c.in.length ? `Prossima gara: tocca a ${listed(c.in)}. Riposa ${listed(c.out)}.` : wait && cupOn() ? `In attesa: ${wait}. Entrano a fine torneo.` : wait ? `In attesa: ${wait}. Entrano dopo la prossima gara.` : '';
   for (const el of document.querySelectorAll('.turns')) { el.hidden = !text; el.textContent = text; }
-  const night = ranking(series).slice(0, 3); $('night').hidden = !night.length; $('nightText').textContent = `Serata in corso: ${night.map((r) => `${r.name} ${r.pts}`).join(' · ')}`;
+  const best = ranking(series).slice(0, 3); $('night').hidden = !best.length; $('nightText').textContent = `Serata in corso: ${best.map((r) => `${r.name} ${r.pts}`).join(' · ')}`;
   $('where').textContent = where;
   if (phase === 'lobby') parade();
   if (link) tellPads();
