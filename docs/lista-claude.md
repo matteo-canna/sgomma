@@ -6,30 +6,32 @@ Gemini consegna solo dati in `KKK Kart/gemini/risposte-0.5/`, il codice lo tocca
 
 ## Uscita 0.5: si legge dal divano, si gioca a coppie
 **Schermo del Mac**
-- [ ] Posizione e giro in riquadri scuri, più grandi, lontani dai bordi.
-- [ ] Telecamera più alta quando si gioca in tre o quattro.
-- [ ] Mappa: puntini più grandi per le persone, contorno netto.
-- [ ] Casella dell'oggetto nascosta quando è vuota, con un lampo quando arriva qualcosa.
-- [ ] Bordo viola per chi ha il capogiro, rosa per chi è sulla colla.
-- [ ] Segni oltre ai colori (forma o iniziale) per chi confonde rosso e verde.
-- [ ] Frecce gialle all'esterno delle curve strette.
-- [ ] Avviso "arriva un razzo" con la direzione, e distacco da chi precede.
-- [ ] Scritta "CPU" sui kart del computer, in attesa e all'arrivo.
-- [ ] A fine gara: sfondo sfocato, senza la riga dello schermo diviso.
+- [x] Posizione e giro in riquadri scuri, più grandi, lontani dai bordi.
+- [x] Telecamera più alta quando si gioca in tre o quattro.
+- [x] Mappa: puntini più grandi per le persone, contorno netto.
+- [x] Casella dell'oggetto nascosta quando è vuota, con un lampo quando arriva qualcosa.
+- [x] Bordo viola per chi ha il capogiro, rosa per chi è sulla colla.
+- [x] Segni oltre ai colori (forma o iniziale) per chi confonde rosso e verde.
+- [x] Frecce gialle all'esterno delle curve strette.
+- [x] Avviso "arriva un razzo" con la direzione, e distacco da chi precede.
+- [x] Scritta "CPU" sui kart del computer, in attesa e all'arrivo.
+- [x] A fine gara: sfondo sfocato, senza la riga dello schermo diviso.
 
 **Telefono**
-- [ ] Muso e nome al posto dei millisecondi; resta un pallino di stato.
-- [ ] Tasto oggetto che pulsa quando è pronto, più lontano dal Gas.
-- [ ] Tasto clacson.
-- [ ] Aiuti facoltativi per ogni giocatore: gas automatico e sterzo assistito, per i bambini.
+- [x] Muso e nome al posto dei millisecondi; resta un pallino di stato.
+- [x] Tasto oggetto che pulsa quando è pronto, più lontano dal Gas.
+- [x] Tasto clacson.
+- [x] Aiuti facoltativi per ogni giocatore: gas automatico e sterzo assistito, per i bambini.
 
 **Sfida a Coppie**
-- [ ] Scelta della modalità dal telefono del primo giocatore; squadre a caso o a scelta; il computer completa le coppie.
-- [ ] Oggetti che non colpiscono il compagno, spinta amica tamponandolo, punti sommati.
-- [ ] Punteggio di squadra, segno sopra il compagno, bordo della squadra sul telefono.
-- [ ] Torneo a coppie di 4 gare.
+- [x] Scelta della modalità dal telefono del primo giocatore; squadre a caso o a scelta; il computer completa le coppie.
+- [x] Oggetti che non colpiscono il compagno, spinta amica tamponandolo, punti sommati.
+- [x] Punteggio di squadra, segno sopra il compagno, bordo della squadra sul telefono.
+- [x] Torneo a coppie di 4 gare.
 
-**Da Gemini:** musica, suoni, clacson, telecronaca, nomi delle squadre, critica.
+**Da Gemini, unito il 25 dicembre 2026:** musica di Spiaggia, Notte Stellata, Vulcano e Coppie; suoni; clacson; telecronaca; 21 coppie di nomi; miniature delle tre piste.
+**Dalla critica:** giallo solo sulla pista in testa, tratteggio se c'è parità, quarto posto sul podio, vernice meno coprente in quattro, bottone Torneo, conferma prima di abbandonare un torneo.
+**Archiviato in `gemini/0.5/consegne/` per la 0.6:** musica di corona, stelle, gara pazza e premi; suoni, premi, regole, consigli, penitenze e cori.
 
 ## Uscita 0.6: serate sempre diverse
 - [ ] **Base comune delle modalità:** durata, punteggio, condizione di vittoria e schermate separate dalla gara normale, così ogni modalità nuova non tocca le altre.

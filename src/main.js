@@ -43,6 +43,7 @@ let order = null; // pid nell'ordine d'arrivo: decide chi riposa se siete più d
 // Sfida a Coppie: due squadre da due, scelte dal telefono e completate dal computer.
 const TEAM_COLORS = ['#ffd21f', '#3d8bff'];
 let mode = ls('sgomma.modo') === 'coppie' ? 'coppie' : 'gara', names = null, sides = null; // sides = squadre della gara in corso
+let leaving = null; // tasto d'uscita in attesa del secondo tocco
 const newNames = () => { const other = teamNames.filter((n) => n !== names); names = other[Math.floor(Math.random() * other.length)]; };
 newNames();
 const pairs = () => mode === 'coppie', teamsNow = () => formTeams(seated().filter((p) => p.on).map((p) => ({ id: p.pid, side: p.side ?? null })));
@@ -227,9 +228,9 @@ function endRace() {
 
 /** « Marmitte 17 – 8 Freni a mano ». */
 const teamLine = (pts, label = '') => `${label ? `<small>${label}</small>` : ''}${badge(0)}<span>${sides[0]}</span><b>${pts[0]}</b><s></s><b>${pts[1]}</b><span>${sides[1]}</span>${badge(1)}`;
-/** Podio del torneo: secondo, primo, terzo. A coppie: la squadra che vince al centro, l'altra ai lati. */
+/** Podio del torneo: secondo, primo, terzo e quarto a terra. A coppie: la squadra che vince al centro, l'altra ai lati. */
 function podium(board, teams) {
-  $('podium').replaceChildren(...(teams ? [2, 0, 1, 3] : [1, 0, 2]).filter((i) => board[i]).map((n) => {
+  $('podium').replaceChildren(...(teams ? [2, 0, 1, 3] : [1, 0, 2, 3]).filter((i) => board[i]).map((n) => {
     const r = board[n], i = teams ? Number(n > 1) : n, li = document.createElement('li'); li.className = `p${i + 1}`;
     li.innerHTML = `<q></q>${FACES[r.char]}<strong></strong><div><b>${i + 1}º</b><small>${teams ? sides[r.team] : `${r.pts} punti`}</small></div>`;
     li.querySelector('strong').textContent = r.name; li.querySelector('q').textContent = i ? '' : quote(r.char, 'vittoria'); return li;
@@ -353,13 +354,14 @@ function refresh() {
     li.lastChild.textContent = p ? p.name : c.name; return li;
   }));
   const count = tally();
-  for (const box of document.querySelectorAll('.tracks')) box.replaceChildren(...TRACKS.map((t) => { const li = document.createElement('li'); li.className = count[t.id] ? 'on' : ''; li.style.backgroundImage = `url(${img(t.id)})`; li.innerHTML = `<span>${t.name}</span><b>${ps.filter((p) => p.on && p.vote === t.id).map((p) => `<i style="background:${charById(p.char).color}"></i>`).join('')}</b>`; return li; }));
+  const top = Math.max(...Object.values(count));
+  for (const box of document.querySelectorAll('.tracks')) box.replaceChildren(...TRACKS.map((t) => { const li = document.createElement('li'); li.className = count[t.id] && count[t.id] === top ? (Object.values(count).filter((n) => n === top).length > 1 ? 'tie' : 'on') : ''; li.style.backgroundImage = `url(${img(t.id)})`; li.innerHTML = `<span>${t.name}</span><b>${ps.filter((p) => p.on && p.vote === t.id).map((p) => `<i style="background:${charById(p.char).color}"></i>`).join('')}</b>`; return li; }));
   const ready = ps.some((p) => p.on);
   $('start').disabled = !ready; $('start').textContent = ready ? 'Inizia la gara' : 'Aspetto il primo telefono';
   $('mode').hidden = !ready; $('mode').innerHTML = pairs() ? `<span>A coppie:</span> ${badge(0)}${names[0]} – ${names[1]}${badge(1)}` : 'Si gioca: tutti contro tutti';
   $('cup').hidden = !ready; $('cupAgain').hidden = cupOn();
   $('again').disabled = !ready; $('again').textContent = cupOn() ? 'Prossima gara' : cup ? 'Gara singola' : 'Rivincita';
-  $('back').textContent = cupOn() ? 'Abbandona il torneo' : 'Torna al QR'; $('quit').textContent = cupOn() ? 'Abbandona il torneo' : 'Esci dalla gara'; $('reset').hidden = cupOn();
+  if (!leaving) $('back').textContent = cupOn() ? 'Abbandona il torneo' : 'Torna al QR'; if (!leaving) $('quit').textContent = cupOn() ? 'Abbandona il torneo' : 'Esci dalla gara'; $('reset').hidden = cupOn();
   const c = changes(), listed = (l) => l.map((id) => players.get(id).name).join(', '), wait = queue().length;
   const text = c.in.length ? `Prossima gara: tocca a ${listed(c.in)}. Riposa ${listed(c.out)}.` : wait && cupOn() ? `In attesa: ${wait}. Entrano a fine torneo.` : wait ? `In attesa: ${wait}. Entrano dopo la prossima gara.` : '';
   for (const el of document.querySelectorAll('.turns')) { el.hidden = !text; el.textContent = text; }
@@ -383,7 +385,12 @@ function applyVolume() { setVolume(VOLUMES[vol][1]); $('audio').textContent = `A
 function nextVolume() { vol = (vol + 1) % VOLUMES.length; ls('sgomma.audio', VOLUMES[vol][0]); applyVolume(); play('votato', 'use'); }
 $('audio').onclick = () => { unlock(); nextVolume(); }; applyVolume(); $('trophy').src = img('coppa');
 $('mode').onclick = () => { unlock(); setMode(pairs() ? 'gara' : 'coppie'); };
-$('back').onclick = $('quit').onclick = demo;
+// Uscire a metà torneo lo cancella: anche qui serve un secondo tocco.
+for (const id of ['back', 'quit']) $(id).onclick = () => {
+  const go = !cupOn() || leaving?.id === id; clearTimeout(leaving?.timer); leaving = null;
+  if (go) return demo();
+  leaving = { id, timer: setTimeout(() => { leaving = null; refresh(); }, 3000) }; refresh(); $(id).textContent = 'Sicuro? Tocca ancora';
+};
 $('full').onclick = () => { unlock(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
 document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Riduci' : 'Schermo intero'; });
 let idle; const wakeUi = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => (phase === 'race' || phase === 'count') && document.body.classList.add('idle'), 2500); };
