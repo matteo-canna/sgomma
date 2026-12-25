@@ -1,14 +1,23 @@
 // Polvere, fumo, scintille, segni delle gomme: riserve fisse, niente si crea durante la gara.
 import * as THREE from 'three';
+import { layers } from './base.js';
+
+/** Bozzi del fumo, uguali per tutti gli sbuffi ma girati e spostati a caso. */
+function lumps() { const n = 64, h = layers(n, [[4, 0.6], [9, 0.45], [20, 0.25]], 91), d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) d[i * 4] = d[i * 4 + 3] = Math.min(255, Math.max(0, 127 + h[i] * 200)); const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
 
 function cloud(max, glow) {
-  const g = new THREE.BufferGeometry(), pos = new Float32Array(max * 3), col = new Float32Array(max * 4), size = new Float32Array(max);
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(max * 3), col = new Float32Array(max * 4), size = new Float32Array(max), way = new Float32Array(max * 3).map(() => Math.random());
+  g.setAttribute('way', new THREE.BufferAttribute(way, 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('tone', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('size', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
   const m = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { px: { value: 600 } },
-    vertexShader: 'attribute vec4 tone; attribute float size; varying vec4 c; uniform float px; void main(){ c=tone; vec4 q=modelViewMatrix*vec4(position,1.); c.a*=smoothstep(1.5,8.,-q.z); gl_Position=projectionMatrix*q; gl_PointSize=min(size*px/max(.5,-q.z),px*.3); }',
-    fragmentShader: glow ? 'varying vec4 c; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.1,d)*c.a; if(a<.01) discard; gl_FragColor=vec4(c.rgb*a,a); }'
-      : 'varying vec4 c; void main(){ vec2 p=gl_PointCoord-.5; float d=length(p)*2.; float a=smoothstep(1.,.35,d)*c.a; if(a<.01) discard; gl_FragColor=vec4(c.rgb*(1.08-p.y*.5),a); }',
+    transparent: true, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { px: { value: 600 }, lump: { value: glow ? null : lumps() } },
+    // `way`: per le scintille è la velocità (diventano strisce), per il fumo tre numeri a caso.
+    vertexShader: `attribute vec4 tone; attribute float size; attribute vec3 way; varying vec4 c; varying vec3 w; uniform float px;
+      void main(){ c=tone; vec4 q=modelViewMatrix*vec4(position,1.); c.a*=smoothstep(1.5,8.,-q.z); gl_Position=projectionMatrix*q; float s=size;
+      ${glow ? 'vec2 d=(modelViewMatrix*vec4(way,0.)).xy; float l=length(d); w=vec3(d/max(l,.001),1.+min(l*.22,3.5)); s*=w.z;' : 'w=way;'}
+      gl_PointSize=min(s*px/max(.5,-q.z),px*.3); }`,
+    fragmentShader: glow ? 'varying vec4 c; varying vec3 w; void main(){ vec2 p=(gl_PointCoord-.5)*2.; p.y=-p.y; vec2 k=vec2(dot(p,w.xy),dot(p,vec2(-w.y,w.x))*w.z); float d=length(k); float a=smoothstep(1.,.1,d)*c.a; if(a<.01) discard; gl_FragColor=vec4(c.rgb*a,a); }'
+      : 'varying vec4 c; varying vec3 w; uniform sampler2D lump; void main(){ vec2 p=gl_PointCoord-.5; float t=w.z*6.28,n=texture2D(lump,mat2(cos(t),sin(t),-sin(t),cos(t))*p*.55+w.xy).r-.5; float d=length(p)*2.+n*.75; float a=smoothstep(.92,.4,d)*c.a; if(a<.01) discard; gl_FragColor=vec4(c.rgb*(1.06-p.y*.55+n*.5),a); }',
   });
   const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = glow ? 6 : 5;
   const list = Array.from({ length: max }, () => ({ life: 0 })); let next = 0; const k = new THREE.Color();
@@ -20,9 +29,9 @@ function cloud(max, glow) {
         if (p.life <= 0) { size[i] = 0; return; }
         p.life -= dt; const f = Math.exp(-p.drag * dt); p.vx *= f; p.vz *= f; p.vy = p.vy * f - p.fall * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 0.06) { p.y = 0.06; p.vy *= -0.4; }
         const t = 1 - Math.max(0, p.life) / p.max; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; size[i] = p.life > 0 ? p.from + (p.to - p.from) * t : 0;
-        col[i * 4] = p.r; col[i * 4 + 1] = p.g; col[i * 4 + 2] = p.b; col[i * 4 + 3] = p.alpha * Math.min(1, t * 8) * (1 - t);
+        col[i * 4] = p.r; col[i * 4 + 1] = p.g; col[i * 4 + 2] = p.b; if (glow) { way[i * 3] = p.vx; way[i * 3 + 1] = p.vy; way[i * 3 + 2] = p.vz; } col[i * 4 + 3] = p.alpha * Math.min(1, t * 8) * (1 - t);
       });
-      for (const a of ['position', 'tone', 'size']) g.attributes[a].needsUpdate = true;
+      for (const a of glow ? ['position', 'tone', 'size', 'way'] : ['position', 'tone', 'size']) g.attributes[a].needsUpdate = true;
     },
   };
 }
@@ -69,7 +78,7 @@ export function makeEffects() {
             if (Math.random() < 0.55 * n) smoke.add(x, 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: '#eef0f2', life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4 });
           }
           if (k.off && !air && v > 6 && Math.random() < 0.6 * n) { smoke.add(x, 0.2, z, R() * 3, 1.2 + Math.random() * 1.5, R() * 3, { color: '#b99a63', life: 0.7 + Math.random() * 0.4, from: 0.5, to: 2.3, alpha: 0.42 }); if (Math.random() < 0.5) smoke.add(x, 0.2, z, R() * 5 - fx * 4, 3 + Math.random() * 4, R() * 5 - fz * 4, { color: '#4f9a35', life: 0.6, from: 0.22, to: 0.16, alpha: 1.6, fall: 16, drag: 0.4 }); }
-          if (k.boost > 0 && Math.random() < 0.8 * n) { const [ex, ez] = at(0.5 * side, -2.4); light.add(ex, m.position.y + 1.05 * s, ez, -fx * 6 + R() * 2, R() * 2, -fz * 6 + R() * 2, { color: Math.random() > 0.4 ? '#ff7a1a' : '#ffd21f', life: 0.28 + Math.random() * 0.22, from: 0.62, to: 0.1, alpha: 0.9, hot: 2.6 }); }
+          if (k.boost > 0) for (let j = 0; j < 2; j++) if (Math.random() < 0.8 * n) { const [ex, ez] = at(0.5 * side, -2.4); light.add(ex, m.position.y + 1.05 * s, ez, -fx * 6 + R() * 2, R() * 2, -fz * 6 + R() * 2, { color: Math.random() > 0.4 ? '#ff7a1a' : '#ffd21f', life: 0.28 + Math.random() * 0.22, from: 0.3, to: 0.05, alpha: 1, hot: 3.2 }); }
         }
         if (old.air && !air) for (let j = 0; j < 14; j++) { const a = (j / 14) * 6.28; smoke.add(m.position.x + Math.cos(a), 0.2, m.position.z + Math.sin(a), Math.cos(a) * 7, 0.8, Math.sin(a) * 7, { color: k.off ? '#b99a63' : '#e4e0d8', life: 0.6, from: 0.7, to: 2.2, alpha: 0.5 }); }
         if (v < 4 && !air && Math.random() < 0.12 * n) { const [ex, ez] = at(0.5 * (Math.random() > 0.5 ? 1 : -1), -2.2); smoke.add(ex, 1.05, ez, -fx * 1.5, 0.7, -fz * 1.5, { color: '#d8dadf', life: 0.8, from: 0.2, to: 0.9, alpha: 0.35 }); }

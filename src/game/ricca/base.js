@@ -63,7 +63,7 @@ export const colorMap = (n, fn) => texture(n, (d) => { for (let i = 0; i < n * n
 export const normalMap = (n, h, k) => texture(n, (d) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, a = (h[y * n + ((x + 1) % n)] - h[y * n + ((x - 1 + n) % n)]) * k, b = (h[((y + 1) % n) * n + x] - h[((y - 1 + n) % n) * n + x]) * k, l = 1 / Math.hypot(a, b, 1); d[i * 4] = 127.5 - a * l * 127.5; d[i * 4 + 1] = 127.5 + b * l * 127.5; d[i * 4 + 2] = 127.5 + l * 127.5; d[i * 4 + 3] = 255; } });
 
 /** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. */
-export function hook(m, { color = '', move = '', key }) {
+export function hook(m, { color = '', move = '', key, mask = false }) {
   m.onBeforeCompile = (s) => {
     s.uniforms.uT = CLOCK;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -72,6 +72,8 @@ export function hook(m, { color = '', move = '', key }) {
     if (color) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uT;
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>\n${color}`);
+    // Con `mask` la tinta del singolo oggetto colora solo le parti segnate nel rosso della texture «materia».
+    if (mask) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, texture2D(roughnessMap, vRoughnessMapUv).r);');
   };
   m.customProgramCacheKey = () => key; return m;
 }
@@ -84,7 +86,7 @@ const quad = (fragmentShader, uniforms, o = {}) => new FullScreenQuad(new THREE.
 export function makeFinish(renderer) {
   const main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), chain = [2, 4, 8, 16, 32].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }));
   main.scissorTest = true;
-  const down = quad('varying vec2 v; uniform sampler2D t; uniform vec2 p; uniform float cut; vec3 s(vec2 o){ return min(texture2D(t,v+o*p).rgb,vec3(12.)); } void main(){ vec3 c=s(vec2(0.))*4.+s(vec2(-1.))+s(vec2(1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.)); c/=8.; float l=max(c.r,max(c.g,c.b)); c*=mix(1.,smoothstep(.95,1.9,l),cut); gl_FragColor=vec4(c,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() }, cut: { value: 1 } });
+  const down = quad('varying vec2 v; uniform sampler2D t; uniform vec2 p; uniform float cut; vec3 s(vec2 o){ return min(texture2D(t,v+o*p).rgb,vec3(4.5)); } void main(){ vec3 c=s(vec2(0.))*4.+s(vec2(-1.))+s(vec2(1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.)); c/=8.; float l=max(c.r,max(c.g,c.b)); c*=mix(1.,smoothstep(.95,1.9,l),cut); gl_FragColor=vec4(c,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() }, cut: { value: 1 } });
   const up = quad('varying vec2 v; uniform sampler2D t; uniform vec2 p; vec3 s(float x,float y){ return texture2D(t,v+vec2(x,y)*p).rgb; } void main(){ vec3 c=s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.)+2.*(s(-1.,1.)+s(1.,1.)+s(1.,-1.)+s(-1.,-1.)); gl_FragColor=vec4(c/12.,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() } }, { blending: THREE.AdditiveBlending, transparent: true });
   const last = quad(`varying vec2 v; uniform sampler2D t,b; uniform float glow,vig;
     vec3 neutral(vec3 c){ const float s=.8-.04,d=.15; float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o; float p=max(c.r,max(c.g,c.b)); if(p<s) return c; float k=1.-s; float q=1.-k*k/(p+k-s); c*=q/p; float g=1.-1./(d*(p-q)+1.); return mix(c,vec3(q),g); }

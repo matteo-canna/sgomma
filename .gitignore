@@ -7,3 +7,4 @@ app-web
 .env*
 .dev.vars*
 public/aggiornamento
+__pycache__/

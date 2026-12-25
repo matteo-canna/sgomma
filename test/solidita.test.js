@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LEVELS, makeTuner } from '../src/game/quality.js';
+import { LEVELS, makeTuner, pixelRatio } from '../src/game/quality.js';
 import { makeCaster } from '../src/game/comment.js';
 import { makePlayer, pitch } from '../src/game/music.js';
 import { commentary, songFor, songs, sounds } from '../src/contenuti/schermo.js';
@@ -61,4 +61,8 @@ test('telecronaca: nessun segnaposto o nome vuoto resta sullo schermo', () => {
     let shown = ''; makeCaster((t) => { shown = t; }, { lines: { [kind]: [line] } })(kind, 'Maria Chiara', 0, 'una palla di neve');
     assert.ok(shown.includes('Maria Chiara') && !/[{}]| ,/.test(shown) && shown.length <= 62, shown);
   }
+});
+test('fluidità: i pixel hanno un tetto, su qualsiasi schermo', () => {
+  for (const views of [1, 2, 3, 4]) for (const [w, h] of [[1440, 900], [1792, 1120], [3840, 2160]]) { const q = pixelRatio(LEVELS[0], w, h, views, 2); assert.ok(w * h * q * q <= (views > 2 ? 2.41e6 : 4.21e6), `${w}x${h} con ${views}`); }
+  assert.equal(pixelRatio(LEVELS[0], 1280, 800, 1, 1), 1); assert.ok(pixelRatio(LEVELS[1], 1792, 1120, 4, 2) < pixelRatio(LEVELS[0], 1792, 1120, 4, 2));
 });

@@ -5,8 +5,10 @@ import shapes from '../contenuti/garage-forme.json' with { type: 'json' };
 import { stickerSvg } from '../garage.js';
 import { GLUE, RAMP } from './sim.js';
 import { enrich, makeFinish } from './ricca/base.js';
-import { dress } from './ricca/kart.js';
-import { loadFox } from './ricca/volpe.js';
+import { pixelRatio } from './quality.js';
+import { dress, dressReady } from './ricca/kart.js';
+import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeEffects } from './ricca/effetti.js';
 import { SUN, buildMeadow, makeSky } from './ricca/prato.js';
 
@@ -115,7 +117,7 @@ export function makeKart(id, look = {}, rich = false) {
   Object.assign(root, { shadow, bubble, stars, spring, goo, body, wheels, sw, head, flames, sparks });
   if (!rich) return root;
   const back = look.sticker ? mesh(new THREE.PlaneGeometry(0.8, 0.8), stickerMat(look.sticker), 0, 1.02, -1.7) : null; if (back) back.rotation.y = Math.PI;
-  return dress(root, id, look, { oldHead: id === 'volpe' ? null : animalHead(id), hat: look.hat ? fromShapes(shapes.cappelli[look.hat], c.color) : null, garage: look.body ? fromShapes(shapes.carrozzerie[look.body], c.color) : null, sticker: back });
+  return dress(root, id, { hat: look.hat ? fromShapes(shapes.cappelli[look.hat], c.color) : null, garage: look.body ? fromShapes(shapes.carrozzerie[look.body], c.color) : null, sticker: back });
 }
 
 /** Macchia di colla: bordo a gocce scuro, rosa sopra, riflessi chiari. Raggio come nella simulazione. */
@@ -132,7 +134,6 @@ function glueProto() {
 }
 
 export function makeScene(canvas) {
-  loadFox().then(() => { if (race && rich) buildKarts(); }); // chi è già in pista cambia vestito appena il modello è pronto
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   // Grafica ricca: per ora solo il Prato di giorno. In sviluppo ?grafica=vecchia la spegne, per confrontare.
   const plain = import.meta.env?.DEV && new URLSearchParams(location.search).get('grafica') === 'vecchia', richly = (t) => !plain && t.theme === 'prato' && !t.night;
@@ -149,7 +150,7 @@ export function makeScene(canvas) {
   })); stage.add(sky);
 
   // Ogni pista si costruisce una volta sola, la prima volta che serve.
-  const worlds = new Map(); let world = null;
+  const worlds = new Map(); let world = null; if (!plain) for (const id of ['kart', 'natura', 'folla']) load(id);
   function setTrack(track) {
     rich = richly(track);
     if (!worlds.has(track.id)) worlds.set(track.id, rich ? buildMeadow(track, themeOf(track)) : buildWorld(track));
@@ -336,6 +337,14 @@ export function makeScene(canvas) {
   const ringGeo = new THREE.TorusGeometry(1, 0.13, 8, 36).rotateX(Math.PI / 2);
   const ropeGeo = new THREE.CylinderGeometry(0.1, 0.1, 1, 8).rotateX(Math.PI / 2), ropeMat = new THREE.MeshBasicMaterial({ color: '#ff3b4e' });
 
+  // Scatole della grafica ricca: tutte in un disegno solo.
+  let richBox = null, crates = null; const cratePose = new THREE.Object3D();
+  function makeCrates(n) {
+    richBox ??= { g: new RoundedBoxGeometry(1.9, 1.9, 1.9, 4, 0.3), m: new THREE.MeshPhysicalMaterial({ map: boxTex, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#ffb300', emissiveMap: boxTex, emissiveIntensity: 0.35 }) };
+    const o = new THREE.InstancedMesh(richBox.g, richBox.m, n); o.castShadow = true; o.customDepthMaterial = DARK.plain; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o;
+  }
+  const richMover = (m) => { const f = model('folla'); if (m.roll || !f?.parts.Pecora) return enrich(m); m.clear(); const o = piece(f.parts.Pecora, f.plain, 34); o.castShadow = true; m.add(o); return m; };
+
   let karts = [], boxes = [], movers = [], race = null;
   const live = new Map(), booms = [];
   const cams = Array.from({ length: 4 }, () => Object.assign(new THREE.PerspectiveCamera(68, 1, 0.3, 1000), { fresh: true, yaw: 0 }));
@@ -344,14 +353,18 @@ export function makeScene(canvas) {
     for (const o of karts) stage.remove(o);
     karts = race.karts.map((k) => { const m = makeKart(k.char, k.look, rich); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } stage.add(m); return m; });
   }
+  /** Chi è già in pista cambia vestito appena i modelli sono pronti. */
+  function fetchKarts() { const flock = race; load('folla').then(() => { if (race === flock && rich) movers.forEach(richMover); }); const ids = [...new Set(race.karts.map((k) => k.char))], mine = race; if (![...ids, 'kart'].every(model)) dressReady(ids).then(() => { if (race === mine && rich) buildKarts(); }); }
   function setRace(r) {
     race = r;
     for (const o of [...boxes, ...movers, ...live.values()]) stage.remove(o);
     live.clear(); setTrack(r.track);
-    buildKarts();
-    boxes = r.boxes.map((b) => { const m = mesh(boxGeo, boxMat, b.x, 1.5, b.z); stage.add(m); return m; });
+    if (rich) fetchKarts(); buildKarts();
+    if (crates) { stage.remove(crates); crates.dispose(); crates = null; }
+    if (rich) stage.add(crates = makeCrates(r.boxes.length));
+    boxes = r.boxes.map((b) => { const m = mesh(boxGeo, boxMat, b.x, 1.5, b.z); if (!rich) stage.add(m); return m; });
     movers = r.movers.map(() => { const m = MOVERS[r.track.mover](); stage.add(m); return m; });
-    if (rich) for (const o of [...boxes, ...movers]) enrich(o);
+    if (rich) movers.forEach(richMover);
     cams.forEach((c) => { c.fresh = true; });
   }
   const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -379,10 +392,11 @@ export function makeScene(canvas) {
         const v = Math.min(1, Math.abs(k.v) / 30); m.shadow.visible = m.position.y < 7;
         m.wheels.forEach((w, j) => { w.position.y = w.y0 + (k.y > 0.4 ? -0.1 : Math.sin(t * 31 + j * 2.1 + i) * (k.off ? 0.06 : 0.008) * v); });
         m.head.rotation.z = k.steer * 0.13; m.head.position.y = 1.86 + Math.sin(t * 6 + i) * 0.012;
-        if (m.tail) { m.tail.rotation.y = -0.75 + Math.sin(t * (3 + v * 6)) * 0.16 + k.steer * 0.35; m.tail.rotation.x = Math.sin(t * 4.3) * 0.08 - v * 0.12; m.scarf.forEach((g, j) => { g.rotation.x = 0.95 + v * 0.5 + Math.sin(t * 15 + j * 1.7) * 0.16 * (0.3 + v); g.rotation.z = Math.sin(t * 9 + j) * 0.15; }); }
+        m.roll(); if (m.tail) { m.tail.rotation.y = -0.75 + Math.sin(t * (3 + v * 6)) * 0.16 + k.steer * 0.35; m.tail.rotation.x = Math.sin(t * 4.3) * 0.08 - v * 0.12; } m.scarf.forEach((g, j) => { g.rotation.x = 0.95 + v * 0.5 + Math.sin(t * 15 + j * 1.7) * 0.16 * (0.3 + v); g.rotation.z = Math.sin(t * 9 + j) * 0.15; });
       }
     });
-    race.boxes.forEach((b, i) => { const m = boxes[i]; m.visible = b.off <= 0; m.rotation.set(0.35, t * 1.6 + i, 0); m.position.y = 1.5 + Math.sin(t * 2.4 + i) * 0.18; });
+    race.boxes.forEach((b, i) => { const m = boxes[i]; m.visible = b.off <= 0; m.rotation.set(0.35, t * 1.6 + i, 0); m.position.y = 1.5 + Math.sin(t * 2.4 + i) * 0.18; if (crates) { cratePose.position.copy(m.position); cratePose.rotation.copy(m.rotation); cratePose.scale.setScalar(m.visible ? 1 : 0); cratePose.updateMatrix(); crates.setMatrixAt(i, cratePose.matrix); } });
+    if (crates) crates.instanceMatrix.needsUpdate = true;
     const seen = new Set();
     for (const s of [...(race.stars ?? []), ...(race.loose ?? [])]) {
       if (s.off > 0) continue; seen.add(s.id); if (!live.has(s.id)) { const m = starMesh(s); stage.add(m); live.set(s.id, m); }
@@ -428,6 +442,7 @@ export function makeScene(canvas) {
   /** views: [{ slot, x, y, w, h }] in frazioni di schermo, y dall'alto; slot null = panoramica. */
   function render(views, dt, t) {
     const w = canvas.clientWidth, hh = canvas.clientHeight, size = renderer.getSize(new THREE.Vector2());
+    const sharp = rich ? pixelRatio(detail, w, hh, views.length, devicePixelRatio) : Math.min(devicePixelRatio, detail); if (Math.abs(renderer.getPixelRatio() - sharp) > 0.001) renderer.setPixelRatio(sharp);
     if (size.x !== w || size.y !== hh) renderer.setSize(w, hh, false);
     if (rich) { world.tick(t); effects.tick(dt, race, karts); shake = Math.max(0, shake - dt * 1.4); const q = renderer.getPixelRatio(); finish.size(Math.round(w * q), Math.round(hh * q)); finish.glow = detail > 0.7; }
     renderer.setScissorTest(!rich);
@@ -437,7 +452,7 @@ export function makeScene(canvas) {
       (rich ? blueSky : sky).position.copy(cam.position);
       // Chi segue da vicino non deve coprire la visuale.
       const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { if (j !== v.slot && m.position.distanceTo(cam.position) < 5.5) m.visible = false; if (m.badge) m.badge.visible = v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
-      if (rich) { const q = renderer.getPixelRatio(); cam.updateMatrixWorld(); aimShadow(cam); world.around(cam.position, detail > 0.9); effects.lens((ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360))); finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); }
+      if (rich) { const q = renderer.getPixelRatio(); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / 800)); aimShadow(cam); world.around(i, cam, sun.target.position, detail > 0.9); effects.lens((ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360))); finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); }
       else { renderer.setViewport(px, py, pw, ph); renderer.setScissor(px, py, pw, ph); }
       renderer.render(stage, cam);
       karts.forEach((m, j) => { m.visible = shown[j]; });
