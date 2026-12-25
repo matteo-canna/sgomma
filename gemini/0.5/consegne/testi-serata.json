@@ -1,0 +1,450 @@
+{
+  "telecronaca": {
+    "partenza": [
+      "Scatta il verde e {nome} parte a razzo!",
+      "{nome} apre subito il gas senza esitare!",
+      "Che scatto al via: {nome} fila via!",
+      "Motori caldi, {nome} guadagna metri!",
+      "Via alla gara e {nome} punta avanti!",
+      "Pronti, via: {nome} accende la corsa!",
+      "{nome} non perde un attimo al semaforo!",
+      "Ottimo stacco per {nome} sul dritto!",
+      "Guarda {nome}: parte con tanta carica!",
+      "La curva chiama e {nome} corre subito!",
+      "Sgommata iniziale da applausi per {nome}!",
+      "Che avvio brillante per {nome} in pista!"
+    ],
+    "sorpasso": [
+      "Colpo di scena: {nome} passa davanti!",
+      "{nome} trova il varco e scivola avanti!",
+      "Che manovra pulita: {nome} supera!",
+      "{nome} cambia corsia e saluta!",
+      "Staccata precisa di {nome} in curva!",
+      "All'esterno! {nome} firma il sorpasso!",
+      "{nome} mette la freccia e va in fuga!",
+      "Zac! {nome} guadagna una posizione!",
+      "Sorpasso da manuale firmato da {nome}!",
+      "Spazio aperto e {nome} infila il muso!",
+      "Che guizzo: {nome} avanza con stile!",
+      "{nome} sfrutta la scia e passa!"
+    ],
+    "colpito": [
+      "Ops! {nome} fa un bel girotondo sul posto!",
+      "Che girotondo improvviso per {nome}!",
+      "Ahi, {nome} incassa il colpo in curva!",
+      "Tutta una piroetta per {nome} stavolta!",
+      "Colpo a sorpresa: {nome} perde ritmo!",
+      "Bum! {nome} rallenta ma non molla!",
+      "Scherzetto riuscito contro {nome}!",
+      "Oh no, {nome} fa una giravolta buffa!",
+      "Che scossa per il kart di {nome}!",
+      "{nome} gira come una trottola sul posto!",
+      "Pausa forzata di un secondo per {nome}!",
+      "Capita a tutti: {nome} riparte subito!"
+    ],
+    "ultimogiro": [
+      "Campana finale: {nome} dà tutto!",
+      "Ultimo giro, {nome} ci crede fino in fondo!",
+      "Manca un solo giro: forza {nome}!",
+      "Cuori a mille, {nome} affronta il finale!",
+      "Ecco il giro decisivo per {nome}!",
+      "Adesso conta ogni curva per {nome}!",
+      "Ultimo giro: {nome} stringe il volante!",
+      "Volata finale in vista per {nome}!",
+      "{nome} entra nell'ultimo giro a tutto gas!",
+      "Sguardi fissi sullo schermo: vai {nome}!",
+      "Un ultimo sforzo per {nome} sul circuito!",
+      "Si chiude la gara: {nome} non si arrende!"
+    ],
+    "vittoria": [
+      "Bandiera a scacchi: trionfa {nome}!",
+      "Grande vittoria per {nome} sul traguardo!",
+      "Applausi dal divano: vince {nome}!",
+      "{nome} conquista la gara con stile!",
+      "Festa grande, oggi comanda {nome}!",
+      "Gara perfetta: il traguardo è di {nome}!",
+      "Evviva {nome}, che chiusura spettacolare!",
+      "Mani al cielo: la coppa va a {nome}!",
+      "{nome} taglia il traguardo tra gli applausi!",
+      "Che corsa incredibile di {nome}!",
+      "Sul gradino più alto oggi sale {nome}!",
+      "Vittoria meritata per {nome}: rivincita?"
+    ],
+    "molla": [
+      "Boing! Un kart piove dall'alto su {nome}!",
+      "Attenzione: atterraggio a sorpresa su {nome}!",
+      "Molla in arrivo e {nome} fa da tappetino!",
+      "Che salto! Qualcuno rimbalza su {nome}!",
+      "Piovono kart oggi sulla testa di {nome}!",
+      "Ops, {nome} riceve una visita dal cielo!",
+      "Atterraggio comico proprio sopra {nome}!",
+      "Schiacciatina lampo da molla per {nome}!",
+      "Dall'alto con furore: {nome} prende il boing!",
+      "Che tempismo: salto perfetto sopra {nome}!",
+      "{nome} scopre che i kart sanno volare!",
+      "Rimbalzo spettacolare proprio su {nome}!"
+    ],
+    "colla": [
+      "Schiac! {nome} rallenta nella colla rosa!",
+      "Ruote appiccicose: {nome} frena di colpo!",
+      "{nome} assaggia la colla in piena pista!",
+      "Che frenata: la colla trattiene {nome}!",
+      "Passo lento per {nome} sulla macchia rosa!",
+      "Appiccicoso! {nome} cerca di liberarsi!",
+      "{nome} si ferma quasi sulla colla!",
+      "Attenzione alla colla: {nome} ci passa su!",
+      "Gomme incollate all'asfalto per {nome}!",
+      "Niente testacoda, ma la colla frena {nome}!",
+      "{nome} pedala forte per uscire dalla colla!",
+      "Miele? No, è colla sotto il kart di {nome}!"
+    ],
+    "spinta": [
+      "Grande gioco di squadra: vola {nome}!",
+      "Spinta amica! {nome} schizza in avanti!",
+      "Che lancio perfetto per il kart di {nome}!",
+      "Una spintarella dal team e {nome} scappa!",
+      "Turbo di coppia: {nome} prende il volo!",
+      "Assist d'oro! {nome} ringrazia e corre!",
+      "Tamponata amica e {nome} guadagna metri!",
+      "Che intesa: {nome} vola con la spinta!",
+      "Aiuto dal retro e {nome} accelera forte!",
+      "Spinta del compagno: {nome} mette il turbo!",
+      "Insieme si corre meglio: vai {nome}!",
+      "Lancio a razzo per {nome}, che squadra!"
+    ],
+    "ostacolo": [
+      "Ops! {nome} incontra {cosa} in curva!",
+      "Strada occupata: {nome} trova {cosa}!",
+      "Che saluto! {nome} finisce su {cosa}!",
+      "Frenata improvvisa: {cosa} ferma {nome}!",
+      "Incredibile, {nome} centra {cosa}!",
+      "Attenzione: {cosa} blocca la via a {nome}!",
+      "Bum! {nome} fa amicizia con {cosa}!",
+      "Pista affollata: {nome} urta {cosa}!",
+      "Sorpresa in mezzo: {nome} becca {cosa}!",
+      "Risate sul divano: {cosa} frena {nome}!",
+      "Niente da fare, {nome} incrocia {cosa}!",
+      "Scontro buffo tra {nome} e {cosa}!"
+    ],
+    "corona": [
+      "Ecco la corona sulla testa di {nome}!",
+      "{nome} acchiappa la corona e scappa via!",
+      "Punti a raffica: ora la corona è di {nome}!",
+      "Che colpo! {nome} conquista la corona!",
+      "Tutti all'inseguimento di {nome} adesso!",
+      "Corona in tasca: {nome} guida la festa!",
+      "Brilla la corona d'oro sopra {nome}!",
+      "{nome} soffia la corona con gran tempismo!",
+      "Adesso il bersaglio sul tracciato è {nome}!",
+      "Presa al volo: la corona passa a {nome}!",
+      "Che scatto regale di {nome} sulla corona!",
+      "{nome} indossa la corona: chi la ruba?"
+    ],
+    "coronapersa": [
+      "Addio corona! Scappa via da {nome}!",
+      "Oh no, {nome} perde la corona in curva!",
+      "Corona volata via dal kart di {nome}!",
+      "Soffiata! {nome} deve subito inseguire!",
+      "Che beffa: la corona lascia {nome}!",
+      "Cambio di guardia: {nome} resta senza oro!",
+      "Un tocco e la corona sfugge a {nome}!",
+      "{nome} saluta la corona: niente panico!",
+      "Corona persa per {nome}, parte la caccia!",
+      "Qualcuno ha sfilato la corona a {nome}!",
+      "Peccato per {nome}, la corona cambia casa!",
+      "Via la corona: {nome} prepara la rivincita!"
+    ],
+    "stella": [
+      "Stellona da 3 punti presa da {nome}!",
+      "Che bottino! {nome} incassa tre punti!",
+      "Colpo perfetto: {nome} centra la stellona!",
+      "Triplo lampo d'oro per il kart di {nome}!",
+      "Grande presa! {nome} fa +3 con stile!",
+      "{nome} vola sulla stella gigante da 3!",
+      "Brilla forte il punteggio di {nome}: +3!",
+      "Colpaccio dorato: {nome} prende la mega!",
+      "Tre punti in un colpo solo per {nome}!",
+      "Occhio di falco: {nome} afferra la 3 punti!",
+      "Che salto sulle stelle per {nome}: +3!",
+      "Bottino stellare: {nome} scala la vetta!"
+    ],
+    "ultimo": [
+      "Niente paura {nome}, arrivano super oggetti!",
+      "{nome} chiude il gruppo ma prepara il colpo!",
+      "Da dietro si rimonta bene: forza {nome}!",
+      "{nome} studia la pista per lo sprint finale!",
+      "Non mollare {nome}, basta un buon turbo!",
+      "Rincorsa aperta: {nome} ha ancora carte!",
+      "{nome} scalda i motori per la rimonta!",
+      "Tutto può cambiare in un giro: vai {nome}!",
+      "Tutto il divano tifa la rimonta di {nome}!",
+      "Oggetti pesanti in arrivo per {nome}!",
+      "Calma e sangue freddo: {nome} può risalire!",
+      "{nome} prende la rincorsa dalle retrovie!"
+    ],
+    "fotofinish": [
+      "Al millimetro! {nome} vince per un soffio!",
+      "Fotofinish pazzesco: passa {nome}!",
+      "Un battito di ciglia e trionfa {nome}!",
+      "Che brivido! {nome} vince sul filo!",
+      "Traguardo in volata: la spunta {nome}!",
+      "Per mezza ruota vince {nome}, incredibile!",
+      "Urla sul divano: fotofinish di {nome}!",
+      "Meno di un secondo: successo per {nome}!",
+      "Che volata finale: {nome} mette il muso!",
+      "Deciso all'ultimo centimetro da {nome}!",
+      "Soffio vincente sul traguardo per {nome}!",
+      "Arrivo da cinema: vince {nome} di un nulla!"
+    ]
+  },
+  "squadre": [
+    [
+      "Tutto Gas",
+      "Senza Freni"
+    ],
+    [
+      "Sgommate",
+      "Testacoda"
+    ],
+    [
+      "Curva Stretta",
+      "Dritto Filato"
+    ],
+    [
+      "Lampi Gialli",
+      "Onda Blu"
+    ],
+    [
+      "Pecore Ribelli",
+      "Lupi Veloci"
+    ],
+    [
+      "Turbo Folli",
+      "Colla Forte"
+    ],
+    [
+      "Ruote Calde",
+      "Ghiaccio Vivo"
+    ],
+    [
+      "Molle Pazze",
+      "Scudi Duri"
+    ],
+    [
+      "Razzi Volanti",
+      "Bombe Matte"
+    ],
+    [
+      "Clacson d'Oro",
+      "Semafori"
+    ],
+    [
+      "Stelle Cadenti",
+      "Comete"
+    ],
+    [
+      "Pollici Pro",
+      "Mani Leste"
+    ],
+    [
+      "Divano Team",
+      "Cuscini Pro"
+    ],
+    [
+      "Biscotti",
+      "Caramelle"
+    ],
+    [
+      "Pinguini Zen",
+      "Rane Sprint"
+    ],
+    [
+      "Volpi Furbe",
+      "Orsi Turbo"
+    ]
+  ],
+  "premi": {
+    "ostacoli": {
+      "titolo": "Amicizia in Pista",
+      "motivi": [
+        "{nome} ha salutato da vicino {n} ostacoli in pista!",
+        "Con {n} incontri ravvicinati, {nome} conosce ogni ostacolo!"
+      ]
+    },
+    "colpito": {
+      "titolo": "Trottola d'Oro",
+      "motivi": [
+        "{nome} ha fatto {n} testacoda senza mai perdere il sorriso!",
+        "Ben {n} giravolte per {nome}: equilibrio da applausi!"
+      ]
+    },
+    "colla": {
+      "titolo": "Gomme Appiccicose",
+      "motivi": [
+        "{nome} ha testato la colla {n} volte per sicurezza!",
+        "La colla ha frenato {nome} {n} volte: che tenacia!"
+      ]
+    },
+    "salti": {
+      "titolo": "Cuore di Molla",
+      "motivi": [
+        "{nome} ha firmato {n} atterraggi da grande stunt!",
+        "Con {n} salti perfetti, {nome} ama viaggiare in aria!"
+      ]
+    },
+    "derapate": {
+      "titolo": "Fumo dalle Ruote",
+      "motivi": [
+        "{nome} ha disegnato {n} derapate da gran pilota!",
+        "Ben {n} curve di traverso per {nome}: che stile!"
+      ]
+    },
+    "sorpassi": {
+      "titolo": "Freccia del Divano",
+      "motivi": [
+        "{nome} ha messo la freccia con {n} sorpassi puliti!",
+        "Con {n} sorpassi, {nome} non sta mai dietro a lungo!"
+      ]
+    },
+    "barriere": {
+      "titolo": "Collaudo Muretti",
+      "motivi": [
+        "{nome} ha controllato la solidità di {n} barriere!",
+        "Dopo {n} baci al muretto, {nome} conferma: reggono!"
+      ]
+    },
+    "erba": {
+      "titolo": "Gita nel Prato",
+      "motivi": [
+        "{nome} ha passato {n} secondi a tagliare l'erba!",
+        "Ben {n} secondi fuori pista: {nome} ama la natura!"
+      ]
+    },
+    "oggetti": {
+      "titolo": "Valigia Piena",
+      "motivi": [
+        "{nome} ha lanciato {n} oggetti senza risparmiarsi!",
+        "Con {n} oggetti usati, {nome} ha animato la serata!"
+      ]
+    },
+    "rimonta": {
+      "titolo": "Spirito Rimonta",
+      "motivi": [
+        "{nome} ha recuperato {n} posizioni senza mollare mai!",
+        "Da dietro verso l'alto: {nome} scala {n} posizioni!"
+      ]
+    },
+    "testa": {
+      "titolo": "Guida al Comando",
+      "motivi": [
+        "{nome} ha comandato la corsa per {n} secondi totali!",
+        "Ben {n} secondi davanti a tutti: che ritmo di {nome}!"
+      ]
+    },
+    "coda": {
+      "titolo": "Vista Panoramica",
+      "motivi": [
+        "{nome} ha guardato tutti da dietro per {n} secondi!",
+        "Per {n} secondi {nome} ha protetto le spalle al gruppo!"
+      ]
+    },
+    "parate": {
+      "titolo": "Scudo d'Acciaio",
+      "motivi": [
+        "{nome} ha respinto {n} colpi con tempismo perfetto!",
+        "Niente passa: lo scudo di {nome} ferma {n} attacchi!"
+      ]
+    },
+    "tamponi": {
+      "titolo": "Paraurti Allegro",
+      "motivi": [
+        "{nome} ha dato {n} buffe spintarelle agli altri kart!",
+        "Con {n} tamponamenti, {nome} cerca sempre compagnia!"
+      ]
+    },
+    "volo": {
+      "titolo": "Ali sul Kart",
+      "motivi": [
+        "{nome} ha volato in aria per ben {n} secondi!",
+        "Con {n} secondi di volo, il kart di {nome} è un aereo!"
+      ]
+    },
+    "clacson": {
+      "titolo": "Sinfonia di Clacson",
+      "motivi": [
+        "{nome} ha suonato il clacson {n} volte: che concerto!",
+        "Ben {n} colpi di clacson! {nome} si fa sempre sentire!"
+      ]
+    }
+  },
+  "regole": {
+    "coppie": "Siete due squadre da due! Correte insieme per aiutare il compagno: i vostri oggetti non lo colpiscono mai, e se lo tamponate da dietro gli date una bella spinta in avanti. Al traguardo si sommano i punti di coppia: dieci, sette, cinque e tre. In caso di parità vince la squadra di chi taglia per primo!",
+    "corona": "Caccia alla corona per due minuti! Chi indossa la corona guadagna un punto ogni secondo, ma il suo kart va un po' più piano così gli altri possono raggiungerlo. Per rubare la corona basta toccare il kart che la porta oppure colpirlo con un oggetto. Vince chi totalizza più punti allo scadere del tempo!",
+    "stelle": "Novanta secondi per raccogliere più stelle d'oro possibile! In pista trovate stelle normali da un punto e grandi stelle da tre punti. Fate attenzione: se qualcuno vi colpisce con un oggetto perdete subito due stelle! Negli ultimi venti secondi tutte le stelle valgono doppio: la classifica può cambiare all'ultimo respiro!",
+    "pazza": "Una gara di tre giri dove non ci si annoia mai! Ogni quindici secondi cambia all'improvviso una regola buffa che vale per tutti i kart in pista nello stesso momento. Tenete d'occhio l'avviso in alto, adattatevi al volo tra risate e sorprese, e tagliate il traguardo prima degli altri!"
+  },
+  "consigli": [
+    "Tieni la derapata a lungo: al rilascio arriva una spinta!",
+    "Ogni salto da una rampa regala una spinta all'atterraggio.",
+    "Lo scudo è prezioso, ma ricorda: ferma un solo colpo!",
+    "Chi è indietro riceve dalle scatole oggetti più forti.",
+    "Centra le strisce gialle in pista per accelerare subito.",
+    "Resta sull'asfalto: fuori pista il kart va molto piano.",
+    "La Molla fa fare un salto lungo sopra macchie e ostacoli.",
+    "La Colla non fa girare il kart, ma frena chi ci passa su.",
+    "A Coppie tampona il compagno da dietro per dargli spinta!",
+    "A Coppie i tuoi oggetti non colpiscono mai il compagno.",
+    "A Coppie i punti valgono 10, 7, 5 e 3: contano entrambi!",
+    "In Acchiappa Corona chi ha la corona va un po' più piano.",
+    "Per rubare la corona basta un tocco sul kart o un oggetto.",
+    "In Caccia alle Stelle gli ultimi 20 secondi valgono doppio!",
+    "In Caccia alle Stelle un colpo fa perdere 2 stelle subito.",
+    "In Caccia alle Stelle punta alle stelle da 3 per scappare!",
+    "In Gara Pazza ogni 15 secondi cambia una regola per tutti!",
+    "Tenere lo scudo per l'ultimo giro può salvare la vittoria.",
+    "Una derapata lunga prima di una striscia gialla fa volare!",
+    "Su Ghiaccio anticipa la curva: la pista scivola di più.",
+    "Suonare il clacson non dà turbo, ma fa ridere il divano!",
+    "Occhio alle pecore su Prato: attraversano senza guardare.",
+    "Passa il telefono al volo: ogni gara dura circa 100 s!",
+    "Ogni animale ha uno stile diverso: provali tutti stasera.",
+    "Con il capogiro resta in pista: lo sterzo torna normale.",
+    "Se arriva la vernice segui i cordoli per non uscire.",
+    "Inquadra il QR con la fotocamera: il telefono è il volante!",
+    "Fare il tifo dal divano rende ogni gara molto più allegra!",
+    "In parità a Coppie vince la squadra di chi arriva al top.",
+    "Atterrare dritto dopo un salto sfrutta al meglio la spinta."
+  ],
+  "penitenze": [
+    "Fai la telecronaca entusiasta della prossima gara per 20 secondi!",
+    "Imita il verso del tuo animale per cinque secondi con grande stile.",
+    "Fai un applauso da stadio a chi ha vinto restando in piedi.",
+    "Guida un volante immaginario a occhi chiusi per dieci secondi.",
+    "Inventa un coro breve per la squadra che corre adesso.",
+    "Racconta la tua gara come se fossi un telecronista sportivo.",
+    "Scegli un nuovo personaggio a sorpresa per la tua prossima gara.",
+    "Fai cinque secondi di riscaldamento muovendo i pollici a ritmo.",
+    "Descrivi il tuo miglior sorpasso con tre parole buffe.",
+    "Dai il via alla prossima gara contando '3, 2, 1, SGOMMA!' forte.",
+    "Fai finta di alzare una coppa invisibile e ringrazia il pubblico.",
+    "Canta la sigla di Sgomma inventandola al momento per dieci secondi.",
+    "Scegli tu la prossima pista votando con gli occhi chiusi.",
+    "Fai il rumore di un motore da kart che accelera e frena.",
+    "Saluta tutti come un pilota sul podio facendo un inchino teatrale.",
+    "Fai finta di guidare al rallentatore mentre gli altri partono.",
+    "Nomina un compagno del divano come tuo allenatore ufficiale.",
+    "Elenca tre oggetti di Sgomma a memoria più veloce che puoi.",
+    "Fai un sorriso da foto del podio per cinque secondi senza ridere.",
+    "Pronuncia uno scioglilingua: 'Sgomma sguscia su sei strade'."
+  ],
+  "cori": [
+    "Tutto gas, nessuno ci ferma!",
+    "Curva stretta, vittoria netta!",
+    "Sgomma forte, dritti al podio!",
+    "Una squadra, zero freni!",
+    "Turbo acceso, via verso l'oro!",
+    "Insieme si vola sul traguardo!",
+    "Ruote calde, cuori allegri!",
+    "Tre, due, uno: siamo noi!"
+  ]
+}

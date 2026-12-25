@@ -1,0 +1,92 @@
+{
+  "squadra": [
+    {"da": 392, "a": 392, "durata": 0.09, "onda": "square", "volume": 0.11, "ritardo": 0},
+    {"da": 494, "a": 494, "durata": 0.09, "onda": "square", "volume": 0.11, "ritardo": 0.08},
+    {"da": 587, "a": 587, "durata": 0.09, "onda": "square", "volume": 0.12, "ritardo": 0.16},
+    {"da": 784, "a": 784, "durata": 0.26, "onda": "square", "volume": 0.13, "ritardo": 0.24},
+    {"da": 196, "a": 392, "durata": 0.26, "onda": "triangle", "volume": 0.15, "ritardo": 0.24}
+  ],
+  "spinta": [
+    {"da": 260, "a": 920, "durata": 0.22, "onda": "sawtooth", "volume": 0.1, "ritardo": 0},
+    {"da": 523, "a": 1047, "durata": 0.2, "onda": "triangle", "volume": 0.13, "ritardo": 0.04},
+    {"da": 600, "a": 1800, "durata": 0.18, "onda": "noise", "volume": 0.08, "ritardo": 0}
+  ],
+  "pareggio": [
+    {"da": 523, "a": 523, "durata": 0.12, "onda": "triangle", "volume": 0.13, "ritardo": 0},
+    {"da": 440, "a": 440, "durata": 0.12, "onda": "triangle", "volume": 0.13, "ritardo": 0.13},
+    {"da": 494, "a": 523, "durata": 0.22, "onda": "square", "volume": 0.1, "ritardo": 0.26}
+  ],
+  "premio": [
+    {"da": 587, "a": 587, "durata": 0.08, "onda": "square", "volume": 0.11, "ritardo": 0},
+    {"da": 740, "a": 740, "durata": 0.08, "onda": "square", "volume": 0.11, "ritardo": 0.08},
+    {"da": 880, "a": 880, "durata": 0.08, "onda": "square", "volume": 0.12, "ritardo": 0.16},
+    {"da": 1175, "a": 1175, "durata": 0.3, "onda": "square", "volume": 0.12, "ritardo": 0.24},
+    {"da": 1760, "a": 2349, "durata": 0.22, "onda": "sine", "volume": 0.09, "ritardo": 0.3}
+  ],
+  "conferma": [
+    {"da": 587, "a": 784, "durata": 0.05, "onda": "triangle", "volume": 0.13, "ritardo": 0},
+    {"da": 784, "a": 880, "durata": 0.06, "onda": "sine", "volume": 0.11, "ritardo": 0.04}
+  ],
+  "quasi": [
+    {"da": 520, "a": 880, "durata": 0.14, "onda": "sine", "volume": 0.12, "ritardo": 0},
+    {"da": 880, "a": 580, "durata": 0.16, "onda": "sine", "volume": 0.11, "ritardo": 0.14},
+    {"da": 900, "a": 400, "durata": 0.18, "onda": "noise", "volume": 0.07, "ritardo": 0.04}
+  ],
+  "corona": [
+    {"da": 659, "a": 659, "durata": 0.08, "onda": "square", "volume": 0.11, "ritardo": 0},
+    {"da": 880, "a": 880, "durata": 0.08, "onda": "square", "volume": 0.11, "ritardo": 0.07},
+    {"da": 1109, "a": 1319, "durata": 0.24, "onda": "square", "volume": 0.12, "ritardo": 0.14},
+    {"da": 1760, "a": 2093, "durata": 0.2, "onda": "sine", "volume": 0.09, "ritardo": 0.2}
+  ],
+  "coronapersa": [
+    {"da": 784, "a": 659, "durata": 0.11, "onda": "square", "volume": 0.11, "ritardo": 0},
+    {"da": 659, "a": 523, "durata": 0.11, "onda": "square", "volume": 0.11, "ritardo": 0.1},
+    {"da": 523, "a": 330, "durata": 0.24, "onda": "sawtooth", "volume": 0.1, "ritardo": 0.2}
+  ],
+  "stella": [
+    {"da": 988, "a": 1319, "durata": 0.08, "onda": "sine", "volume": 0.13, "ritardo": 0},
+    {"da": 1319, "a": 1976, "durata": 0.14, "onda": "sine", "volume": 0.11, "ritardo": 0.06}
+  ],
+  "stellona": [
+    {"da": 784, "a": 1047, "durata": 0.08, "onda": "sine", "volume": 0.12, "ritardo": 0},
+    {"da": 1047, "a": 1319, "durata": 0.08, "onda": "sine", "volume": 0.12, "ritardo": 0.06},
+    {"da": 1319, "a": 1568, "durata": 0.09, "onda": "sine", "volume": 0.12, "ritardo": 0.12},
+    {"da": 1568, "a": 2093, "durata": 0.22, "onda": "triangle", "volume": 0.13, "ritardo": 0.18},
+    {"da": 2093, "a": 2637, "durata": 0.22, "onda": "sine", "volume": 0.09, "ritardo": 0.22}
+  ],
+  "regola": [
+    {"da": 440, "a": 554, "durata": 0.09, "onda": "square", "volume": 0.11, "ritardo": 0},
+    {"da": 554, "a": 659, "durata": 0.09, "onda": "square", "volume": 0.11, "ritardo": 0.08},
+    {"da": 659, "a": 988, "durata": 0.18, "onda": "sawtooth", "volume": 0.11, "ritardo": 0.16},
+    {"da": 330, "a": 659, "durata": 0.18, "onda": "triangle", "volume": 0.13, "ritardo": 0.16}
+  ],
+  "scade": [
+    {"da": 880, "a": 880, "durata": 0.07, "onda": "square", "volume": 0.12, "ritardo": 0},
+    {"da": 659, "a": 659, "durata": 0.07, "onda": "square", "volume": 0.11, "ritardo": 0.14},
+    {"da": 988, "a": 1175, "durata": 0.12, "onda": "square", "volume": 0.13, "ritardo": 0.28}
+  ],
+  "traguardo": [
+    {"da": 523, "a": 523, "durata": 0.08, "onda": "triangle", "volume": 0.13, "ritardo": 0},
+    {"da": 659, "a": 659, "durata": 0.08, "onda": "triangle", "volume": 0.13, "ritardo": 0.08},
+    {"da": 784, "a": 784, "durata": 0.09, "onda": "square", "volume": 0.11, "ritardo": 0.16},
+    {"da": 1047, "a": 1047, "durata": 0.26, "onda": "square", "volume": 0.12, "ritardo": 0.24},
+    {"da": 1568, "a": 2093, "durata": 0.22, "onda": "sine", "volume": 0.08, "ritardo": 0.28}
+  ],
+  "calamita": [
+    {"da": 240, "a": 480, "durata": 0.14, "onda": "sawtooth", "volume": 0.1, "ritardo": 0},
+    {"da": 480, "a": 320, "durata": 0.12, "onda": "sawtooth", "volume": 0.1, "ritardo": 0.12},
+    {"da": 320, "a": 640, "durata": 0.14, "onda": "sawtooth", "volume": 0.1, "ritardo": 0.22},
+    {"da": 1047, "a": 1047, "durata": 0.1, "onda": "sine", "volume": 0.12, "ritardo": 0.32}
+  ],
+  "soffio": [
+    {"da": 1600, "a": 280, "durata": 0.34, "onda": "noise", "volume": 0.13, "ritardo": 0},
+    {"da": 420, "a": 160, "durata": 0.26, "onda": "sine", "volume": 0.12, "ritardo": 0.02},
+    {"da": 950, "a": 360, "durata": 0.22, "onda": "triangle", "volume": 0.08, "ritardo": 0.06}
+  ],
+  "tamponamento": [
+    {"da": 190, "a": 72, "durata": 0.12, "onda": "triangle", "volume": 0.16, "ritardo": 0},
+    {"da": 220, "a": 460, "durata": 0.12, "onda": "sine", "volume": 0.13, "ritardo": 0.06},
+    {"da": 460, "a": 290, "durata": 0.14, "onda": "sine", "volume": 0.11, "ritardo": 0.16},
+    {"da": 700, "a": 240, "durata": 0.09, "onda": "noise", "volume": 0.09, "ritardo": 0}
+  ]
+}

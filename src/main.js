@@ -356,7 +356,7 @@ function refresh() {
   for (const box of document.querySelectorAll('.tracks')) box.replaceChildren(...TRACKS.map((t) => { const li = document.createElement('li'); li.className = count[t.id] ? 'on' : ''; li.style.backgroundImage = `url(${img(t.id)})`; li.innerHTML = `<span>${t.name}</span><b>${ps.filter((p) => p.on && p.vote === t.id).map((p) => `<i style="background:${charById(p.char).color}"></i>`).join('')}</b>`; return li; }));
   const ready = ps.some((p) => p.on);
   $('start').disabled = !ready; $('start').textContent = ready ? 'Inizia la gara' : 'Aspetto il primo telefono';
-  $('mode').hidden = !ready; $('mode').innerHTML = pairs() ? `A coppie: ${badge(0)}${names[0]} – ${names[1]}${badge(1)}` : 'Si gioca: tutti contro tutti';
+  $('mode').hidden = !ready; $('mode').innerHTML = pairs() ? `<span>A coppie:</span> ${badge(0)}${names[0]} – ${names[1]}${badge(1)}` : 'Si gioca: tutti contro tutti';
   $('cup').hidden = !ready; $('cupAgain').hidden = cupOn();
   $('again').disabled = !ready; $('again').textContent = cupOn() ? 'Prossima gara' : cup ? 'Gara singola' : 'Rivincita';
   $('back').textContent = cupOn() ? 'Abbandona il torneo' : 'Torna al QR'; $('quit').textContent = cupOn() ? 'Abbandona il torneo' : 'Esci dalla gara'; $('reset').hidden = cupOn();

@@ -1,0 +1,50 @@
+{
+  "volpe": [
+    {"da": 740, "a": 1180, "durata": 0.12, "onda": "triangle", "volume": 0.14, "ritardo": 0},
+    {"da": 740, "a": 1180, "durata": 0.12, "onda": "square", "volume": 0.08, "ritardo": 0},
+    {"da": 880, "a": 1480, "durata": 0.16, "onda": "triangle", "volume": 0.14, "ritardo": 0.18},
+    {"da": 880, "a": 1480, "durata": 0.16, "onda": "square", "volume": 0.08, "ritardo": 0.18}
+  ],
+  "orso": [
+    {"da": 118, "a": 92, "durata": 0.34, "onda": "sawtooth", "volume": 0.14, "ritardo": 0},
+    {"da": 62, "a": 48, "durata": 0.36, "onda": "triangle", "volume": 0.18, "ritardo": 0},
+    {"da": 108, "a": 80, "durata": 0.3, "onda": "sawtooth", "volume": 0.13, "ritardo": 0.42},
+    {"da": 58, "a": 44, "durata": 0.32, "onda": "triangle", "volume": 0.17, "ritardo": 0.42}
+  ],
+  "rana": [
+    {"da": 180, "a": 450, "durata": 0.12, "onda": "sawtooth", "volume": 0.13, "ritardo": 0},
+    {"da": 450, "a": 170, "durata": 0.1, "onda": "sawtooth", "volume": 0.11, "ritardo": 0.12},
+    {"da": 200, "a": 540, "durata": 0.14, "onda": "sawtooth", "volume": 0.14, "ritardo": 0.28},
+    {"da": 540, "a": 180, "durata": 0.14, "onda": "sawtooth", "volume": 0.11, "ritardo": 0.42}
+  ],
+  "pinguino": [
+    {"da": 520, "a": 650, "durata": 0.14, "onda": "square", "volume": 0.12, "ritardo": 0},
+    {"da": 650, "a": 500, "durata": 0.08, "onda": "square", "volume": 0.1, "ritardo": 0.14},
+    {"da": 560, "a": 740, "durata": 0.16, "onda": "square", "volume": 0.13, "ritardo": 0.28},
+    {"da": 740, "a": 520, "durata": 0.1, "onda": "square", "volume": 0.1, "ritardo": 0.44}
+  ],
+  "leone": [
+    {"da": 260, "a": 120, "durata": 0.44, "onda": "sawtooth", "volume": 0.14, "ritardo": 0},
+    {"da": 620, "a": 180, "durata": 0.42, "onda": "noise", "volume": 0.1, "ritardo": 0.02},
+    {"da": 130, "a": 88, "durata": 0.34, "onda": "triangle", "volume": 0.16, "ritardo": 0.1},
+    {"da": 440, "a": 554, "durata": 0.18, "onda": "square", "volume": 0.1, "ritardo": 0.56}
+  ],
+  "maiale": [
+    {"da": 210, "a": 380, "durata": 0.13, "onda": "sawtooth", "volume": 0.13, "ritardo": 0},
+    {"da": 680, "a": 420, "durata": 0.11, "onda": "noise", "volume": 0.08, "ritardo": 0.02},
+    {"da": 230, "a": 430, "durata": 0.15, "onda": "sawtooth", "volume": 0.14, "ritardo": 0.22},
+    {"da": 740, "a": 460, "durata": 0.12, "onda": "noise", "volume": 0.08, "ritardo": 0.24}
+  ],
+  "gatto": [
+    {"da": 540, "a": 980, "durata": 0.22, "onda": "triangle", "volume": 0.14, "ritardo": 0},
+    {"da": 540, "a": 980, "durata": 0.22, "onda": "sine", "volume": 0.1, "ritardo": 0},
+    {"da": 980, "a": 620, "durata": 0.24, "onda": "triangle", "volume": 0.13, "ritardo": 0.22},
+    {"da": 620, "a": 460, "durata": 0.22, "onda": "sine", "volume": 0.11, "ritardo": 0.46}
+  ],
+  "coniglio": [
+    {"da": 600, "a": 1100, "durata": 0.09, "onda": "sine", "volume": 0.14, "ritardo": 0},
+    {"da": 700, "a": 1260, "durata": 0.09, "onda": "sine", "volume": 0.14, "ritardo": 0.13},
+    {"da": 820, "a": 1440, "durata": 0.09, "onda": "triangle", "volume": 0.14, "ritardo": 0.26},
+    {"da": 960, "a": 1760, "durata": 0.14, "onda": "sine", "volume": 0.14, "ritardo": 0.39}
+  ]
+}
