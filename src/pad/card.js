@@ -8,7 +8,7 @@ export async function drawCard(st, bg) {
   fit(new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }), 56, 900);
   y = 1190; const rows = st.rank.slice(0, st.given?.length ? 4 : 8);
   rows.forEach((r, i) => {
-    x.fillStyle = i ? '#2a2f3b' : '#ffd21f'; x.beginPath(); x.roundRect(90, y - 58, W - 180, 78, 22); x.fill(); x.fillStyle = i ? '#fff6e2' : '#16181d';
+    x.fillStyle = i ? '#363b48' : '#ffd21f'; x.beginPath(); x.roundRect(90, y - 58, W - 180, 78, 22); x.fill(); x.fillStyle = i ? '#fff6e2' : '#16181d';
     x.textAlign = 'left'; fit(`${i + 1}º  ${r.name}`, 50, 640); x.textAlign = 'right'; font(50); x.fillText(`${r.pts}`, W - 125, y); y += 90;
   });
   x.textAlign = 'center'; y += 20;

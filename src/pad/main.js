@@ -1,6 +1,7 @@
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource-variable/nunito/index.css';
 import './pad.css';
+import './sale.css';
 import { ITEMS } from '../art.js';
 import { FACES } from '../volti.js';
 import waiting from '../contenuti/attesa.json' with { type: 'json' };
@@ -14,6 +15,7 @@ import { img } from '../img.js';
 import { connect } from '../net.js';
 import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
 import { drawCard } from './card.js';
+import { makeSpin } from './giostra.js';
 import { makeLead, makeTilt } from './steer.js';
 
 const $ = (id) => document.getElementById(id);
@@ -26,15 +28,22 @@ let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, 
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { sheet = ['cups', 'garage', 'album'].includes(id) ? id : null; for (const s of ['join', 'wait', 'cups', 'garage', 'album', 'drive', 'stop']) $(s).hidden = s !== id; if (id !== 'drive') release(); }
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['join', 'wait', 'cups', 'drive', 'stop']) $(s).hidden = s !== id; if (id !== 'drive') release(); spin.awake(id === 'wait' && tab === 'garage'); }
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
+
+/** La pedana: il kart sul colore del pilota, con la stessa targhetta che ha sotto sullo schermo del Mac. */
+function dressStage(box, c, name, note) {
+  const key = c.id + name + note; if (box.dataset.k === key) return; box.dataset.k = key; box.style.setProperty('--c', c.color);
+  const n = CHARS.indexOf(c) + 1, tag = box.querySelector('.tag'); box.querySelector('.num').textContent = n; box.querySelector('.kart').src = img(`pilota-${c.id}`);
+  tag.querySelector('i').textContent = n; tag.querySelector('b').textContent = name; tag.querySelector('small').textContent = note;
+}
 
 // ---- Scelta di nome e personaggio
 for (const c of CHARS) {
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.id = c.id; b.style.setProperty('--c', c.color);
-  b.innerHTML = `${FACES[c.id]}<span><b>${c.name}</b><small>${c.trait}</small></span>`;
-  b.onclick = () => { char = c.id; paintChars(); };
+  b.innerHTML = `${FACES[c.id]}<span>${c.name}</span>`;
+  b.onclick = () => { char = c.id; paintChars(); buzz(10); };
   $('chars').append(b);
 }
 for (const t of TRACKS) {
@@ -47,6 +56,8 @@ function paintChars() {
   const taken = new Set(st?.taken ?? []);
   if (st?.you) taken.delete(st.you.char);
   if (taken.has(char)) char = null;
+  // Sulla pedana c'è sempre qualcuno: chi hai scelto, o il primo libero.
+  const c = charById(char ?? CHARS.find((x) => !taken.has(x.id))?.id) ?? CHARS[0]; dressStage($('pick'), c, c.name, c.trait);
   for (const b of $('chars').children) { b.disabled = taken.has(b.dataset.id); b.setAttribute('aria-pressed', b.dataset.id === char); }
 }
 // Aiuti facoltativi, ricordati dal telefono: comodi per i più piccoli.
@@ -71,23 +82,36 @@ $('start').onclick = () => { link.send({ t: 'start' }); keepAwake(); };
 $('cup').onclick = () => show('cups');
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = t?.nome ?? 'Torneo libero'; b.lastChild.textContent = t ? `${t.descrizione} ${[...new Set(t.gare.map((g) => MODES[g.modo].name))].join(', ')}.` : '4 gare nella modalità scelta, sulle piste che votate voi.'; b.onclick = () => { link.send({ t: 'start', cup: true, plan: i - 1 }); keepAwake(); show('wait'); }; return b; }));
 $('cupsClose').onclick = () => { show('wait'); render(); };
-$('modes').replaceChildren(...Object.entries(MODES).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.style.backgroundImage = `url(${img(id === 'gara' ? 'prato' : `modo-${id}`)})`; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
-$('caos').onclick = () => { link.send({ t: 'caos' }); buzz(15); };
+$('modes').replaceChildren(...Object.entries(MODES).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.style.backgroundImage = `url(${img(`modo-${id}`)})`; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
+$('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
 $('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
 $('card').onclick = () => drawCard(st, img('invito'));
-// Garage: solo aspetto. L'anteprima vera gira già sullo schermo del Mac.
+// Garage: solo aspetto. Qui il kart si gira col dito, e sul Mac si vede subito com'è venuto.
 const LEVEL = (n) => LICENCES.findIndex((l) => l.nome === n) + 1;
-const PARTS = [['body', 'Carrozzeria'], ['hat', 'Cappello'], ['sticker', 'Adesivo']];
-function paintGarage() {
-  const c = charById(st?.you?.char ?? char) ?? CHARS[0]; $('garage').style.setProperty('--shot', `url(${img('garage')})`);
-  const pic = (k, id) => (k === 'sticker' ? stickerSvg(id) : `<img src="${img(`${k}-${id}`)}" alt="">`);
-  $('mine').innerHTML = `<i>${look.hat ? pic('hat', look.hat) : ''}</i>${FACES[c.id]}${look.sticker ? `<u>${pic('sticker', look.sticker)}</u>` : ''}`; $('mine').style.setProperty('--me', c.color);
-  $('parts').replaceChildren(...PARTS.map(([k, label]) => { const box = document.createElement('section'); box.innerHTML = `<h3>${label}</h3><div></div>`;
-    box.lastChild.replaceChildren(...[{ id: null, nome: 'Di serie' }, ...GARAGE[k]].map((x) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', look[k] === x.id); b.innerHTML = `${x.id ? pic(k, x.id) : '<em>–</em>'}<span>${k !== 'body' && !x.id ? 'Niente' : x.nome}</span>`; b.onclick = () => { look = { ...look, [k]: x.id }; store('sgomma.garage', JSON.stringify(look)); link.send({ t: 'look', look }); buzz(15); const at = [...$('parts').querySelectorAll('section > div')].map((e) => e.scrollLeft); paintGarage(); $('parts').querySelectorAll('section > div').forEach((e, i) => { e.scrollLeft = at[i]; }); }; return b; }));
-    return box; }));
+const KINDS = [['char', 'Pilota'], ['body', 'Kart'], ['hat', 'Cappello'], ['sticker', 'Adesivo']]; let kind = 'body';
+const spin = makeSpin($('spin'), $('me'));
+const pic = (k, id) => (k === 'char' ? FACES[id] : k === 'sticker' && id ? stickerSvg(id) : id || k === 'body' ? `<img src="${img(`${k}-${id ?? 'serie'}`)}" alt="">` : '<em></em>');
+$('kinds').replaceChildren(...KINDS.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = label; b.onclick = () => { kind = k; paintGarage(); $('body').scrollTop = 0; }; return b; }));
+function wear(k, id) {
+  if (k === 'char') { char = id; store('sgomma.char', id); hello(); } else { look = { ...look, [k]: id }; store('sgomma.garage', JSON.stringify(look)); link.send({ t: 'look', look }); }
+  buzz(15); paintGarage(); spin.face(k);
 }
-$('garageOpen').onclick = () => { show('garage'); paintGarage(); };
-$('garageClose').onclick = () => { show('wait'); render(); };
+function paintGarage() {
+  const mine = st?.you?.char ?? char, taken = new Set(st?.taken ?? []); if (kind === 'char' && charById(char)) taken.delete(char); taken.delete(mine);
+  const list = kind === 'char' ? CHARS.map((c) => ({ id: c.id, nome: c.name })) : [{ id: null, nome: kind === 'body' ? 'Di serie' : 'Niente' }, ...GARAGE[kind]], now = kind === 'char' ? char ?? mine : look[kind] ?? null;
+  for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === kind);
+  if ($('parts').dataset.k !== kind) { $('parts').dataset.k = kind; $('parts').replaceChildren(...list.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${pic(kind, x.id)}<span>${x.nome}</span>`; b.onclick = () => wear($('parts').dataset.k, x.id); return b; })); }
+  list.forEach((x, i) => { const b = $('parts').children[i]; b.setAttribute('aria-pressed', x.id === now); b.disabled = kind === 'char' && taken.has(x.id); });
+  spin.show(charById(char) ? char : mine, look);
+}
+// Le schede in basso.
+let tab = 'race';
+function openTab(k) {
+  tab = k; $('wait').dataset.tab = k; for (const id of ['race', 'garage', 'album', 'options']) $(id).hidden = id !== k;
+  for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.k === k ? 'page' : 'false');
+  $('body').scrollTop = 0; if (k === 'garage') paintGarage(); if (k === 'album') paintAlbum(); spin.awake(k === 'garage' && !$('wait').hidden);
+}
+for (const b of $('tabs').children) b.onclick = () => { openTab(b.dataset.k); buzz(10); render(); };
 $('school').onclick = () => { link.send({ t: 'school' }); keepAwake(); };
 // Album: si riempie da solo a fine gara.
 const album = loadAlbum(store(KEEP_AS)); let found = [];
@@ -97,32 +121,33 @@ function collect() {
   store(KEEP_AS, JSON.stringify(album)); found = fresh; if (fresh.length) buzz([40, 40, 40, 40, 160]);
 }
 function paintAlbum() {
-  $('cover').hidden = !img('album'); if (img('album')) $('cover').src = img('album');
-  const l = licence(album); $('licence').textContent = l.nome; $('licenceNext').textContent = l.next ? `Patente numero ${LEVEL(l.nome)}. ${l.next.left === 1 ? 'Manca una gara' : `Mancano ${l.next.left} gare`} a «${l.next.nome}».` : 'Hai la patente più alta che c\'è!';
+  const l = licence(album), games = album.tot.gare ?? 0, c = charById(st?.you?.char ?? char) ?? CHARS[0]; $('passFace').innerHTML = FACES[c.id]; $('passName').textContent = `Patente di ${st?.you?.name ?? $('name').value}, livello ${LEVEL(l.nome)}`;
+  $('licence').textContent = l.nome; $('pass').querySelector('u').style.width = `${l.next ? (games / (games + l.next.left)) * 100 : 100}%`;
+  $('licenceNext').textContent = l.next ? `${l.next.left === 1 ? 'Manca una gara' : `Mancano ${l.next.left} gare`} a «${l.next.nome}».` : 'Hai la patente più alta che c\'è!';
   $('cards').replaceChildren(...CARDS.map((c) => { const d = document.createElement('div'), n = progress(album, c), got = album.got.includes(c.id); d.className = `${c.rarita}${got ? ' got' : ''}`; d.innerHTML = `${cardArt(c)}<b></b><small></small><i><u style="width:${(n / c.quanto) * 100}%"></u></i>`; d.children[1].textContent = c.nome; d.children[2].textContent = got ? c.testo : `${c.testo} ${n}/${c.quanto}`; return d; }));
 }
-$('albumOpen').onclick = () => { show('album'); paintAlbum(); $('album').scrollTop = 0; };
-$('albumClose').onclick = () => { show('wait'); render(); };
-$('audio').onclick = () => { link.send({ t: 'vol' }); buzz(15); };
+$('audio').lastElementChild.replaceChildren(...['pieno', 'basso', 'spento'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'vol', k }); buzz(15); }; return b; }));
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
 for (const [id, key, slot] of [['autogas', 'gas', 'sgomma.gas'], ['assist', 'steer', 'sgomma.guida']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link.send({ t: 'aid', aid }); buzz(15); render(); };
 $('retry').onclick = () => location.reload();
 
 // ---- Stato mandato dal gioco
+let was = null;
 function render() {
   paintChars();
   if (!hostOn && st) { $('net').textContent = 'Il gioco sul Mac non risponde. Aspetto…'; $('net').hidden = false; }
   if (!entered) return show('join');
   if (!st?.you) {
-    if (st?.full) { $('me').innerHTML = ''; wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? 'È in corso un torneo: entri appena finisce.' : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 4: entri dopo questa gara.'); } else wait('Entro in gara…', '');
+    if (tab !== 'race') openTab('race'); const c = charById(char) ?? CHARS[0]; dressStage($('me'), c, $('name').value, c.name);
+    if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? 'È in corso un torneo: entri appena finisce.' : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 4: entri dopo questa gara.'); } else wait('Entro in gara…', '');
     return;
   }
   const { you, phase } = st, c = charById(you.char);
   document.documentElement.style.setProperty('--me', c.color);
-  if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo torneo o decorazioni
+  if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
-    if ($('drive').hidden) { show('drive'); $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Trascina qui per sterzare'; $('hint').hidden = false; tilt = makeTilt(); layout(); }
+    if ($('drive').hidden) { was = phase; show('drive'); $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Trascina qui per sterzare'; $('hint').hidden = false; tilt = makeTilt(); layout(); }
     if ($('face').dataset.k !== you.char) { $('face').dataset.k = you.char; $('face').innerHTML = FACES[you.char]; }
     $('myname').textContent = you.name;
     stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n} ${you.mate.pos}º` : '';
@@ -134,7 +159,9 @@ function render() {
     if ($('item').dataset.k !== `${you.item}`) { $('item').dataset.k = `${you.item}`; $('item').firstElementChild.innerHTML = ITEMS[you.item]?.svg ?? ''; }
     return;
   }
-  $('me').innerHTML = FACES[you.char];
+  if (was !== phase) { if (phase === 'end') openTab('race'); was = phase; }
+  dressStage($('me'), c, you.name, c.name); if (!spin.ready() || spin.shown() !== you.char) spin.hide(tab !== 'garage');
+  if (tab === 'garage') paintGarage();
   if (st.res) wait(st.win ? (st.win.t === you.team ? 'La tua squadra ha vinto!' : `Vince la squadra ${st.win.n}`) : you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : `La prossima la fa partire ${st.boss}.`);
   else if (you.fin !== null) wait(st.training ? 'Allenamento finito!' : `${you.pos}º al traguardo!`, 'Aspettiamo che arrivino gli altri.');
   else if (you.wait) wait(st.training ? 'Allenamento in corso' : 'Gara in corso', 'Corri dalla prossima!');
@@ -145,27 +172,26 @@ function wait(title, text) {
   const free = st?.phase === 'lobby' || st?.phase === 'end';
   $('start').hidden = !(st?.you && st.cap && free); $('start').textContent = st?.cup && !st.cup.done ? 'Prossima gara' : st?.phase === 'end' ? 'Rivincita' : 'Inizia la gara';
   $('cup').hidden = $('start').hidden || !!(st.cup && !st.cup.done);
-  $('audio').hidden = $('start').hidden; $('audio').textContent = `Audio: ${st?.vol ?? ''}`;
-  $('steer').hidden = !(st?.you && free && canTilt); $('steer').textContent = tilting ? 'Sterzo: inclinando' : 'Sterzo: col dito';
+  $('audio').hidden = $('start').hidden; for (const b of $('audio').lastElementChild.children) b.setAttribute('aria-pressed', b.dataset.k === st?.vol);
+  $('steer').hidden = !canTilt; for (const b of $('steer').lastElementChild.children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === tilting);
   const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), pairs = st?.mode === 'coppie';
-  $('autogas').hidden = $('assist').hidden = !seat; $('autogas').textContent = `Gas automatico: ${aid.gas ? 'sì' : 'no'}`; $('assist').textContent = `Sterzo assistito: ${aid.steer ? 'sì' : 'no'}`;
+  $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); $('autogas').setAttribute('aria-checked', aid.gas); $('assist').setAttribute('aria-checked', aid.steer);
   const boss = !$('start').hidden;
   $('play').hidden = !boss || locked; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.id === st?.mode);
-  $('caos').hidden = !boss; $('caos').textContent = `Caos: ${st?.caos ?? ''}`; $('prizes').hidden = !(boss && st.prizes); $('garageOpen').hidden = !seat; $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
+  $('chaos').hidden = !boss; for (const b of $('caos').children) b.setAttribute('aria-pressed', b.dataset.k === st?.caos); $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
   $('next').hidden = !(free && st?.you && ($('play').hidden || st.next)); $('next').textContent = free && st?.mode ? `Si gioca: ${MODES[st.mode].name}${st.next ? `, ${trackById(st.next.k).name}` : ''}. ${MODES[st.mode].brief}` : '';
   $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }
-  $('school').hidden = !boss || locked; $('albumOpen').hidden = !seat; $('albumOpen').textContent = `Album ${album.got.length}/${CARDS.length}`;
+  $('school').hidden = !boss || locked;
   $('dare').hidden = !st?.dare; $('dare').classList.toggle('ok', !!st?.dare?.ok); $('dare').textContent = st?.dare ? (st.dare.ok ? `${st.dare.n}: sfida riuscita! +1 punto per la serata` : `Sfida «${st.dare.n}» non riuscita, ci riprovi.`) : '';
   $('found').hidden = !(found.length && st?.phase === 'end'); $('found').innerHTML = found.length ? `${cardArt(found[0])}<div><small>${found.length > 1 ? `${found.length} figurine nuove` : 'Figurina nuova'}</small><b></b></div>` : ''; if (found.length) $('found').querySelector('b').textContent = found.map((c) => c.nome).slice(0, 2).join(', ');
   paintTip();
   $('mix').hidden = !boss || locked || !pairs; $('squads').hidden = !(seat && st.squads && !locked);
   if (st?.squads) for (const b of $('squads').querySelectorAll('button')) { const t = Number(b.dataset.t), q = st.squads[t]; b.setAttribute('aria-pressed', st.you?.team === t); b.firstChild.textContent = q.n; b.lastChild.textContent = q.who.join(' e ') || 'Computer'; }
   paintQuote();
-  $('change').hidden = !(st?.you && free);
   $('vote').hidden = !(st?.you && st.votes);
   if (st?.votes) for (const b of $('tracks').children) { b.setAttribute('aria-pressed', st.vote === b.dataset.id); b.lastChild.textContent = st.votes[b.dataset.id] || ''; }
   const rank = st?.rank?.length > 1 ? st.rank : null;
-  $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? 'Torneo finito' : `Torneo ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(' · ')}` : '';
+  $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? 'Torneo finito' : `Torneo ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(', ')}` : '';
   $('results').hidden = !st?.res;
   $('results').replaceChildren(...(st?.res ?? []).map((r, i) => {
     const li = document.createElement('li'); li.classList.toggle('me', r.slot === st.you?.slot); if (r.team !== null) li.dataset.team = r.team;
@@ -197,7 +223,7 @@ let tilting = canTilt && store('sgomma.tilt') === '1', tilt = makeTilt(), hearin
 async function askTilt() {
   let ok = true; // iPhone chiede il permesso, e solo dopo un tocco
   try { if (DeviceMotionEvent.requestPermission) ok = await DeviceMotionEvent.requestPermission() === 'granted'; } catch { ok = false; }
-  if (!ok) { tilting = false; store('sgomma.tilt', '0'); render(); $('waitText').textContent = 'Il telefono non dà il permesso per il movimento: si sterza col dito.'; return; }
+  if (!ok) { tilting = false; store('sgomma.tilt', '0'); render(); $('net').textContent = 'Il telefono non dà il permesso per il movimento: si sterza col dito.'; $('net').hidden = false; setTimeout(() => { $('net').hidden = hostOn; }, 4000); return; }
   if (!hearing) { hearing = true; addEventListener('devicemotion', onMotion); }
 }
 function onMotion(e) {
@@ -206,7 +232,7 @@ function onMotion(e) {
   const next = input.s + (s - input.s) * 0.4; input.s = s === 0 && Math.abs(next) < 0.02 ? 0 : Math.abs(s) === 1 && Math.abs(next) > 0.97 ? s : next;
   refresh();
 }
-$('steer').onclick = () => { tilting = !tilting; store('sgomma.tilt', tilting ? '1' : '0'); if (tilting) askTilt(); render(); };
+for (const b of $('steer').lastElementChild.children) b.onclick = () => { tilting = b.dataset.k === '1'; store('sgomma.tilt', tilting ? '1' : '0'); if (tilting) askTilt(); render(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
 const stage = $('stage'), BUTTONS = ['gas', 'drift', 'item', 'horn'], circles = {};
