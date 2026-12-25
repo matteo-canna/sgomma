@@ -1,3 +1,5 @@
+> Questo è il primo giro, già unito nella 0.3 e 0.4. Il giro in corso è in [0.5/LEGGIMI.md](0.5/LEGGIMI.md).
+
 # Come lavorare in parallelo con Gemini
 
 1. Apri **sei chat separate** e incolla in ognuna un file intero, da `1-piste.md` a `6-critica-e-serata.md`. Sono indipendenti: puoi farli tutti insieme, in qualsiasi ordine.
