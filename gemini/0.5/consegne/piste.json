@@ -1,0 +1,158 @@
+[
+  {
+    "pista": {
+      "id": "ciliegi", "name": "Parco Ciliegi", "theme": "ciliegi", "grip": 1, "mover": "oca",
+      "points": [[0, -80], [0, 0], [0, 80], [-20, 148], [-78, 188], [-150, 186], [-212, 150], [-244, 88], [-232, 20], [-234, -48], [-236, -114], [-204, -168], [-140, -184], [-74, -172], [-20, -140]],
+      "pads": [{"f": 0.09, "lat": 0}, {"f": 0.43, "lat": -3}, {"f": 0.59, "lat": 3}, {"f": 0.87, "lat": 0}],
+      "ramps": [{"f": 0.1, "lat": 0, "w": 10}, {"f": 0.85, "lat": 0, "w": 10}],
+      "movers": [{"f": 0.24, "amp": 8, "speed": 0.75}, {"f": 0.5, "amp": 8, "speed": 0.8}, {"f": 0.72, "amp": 7, "speed": 0.7}]
+    },
+    "colori": {
+      "top": "#6ec2ff",
+      "low": "#ffe4f0",
+      "light": ["#fff5fa", "#d9a7c2", 2.0],
+      "sun": ["#fff2d6", 2.5],
+      "ground": ["#f5d8e2", "#eccad6", "#fae4ec"],
+      "verge": "#ffd0e0",
+      "road": "#7c7e98",
+      "line": "#fffdf7",
+      "curb": "#e63e86",
+      "wall": ["#e63e86", "#fff2f7"],
+      "plant": "albero",
+      "leaves": ["#ff7ab8", "#ff99c8", "#f05c9e"],
+      "bush": ["#f28cb8", "#e576a6", "#ffa4cb"],
+      "hill": ["#df9fc0", "#d18db0", "#ebb2cf"],
+      "clouds": "#fff5fa"
+    },
+    "ostacolo": {
+      "id": "oca", "nome": "un'oca scatenata",
+      "forme": [
+        {"tipo": "sfera", "misure": [0.78], "posizione": [0, 0.95, 0], "rotazione": [0, 0, 0], "colore": "#ffffff"},
+        {"tipo": "cilindro", "misure": [0.22, 0.3, 0.85], "posizione": [0, 1.62, 0.5], "rotazione": [15, 0, 0], "colore": "#ffffff"},
+        {"tipo": "sfera", "misure": [0.38], "posizione": [0, 2.08, 0.65], "rotazione": [0, 0, 0], "colore": "#ffffff"},
+        {"tipo": "cono", "misure": [0.24, 0.58], "posizione": [0, 2.02, 1.12], "rotazione": [90, 0, 0], "colore": "#ff6a00"},
+        {"tipo": "scatola", "misure": [0.85, 0.18, 0.72], "posizione": [-0.82, 1.18, -0.05], "rotazione": [0, 0, 25], "colore": "#ffd21f"},
+        {"tipo": "scatola", "misure": [0.85, 0.18, 0.72], "posizione": [0.82, 1.18, -0.05], "rotazione": [0, 0, -25], "colore": "#ffd21f"},
+        {"tipo": "scatola", "misure": [0.38, 0.18, 0.58], "posizione": [-0.36, 0.1, 0.15], "rotazione": [0, -10, 0], "colore": "#ff6a00"},
+        {"tipo": "scatola", "misure": [0.38, 0.18, 0.58], "posizione": [0.36, 0.1, 0.15], "rotazione": [0, 10, 0], "colore": "#ff6a00"}
+      ]
+    }
+  },
+  {
+    "pista": {
+      "id": "giungla", "name": "Giungla d'Oro", "theme": "giungla", "grip": 1, "mover": "totem",
+      "points": [[0, -80], [0, 0], [0, 80], [24, 144], [84, 174], [142, 138], [156, 72], [206, 26], [272, 22], [322, -18], [314, -84], [260, -124], [200, -148], [140, -172], [74, -174], [20, -142]],
+      "pads": [{"f": 0.085, "lat": -2}, {"f": 0.44, "lat": 3}, {"f": 0.75, "lat": -3}, {"f": 0.89, "lat": 2}],
+      "ramps": [{"f": 0.095, "lat": 0, "w": 9}, {"f": 0.72, "lat": 0, "w": 8}],
+      "movers": [{"f": 0.25, "amp": 8, "speed": 0.95}, {"f": 0.5, "amp": 9, "speed": 1.05}, {"f": 0.79, "amp": 8, "speed": 1.0}]
+    },
+    "colori": {
+      "top": "#2eb8a6",
+      "low": "#f5efa8",
+      "light": ["#fffce6", "#58b08a", 2.0],
+      "sun": ["#ffe58a", 2.6],
+      "ground": ["#52b37c", "#47a36e", "#60c08a"],
+      "verge": "#88d19e",
+      "road": "#d9c59a",
+      "line": "#fffaf0",
+      "curb": "#e8931a",
+      "wall": ["#e8931a", "#fff2cc"],
+      "plant": "palma",
+      "leaves": ["#1f7a5c", "#2d946e", "#18634a"],
+      "bush": ["#3a9e68", "#2d8c59", "#4ab078"],
+      "hill": ["#399672", "#2d8261", "#48a882"],
+      "clouds": "#fffbe0"
+    },
+    "ostacolo": {
+      "id": "totem", "nome": "un totem ballerino",
+      "forme": [
+        {"tipo": "cilindro", "misure": [0.55, 0.62, 2.05], "posizione": [0, 1.03, 0], "rotazione": [0, 0, 0], "colore": "#3b2868"},
+        {"tipo": "scatola", "misure": [1.22, 0.54, 1.16], "posizione": [0, 1.62, 0.04], "rotazione": [0, 0, 0], "colore": "#00b8a9"},
+        {"tipo": "sfera", "misure": [0.24], "posizione": [-0.32, 1.7, 0.62], "rotazione": [0, 0, 0], "colore": "#ffd21f"},
+        {"tipo": "sfera", "misure": [0.24], "posizione": [0.32, 1.7, 0.62], "rotazione": [0, 0, 0], "colore": "#ffd21f"},
+        {"tipo": "scatola", "misure": [0.84, 0.24, 0.34], "posizione": [0, 1.15, 0.56], "rotazione": [0, 0, 0], "colore": "#ff3b5c"},
+        {"tipo": "scatola", "misure": [0.74, 0.28, 0.24], "posizione": [-0.85, 1.32, 0], "rotazione": [0, 0, 22], "colore": "#ff3b5c"},
+        {"tipo": "scatola", "misure": [0.74, 0.28, 0.24], "posizione": [0.85, 1.32, 0], "rotazione": [0, 0, -22], "colore": "#ff3b5c"},
+        {"tipo": "cono", "misure": [0.64, 0.55], "posizione": [0, 2.22, 0], "rotazione": [0, 0, 0], "colore": "#ffd21f"}
+      ]
+    }
+  },
+  {
+    "pista": {
+      "id": "sapone", "name": "Valle Sapone", "theme": "sapone", "grip": 0.55, "mover": "papera",
+      "points": [[0, -80], [0, 0], [0, 80], [22, 146], [78, 188], [148, 178], [204, 136], [252, 84], [300, 32], [338, -28], [316, -94], [256, -126], [186, -134], [116, -142], [48, -138]],
+      "pads": [{"f": 0.09, "lat": -3}, {"f": 0.49, "lat": 0}, {"f": 0.77, "lat": 4}, {"f": 0.77, "lat": -4}],
+      "ramps": [{"f": 0.42, "lat": 0, "w": 10}, {"f": 0.81, "lat": 0, "w": 9}],
+      "movers": [{"f": 0.24, "amp": 7, "speed": 0.7}, {"f": 0.54, "amp": 8, "speed": 0.8}, {"f": 0.72, "amp": 7, "speed": 0.75}]
+    },
+    "colori": {
+      "top": "#4cb8ff",
+      "low": "#e0fff9",
+      "light": ["#ffffff", "#85d8e6", 2.1],
+      "sun": ["#fff9e0", 2.5],
+      "ground": ["#b5f5ea", "#a3ede0", "#c7faf1"],
+      "verge": "#dffcf7",
+      "road": "#6b8ce0",
+      "line": "#ffffff",
+      "curb": "#ff9e1b",
+      "wall": ["#ff9e1b", "#ffffff"],
+      "plant": "albero",
+      "leaves": ["#d9fff8", "#bdf7ec", "#ecfffc"],
+      "bush": ["#8be8dc", "#75ded0", "#a2f0e6"],
+      "hill": ["#7ad6e0", "#68c7d1", "#8ee2eb"],
+      "clouds": "#ffffff"
+    },
+    "ostacolo": {
+      "id": "papera", "nome": "una papera di gomma",
+      "forme": [
+        {"tipo": "sfera", "misure": [0.86], "posizione": [0, 0.88, -0.05], "rotazione": [0, 0, 0], "colore": "#ffd21f"},
+        {"tipo": "cono", "misure": [0.4, 0.68], "posizione": [0, 1.14, -0.84], "rotazione": [-58, 0, 0], "colore": "#ffd21f"},
+        {"tipo": "sfera", "misure": [0.56], "posizione": [0, 1.7, 0.44], "rotazione": [0, 0, 0], "colore": "#ffd21f"},
+        {"tipo": "scatola", "misure": [0.52, 0.22, 0.56], "posizione": [0, 1.6, 0.98], "rotazione": [8, 0, 0], "colore": "#ff5a1f"},
+        {"tipo": "sfera", "misure": [0.13], "posizione": [-0.25, 1.86, 0.9], "rotazione": [0, 0, 0], "colore": "#16181d"},
+        {"tipo": "sfera", "misure": [0.13], "posizione": [0.25, 1.86, 0.9], "rotazione": [0, 0, 0], "colore": "#16181d"},
+        {"tipo": "scatola", "misure": [0.42, 0.54, 0.92], "posizione": [-0.9, 0.94, -0.05], "rotazione": [0, 0, -16], "colore": "#f5b800"},
+        {"tipo": "scatola", "misure": [0.42, 0.54, 0.92], "posizione": [0.9, 0.94, -0.05], "rotazione": [0, 0, 16], "colore": "#f5b800"}
+      ]
+    }
+  },
+  {
+    "pista": {
+      "id": "autunno", "name": "Bosco d'Autunno", "theme": "autunno", "grip": 1, "mover": "zucca",
+      "points": [[0, -80], [0, 0], [0, 80], [20, 148], [80, 182], [150, 182], [220, 182], [284, 152], [308, 86], [308, 16], [308, -54], [286, -120], [224, -152], [154, -152], [84, -152], [24, -136]],
+      "pads": [{"f": 0.085, "lat": 0}, {"f": 0.34, "lat": 0}, {"f": 0.59, "lat": -4}, {"f": 0.59, "lat": 4}, {"f": 0.85, "lat": 0}],
+      "ramps": [{"f": 0.095, "lat": 0, "w": 10}, {"f": 0.3, "lat": 2, "w": 9}, {"f": 0.545, "lat": 0, "w": 10}, {"f": 0.81, "lat": -2, "w": 9}],
+      "movers": [{"f": 0.22, "amp": 9, "speed": 0.9}, {"f": 0.47, "amp": 8, "speed": 1.0}, {"f": 0.71, "amp": 9, "speed": 0.95}, {"f": 0.91, "amp": 8, "speed": 0.85}]
+    },
+    "colori": {
+      "top": "#3e8ce8",
+      "low": "#d9eeff",
+      "light": ["#fff7e6", "#d9a85c", 2.0],
+      "sun": ["#ffe099", 2.6],
+      "ground": ["#ecc86a", "#e3bc58", "#f3d47e"],
+      "verge": "#f5de98",
+      "road": "#788696",
+      "line": "#fff9e6",
+      "curb": "#d93d2b",
+      "wall": ["#d93d2b", "#fff2cc"],
+      "plant": "albero",
+      "leaves": ["#d93829", "#f06424", "#e89b1c"],
+      "bush": ["#d96a2b", "#c45820", "#eb7f3d"],
+      "hill": ["#d48a42", "#c27a34", "#e09c54"],
+      "clouds": "#fffaf0"
+    },
+    "ostacolo": {
+      "id": "zucca", "nome": "una zucca rotolante",
+      "forme": [
+        {"tipo": "sfera", "misure": [0.98], "posizione": [0, 0.98, 0], "rotazione": [0, 0, 0], "colore": "#ff7518"},
+        {"tipo": "sfera", "misure": [0.84], "posizione": [-0.38, 0.96, 0], "rotazione": [0, 0, 0], "colore": "#f26410"},
+        {"tipo": "sfera", "misure": [0.84], "posizione": [0.38, 0.96, 0], "rotazione": [0, 0, 0], "colore": "#f26410"},
+        {"tipo": "cilindro", "misure": [0.14, 0.24, 0.54], "posizione": [0, 2.12, 0], "rotazione": [0, 0, 15], "colore": "#2eb85c"},
+        {"tipo": "scatola", "misure": [0.74, 0.14, 0.46], "posizione": [0.4, 2.0, 0.12], "rotazione": [12, 20, -18], "colore": "#3cd16e"},
+        {"tipo": "cono", "misure": [0.24, 0.36], "posizione": [-0.4, 1.26, 0.94], "rotazione": [0, 0, 0], "colore": "#ffe44d"},
+        {"tipo": "cono", "misure": [0.24, 0.36], "posizione": [0.4, 1.26, 0.94], "rotazione": [0, 0, 0], "colore": "#ffe44d"},
+        {"tipo": "anello", "misure": [0.4, 0.12], "posizione": [0, 0.84, 0.94], "rotazione": [0, 0, 0], "colore": "#ffe44d"}
+      ]
+    }
+  }
+]

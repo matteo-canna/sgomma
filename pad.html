@@ -33,11 +33,36 @@
     <ol id="results" hidden></ol>
     <p id="evening" hidden></p>
     <div id="squads" hidden><p>Scegli la squadra</p><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
+    <div id="play" hidden><p>Cosa giochiamo?</p><div id="modes"></div></div>
+    <p id="next" hidden></p>
     <div id="vote" hidden><p>Vota la prossima pista</p><div id="tracks"></div></div>
     <p id="quote" hidden></p>
-    <button class="go" id="start" hidden>Inizia la gara</button>
-    <button class="plain" id="mode" hidden></button>
-    <div id="extra"><button class="plain" id="cup" hidden>Torneo di 4 gare</button><button class="plain" id="mix" hidden>Mescola le squadre</button><button class="plain" id="autogas" hidden></button><button class="plain" id="assist" hidden></button><button class="plain" id="steer" hidden></button><button class="plain" id="audio" hidden></button><button class="plain" id="change">Cambia pilota</button></div>
+    <p id="dare" hidden></p>
+    <div id="found" hidden></div>
+    <div id="award" hidden></div>
+    <p id="tip" hidden></p>
+    <div id="extra"><button class="plain" id="caos" hidden></button><button class="plain" id="prizes" hidden>Premi della serata</button><button class="plain" id="card" hidden>Cartolina</button><button class="plain" id="garageOpen" hidden>Garage</button><button class="plain" id="albumOpen" hidden></button><button class="plain" id="school" hidden>Allenamento</button><button class="plain" id="mix" hidden>Mescola le squadre</button><button class="plain" id="autogas" hidden></button><button class="plain" id="assist" hidden></button><button class="plain" id="steer" hidden></button><button class="plain" id="audio" hidden></button><button class="plain" id="change">Cambia pilota</button></div>
+    <div id="bar"><button class="go" id="start" hidden>Inizia la gara</button><button class="go alt" id="cup" hidden>Torneo</button></div>
+  </main>
+
+  <main id="cups" class="screen" hidden>
+    <h2>Che torneo facciamo?</h2>
+    <div id="cupList"></div>
+    <button class="plain" id="cupsClose">Indietro</button>
+  </main>
+
+  <main id="garage" class="screen" hidden>
+    <h2>Garage</h2>
+    <div id="mine"></div>
+    <div id="parts"></div>
+    <button class="go" id="garageClose">Fatto</button>
+  </main>
+
+  <main id="album" class="screen" hidden>
+    <h2 id="licence"></h2>
+    <p id="licenceNext"></p>
+    <div id="cards"></div>
+    <button class="go" id="albumClose">Chiudi</button>
   </main>
 
   <main id="drive" hidden>

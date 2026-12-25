@@ -1,0 +1,978 @@
+{
+  "pazza": [
+    {
+      "id": "pioggiaturbo",
+      "nome": "Pioggia di Turbo",
+      "avviso": "TUTTI COL TURBO!",
+      "secondi": 12,
+      "effetti": {
+        "oggetto": "turbo",
+        "velocita": 1.25
+      }
+    },
+    {
+      "id": "pioggiamolle",
+      "nome": "Pioggia di Molle",
+      "avviso": "TUTTI CON LA MOLLA!",
+      "secondi": 12,
+      "effetti": {
+        "oggetto": "molla",
+        "gravita": 0.55
+      }
+    },
+    {
+      "id": "festabombe",
+      "nome": "Festa di Bombe",
+      "avviso": "BOMBE PER TUTTI!",
+      "secondi": 10,
+      "effetti": {
+        "oggetto": "bomba",
+        "rimbalzo": 2.0
+      }
+    },
+    {
+      "id": "collatime",
+      "nome": "Marea di Colla",
+      "avviso": "COLLA OVUNQUE!",
+      "secondi": 12,
+      "effetti": {
+        "oggetto": "colla",
+        "velocita": 1.15
+      }
+    },
+    {
+      "id": "scudoparty",
+      "nome": "Scontro di Scudi",
+      "avviso": "SCUDI E RIMBALZI!",
+      "secondi": 12,
+      "effetti": {
+        "oggetto": "scudo",
+        "rimbalzo": 2.8
+      }
+    },
+    {
+      "id": "razzifrenesia",
+      "nome": "Salva chi Può",
+      "avviso": "RAZZI IN LIBERTÀ!",
+      "secondi": 10,
+      "effetti": {
+        "oggetto": "razzo",
+        "sterzo": 1.3
+      }
+    },
+    {
+      "id": "luna",
+      "nome": "Salto Lunare",
+      "avviso": "GRAVITÀ LUNARE!",
+      "secondi": 13,
+      "effetti": {
+        "gravita": 0.45,
+        "velocita": 1.1
+      }
+    },
+    {
+      "id": "giganti",
+      "nome": "Kart Giganti",
+      "avviso": "KART GIGANTI!",
+      "secondi": 12,
+      "effetti": {
+        "scala": 1.55,
+        "rimbalzo": 2.4
+      }
+    },
+    {
+      "id": "mignon",
+      "nome": "Kart Mignon",
+      "avviso": "KART MINUSCOLI!",
+      "secondi": 12,
+      "effetti": {
+        "scala": 0.55,
+        "sterzo": 1.4,
+        "velocita": 1.15
+      }
+    },
+    {
+      "id": "flipper",
+      "nome": "Modalità Flipper",
+      "avviso": "URTI A FLIPPER!",
+      "secondi": 12,
+      "effetti": {
+        "rimbalzo": 3.0,
+        "velocita": 1.1
+      }
+    },
+    {
+      "id": "pattini",
+      "nome": "Pista Saponetta",
+      "avviso": "TUTTO SCIVOLOSO!",
+      "secondi": 10,
+      "effetti": {
+        "aderenza": 0.4,
+        "sterzo": 1.25
+      }
+    },
+    {
+      "id": "razzovel",
+      "nome": "Ipervelocità",
+      "avviso": "VELOCITÀ MASSIMA!",
+      "secondi": 10,
+      "effetti": {
+        "velocita": 1.35,
+        "sterzo": 1.2
+      }
+    },
+    {
+      "id": "rallenty",
+      "nome": "Al Rallentatore",
+      "avviso": "A RALLENTATORE!",
+      "secondi": 9,
+      "effetti": {
+        "velocita": 0.75,
+        "gravita": 0.5,
+        "rimbalzo": 1.8
+      }
+    },
+    {
+      "id": "pesomax",
+      "nome": "Kart di Piombo",
+      "avviso": "KART PESANTISSIMI!",
+      "secondi": 9,
+      "effetti": {
+        "gravita": 1.5,
+        "sterzo": 0.75,
+        "rimbalzo": 2.2
+      }
+    },
+    {
+      "id": "specchiata",
+      "nome": "Volante allo Specchio",
+      "avviso": "STERZO INVERTITO!",
+      "secondi": 9,
+      "effetti": {
+        "specchio": true,
+        "velocita": 0.85
+      }
+    },
+    {
+      "id": "sottosopra",
+      "nome": "Specchio Mini",
+      "avviso": "MINI E AL ROVESCIO!",
+      "secondi": 8,
+      "effetti": {
+        "specchio": true,
+        "scala": 0.65,
+        "velocita": 0.85
+      }
+    }
+  ],
+  "maiDiSeguito": [
+    [
+      "specchiata",
+      "sottosopra"
+    ],
+    [
+      "specchiata",
+      "pattini"
+    ],
+    [
+      "sottosopra",
+      "razzovel"
+    ],
+    [
+      "rallenty",
+      "collatime"
+    ],
+    [
+      "giganti",
+      "mignon"
+    ],
+    [
+      "luna",
+      "pioggiamolle"
+    ],
+    [
+      "flipper",
+      "scudoparty"
+    ],
+    [
+      "pioggiaturbo",
+      "razzovel"
+    ],
+    [
+      "festabombe",
+      "razzifrenesia"
+    ],
+    [
+      "pesomax",
+      "pattini"
+    ]
+  ],
+  "stelle": [
+    [
+      {
+        "f": 0.12,
+        "lat": -1.5,
+        "punti": 1
+      },
+      {
+        "f": 0.128,
+        "lat": -2.5,
+        "punti": 1
+      },
+      {
+        "f": 0.136,
+        "lat": -3.5,
+        "punti": 1
+      },
+      {
+        "f": 0.144,
+        "lat": -4.5,
+        "punti": 1
+      },
+      {
+        "f": 0.152,
+        "lat": -5.5,
+        "punti": 1
+      },
+      {
+        "f": 0.16,
+        "lat": -6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.168,
+        "lat": -7,
+        "punti": 3
+      },
+      {
+        "f": 0.58,
+        "lat": 1.5,
+        "punti": 1
+      },
+      {
+        "f": 0.588,
+        "lat": 2.5,
+        "punti": 1
+      },
+      {
+        "f": 0.596,
+        "lat": 3.5,
+        "punti": 1
+      },
+      {
+        "f": 0.604,
+        "lat": 4.5,
+        "punti": 1
+      },
+      {
+        "f": 0.612,
+        "lat": 5.5,
+        "punti": 1
+      },
+      {
+        "f": 0.62,
+        "lat": 6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.628,
+        "lat": 7,
+        "punti": 3
+      }
+    ],
+    [
+      {
+        "f": 0.22,
+        "lat": -6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.228,
+        "lat": -4,
+        "punti": 1
+      },
+      {
+        "f": 0.236,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.244,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.252,
+        "lat": 2,
+        "punti": 1
+      },
+      {
+        "f": 0.26,
+        "lat": 4,
+        "punti": 1
+      },
+      {
+        "f": 0.268,
+        "lat": 7,
+        "punti": 3
+      },
+      {
+        "f": 0.72,
+        "lat": 6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.728,
+        "lat": 4,
+        "punti": 1
+      },
+      {
+        "f": 0.736,
+        "lat": 2,
+        "punti": 1
+      },
+      {
+        "f": 0.744,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.752,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.76,
+        "lat": -4,
+        "punti": 1
+      },
+      {
+        "f": 0.768,
+        "lat": -7,
+        "punti": 3
+      }
+    ],
+    [
+      {
+        "f": 0.08,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.14,
+        "lat": -6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.18,
+        "lat": 1,
+        "punti": 1
+      },
+      {
+        "f": 0.26,
+        "lat": -1,
+        "punti": 1
+      },
+      {
+        "f": 0.34,
+        "lat": 6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.4,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.48,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.56,
+        "lat": 2,
+        "punti": 1
+      },
+      {
+        "f": 0.62,
+        "lat": -7,
+        "punti": 3
+      },
+      {
+        "f": 0.68,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.75,
+        "lat": 2,
+        "punti": 1
+      },
+      {
+        "f": 0.82,
+        "lat": 7,
+        "punti": 3
+      },
+      {
+        "f": 0.88,
+        "lat": -1,
+        "punti": 1
+      },
+      {
+        "f": 0.94,
+        "lat": 0,
+        "punti": 1
+      }
+    ],
+    [
+      {
+        "f": 0.16,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.168,
+        "lat": -3.5,
+        "punti": 1
+      },
+      {
+        "f": 0.176,
+        "lat": -5,
+        "punti": 1
+      },
+      {
+        "f": 0.184,
+        "lat": -6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.46,
+        "lat": 2,
+        "punti": 1
+      },
+      {
+        "f": 0.468,
+        "lat": 3.5,
+        "punti": 1
+      },
+      {
+        "f": 0.476,
+        "lat": 5,
+        "punti": 1
+      },
+      {
+        "f": 0.484,
+        "lat": 6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.76,
+        "lat": -3,
+        "punti": 1
+      },
+      {
+        "f": 0.768,
+        "lat": -1,
+        "punti": 1
+      },
+      {
+        "f": 0.776,
+        "lat": 1,
+        "punti": 1
+      },
+      {
+        "f": 0.784,
+        "lat": 3,
+        "punti": 1
+      },
+      {
+        "f": 0.32,
+        "lat": 6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.9,
+        "lat": -6.5,
+        "punti": 3
+      }
+    ],
+    [
+      {
+        "f": 0.09,
+        "lat": -5,
+        "punti": 1
+      },
+      {
+        "f": 0.15,
+        "lat": 5,
+        "punti": 1
+      },
+      {
+        "f": 0.22,
+        "lat": -7,
+        "punti": 3
+      },
+      {
+        "f": 0.29,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.36,
+        "lat": 7,
+        "punti": 3
+      },
+      {
+        "f": 0.43,
+        "lat": -4,
+        "punti": 1
+      },
+      {
+        "f": 0.5,
+        "lat": 4,
+        "punti": 1
+      },
+      {
+        "f": 0.57,
+        "lat": -7,
+        "punti": 3
+      },
+      {
+        "f": 0.64,
+        "lat": 1,
+        "punti": 1
+      },
+      {
+        "f": 0.71,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.78,
+        "lat": 7,
+        "punti": 3
+      },
+      {
+        "f": 0.84,
+        "lat": 3,
+        "punti": 1
+      },
+      {
+        "f": 0.89,
+        "lat": -3,
+        "punti": 1
+      },
+      {
+        "f": 0.95,
+        "lat": 0,
+        "punti": 1
+      }
+    ],
+    [
+      {
+        "f": 0.1,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.2,
+        "lat": 3,
+        "punti": 1
+      },
+      {
+        "f": 0.3,
+        "lat": -3,
+        "punti": 1
+      },
+      {
+        "f": 0.44,
+        "lat": 6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.52,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.58,
+        "lat": 2,
+        "punti": 1
+      },
+      {
+        "f": 0.64,
+        "lat": -6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.7,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.74,
+        "lat": 4,
+        "punti": 1
+      },
+      {
+        "f": 0.78,
+        "lat": 6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.83,
+        "lat": -4,
+        "punti": 1
+      },
+      {
+        "f": 0.87,
+        "lat": -1,
+        "punti": 1
+      },
+      {
+        "f": 0.91,
+        "lat": -7,
+        "punti": 3
+      },
+      {
+        "f": 0.95,
+        "lat": 1,
+        "punti": 1
+      }
+    ],
+    [
+      {
+        "f": 0.14,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.14,
+        "lat": 6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.28,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.36,
+        "lat": 2,
+        "punti": 1
+      },
+      {
+        "f": 0.36,
+        "lat": -6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.48,
+        "lat": -3,
+        "punti": 1
+      },
+      {
+        "f": 0.54,
+        "lat": 3,
+        "punti": 1
+      },
+      {
+        "f": 0.62,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.62,
+        "lat": 7,
+        "punti": 3
+      },
+      {
+        "f": 0.72,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.8,
+        "lat": 2,
+        "punti": 1
+      },
+      {
+        "f": 0.8,
+        "lat": -7,
+        "punti": 3
+      },
+      {
+        "f": 0.89,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.94,
+        "lat": 2,
+        "punti": 1
+      }
+    ],
+    [
+      {
+        "f": 0.09,
+        "lat": 0,
+        "punti": 1
+      },
+      {
+        "f": 0.19,
+        "lat": -6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.29,
+        "lat": 6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.41,
+        "lat": -2,
+        "punti": 1
+      },
+      {
+        "f": 0.53,
+        "lat": 2,
+        "punti": 1
+      },
+      {
+        "f": 0.65,
+        "lat": -6.5,
+        "punti": 3
+      },
+      {
+        "f": 0.82,
+        "lat": -4.0,
+        "punti": 1
+      },
+      {
+        "f": 0.828,
+        "lat": -2.5,
+        "punti": 1
+      },
+      {
+        "f": 0.836,
+        "lat": -1.0,
+        "punti": 1
+      },
+      {
+        "f": 0.844,
+        "lat": 0.5,
+        "punti": 1
+      },
+      {
+        "f": 0.852,
+        "lat": 2.0,
+        "punti": 1
+      },
+      {
+        "f": 0.86,
+        "lat": 3.5,
+        "punti": 1
+      },
+      {
+        "f": 0.868,
+        "lat": 5.0,
+        "punti": 1
+      },
+      {
+        "f": 0.876,
+        "lat": 7,
+        "punti": 3
+      }
+    ]
+  ],
+  "tornei": [
+    {
+      "nome": "Coppa del Sole",
+      "descrizione": "Quattro gare semplici e luminose per iniziare la serata.",
+      "gare": [
+        {
+          "pista": "prato",
+          "modo": "gara"
+        },
+        {
+          "pista": "spiaggia",
+          "modo": "stelle"
+        },
+        {
+          "pista": "deserto",
+          "modo": "corona"
+        },
+        {
+          "pista": "prato",
+          "modo": "gara"
+        }
+      ]
+    },
+    {
+      "nome": "Sfida tra Amici",
+      "descrizione": "Tutto in squadra due contro due su piste sempre diverse.",
+      "gare": [
+        {
+          "pista": "prato",
+          "modo": "coppie"
+        },
+        {
+          "pista": "spiaggia",
+          "modo": "coppie"
+        },
+        {
+          "pista": "notte",
+          "modo": "coppie"
+        },
+        {
+          "pista": "vulcano",
+          "modo": "coppie"
+        }
+      ]
+    },
+    {
+      "nome": "Serata Pazza",
+      "descrizione": "Solo risate, regole a sorpresa e colpi di scena continui.",
+      "gare": [
+        {
+          "pista": "spiaggia",
+          "modo": "pazza"
+        },
+        {
+          "pista": "prato",
+          "modo": "corona"
+        },
+        {
+          "pista": "notte",
+          "modo": "stelle"
+        },
+        {
+          "pista": "deserto",
+          "modo": "pazza"
+        }
+      ]
+    },
+    {
+      "nome": "Ghiaccio e Fuoco",
+      "descrizione": "Sfida tosta tra curve scivolose e lava incandescente.",
+      "gare": [
+        {
+          "pista": "ghiaccio",
+          "modo": "gara"
+        },
+        {
+          "pista": "vulcano",
+          "modo": "gara"
+        },
+        {
+          "pista": "ghiaccio",
+          "modo": "pazza"
+        },
+        {
+          "pista": "vulcano",
+          "modo": "corona"
+        }
+      ]
+    },
+    {
+      "nome": "Lampo di 6 Minuti",
+      "descrizione": "Torneo velocissimo tutto stelle e corone senza sosta.",
+      "gare": [
+        {
+          "pista": "prato",
+          "modo": "stelle"
+        },
+        {
+          "pista": "spiaggia",
+          "modo": "stelle"
+        },
+        {
+          "pista": "deserto",
+          "modo": "corona"
+        },
+        {
+          "pista": "notte",
+          "modo": "stelle"
+        }
+      ]
+    },
+    {
+      "nome": "Notte dei Campioni",
+      "descrizione": "Atmosfera notturna e curve tecniche fino all'ultimo giro.",
+      "gare": [
+        {
+          "pista": "notte",
+          "modo": "gara"
+        },
+        {
+          "pista": "ghiaccio",
+          "modo": "stelle"
+        },
+        {
+          "pista": "notte",
+          "modo": "corona"
+        },
+        {
+          "pista": "vulcano",
+          "modo": "gara"
+        }
+      ]
+    },
+    {
+      "nome": "Giro del Mondo",
+      "descrizione": "Un assaggio di tutte le modalità su quattro mondi diversi.",
+      "gare": [
+        {
+          "pista": "spiaggia",
+          "modo": "gara"
+        },
+        {
+          "pista": "deserto",
+          "modo": "coppie"
+        },
+        {
+          "pista": "ghiaccio",
+          "modo": "corona"
+        },
+        {
+          "pista": "vulcano",
+          "modo": "pazza"
+        }
+      ]
+    },
+    {
+      "nome": "Gran Finale Divano",
+      "descrizione": "La prova completa per incoronare chi comanda sul divano.",
+      "gare": [
+        {
+          "pista": "prato",
+          "modo": "stelle"
+        },
+        {
+          "pista": "notte",
+          "modo": "coppie"
+        },
+        {
+          "pista": "deserto",
+          "modo": "pazza"
+        },
+        {
+          "pista": "vulcano",
+          "modo": "gara"
+        }
+      ]
+    }
+  ],
+  "varianti": [
+    "Si guida usando solo la mano sinistra sul telefono.",
+    "Ogni volta che sorpassi qualcuno devi dire 'Permesso!' a voce alta.",
+    "Vietato parlare per tutto il secondo giro: solo versi d'animali!",
+    "Prima del via ognuno sceglie il kart della persona a destra.",
+    "Si suona il clacson a ogni passaggio sul traguardo, pena risata!",
+    "Chi guarda dal divano fa da guida: urla 'destra!' o 'sinistra!'.",
+    "Chi guida in testa deve fare la telecronaca della propria gara.",
+    "Gara gentile: vietato lanciare bombe o razzi nel primo giro.",
+    "Ad ogni salto da una rampa tutti sul divano urlano 'WOOHOO!'.",
+    "Appena finisce la gara ci si scambia telefono con chi sta a destra."
+  ]
+}

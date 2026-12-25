@@ -12,10 +12,10 @@ test('i punti si sommano solo per le persone, e chi non arriva non ne prende', (
 
 test('voto: vince la maggioranza, pareggio a sorte, senza voti si cambia pista', () => {
   const ids = ['x', 'y', 'z'];
-  assert.equal(pickTrack(ids, ['y', 'y', 'x'], 'x'), 'y');
-  assert.equal(pickTrack(ids, ['x', 'z'], 'y', () => 0), 'x'); assert.equal(pickTrack(ids, ['x', 'z'], 'y', () => 0.9), 'z');
-  assert.equal(pickTrack(ids, [], 'z'), 'x'); assert.equal(pickTrack(ids, [], null), 'x');
-  assert.equal(pickTrack(ids, ['finta', undefined], 'x'), 'y');
+  assert.equal(pickTrack(ids, ['y', 'y', 'x'], ['x']), 'y');
+  assert.equal(pickTrack(ids, ['x', 'z'], ['y'], () => 0), 'x'); assert.equal(pickTrack(ids, ['x', 'z'], ['y'], () => 0.9), 'z');
+  assert.equal(pickTrack(ids, []), 'x'); for (let i = 0; i < 20; i++) assert.equal(pickTrack(ids, [], ['x', 'z', 'y']), 'x');
+  assert.equal(pickTrack(ids, ['finta', undefined]), 'x');
 });
 
 test('turni: con 6 amici tutti corrono, e chi vince resta', () => {

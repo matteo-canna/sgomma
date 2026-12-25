@@ -12,12 +12,14 @@ export function addRace(series, rows) {
   });
   return rows;
 }
+/** Un punto in più a chi supera la sua sfida lampo. */
+export const addBonus = (series, pid, n = 1) => { const s = series.get(pid); if (s) s.pts += n; };
 export const ranking = (series) => [...series.entries()].map(([pid, s]) => ({ pid, ...s })).sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.name.localeCompare(b.name));
 
-/** Vince la pista più votata; a pari voti si sorteggia, senza voti si passa alla successiva. */
-export function pickTrack(ids, votes, current, rng = Math.random) {
+/** Vince la pista più votata; a pari voti si sorteggia, senza voti si pesca tra quelle non fatte di recente. */
+export function pickTrack(ids, votes, recent = [], rng = Math.random) {
   const n = ids.map((id) => votes.filter((v) => v === id).length), top = Math.max(...n);
-  if (!top) return current === null ? ids[0] : ids[(ids.indexOf(current) + 1) % ids.length];
+  if (!top) { const late = new Set(recent.slice(-Math.floor(ids.length * 0.7))), pool = ids.filter((id) => !late.has(id)); return recent.length ? pool[Math.floor(rng() * pool.length)] : ids[0]; }
   const tied = ids.filter((_, i) => n[i] === top);
   return tied[Math.floor(rng() * tied.length)];
 }
@@ -34,7 +36,7 @@ export function turnover(seated, waiting, order) {
 
 export const CUP_RACES = 4;
 /** Torneo: punti separati dalla serata; corrono anche i kart del computer. */
-export const newCup = () => ({ race: 0, of: CUP_RACES, scores: new Map() });
+export const newCup = (plan = null) => ({ race: 0, of: plan?.gare.length ?? CUP_RACES, scores: new Map(), plan });
 export function addCupRace(cup, rows) {
   cup.race++;
   for (const [i, r] of rows.entries()) {

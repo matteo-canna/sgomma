@@ -10,15 +10,18 @@
   <meta property="og:title" content="Sgomma">
   <meta property="og:description" content="Kart tra amici: inquadra il QR e il telefono diventa il volante.">
   <meta property="og:image" content="https://sgomma.matteo-parkfinder.workers.dev/copertina.jpg">
+  <style>#boot{position:fixed;inset:0;z-index:20;background:#4aa8ea url(/caricamento.webp) center/cover;transition:opacity .5s}#boot.via{opacity:0;pointer-events:none}</style>
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
+  <div id="boot" role="status" aria-label="Carico il gioco"></div>
   <canvas id="game"></canvas>
   <div id="huds"></div>
   <canvas id="map" hidden></canvas>
   <div id="teamHud" hidden></div>
   <div id="flash"></div>
   <div id="big" role="status"></div>
+  <div id="rule" hidden><img id="ruleImg" alt=""><div><b id="ruleName"></b><span id="ruleText"></span></div></div>
   <div id="cast" role="status"></div>
 
   <section id="lobby">
@@ -35,22 +38,26 @@
     <ul id="seats"></ul>
     <p class="turns" hidden></p>
     <p id="night" hidden><span id="nightText"></span> <button id="fresh" class="plain">Ricomincia da zero</button></p>
-    <button id="mode" class="chip" hidden></button>
-    <div class="row"><button id="start" class="go" disabled>Inizia la gara</button><button id="cup" class="plain" hidden></button></div>
+    <button id="mode" type="button" hidden></button>
+    <div class="row"><button id="start" class="go" disabled>Inizia la gara</button><button id="cup" class="plain" hidden></button><button id="caos" class="plain" hidden></button><button id="school" class="plain" hidden>Prova</button></div>
   </section>
 
   <section id="end" hidden>
     <div class="row"><img id="trophy" alt="" hidden><h2 id="endTitle">Arrivo!</h2></div>
     <p id="teamEnd" class="teams" hidden></p>
     <ol id="podium" hidden></ol>
+    <p id="penalty" hidden></p>
     <div id="boards">
       <div><h3>Questa gara</h3><ol id="table" class="board"></ol></div>
       <div><h3 id="rankTitle">La serata</h3><ol id="rank" class="board"></ol></div>
     </div>
     <div class="vote"><p>Prossima pista: votate dal telefono</p><ul class="tracks"></ul></div>
     <p class="turns" hidden></p>
-    <div class="row"><button id="again" class="go">Rivincita</button><button id="cupAgain" class="plain"></button><button id="back" class="plain">Torna al QR</button><button id="reset" class="plain">Azzera la serata</button></div>
+    <div class="row"><button id="again" class="go">Rivincita</button><button id="cupAgain" class="plain"></button><button id="prizes" class="plain"></button><button id="nextMode" class="plain"></button><button id="caosEnd" class="plain"></button><button id="back" class="plain">Torna al QR</button><button id="reset" class="plain">Azzera la serata</button></div>
   </section>
+
+  <section id="awards" hidden><h2>I premi della serata</h2><ol id="awardList"></ol><button id="awardsClose" class="go">Chiudi</button></section>
+  <section id="cups" hidden><h2>Che torneo facciamo?</h2><div id="cupList"></div><button id="cupsClose" class="plain">Indietro</button></section>
 
   <div id="version"></div>
   <div id="tools"><button id="audio" class="chip">Audio: pieno</button><button id="full" class="chip">Schermo intero</button><button id="quit" class="chip" hidden>Esci dalla gara</button></div>

@@ -48,7 +48,7 @@ export function makeTrack(def = TRACKS[0]) {
     curv[i] = -(tz[a] * tx[b] - tx[a] * tz[b]) / (6 * step);
   }
 
-  const track = { N, step, length, x, z, tx, tz, curv, half: HALF, wall: WALL, id: def.id, name: def.name, theme: def.theme, grip: def.grip, mover: def.mover };
+  const track = { N, step, length, x, z, tx, tz, curv, half: HALF, wall: WALL, id: def.id, base: def.base ?? def.id, name: def.name, theme: def.theme, grip: def.grip, mover: def.mover, night: !!def.night };
   for (const k of ['pads', 'ramps', 'movers']) track[k] = def[k].map((o) => ({ ...o, d: o.f * length }));
 
   /** Posizione a distanza `d` lungo la pista e `lat` metri a destra del centro. */

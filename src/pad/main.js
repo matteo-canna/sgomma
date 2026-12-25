@@ -2,12 +2,17 @@ import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource-variable/nunito/index.css';
 import './pad.css';
 import { FACES, ITEMS } from '../art.js';
+import waiting from '../contenuti/attesa.json' with { type: 'json' };
+import { GARAGE, cleanLook, stickerSvg } from '../garage.js';
+import { MODES } from '../game/modes.js';
 import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
-import { TRACKS } from '../game/tracks.js';
+import { TRACKS, trackById } from '../game/tracks.js';
 import { directPad } from '../direct.js';
 import { img } from '../img.js';
 import { connect } from '../net.js';
+import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
+import { drawCard } from './card.js';
 import { makeLead, makeTilt } from './steer.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,11 +21,11 @@ const code = (new URLSearchParams(location.search).get('r') ?? '').toUpperCase()
 
 let pid = store('sgomma.pid');
 if (!pid) { pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); store('sgomma.pid', pid); }
-let char = store('sgomma.char'), entered = false, hostOn = false, st = null, link = null;
+let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, st = null, link = null;
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { for (const s of ['join', 'wait', 'drive', 'stop']) $(s).hidden = s !== id; if (id !== 'drive') release(); }
+function show(id) { sheet = ['cups', 'garage', 'album'].includes(id) ? id : null; for (const s of ['join', 'wait', 'cups', 'garage', 'album', 'drive', 'stop']) $(s).hidden = s !== id; if (id !== 'drive') release(); }
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 // ---- Scelta di nome e personaggio
@@ -45,8 +50,10 @@ function paintChars() {
 }
 // Aiuti facoltativi, ricordati dal telefono: comodi per i più piccoli.
 const aid = { gas: store('sgomma.gas') === '1', steer: store('sgomma.guida') === '1' };
+// Il kart decorato resta su questo telefono.
+let look = cleanLook((() => { try { return JSON.parse(store('sgomma.garage')); } catch { return null; } })());
 let seq = 0, uses = 0, horns = 0;
-const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid }); if (!direct.alive()) direct.start(); };
+const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look }); if (!direct.alive()) direct.start(); };
 const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n); });
 let msAt = 0, rtt = 0;
 function showMs(n) { const t = performance.now(); rtt += (t - n - rtt) * (rtt ? 0.3 : 1); if (t - msAt > 900) { msAt = t; $('dot').className = rtt < 90 ? '' : rtt < 200 ? 'mid' : 'slow'; } }
@@ -60,9 +67,41 @@ $('form').onsubmit = (e) => {
 };
 $('change').onclick = () => { entered = false; render(); };
 $('start').onclick = () => { link.send({ t: 'start' }); keepAwake(); };
-$('cup').onclick = () => { link.send({ t: 'start', cup: true }); keepAwake(); };
+$('cup').onclick = () => show('cups');
+$('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = t?.nome ?? 'Torneo libero'; b.lastChild.textContent = t ? `${t.descrizione} ${[...new Set(t.gare.map((g) => MODES[g.modo].name))].join(', ')}.` : '4 gare nella modalità scelta, sulle piste che votate voi.'; b.onclick = () => { link.send({ t: 'start', cup: true, plan: i - 1 }); keepAwake(); show('wait'); }; return b; }));
+$('cupsClose').onclick = () => { show('wait'); render(); };
+$('modes').replaceChildren(...Object.entries(MODES).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.style.backgroundImage = `url(${img(id === 'gara' ? 'prato' : `modo-${id}`)})`; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
+$('caos').onclick = () => { link.send({ t: 'caos' }); buzz(15); };
+$('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
+$('card').onclick = () => drawCard(st, img('invito'));
+// Garage: solo aspetto. L'anteprima vera gira già sullo schermo del Mac.
+const LEVEL = (n) => LICENCES.findIndex((l) => l.nome === n) + 1;
+const PARTS = [['body', 'Carrozzeria'], ['hat', 'Cappello'], ['sticker', 'Adesivo']];
+function paintGarage() {
+  const c = charById(st?.you?.char ?? char) ?? CHARS[0]; $('garage').style.setProperty('--shot', `url(${img('garage')})`);
+  const pic = (k, id) => (k === 'sticker' ? stickerSvg(id) : `<img src="${img(`${k}-${id}`)}" alt="">`);
+  $('mine').innerHTML = `<i>${look.hat ? pic('hat', look.hat) : ''}</i>${FACES[c.id]}${look.sticker ? `<u>${pic('sticker', look.sticker)}</u>` : ''}`; $('mine').style.setProperty('--me', c.color);
+  $('parts').replaceChildren(...PARTS.map(([k, label]) => { const box = document.createElement('section'); box.innerHTML = `<h3>${label}</h3><div></div>`;
+    box.lastChild.replaceChildren(...[{ id: null, nome: 'Di serie' }, ...GARAGE[k]].map((x) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', look[k] === x.id); b.innerHTML = `${x.id ? pic(k, x.id) : '<em>–</em>'}<span>${k !== 'body' && !x.id ? 'Niente' : x.nome}</span>`; b.onclick = () => { look = { ...look, [k]: x.id }; store('sgomma.garage', JSON.stringify(look)); link.send({ t: 'look', look }); buzz(15); const at = [...$('parts').querySelectorAll('section > div')].map((e) => e.scrollLeft); paintGarage(); $('parts').querySelectorAll('section > div').forEach((e, i) => { e.scrollLeft = at[i]; }); }; return b; }));
+    return box; }));
+}
+$('garageOpen').onclick = () => { show('garage'); paintGarage(); };
+$('garageClose').onclick = () => { show('wait'); render(); };
+$('school').onclick = () => { link.send({ t: 'school' }); keepAwake(); };
+// Album: si riempie da solo a fine gara.
+const album = loadAlbum(store(KEEP_AS)); let found = [];
+function collect() {
+  if (!st?.sum) { if (st?.phase !== 'end') found = []; return; }
+  const fresh = addToAlbum(album, st.sum); if (!fresh) return;
+  store(KEEP_AS, JSON.stringify(album)); found = fresh; if (fresh.length) buzz([40, 40, 40, 40, 160]);
+}
+function paintAlbum() {
+  const l = licence(album); $('licence').textContent = l.nome; $('licenceNext').textContent = l.next ? `Patente numero ${LEVEL(l.nome)}. ${l.next.left === 1 ? 'Manca una gara' : `Mancano ${l.next.left} gare`} a «${l.next.nome}».` : 'Hai la patente più alta che c\'è!';
+  $('cards').replaceChildren(...CARDS.map((c) => { const d = document.createElement('div'), n = progress(album, c), got = album.got.includes(c.id); d.className = `${c.rarita}${got ? ' got' : ''}`; d.innerHTML = `${cardArt(c)}<b></b><small></small><i><u style="width:${(n / c.quanto) * 100}%"></u></i>`; d.children[1].textContent = c.nome; d.children[2].textContent = got ? c.testo : `${c.testo} ${n}/${c.quanto}`; return d; }));
+}
+$('albumOpen').onclick = () => { show('album'); paintAlbum(); $('album').scrollTop = 0; };
+$('albumClose').onclick = () => { show('wait'); render(); };
 $('audio').onclick = () => { link.send({ t: 'vol' }); buzz(15); };
-$('mode').onclick = () => { link.send({ t: 'mode', k: st?.mode === 'coppie' ? 'gara' : 'coppie' }); buzz(15); };
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
 for (const [id, key, slot] of [['autogas', 'gas', 'sgomma.gas'], ['assist', 'steer', 'sgomma.guida']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link.send({ t: 'aid', aid }); buzz(15); render(); };
@@ -79,22 +118,24 @@ function render() {
   }
   const { you, phase } = st, c = charById(you.char);
   document.documentElement.style.setProperty('--me', c.color);
+  if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo torneo o decorazioni
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
     if ($('drive').hidden) { show('drive'); $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Trascina qui per sterzare'; $('hint').hidden = false; tilt = makeTilt(); layout(); }
     if ($('face').dataset.k !== you.char) { $('face').dataset.k = you.char; $('face').innerHTML = FACES[you.char]; }
     $('myname').textContent = you.name;
     stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n} ${you.mate.pos}º` : '';
     if ($('gas').textContent !== (aid.gas ? 'Auto' : 'Gas')) $('gas').textContent = aid.gas ? 'Auto' : 'Gas';
-    $('pos').textContent = phase === 'count' ? 'Pronti…' : `${you.pos}º`;
-    $('lap').textContent = you.dizzy ? 'Sterzo al contrario!' : `Giro ${you.lap}/${st.laps}`;
+    $('pos').textContent = phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : `${you.pos}º`;
+    $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
+    $('stage').classList.toggle('king', !!you.crown);
     $('item').className = `btn${you.item ? ' full' : ''}${you.roll ? ' roll' : you.item ? ' ready' : ''}${$('item').classList.contains('on') ? ' on' : ''}`;
     if ($('item').dataset.k !== `${you.item}`) { $('item').dataset.k = `${you.item}`; $('item').firstElementChild.innerHTML = ITEMS[you.item]?.svg ?? ''; }
     return;
   }
   $('me').innerHTML = FACES[you.char];
   if (st.res) wait(st.win ? (st.win.t === you.team ? 'La tua squadra ha vinto!' : `Vince la squadra ${st.win.n}`) : you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : `La prossima la fa partire ${st.boss}.`);
-  else if (you.fin !== null) wait(`${you.pos}º al traguardo!`, 'Aspettiamo che arrivino gli altri.');
-  else if (you.wait) wait('Gara in corso', 'Corri dalla prossima!');
+  else if (you.fin !== null) wait(st.training ? 'Allenamento finito!' : `${you.pos}º al traguardo!`, 'Aspettiamo che arrivino gli altri.');
+  else if (you.wait) wait(st.training ? 'Allenamento in corso' : 'Gara in corso', 'Corri dalla prossima!');
   else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : `Tieni il telefono in orizzontale. La gara la fa partire ${st.boss}.`);
 }
 function wait(title, text) {
@@ -106,8 +147,16 @@ function wait(title, text) {
   $('steer').hidden = !(st?.you && free && canTilt); $('steer').textContent = tilting ? 'Sterzo: inclinando' : 'Sterzo: col dito';
   const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), pairs = st?.mode === 'coppie';
   $('autogas').hidden = $('assist').hidden = !seat; $('autogas').textContent = `Gas automatico: ${aid.gas ? 'sì' : 'no'}`; $('assist').textContent = `Sterzo assistito: ${aid.steer ? 'sì' : 'no'}`;
-  $('mode').hidden = $('start').hidden || locked; $('mode').textContent = pairs ? 'Si gioca a coppie: cambia' : 'Tutti contro tutti: gioca a coppie';
-  $('mix').hidden = $('mode').hidden || !pairs; $('squads').hidden = !(seat && st.squads && !locked);
+  const boss = !$('start').hidden;
+  $('play').hidden = !boss || locked; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.id === st?.mode);
+  $('caos').hidden = !boss; $('caos').textContent = `Caos: ${st?.caos ?? ''}`; $('prizes').hidden = !(boss && st.prizes); $('garageOpen').hidden = !seat; $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
+  $('next').hidden = !(free && st?.you && ($('play').hidden || st.next)); $('next').textContent = free && st?.mode ? `Si gioca: ${MODES[st.mode].name}${st.next ? `, ${trackById(st.next.k).name}` : ''}. ${MODES[st.mode].brief}` : '';
+  $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }
+  $('school').hidden = !boss || locked; $('albumOpen').hidden = !seat; $('albumOpen').textContent = `Album ${album.got.length}/${CARDS.length}`;
+  $('dare').hidden = !st?.dare; $('dare').classList.toggle('ok', !!st?.dare?.ok); $('dare').textContent = st?.dare ? (st.dare.ok ? `${st.dare.n}: sfida riuscita! +1 punto per la serata` : `Sfida «${st.dare.n}» non riuscita, ci riprovi.`) : '';
+  $('found').hidden = !(found.length && st?.phase === 'end'); $('found').innerHTML = found.length ? `${cardArt(found[0])}<div><small>${found.length > 1 ? `${found.length} figurine nuove` : 'Figurina nuova'}</small><b></b></div>` : ''; if (found.length) $('found').querySelector('b').textContent = found.map((c) => c.nome).slice(0, 2).join(', ');
+  paintTip();
+  $('mix').hidden = !boss || locked || !pairs; $('squads').hidden = !(seat && st.squads && !locked);
   if (st?.squads) for (const b of $('squads').querySelectorAll('button')) { const t = Number(b.dataset.t), q = st.squads[t]; b.setAttribute('aria-pressed', st.you?.team === t); b.firstChild.textContent = q.n; b.lastChild.textContent = q.who.join(' e ') || 'Computer'; }
   paintQuote();
   $('change').hidden = !(st?.you && free);
@@ -123,6 +172,13 @@ function wait(title, text) {
   }));
   show('wait');
 }
+
+// Mentre si aspetta: un consiglio o una regola di casa. A chi chiude il torneo tocca la penitenza.
+const tips = [...waiting.consigli, ...waiting.varianti.map((v) => `Regola di casa: ${v}`)]; let tipAt = Math.floor(Math.random() * tips.length);
+function paintTip() {
+  const p = st?.penalty; $('tip').hidden = !p && !(st && (st.phase !== 'end' || !st.res) && !st.cap); $('tip').classList.toggle('penalty', !!p); $('tip').textContent = p ? `Penitenza: ${p}` : tips[tipAt];
+}
+setInterval(() => { tipAt = (tipAt + 1 + Math.floor(Math.random() * 5)) % tips.length; if (!$('wait').hidden) paintTip(); }, 9000);
 
 // Una battuta del personaggio per chi vince e per chi arriva ultimo: scelta una volta per gara.
 let quoted = null;
@@ -260,10 +316,10 @@ else {
       lastMsg = Date.now();
       if (m.t === 'host') { hostOn = m.on; if (m.on) { $('net').hidden = true; if (entered) hello(); } render(); return; }
       const d = m.d;
-      if (d.t === 'st') { st = d; $('net').hidden = hostOn; render(); }
+      if (d.t === 'st') { st = d; collect(); $('net').hidden = hostOn; render(); }
       else if (d.t === 'pong') { if (!direct.alive()) showMs(d.n); }
       else if (d.t === 'rtc') direct.signal(d);
-      else if (d.t === 'fx') buzz({ hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], alert: [50, 40, 50] }[d.k] ?? 35);
+      else if (d.t === 'fx') buzz({ hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] }[d.k] ?? 35);
     },
   });
   setInterval(() => {

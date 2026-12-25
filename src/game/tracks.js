@@ -1,4 +1,4 @@
-import { newTracks } from '../contenuti/index.js';
+import { newMoverNames, newTracks } from '../contenuti/index.js';
 
 // Le piste: punti della curva, tema e sorprese. `f` = frazione di giro, `lat` = metri a destra del centro.
 export const TRACKS = [
@@ -29,5 +29,13 @@ export const TRACKS = [
   ...newTracks,
 ];
 /** Come la telecronaca chiama gli ostacoli. */
-export const MOVER_NAMES = { pecora: 'una pecora', rotolacampo: 'un rotolacampo', palla: 'una palla di neve', granchio: 'un granchio gigante', fantasma: 'un fantasmino', tizzone: 'un tizzone ardente' };
+export const MOVER_NAMES = { pecora: 'una pecora', rotolacampo: 'un rotolacampo', palla: 'una palla di neve', granchio: 'un granchio gigante', fantasma: 'un fantasmino', tizzone: 'un tizzone ardente', ...newMoverNames };
+/** La stessa pista vista in altro modo: allo specchio (le curve si invertono) o di notte. */
+export function variant(def, twist = '') {
+  if (!twist) return def;
+  const out = { ...def, base: def.id, id: def.id + twist };
+  if (twist === '~notte') return def.id === 'notte' || def.id === 'ghiaccio' ? variant(def, '~specchio') : { ...out, name: `${def.name} di notte`, night: true };
+  const flip = (l) => l.map((o) => ({ ...o, lat: -(o.lat ?? 0) }));
+  return { ...out, name: `${def.name} allo specchio`, points: def.points.map(([x, z]) => [-x, z]), pads: flip(def.pads), ramps: flip(def.ramps), movers: flip(def.movers) };
+}
 export const trackById = (id) => TRACKS.find((t) => t.id === id);

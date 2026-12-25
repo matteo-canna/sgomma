@@ -1,0 +1,245 @@
+{
+ "tornei": [
+  {
+   "nome": "Coppa del Sole",
+   "descrizione": "Quattro gare semplici e luminose per iniziare la serata.",
+   "gare": [
+    {
+     "pista": "prato",
+     "modo": "gara"
+    },
+    {
+     "pista": "spiaggia",
+     "modo": "stelle"
+    },
+    {
+     "pista": "deserto",
+     "modo": "corona"
+    },
+    {
+     "pista": "prato",
+     "modo": "gara"
+    }
+   ]
+  },
+  {
+   "nome": "Sfida tra Amici",
+   "descrizione": "Tutto in squadra due contro due su piste sempre diverse.",
+   "gare": [
+    {
+     "pista": "prato",
+     "modo": "coppie"
+    },
+    {
+     "pista": "spiaggia",
+     "modo": "coppie"
+    },
+    {
+     "pista": "notte",
+     "modo": "coppie"
+    },
+    {
+     "pista": "vulcano",
+     "modo": "coppie"
+    }
+   ]
+  },
+  {
+   "nome": "Serata Pazza",
+   "descrizione": "Solo risate, regole a sorpresa e colpi di scena continui.",
+   "gare": [
+    {
+     "pista": "spiaggia",
+     "modo": "pazza"
+    },
+    {
+     "pista": "prato",
+     "modo": "corona"
+    },
+    {
+     "pista": "notte",
+     "modo": "stelle"
+    },
+    {
+     "pista": "deserto",
+     "modo": "pazza"
+    }
+   ]
+  },
+  {
+   "nome": "Ghiaccio e Fuoco",
+   "descrizione": "Sfida tosta tra curve scivolose e lava incandescente.",
+   "gare": [
+    {
+     "pista": "ghiaccio",
+     "modo": "gara"
+    },
+    {
+     "pista": "vulcano",
+     "modo": "gara"
+    },
+    {
+     "pista": "ghiaccio",
+     "modo": "pazza"
+    },
+    {
+     "pista": "vulcano",
+     "modo": "corona"
+    }
+   ]
+  },
+  {
+   "nome": "Lampo di 6 Minuti",
+   "descrizione": "Torneo velocissimo tutto stelle e corone senza sosta.",
+   "gare": [
+    {
+     "pista": "prato",
+     "modo": "stelle"
+    },
+    {
+     "pista": "spiaggia",
+     "modo": "stelle"
+    },
+    {
+     "pista": "deserto",
+     "modo": "corona"
+    },
+    {
+     "pista": "notte",
+     "modo": "stelle"
+    }
+   ]
+  },
+  {
+   "nome": "Notte dei Campioni",
+   "descrizione": "Atmosfera notturna e curve tecniche fino all'ultimo giro.",
+   "gare": [
+    {
+     "pista": "notte",
+     "modo": "gara"
+    },
+    {
+     "pista": "ghiaccio",
+     "modo": "stelle"
+    },
+    {
+     "pista": "notte",
+     "modo": "corona"
+    },
+    {
+     "pista": "vulcano",
+     "modo": "gara"
+    }
+   ]
+  },
+  {
+   "nome": "Giro del Mondo",
+   "descrizione": "Un assaggio di tutte le modalità su quattro mondi diversi.",
+   "gare": [
+    {
+     "pista": "spiaggia",
+     "modo": "gara"
+    },
+    {
+     "pista": "deserto",
+     "modo": "coppie"
+    },
+    {
+     "pista": "ghiaccio",
+     "modo": "corona"
+    },
+    {
+     "pista": "vulcano",
+     "modo": "pazza"
+    }
+   ]
+  },
+  {
+   "nome": "Gran Finale Divano",
+   "descrizione": "La prova completa per incoronare chi comanda sul divano.",
+   "gare": [
+    {
+     "pista": "prato",
+     "modo": "stelle"
+    },
+    {
+     "pista": "notte",
+     "modo": "coppie"
+    },
+    {
+     "pista": "deserto",
+     "modo": "pazza"
+    },
+    {
+     "pista": "vulcano",
+     "modo": "gara"
+    }
+   ]
+  }
+ ],
+ "consigli": [
+  "Tieni la derapata a lungo: al rilascio arriva una spinta!",
+  "Ogni salto da una rampa regala una spinta all'atterraggio.",
+  "Lo scudo è prezioso, ma ricorda: ferma un solo colpo!",
+  "Chi è indietro riceve dalle scatole oggetti più forti.",
+  "Centra le strisce gialle in pista per accelerare subito.",
+  "Resta sull'asfalto: fuori pista il kart va molto piano.",
+  "La Molla fa fare un salto lungo sopra macchie e ostacoli.",
+  "La Colla non fa girare il kart, ma frena chi ci passa su.",
+  "A Coppie tampona il compagno da dietro per dargli spinta!",
+  "A Coppie i tuoi oggetti non colpiscono mai il compagno.",
+  "A Coppie i punti valgono 10, 7, 5 e 3: contano entrambi!",
+  "In Acchiappa Corona chi ha la corona va un po' più piano.",
+  "Per rubare la corona basta un tocco sul kart o un oggetto.",
+  "In Caccia alle Stelle gli ultimi 20 secondi valgono doppio!",
+  "In Caccia alle Stelle un colpo fa perdere 2 stelle subito.",
+  "In Caccia alle Stelle punta alle stelle da 3 per scappare!",
+  "In Gara Pazza ogni 15 secondi cambia una regola per tutti!",
+  "Tenere lo scudo per l'ultimo giro può salvare la vittoria.",
+  "Una derapata lunga prima di una striscia gialla fa volare!",
+  "Su Ghiaccio anticipa la curva: la pista scivola di più.",
+  "Suonare il clacson non dà turbo, ma fa ridere il divano!",
+  "Occhio alle pecore su Prato: attraversano senza guardare.",
+  "Ogni animale ha uno stile diverso: provali tutti stasera.",
+  "Con il capogiro resta in pista: lo sterzo torna normale.",
+  "Se arriva la vernice segui i cordoli per non uscire.",
+  "Inquadra il QR con la fotocamera: il telefono è il volante!",
+  "Fare il tifo dal divano rende ogni gara molto più allegra!",
+  "In parità a Coppie vince la squadra di chi arriva al top.",
+  "Atterrare dritto dopo un salto sfrutta al meglio la spinta."
+ ],
+ "penitenze": [
+  "Fai la telecronaca entusiasta della prossima gara per 20 secondi!",
+  "Imita il verso del tuo animale per cinque secondi con grande stile.",
+  "Fai un applauso da stadio a chi ha vinto restando in piedi.",
+  "Guida un volante immaginario a occhi chiusi per dieci secondi.",
+  "Inventa un coro breve per la squadra che corre adesso.",
+  "Racconta la tua gara come se fossi un telecronista sportivo.",
+  "Scegli un nuovo personaggio a sorpresa per la tua prossima gara.",
+  "Fai cinque secondi di riscaldamento muovendo i pollici a ritmo.",
+  "Descrivi il tuo miglior sorpasso con tre parole buffe.",
+  "Dai il via alla prossima gara contando '3, 2, 1, SGOMMA!' forte.",
+  "Fai finta di alzare una coppa invisibile e ringrazia il pubblico.",
+  "Canta la sigla di Sgomma inventandola al momento per dieci secondi.",
+  "Scegli tu la prossima pista votando con gli occhi chiusi.",
+  "Fai il rumore di un motore da kart che accelera e frena.",
+  "Saluta tutti come un pilota sul podio facendo un inchino teatrale.",
+  "Fai finta di guidare al rallentatore mentre gli altri partono.",
+  "Nomina un compagno del divano come tuo allenatore ufficiale.",
+  "Elenca tre oggetti di Sgomma a memoria più veloce che puoi.",
+  "Fai un sorriso da foto del podio per cinque secondi senza ridere.",
+  "Pronuncia uno scioglilingua: 'Sgomma sguscia su sei strade'."
+ ],
+ "varianti": [
+  "Si guida usando solo la mano sinistra sul telefono.",
+  "Ogni volta che sorpassi qualcuno devi dire 'Permesso!' a voce alta.",
+  "Vietato parlare per tutto il secondo giro: solo versi d'animali!",
+  "Prima del via ognuno sceglie il kart della persona a destra.",
+  "Si suona il clacson a ogni passaggio sul traguardo, pena risata!",
+  "Chi guarda dal divano fa da guida: urla 'destra!' o 'sinistra!'.",
+  "Chi guida in testa deve fare la telecronaca della propria gara.",
+  "Gara gentile: vietato lanciare bombe o razzi nel primo giro.",
+  "Ad ogni salto da una rampa tutti sul divano urlano 'WOOHOO!'.",
+  "Appena finisce la gara ci si scambia telefono con chi sta a destra."
+ ]
+}
