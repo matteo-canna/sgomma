@@ -1,5 +1,5 @@
 // Controlla le consegne in gemini/risposte prima di unirle al gioco. Non modifica nulla.
-// Uso: node gemini/controlla.mjs [cartella]   (senza cartella: ../gemini/risposte-0.5)
+// Uso: node gemini/controlla.mjs [cartella]   (senza cartella: ../gemini/risposte-1.0)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ import { TRACKS } from '../src/game/tracks.js';
 import { ITEMS } from '../src/art.js';
 import { newChars, newTracks } from '../src/contenuti/index.js';
 
-const here = path.dirname(fileURLToPath(import.meta.url)), dir = path.resolve(process.argv[2] ?? path.join(here, '../../gemini/risposte-0.5')), first = path.basename(dir) === 'risposte';
+const here = path.dirname(fileURLToPath(import.meta.url)), dir = path.resolve(process.argv[2] ?? path.join(here, '../../gemini/risposte-1.0')), first = path.basename(dir) === 'risposte', third = path.basename(dir) === 'risposte-1.0';
 const merged = new Set(first ? [...[...newChars, ...newTracks].map((o) => o.id), 'molla', 'colla'] : []); // primo giro, già unito: non conta come doppione
 const used = new Set([...CHARS, ...TRACKS].map((o) => o.id).filter((id) => !merged.has(id)).concat(Object.keys(ITEMS).filter((id) => !merged.has(id))));
 let bad = 0, found = 0, errs;
@@ -40,6 +40,9 @@ function track(e) {
   need(hex(c.light?.[0]) && hex(c.light?.[1]) && num(c.light?.[2], 0.5, 4) && hex(c.sun?.[0]) && num(c.sun?.[1], 0.5, 4), `${n}: luce`);
   need(['albero', 'cactus', 'abete', 'palma'].includes(c.plant), `${n}: plant`); need(hex(c.clouds) || c.stars === true, `${n}: clouds o stars`);
   shapes(e.ostacolo?.forme, 8, `${n}: ostacolo`);
+  route(p, n);
+}
+function route(p, n) {
   const pts = list(p.points); if (pts.length < 12 || !pts.every((q) => q?.length === 2 && q.every(Number.isFinite))) return need(false, `${n}: points non validi`);
   need([[0, -80], [0, 0], [0, 80]].every((q, i) => pts[i][0] === q[0] && pts[i][1] === q[1]), `${n}: i primi tre punti sono fissi`);
   const good = (o) => num(o?.f, 0.08, 0.99) && (o.lat === undefined || num(o.lat, -6, 6));
@@ -110,12 +113,51 @@ const SECOND = {
     for (const k of 'gas sterzo derapata oggetto striscia rampa scudo traguardo'.split(' ')) { const x = d.allenamento?.[k]; need(text(x?.mac, 70) && text(x?.telefono, 35) && text(x?.riuscito, 35), `allenamento ${k}`); }
   },
 };
-const FILES = first ? FIRST : SECOND;
+// Terzo giro: i mondi si modellano in Blender, quindi le piste portano descrizioni e non forme.
+const ITEMS_NOW = Object.keys(ITEMS), TRACKS_NOW = TRACKS.map((t) => t.id), MODES_NOW = 'gara coppie corona stelle pazza patata'.split(' '), NEW_MEASURES = ['passaggi', 'scoppi', 'scorciatoie', 'voti'], NOW = 'patata scoppio regalo dispetto scorciatoia sbaglia record rivale replay'.split(' ');
+const data = (f) => JSON.parse(fs.readFileSync(path.join(here, '../src/contenuti', f), 'utf8'));
+const change = (o, max) => { const e = Object.entries(o.effetti ?? {}); need(e.length >= 1 && e.length <= max && e.every(([k, v]) => (EFFECTS[k] ? num(v, ...EFFECTS[k]) : k === 'specchio' ? typeof v === 'boolean' : k === 'oggetto' && (v === null || ITEMS_NOW.includes(v)))), `${o.id}: effetti fuori limite`); };
+const aim = (o, name) => need(text(o.nome, 22) && text(o.testo, 60) && [...MEASURES, ...NEW_MEASURES].includes(o.misura) && num(o.quanto, 1, 10000), `${name} ${o.id}: testi, misura o quantità`);
+const fresh = (v, old, name) => { names(v, name); const had = new Set(old.map((o) => o.id)); for (const o of list(v)) need(!had.has(o.id), `${name}: "${o.id}" esiste già`); };
+const THIRD = {
+  ...Object.fromEntries('ciliegi giungla sapone autunno patata cerimonia'.split(' ').map((n) => [`musica-${n}.json`, (d) => { song(d, n); need(!TRACKS_NOW.includes(n) || d.ultimoGiro, `${n}: manca ultimoGiro`); }])),
+  'suoni-1.0.json': (d) => sfx(d, 'patata ticchetta scoppio regalo dispetto tifo scorciatoia replay record sfida tamburo voto pronto urlo'.split(' ')),
+  'testi-1.0.json': (d) => {
+    for (const k of NOW) { count(d.telecronaca?.[k], 12, `telecronaca ${k}`); need(new Set(list(d.telecronaca?.[k])).size === 12, `telecronaca ${k}: frasi ripetute`); for (const t of list(d.telecronaca?.[k])) need(text(t, 45) && t.split('{nome}').length === 2 && t.split('{altro}').length === (k === 'rivale' ? 2 : 1), `telecronaca ${k}: "${t}"`); }
+    for (const k of ['patata', 'tribuna']) need(str(d.regole?.[k]) && d.regole[k].split(/\s+/).length <= 30, `regole ${k}: massimo 30 parole`);
+    many(d.consigli, 20, 60, 'consigli'); many(d.cartolina, 12, 28, 'cartolina');
+    const old = data('sfide.json'); count(d.lampo, 20, 'lampo'); fresh(d.lampo, [...old.lampo, ...old.coppia], 'lampo'); for (const o of list(d.lampo)) { aim(o, 'lampo'); need(['gara', 'serata'].includes(o.dove) && [1, 2, 3].includes(o.difficolta), `lampo ${o.id}: dove o difficolta`); }
+    count(d.album, 15, 'album'); fresh(d.album, Object.values(data('album.json')).flat(), 'album'); for (const o of list(d.album)) { aim(o, 'album'); svg(o.icona, o.id); } for (const [r, n] of [['comune', 8], ['rara', 5], ['epica', 2]]) count(list(d.album).filter((o) => o.rarita === r), n, `album, ${r}`);
+    for (const k of NEW_MEASURES) { const x = d.premi?.[k]; need(text(x?.titolo, 24) && list(x?.motivi).length === 2 && x.motivi.every((m) => text(m, 60) && m.includes('{nome}') && m.includes('{n}')), `premio ${k}`); }
+  },
+  'piste-1.0.json': (d) => { count(d, 2, 'piste'); for (const e of list(d)) {
+    const p = e.pista ?? {}, a = e.aspetto ?? {}, n = p.name; newId(p.id); newId(e.ostacolo?.id); need(str(n) && p.theme === p.id && p.mover === e.ostacolo?.id && num(p.grip, 0.3, 1), `${n}: nome, theme, mover o grip`);
+    for (const [k, q] of [['cielo', 3], ['suolo', 3], ['cordoli', 2]]) need(list(a[k]).length === q && a[k].every(hex), `${n}: colori ${k}`); need([a.strada, a.linea, a.sole].every(hex), `${n}: strada, linea o sole`);
+    need(list(a.cartelloni).length === 4 && a.cartelloni.every((c) => hex(c?.[0]) && hex(c?.[1]) && text(c?.[2], 12)), `${n}: 4 cartelloni`);
+    const l = list(e.arredi); count(l, 6, `${n}: arredi`); for (const o of l) need(/^[\p{L}]+$/u.test(o.nome ?? '') && text(o.descrizione, 200) && num(o.altezza, 0.2, 200) && ['bosco', 'bordo', 'orizzonte', 'simbolo'].includes(o.posto), `${n}: arredo ${o.nome}`);
+    need(l.filter((o) => o.posto === 'simbolo').length === 1 && l.some((o) => o.posto === 'orizzonte'), `${n}: serve un simbolo e almeno un orizzonte`); need(str(e.ostacolo?.nome) && str(e.ostacolo?.descrizione), `${n}: ostacolo`); route(p, n);
+  } },
+  'scorciatoie.json': (d) => { count(d, 6, 'scorciatoie'); for (const id of ['prato', 'deserto', 'vulcano']) count(list(d).filter((o) => o.pista === id), 2, `scorciatoie, ${id}`);
+    for (const o of list(d)) { const def = TRACKS.find((t) => t.id === o.pista), name = `${o.pista} ${o.da}`; if (!(def && num(o.da, 0.08, 0.95) && num(o.a, o.da + 0.02, 0.98) && num(o.larghezza, 6, 8) && [o.ingresso, o.rischio, o.perche].every(str))) { need(false, `${name}: campi mancanti o fuori limite`); continue; }
+      const t = makeTrack(def), a = t.at(o.da * t.length), b = t.at(o.a * t.length), save = (o.a - o.da) * t.length - Math.hypot(a.x - b.x, a.z - b.z); console.log(`  ${name}: fa risparmiare ${save.toFixed(0)} m`); need(save >= 12, `${name}: fa risparmiare solo ${save.toFixed(0)} m`); } },
+  'modalita-1.0.json': (d) => {
+    count(d.tribuna, 20, 'tribuna'); names(d.tribuna, 'tribuna'); for (const [k, n] of [['regalo', 8], ['dispetto', 8], ['tutti', 4]]) count(list(d.tribuna).filter((o) => o.tipo === k), n, `tribuna, ${k}`);
+    for (const o of list(d.tribuna)) { need(text(o.nome, 20) && text(o.avviso, 28) && num(o.secondi, 4, 10), `${o.id}: nome, avviso o secondi`); need(['ultimo', 'primo', 'scelto', 'tutti'].includes(o.bersaglio) && (o.tipo === 'tutti') === (o.bersaglio === 'tutti') && !(o.tipo === 'regalo' && o.bersaglio === 'primo') && !(o.tipo === 'dispetto' && o.bersaglio === 'ultimo'), `${o.id}: bersaglio sbagliato per ${o.tipo}`); change(o, 2); }
+    need(list(d.tribuna).filter((o) => 'specchio' in (o.effetti ?? {})).length <= 3, 'tribuna: troppi specchio');
+    count(d.pazza, 12, 'pazza'); fresh(d.pazza, data('modalita.json').pazza, 'pazza'); for (const o of list(d.pazza)) { need(str(o.nome) && text(o.avviso, 28) && num(o.secondi, 8, 14), `${o.id}: nome, avviso o secondi`); change(o, 3); }
+    for (const k of ['calmo', 'normale', 'scatenato']) { const x = d.patata?.[k] ?? {}; need(num(x.miccia?.[0], 8, 25) && num(x.miccia?.[1], x.miccia[0], 25) && num(x.perde, 1, 5) && num(x.guadagno, 0.1, 1) && num(x.velocita, 1, 1.2) && num(x.tregua, 0.5, 3) && [1, 2].includes(x.quante), `patata ${k}: valori fuori limite`); }
+    count(d.tornei, 8, 'tornei'); for (const t of list(d.tornei)) need(text(t.nome, 22) && text(t.descrizione, 60) && list(t.gare).length === 4 && t.gare.every((g) => TRACKS_NOW.includes(g.pista) && MODES_NOW.includes(g.modo)), `torneo ${t.nome}`);
+    const races = list(d.tornei).flatMap((t) => list(t.gare)); need(TRACKS_NOW.every((id) => races.some((g) => g.pista === id)), 'tornei: manca qualche pista'); need(list(d.tornei).filter((t) => list(t.gare).some((g) => g.modo === 'patata')).length >= 4, 'tornei: patata in almeno 4');
+    need(JSON.stringify(list(d.scalette).map((s) => s.minuti)) === '[30,60,120]', 'scalette: 30, 60 e 120 minuti'); for (const s of list(d.scalette)) need(list(s.blocchi).length > 0 && s.blocchi.every((b) => num(b.minuti, 1, 60) && text(b.cosa, 60) && num(b.amici, 1, 8)) && s.blocchi.reduce((n, b) => n + b.minuti, 0) === s.minuti, `scaletta ${s.minuti}: blocchi o somma dei minuti`);
+    many(d.varianti, 10, 70, 'varianti');
+  },
+};
+const FILES = first ? FIRST : third ? THIRD : SECOND;
 for (const [file, check] of Object.entries(FILES)) {
   const f = path.join(dir, file); if (!fs.existsSync(f)) { console.log(`–  ${file}: non ancora consegnato`); continue; }
   found++; errs = [];
   try { check(JSON.parse(fs.readFileSync(f, 'utf8'))); } catch (e) { errs.push(`non leggibile: ${e.message}`); }
   if (errs.length) bad++; console.log(errs.length ? `✖  ${file}\n   - ${[...new Set(errs)].join('\n   - ')}` : `✔  ${file}`);
 }
-const extra = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((f) => !FILES[f] && !/^\.|\.(png|jpe?g|webp)$|^critica(-0\.4)?\.md$/i.test(f)); if (extra.length) console.log('File non previsti:', extra.join(', '));
+const extra = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((f) => !FILES[f] && !/^\.|\.(png|jpe?g|webp)$|^(critica(-0\.4|-0\.9\.3)?|scheda-serata)\.md$/i.test(f)); if (extra.length) console.log('File non previsti:', extra.join(', '));
 console.log(bad ? `\nDa correggere: ${bad} file. Copia queste righe a Gemini.` : `\n${found} file consegnati, tutti a posto.`); process.exit(bad ? 1 : 0);
