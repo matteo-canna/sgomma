@@ -25,42 +25,56 @@
   <div id="cast" role="status"></div>
 
   <section id="lobby">
-    <header>
-      <h1>Sgomma</h1>
-      <p>Inquadra il QR con la fotocamera del telefono: diventa il tuo volante.</p>
-    </header>
-    <div id="card">
+    <h1>Sgomma</h1>
+    <div id="card" class="plate">
+      <p id="ask">Inquadra col telefono</p>
       <div id="qr"></div>
       <p id="where"></p>
       <button id="online" class="plain" hidden>Riprova il collegamento online</button>
     </div>
-    <div class="vote"><p>Votate la pista dal telefono</p><ul class="tracks"></ul></div>
+    <p id="night" class="plate" hidden><span id="nightText"></span> <button id="fresh" class="plain">Ricomincia da zero</button></p>
     <ul id="seats"></ul>
     <p class="turns" hidden></p>
-    <p id="night" hidden><span id="nightText"></span> <button id="fresh" class="plain">Ricomincia da zero</button></p>
-    <button id="mode" type="button" hidden></button>
-    <div class="row"><button id="start" class="go" disabled>Inizia la gara</button><button id="cup" class="plain" hidden></button><button id="caos" class="plain" hidden></button><button id="school" class="plain" hidden>Allenamento</button></div>
   </section>
 
   <section id="end" hidden>
     <div class="row"><img id="trophy" alt="" hidden><h2 id="endTitle">Arrivo!</h2></div>
     <p id="teamEnd" class="teams" hidden></p>
     <ol id="podium" hidden></ol>
-    <p id="penalty" hidden></p>
+    <p id="penalty" class="plate" hidden></p>
     <div id="boards">
-      <div><h3>Questa gara</h3><ol id="table" class="board"></ol></div>
-      <div><h3 id="rankTitle">La serata</h3><ol id="rank" class="board"></ol></div>
+      <div class="plate"><h3>Questa gara</h3><ol id="table" class="board"></ol></div>
+      <div class="plate"><h3 id="rankTitle">La serata</h3><ol id="rank" class="board"></ol></div>
     </div>
-    <div class="vote"><p>Prossima pista: votate dal telefono</p><ul class="tracks"></ul></div>
     <p class="turns" hidden></p>
-    <div class="row"><button id="again" class="go">Rivincita</button><button id="cupAgain" class="plain"></button><button id="prizes" class="plain"></button><button id="nextMode" class="plain"></button><button id="caosEnd" class="plain"></button><button id="back" class="plain">Torna al QR</button><button id="reset" class="plain">Azzera la serata</button></div>
+    <div class="row"><button id="back" class="slab">Torna al QR</button><button id="reset" class="slab">Azzera la serata</button></div>
   </section>
 
-  <section id="awards" hidden><h2>I premi della serata</h2><ol id="awardList"></ol><button id="awardsClose" class="go">Chiudi</button></section>
-  <section id="cups" hidden><h2>Che torneo facciamo?</h2><div id="cupList"></div><button id="cupsClose" class="plain">Indietro</button></section>
+  <section id="dash" aria-label="Prossima gara">
+    <ol id="how">
+      <li><b>Inquadra il QR</b><span>Con la fotocamera, da qualsiasi rete. Non serve installare niente.</span></li>
+      <li><b>Scegli chi guida</b><span>Nome, pilota e kart: si fa tutto dal telefono.</span></li>
+      <li><b>Dai il via</b><span>Anche in uno: i posti liberi li guida il computer.</span></li>
+    </ol>
+    <div id="setup" hidden>
+      <button id="mode" type="button" aria-haspopup="dialog"></button>
+      <div id="caos" role="group" aria-label="Quanto caos"></div>
+    </div>
+    <div class="vote" hidden><p></p><ul class="tracks"></ul></div>
+    <div id="launch" hidden>
+      <button id="start" class="go">Inizia la gara</button>
+      <p id="boss"></p>
+      <div class="row"><button id="cup" class="slab">Torneo</button><button id="school" class="slab">Allenamento</button><button id="prizes" class="slab" hidden>Premi</button></div>
+    </div>
+  </section>
+
+  <section id="awards" class="sheet" role="dialog" aria-label="Premi della serata" hidden><h2>I premi della serata</h2><ol id="awardList"></ol><button id="awardsClose" class="slab">Chiudi i premi</button></section>
+  <section id="cups" class="sheet" role="dialog" aria-label="Scegli il torneo" hidden><h2>Che torneo facciamo?</h2><div id="cupList"></div><button id="cupsClose" class="slab">Indietro</button></section>
+  <section id="modes" class="sheet" role="dialog" aria-label="Scegli la modalità" hidden><h2>Che cosa giochiamo?</h2><div id="modeList"></div><button id="modesClose" class="slab">Indietro</button></section>
 
   <div id="version"></div>
   <div id="tools"><button id="audio" class="chip">Audio: pieno</button><button id="full" class="chip">Schermo intero</button><button id="quit" class="chip" hidden>Esci dalla gara</button></div>
   <div id="net" role="status" hidden></div>
+  <div id="wipe" role="status" hidden><div><b></b><span></span></div></div>
 </body>
 </html>

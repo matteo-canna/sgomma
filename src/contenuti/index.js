@@ -7,6 +7,5 @@ export const newTracks = piste.map((e) => ({ ...e.pista }));
 /** Come la telecronaca chiama gli ostacoli consegnati con le piste. */
 export const newMoverNames = Object.fromEntries(piste.map((e) => [e.ostacolo.id, e.ostacolo.nome]).filter(([, n]) => n));
 export const newChars = personaggi.personaggi.map(({ viso, testa, ...c }) => c);
-export const newFaces = Object.fromEntries(personaggi.personaggi.map((c) => [c.id, c.viso]));
 export const newHeads = Object.fromEntries(personaggi.personaggi.map((c) => [c.id, c.testa]));
 export const lines = personaggi.battute;

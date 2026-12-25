@@ -1,7 +1,8 @@
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource-variable/nunito/index.css';
 import './pad.css';
-import { FACES, ITEMS } from '../art.js';
+import { ITEMS } from '../art.js';
+import { FACES } from '../volti.js';
 import waiting from '../contenuti/attesa.json' with { type: 'json' };
 import { GARAGE, cleanLook, stickerSvg } from '../garage.js';
 import { MODES } from '../game/modes.js';

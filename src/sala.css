@@ -1,0 +1,85 @@
+/* La sala d'attesa e le schede di scelta. Materiali della pista: targa smaltata coi bulloni, asfalto, cordolo. */
+:root { --asphalt:#262932; --asphalt2:#363b48; --kerb:#e23b34; --side:clamp(236px,23vw,370px); --edge:clamp(14px,1.7vw,28px); }
+.volto { object-fit:contain; }
+.plate { color:var(--ink); border-radius:18px; box-shadow:inset 0 0 0 3px var(--ink),0 5px 0 rgb(22 24 29/.4); background:
+  radial-gradient(circle at 13px 13px,#9c927c 0 3px,transparent 3.6px),radial-gradient(circle at calc(100% - 13px) 13px,#9c927c 0 3px,transparent 3.6px),
+  radial-gradient(circle at 13px calc(100% - 13px),#9c927c 0 3px,transparent 3.6px),radial-gradient(circle at calc(100% - 13px) calc(100% - 13px),#9c927c 0 3px,transparent 3.6px),var(--cream); }
+.slab { font:400 clamp(16px,2.1vh,21px)/1.1 'Lilita One',sans-serif; color:var(--cream); background:var(--asphalt2); border:0; border-radius:12px; padding:11px 16px; min-height:44px; cursor:pointer; }
+.slab:hover { background:#4a5163; } .slab:active { transform:translateY(2px); }
+
+#lobby { position:fixed; inset:0; pointer-events:none; }
+#lobby > * { position:absolute; pointer-events:auto; }
+#lobby h1 { left:calc(var(--edge) + 6px); top:clamp(6px,1.6vh,18px); width:var(--side); font-size:calc(var(--side)*.268); line-height:1.12; color:var(--sun); transform:skewX(-8deg); -webkit-text-stroke:.16em var(--ink); paint-order:stroke fill; text-align:center; pointer-events:none; }
+/* Il QR è la prima cosa da fare: la targa più grande della sala. */
+#card { left:var(--edge); top:calc(clamp(6px,1.6vh,18px) + var(--side)*.31); width:var(--side); padding:clamp(12px,1.8vh,20px) clamp(16px,1.5vw,26px); text-align:center; }
+#ask { font:400 clamp(19px,1.75vw,29px)/1.1 'Lilita One',sans-serif; text-wrap:balance; }
+#qr { width:min(100%,calc(100vh - var(--side)*.31 - var(--dash,190px) - 170px)); margin:clamp(8px,1.4vh,14px) auto; aspect-ratio:1; display:grid; place-items:center; } #qr svg { width:100%; height:100%; display:block; }
+#where { font-size:clamp(13px,1vw,16px); line-height:1.25; min-height:1.25em; } #card .plain { font-size:15px; padding:6px 4px 0; }
+
+/* Una targhetta sotto ogni kart, con lo stesso numero che ha dietro. */
+#seats { inset:0 auto auto 0; list-style:none; padding:0; pointer-events:none; }
+#seats li { position:absolute; left:0; top:0; display:flex; align-items:center; gap:9px; width:max-content; max-width:clamp(150px,17vw,260px); height:clamp(44px,6.4vh,62px); padding:0 14px 0 6px; border-radius:14px; background:var(--cream); color:var(--ink); box-shadow:inset 0 0 0 3px var(--ink),0 4px 0 rgb(22 24 29/.4); will-change:transform; }
+#seats i:not(.tm) { flex:none; min-width:1.5em; padding:0 .2em; text-align:center; border-radius:9px; font:400 clamp(21px,3.2vh,30px)/1.45 'Lilita One',sans-serif; box-shadow:inset 0 0 0 2px var(--ink); }
+#seats span { min-width:0; line-height:1.05; } #seats b { display:block; font:400 clamp(18px,2.7vh,27px)/1.05 'Lilita One',sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #seats small { display:block; font-size:clamp(12px,1.5vh,15px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#seats .cpu { background:rgb(38 41 50/.88); color:var(--cream); box-shadow:none; height:clamp(38px,5.4vh,50px); padding:0 14px; } #seats .cpu i:not(.tm) { display:none; } #seats .cpu b { font-size:clamp(15px,2vh,19px); }
+#seats .gone { opacity:.6; } #seats .s0 { box-shadow:inset 0 0 0 3px var(--ink),0 0 0 5px var(--sun); } #seats .s1 { box-shadow:inset 0 0 0 3px var(--ink),0 0 0 5px #3d8bff; } #seats .tm { font-size:19px; }
+
+#night { right:auto; left:calc(var(--edge)*2 + var(--side)); top:clamp(10px,1.6vh,18px); max-width:calc(100vw - var(--side) - 520px); padding:8px 26px; font-size:clamp(14px,1.8vh,17px); line-height:1.3; } #night .plain { font-size:inherit; padding:2px 4px; }
+.turns { color:var(--sun); font-size:clamp(14px,1.8vh,16px); } #lobby .turns { right:var(--edge); top:clamp(62px,8vh,76px); max-width:min(46vw,560px); background:var(--asphalt); border-radius:12px; padding:8px 16px; text-align:left; }
+
+/* La plancia: asfalto, con il cordolo sul bordo. */
+#dash { position:fixed; inset:auto 0 0; background:var(--asphalt); color:var(--cream); padding:calc(clamp(10px,1.4vh,16px) + 12px) var(--edge) clamp(12px,1.7vh,20px); display:grid; grid-template-columns:var(--side) minmax(0,1fr) clamp(220px,20vw,320px); gap:clamp(16px,1.8vw,32px); align-items:center; }
+#dash::before { content:''; position:absolute; inset:0 0 auto; height:12px; background:repeating-linear-gradient(115deg,var(--kerb) 0 34px,#fff8ec 34px 68px); box-shadow:0 3px 0 rgb(22 24 29/.35); }
+#how { grid-column:1/-1; list-style:none; counter-reset:passo; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(16px,2.4vw,44px); }
+#how li { counter-increment:passo; display:grid; grid-template-columns:auto 1fr; column-gap:16px; align-items:center; } #how li::before { content:counter(passo); grid-row:1/3; font:400 clamp(42px,7.4vh,70px)/1 'Lilita One',sans-serif; color:var(--sun); transform:skewX(-8deg); }
+#how b { font:400 clamp(20px,2.9vh,28px)/1.1 'Lilita One',sans-serif; align-self:end; } #how span { font-size:clamp(14px,1.9vh,18px); line-height:1.3; max-width:34ch; align-self:start; }
+#setup { display:grid; gap:10px; } #mode { position:relative; font:inherit; color:inherit; text-align:left; border:0; border-radius:14px; background:var(--asphalt2); padding:0; display:flex; align-items:center; gap:12px; overflow:hidden; cursor:pointer; min-height:clamp(58px,9vh,86px); } #mode:enabled:hover { background:#4a5163; } #mode:disabled { cursor:default; }
+#mode img { align-self:stretch; width:42%; object-fit:cover; } #mode span { padding:6px 10px 6px 0; min-width:0; } #mode b { display:block; font:400 clamp(17px,2.3vh,22px)/1.1 'Lilita One',sans-serif; color:var(--sun); } #mode small { display:block; font-size:clamp(12px,1.5vh,14px); line-height:1.25; margin-top:3px; } #mode .tm { margin:0 4px; font-size:12px; }
+#caos { display:grid; grid-template-columns:repeat(3,1fr); gap:3px; border-radius:12px; overflow:hidden; } #caos button { font:800 clamp(12px,1.5vh,14px)/1.1 'Nunito Variable',sans-serif; color:var(--cream); background:var(--asphalt2); border:0; min-height:clamp(32px,4.6vh,44px); padding:0 3px; cursor:pointer; } #caos button:hover { background:#4a5163; } #caos button[aria-pressed=true] { background:var(--sun); color:var(--ink); }
+#dash .vote p { font:400 clamp(16px,2.3vh,22px)/1.1 'Lilita One',sans-serif; text-align:left; margin-bottom:8px; }
+#dash .tracks { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(5,1fr); gap:8px; } #dash .tracks li { position:relative; display:grid; background:#2a2f3b center/cover; color:#fff; font-family:'Lilita One',sans-serif; line-height:1.1; white-space:nowrap; width:auto; height:clamp(38px,6.6vh,66px); place-items:end start; padding:3px 9px; font-size:clamp(14px,1.9vh,18px); border-radius:11px; } #dash .tracks li::before { border-radius:inherit; }
+#dash .tracks.one { grid-template-columns:minmax(0,340px); } #dash .tracks.one li { height:clamp(80px,14vh,140px); }
+.tracks li::before { content:''; position:absolute; inset:40% 0 0; background:linear-gradient(transparent,rgb(22 24 29/.85)); } .tracks span { position:relative; -webkit-text-stroke:4px var(--ink); paint-order:stroke fill; } .tracks .on { box-shadow:0 0 0 4px var(--sun); } .tracks .tie { outline:3px dashed var(--cream); outline-offset:1px; } .tracks b { position:absolute; right:4px; top:3px; display:flex; } .tracks .volto { width:clamp(20px,3.4vh,32px); height:clamp(20px,3.4vh,32px); margin-left:-7px; filter:drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)); }
+#launch { display:grid; gap:8px; text-align:center; } #launch .go { font-size:clamp(24px,3.6vh,34px); padding:clamp(10px,1.7vh,17px) 12px; white-space:nowrap; } #boss { font-size:clamp(13px,1.6vh,15px); line-height:1.2; margin-top:4px; } #launch .row { gap:8px; } #launch .slab { flex:1; padding-inline:8px; }
+
+#version { position:fixed; right:var(--edge); top:clamp(10px,1.6vh,18px); background:var(--asphalt); color:var(--cream); border-radius:12px; padding:7px 14px; font:400 16px/1.3 'Lilita One',sans-serif; } #lobby[hidden] ~ #version { display:none; }
+#dash:not([hidden]) ~ #tools { top:clamp(10px,1.6vh,18px); bottom:auto; right:calc(var(--edge) + 146px); } #dash:not([hidden]) ~ #tools .chip { background:var(--asphalt); border-radius:12px; padding:8px 14px; }
+
+/* Fine gara: classifiche a sinistra, chi ha vinto a destra in carne e ossa, la stessa plancia sotto. */
+.board { list-style:none; padding:0; display:grid; gap:4px; align-content:start; } .board li { display:flex; align-items:center; gap:10px; border-radius:10px; padding:4px 12px 4px 10px; font-size:clamp(15px,2vh,18px); background:rgb(22 24 29/.07); } .board li:first-child { background:var(--sun); box-shadow:inset 0 0 0 2px var(--ink); } .board :is(svg,.volto) { width:clamp(28px,4.4vh,40px); height:clamp(28px,4.4vh,40px); flex:none; }
+.board b { font:400 clamp(19px,2.8vh,25px)/1 'Lilita One',sans-serif; width:1.5em; } .board em { font:400 clamp(18px,2.6vh,23px)/1 'Lilita One',sans-serif; min-width:1.9em; text-align:right; white-space:nowrap; } .board span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .board span:nth-last-of-type(1):not(:first-of-type) { margin-left:auto; flex:none; font-variant-numeric:tabular-nums; } #rank em { margin-left:auto; }
+#end { position:fixed; left:var(--edge); top:clamp(12px,2.4vh,26px); width:min(820px,58vw); max-height:calc(100vh - var(--dash,190px) - 30px); display:grid; gap:clamp(8px,1.6vh,16px); justify-items:start; color:var(--cream); }
+#end h2 { font-size:clamp(46px,9vh,92px); line-height:1.05; color:var(--sun); transform:skewX(-8deg); transform-origin:0 100%; -webkit-text-stroke:.15em var(--ink); paint-order:stroke fill; padding-left:8px; } #end h2.long { font-size:clamp(34px,5.6vh,56px); }
+#boards { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:clamp(10px,1.2vw,18px); width:100%; align-items:start; } #boards > div { padding:clamp(10px,1.8vh,18px) clamp(14px,1.4vw,22px) clamp(14px,2.2vh,22px); } #boards h3 { font:400 clamp(19px,2.6vh,25px)/1.1 'Lilita One',sans-serif; margin:0 0 8px 10px; }
+#end .slab { background:var(--asphalt); } #end .turns { background:var(--asphalt); border-radius:12px; padding:8px 16px; } #trophy { width:clamp(60px,13vh,120px); aspect-ratio:1; border-radius:50%; border:5px solid var(--sun); } #penalty { padding:12px 28px; font-size:clamp(15px,2vh,19px); }
+#podium { list-style:none; padding:0; width:100%; display:flex; align-items:flex-end; gap:10px; height:min(46vh,400px); } #podium li { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; } #podium :is(svg,.volto) { width:clamp(58px,11vh,100px); height:clamp(58px,11vh,100px); filter:drop-shadow(0 4px 0 rgb(22 24 29/.45)); }
+#podium strong { font:400 clamp(20px,3vh,28px)/1.1 'Lilita One',sans-serif; margin:4px 0 8px; -webkit-text-stroke:5px var(--ink); paint-order:stroke fill; } #podium q { background:var(--cream); color:var(--ink); font-size:clamp(14px,1.8vh,17px); line-height:1.25; font-weight:700; border-radius:12px; padding:7px 12px; margin-bottom:8px; text-align:center; quotes:none; } #podium q:empty { display:none; }
+#podium div { width:100%; border-radius:14px 14px 0 0; background:var(--asphalt); display:grid; place-content:center; justify-items:center; line-height:1.1; animation:rise .7s cubic-bezier(.2,.9,.3,1) both; transform-origin:50% 100%; } #podium b { font:400 clamp(30px,5vh,46px)/1 'Lilita One',sans-serif; } #podium small { font-size:clamp(13px,1.8vh,16px); }
+#podium .p1 div { height:min(18vh,170px); background:var(--sun); color:var(--ink); animation-delay:.9s; } #podium .p2 div { height:min(13vh,120px); border-top:6px solid #cbd5e1; animation-delay:.45s; } #podium .p3 div { height:min(9vh,84px); border-top:6px solid #d98a4a; } #podium .p4 div { height:min(6.5vh,58px); } #podium .p4 b { font-size:clamp(20px,3vh,28px); } @keyframes rise { from { transform:scaleY(0); } }
+
+/* I premi, uno alla volta. */
+#awardList { list-style:none; padding:0; display:grid; gap:clamp(8px,1.4vh,12px); width:min(860px,92vw); } #awardList li { display:flex; align-items:center; gap:18px; color:var(--ink); background:var(--cream); border-radius:18px; box-shadow:0 5px 0 rgb(22 24 29/.55); padding:8px 24px 8px 14px; animation:award .5s cubic-bezier(.2,.9,.3,1) both; } @keyframes award { from { transform:scale(.7); opacity:0; } }
+#awardList :is(svg,.volto),#awardList img { width:min(11vh,92px); height:min(11vh,92px); flex:none; object-fit:contain; } #awardList b { display:block; font:400 clamp(20px,3.2vh,29px)/1.1 'Lilita One',sans-serif; } #awardList strong { font-size:clamp(16px,2.2vh,20px); margin-right:8px; } #awardList span { font-size:clamp(15px,2vh,18px); } #awards.many ol { grid-template-columns:1fr 1fr; width:min(1240px,94vw); } #awards.many strong { display:none; }
+
+/* Schede di scelta sopra la sala, che resta viva sotto. */
+.sheet { position:fixed; inset:0; z-index:3; display:grid; align-content:safe center; justify-items:center; gap:clamp(12px,2.4vh,26px); padding:20px; background:rgb(22 24 29/.72); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); color:var(--cream); overflow:auto; }
+.sheet h2 { font-size:clamp(34px,6.4vh,62px); line-height:1; color:var(--sun); transform:skewX(-8deg); -webkit-text-stroke:.15em var(--ink); paint-order:stroke fill; text-align:center; }
+.sheet > .slab { background:var(--asphalt); padding-inline:28px; }
+#modeList,#cupList { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(10px,1.4vw,20px); width:min(1240px,94vw); }
+#modeList button,#cupList button { font:inherit; color:var(--ink); text-align:left; background:var(--cream); border:0; border-radius:18px; padding:0 0 14px; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; box-shadow:0 6px 0 rgb(22 24 29/.55); transition:transform .16s cubic-bezier(.2,.9,.3,1); }
+#modeList button:hover,#cupList button:hover { transform:translateY(-4px); } #modeList button:active,#cupList button:active { transform:translateY(3px); }
+#modeList button { flex:0 1 min(30%,370px); } #modeList img { width:100%; aspect-ratio:16/8.4; object-fit:cover; display:block; } #modeList b,#cupList b { font:400 clamp(20px,2.9vh,27px)/1.1 'Lilita One',sans-serif; padding:12px 18px 3px; } #modeList small,#cupList small { font-size:clamp(14px,1.8vh,16px); line-height:1.3; padding:0 18px; }
+#modeList [aria-pressed=true] { box-shadow:0 0 0 6px var(--sun),0 12px 0 rgb(22 24 29/.55); }
+#cupList button { flex:0 1 min(31%,390px); } #cupList span { order:-1; display:grid; grid-template-columns:repeat(4,1fr); gap:2px; background:var(--ink); width:100%; } #cupList i { font:400 14px/1 'Lilita One',sans-serif; color:#fff; height:clamp(58px,10vh,96px); background:center/cover; display:grid; place-items:end center; padding-bottom:6px; -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; } #cupList button:not(:has(span)) { background:var(--sun); justify-content:center; }
+
+/* La bandiera: attraversa lo schermo mentre si prepara la pista. */
+#wipe { position:fixed; inset:-2px -30vw; z-index:9; display:grid; place-items:center; pointer-events:none; background:var(--sun); transform:translateX(-140%) skewX(-12deg); will-change:transform; }
+#wipe::before,#wipe::after { content:''; position:absolute; inset:0 auto 0 0; width:18vh; background:repeating-conic-gradient(var(--ink) 0 25%,#fff8ec 0 50%) 0 0/9vh 9vh; } #wipe::after { inset:0 0 0 auto; }
+#wipe div { text-align:center; transform:skewX(4deg); color:var(--ink); } #wipe b { display:block; font:400 clamp(64px,15vw,230px)/.95 'Lilita One',sans-serif; } #wipe span { font:400 clamp(22px,3.4vw,50px)/1.2 'Lilita One',sans-serif; }
+#wipe.in { transform:translateX(0) skewX(-12deg); transition:transform .28s cubic-bezier(.3,0,.2,1); } #wipe.out { transform:translateX(140%) skewX(-12deg); transition:transform .32s cubic-bezier(.6,0,.8,.4); }
+
+#rule:not([hidden]) ~ #tools { visibility:hidden; }
+#dash:not([hidden]) ~ #tools #quit { display:none; }
+@media (max-height:760px) { #how span { font-size:14px; } #where { font-size:13px; } #dash { gap:16px; } }
+@media (max-width:1080px) { #dash:not([hidden]) ~ #tools #full { display:none; } #mode img { width:34%; } }
+@media (prefers-reduced-motion:reduce) { #wipe,#wipe.in,#wipe.out { transform:skewX(-12deg); transition:opacity .12s; opacity:0; } #wipe.in { opacity:1; } #modeList button,#cupList button { transition:none; } #podium div,#awardList li { animation:none; } }

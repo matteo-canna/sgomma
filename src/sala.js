@@ -1,0 +1,68 @@
+// La sala d'attesa: i kart veri schierati davanti al traguardo, la targhetta sotto a ciascuno e la bandiera che copre i cambi di pista.
+const GAP = 2.95, AHEAD = 21, FAR = 13.5; // metri: fra un kart e l'altro, oltre il traguardo, dalla telecamera
+export const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), painted = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+
+/** `room()` dice quanto spazio lasciano libero i pannelli: { left, bottom } in punti dello schermo. */
+export function makeHall(scene, plates, room, side, land = () => {}) {
+  // Quando i pannelli cambiano misura l'inquadratura scivola, non salta.
+  const follow = (ask) => {
+    let free = null, goal = null, askedAt = -1, last = 0;
+    return (t) => {
+      if (!goal || t - askedAt > 0.3) { goal = ask(); askedAt = t; }
+      const near = free && !calm.matches ? 1 - Math.exp((last - t) * 7) : 1, from = free ?? goal; last = t;
+      return (free = { left: from.left + (goal.left - from.left) * near, bottom: from.bottom + (goal.bottom - from.bottom) * near });
+    };
+  };
+  const moves = [null, null, null, null]; let race = null; const space = follow(room);
+  const place = (k, i) => {
+    const q = i - 1.5, p = race.track.at(AHEAD, -q * GAP), h = race.track.at(AHEAD).h - q * 0.27; // slot 0 a sinistra di chi guarda
+    Object.assign(k, { x: p.x, z: p.z, ox: p.x, oz: p.z, h, oh: h, home: h, v: 0, y: 0, oy: 0, safe: 0, steer: 0 });
+  };
+  return {
+    /** Mette in posa una gara che non parte. */
+    lineUp(r) { race = r; r.time = -9; r.events.length = 0; r.karts.forEach(place); },
+    /** Il kart `i` arriva dall'alto (`join`) o fa una giravolta perché ha cambiato vestito. */
+    move(i, join) { moves[i] = { join, at: performance.now(), down: false }; },
+    tick(now) {
+      race.karts.forEach((k, i) => {
+        const m = moves[i], t = now / 1000; k.steer = 0.5 * Math.sin(t * 0.55 + i * 1.9) ** 3; if (calm.matches) { moves[i] = null; k.steer = 0; return; }
+        if (!m) return; const s = (now - m.at) / 1000; let y = 0, turn = 0;
+        if (m.join) { const f = s / 0.5; y = f < 1 ? 7 * (1 - f * f) : 0.55 * Math.max(0, Math.sin((f - 1) * 5.4)) * (f < 1.6 ? 1 : 0); if (f >= 1 && !m.down) { m.down = true; land(k); } if (f > 1.7) moves[i] = null; }
+        else { const f = Math.min(1, s / 0.75); y = 1.1 * Math.sin(f * Math.PI); turn = (1 - (1 - f) ** 3) * Math.PI * 2; if (f === 1) moves[i] = null; }
+        k.y = k.oy = moves[i] ? y : 0; k.h = k.oh = k.home + (moves[i] ? turn : 0);
+      });
+    },
+    pose(cam, t, w, h) {
+      const free = space(t);
+      const p = race.track.at(AHEAD), fx = Math.sin(p.h), fz = Math.cos(p.h), sway = calm.matches ? 0 : Math.sin(t * 0.21) * 0.7;
+      const tall = Math.max((4 * GAP + 2.5) / ((w - free.left) / w) / cam.aspect, 5.4 / ((h - free.bottom) / h));
+      cam.fov = (Math.atan(tall / 2 / FAR) * 360) / Math.PI; cam.position.set(p.x + fx * FAR + fz * sway, 2.5, p.z + fz * FAR - fx * sway); cam.lookAt(p.x, 1.6, p.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      // Le ruote davanti cadono appena sopra la targhetta, qualunque sia la forma della finestra.
+      const base = cam.position.clone().set(p.x + fx * 2.2, 0, p.z + fz * 2.2).project(cam), foot = ((1 - base.y) / 2) * h;
+      cam.setViewOffset(w, h, -free.left / 2, foot - (h - free.bottom), w, h); cam.updateProjectionMatrix();
+    },
+    /** Chi ha vinto, visto di faccia mentre continua a girare. */
+    hero(i) {
+      const beside = follow(side); let turn = null;
+      return (cam, t, w, h) => {
+        const { left, bottom } = beside(t), k = scene.model(i), want = k.rotation.y; turn = turn === null ? want : turn + Math.atan2(Math.sin(want - turn), Math.cos(want - turn)) * 0.06;
+        const a = turn + (calm.matches ? 0.5 : 0.15 + Math.sin(t * 0.3) * 0.75), wide = Math.max(4.4 / ((w - left) / w) / (w / h), 3.9 / ((h - bottom) / h));
+        cam.fov = (Math.atan(wide / 16) * 360) / Math.PI; cam.position.set(k.position.x + Math.sin(a) * 8, 2.3, k.position.z + Math.cos(a) * 8); cam.lookAt(k.position.x, 1.3 + k.position.y, k.position.z);
+        cam.setViewOffset(w, h, -left / 2, bottom / 2, w, h); cam.updateProjectionMatrix();
+      };
+    },
+    /** Dopo il disegno: ogni targhetta segue il suo kart. */
+    label(w, h) { for (const [i, el] of plates.entries()) { const [x, y] = scene.spot(i, 0, 2.2); el.style.transform = `translate(-50%,0) translate(${(x * w).toFixed(1)}px,${(y * h + 6).toFixed(1)}px)`; } },
+  };
+}
+
+/** La bandiera: copre lo schermo, si lavora, si scopre. */
+export function makeCurtain(el) {
+  const big = el.querySelector('b'), small = el.querySelector('span');
+  return {
+    async close(title = '', note = '') { big.textContent = title; small.textContent = note; el.hidden = false; el.className = ''; void el.offsetWidth; el.className = 'in'; await wait(calm.matches ? 120 : 300); },
+    async title(title, note = '') { big.textContent = title; small.textContent = note; await painted(); },
+    async open(hold = 250) { await painted(); await wait(hold); el.className = 'out'; await wait(calm.matches ? 120 : 320); el.hidden = true; el.className = ''; },
+  };
+}

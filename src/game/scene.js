@@ -6,6 +6,7 @@ import { LUME, hook, makeFinish, std } from './ricca/base.js';
 import { pixelRatio } from './quality.js';
 import { dress, dressReady, wardrobe } from './ricca/kart.js';
 import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
+import { bomb as bombProto, crown as crownProto, glueMats, oilGeo, oilMat, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeEffects } from './ricca/effetti.js';
 import { buildWorld, makeSky } from './ricca/mondo.js';
@@ -81,15 +82,14 @@ export function makeKart(id, look = {}) {
 }
 
 /** Macchia di colla: bordo a gocce scuro, rosa sopra, riflessi chiari. Raggio come nella simulazione. */
-const GLUE_MATS = ['#c22a72', '#ff5ea8', '#ffc2df'].map((color) => new THREE.MeshBasicMaterial({ color }));
 let glueGeo;
 function glueProto() {
   glueGeo ??= [GLUE + 0.25, GLUE - 0.15].map((r) => {
     const s = new THREE.Shape(); for (let i = 0; i <= 60; i++) { const a = (i / 60) * Math.PI * 2, q = r * (0.93 + 0.07 * Math.sin(a * 7)); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
     return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2);
   });
-  const g = new THREE.Group(); glueGeo.forEach((geo, i) => g.add(mesh(geo, GLUE_MATS[i], 0, i * 0.02, 0)));
-  for (const [x, z, r] of [[-1.6, 1.2, 0.75], [1.3, -1.7, 0.55], [1.9, 1.5, 0.35], [-0.4, -2.6, 0.3]]) g.add(mesh(new THREE.CircleGeometry(r, 16).rotateX(-Math.PI / 2), GLUE_MATS[2], x, 0.04, z));
+  const g = new THREE.Group(); glueGeo.forEach((geo, i) => g.add(mesh(geo, glueMats[i], 0, i * 0.02, 0)));
+  for (const [x, z, r] of [[-1.6, 1.2, 0.75], [1.3, -1.7, 0.55], [1.9, 1.5, 0.35], [-0.4, -2.6, 0.3]]) g.add(mesh(new THREE.CircleGeometry(r, 16).rotateX(-Math.PI / 2), glueMats[2], x, 0.04, z));
   return g;
 }
 
@@ -118,7 +118,7 @@ export function makeScene(canvas) {
     haze.set(L.fog[0]); stage.fog.color.copy(haze); stage.fog.near = L.fog[1]; stage.fog.far = L.fog[2];
   }
   /** Scarica in anticipo i modelli di una pista (per esempio quella che sta vincendo il voto). */
-  const prepare = (track) => { for (const id of atlasesOf(track)) load(id); };
+  const prepare = (track) => Promise.all(atlasesOf(track).map(load));
   /** Le ombre coprono la zona davanti a chi guarda, a scatti di un punto per non tremare. */
   const ahead = new THREE.Vector3();
   function aimShadow(cam) {
@@ -129,10 +129,6 @@ export function makeScene(canvas) {
 
   // Oggetti in gara
   const boxTex = canvasTexture(128, 128, (x) => { x.fillStyle = '#ffd21f'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#fff6e2'; x.lineWidth = 12; x.strokeRect(6, 6, 116, 116); x.fillStyle = '#16181d'; x.font = "96px 'Lilita One', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 70); });
-  const oilGeo = new THREE.CircleGeometry(1.9, 22).rotateX(-Math.PI / 2), oilMat = new THREE.MeshPhongMaterial({ color: '#3a2a7a', shininess: 140, specular: '#c9b8ff' });
-  const rocketProto = () => { const g = new THREE.Group(), b = mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.5, 12), mat('#ff4b3e')), n = mesh(new THREE.ConeGeometry(0.42, 0.8, 12), mat('#fff6e2'), 0, 1.15, 0), f = mesh(new THREE.ConeGeometry(0.34, 1.3, 10), new THREE.MeshBasicMaterial({ color: '#ffb21a' }), 0, -1.35, 0); f.rotation.x = Math.PI; g.add(b, n, f); g.rotation.x = Math.PI / 2; const o = new THREE.Group(); o.add(g); return o; };
-
-  const bombProto = () => { const g = new THREE.Group(), dark = mat('#16181d'); g.add(mesh(new THREE.SphereGeometry(0.75, 18, 14), dark), mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10), mat('#8b909c'), 0, 0.8, 0), g.fuse = mesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: '#ffd21f' }), 0, 1.15, 0)); return g; };
   // Chi attraversa la pista: modello, e raggio se rotola.
   const MOVERS = { pecora: ['folla', 'Pecora'], rotolacampo: ['deserto', 'Rotolacampo', 1.35], palla: ['ghiaccio', 'Palla', 1.5], granchio: ['spiaggia', 'Granchio'], fantasma: ['notte', 'Fantasma'], tizzone: ['vulcano', 'Tizzone'], oca: ['ciliegi', 'Oca'], totem: ['giungla', 'Totem'], papera: ['sapone', 'Papera'], zucca: ['autunno', 'Zucca'] }, coats = new Map();
   function makeMover(id) {
@@ -149,19 +145,7 @@ export function makeScene(canvas) {
   }), depthTest: false, transparent: true }));
 
   // Corona, stelle e segni degli oggetti nuovi
-  const gold = mat('#ffd21f', { emissive: '#7a5c00' }), pinkGem = mat('#ff4d8d', { emissive: '#5a0f2c' });
-  const crownProto = () => {
-    const g = new THREE.Group(), s = new THREE.Shape([[-1, 0], [-1.1, 1.15], [-0.52, 0.62], [0, 1.4], [0.52, 0.62], [1.1, 1.15], [1, 0]].map(([x, y]) => new THREE.Vector2(x, y)));
-    const plate = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: false }).translate(0, 0, -0.09);
-    for (let i = 0; i < 3; i++) { const m = mesh(plate, gold); m.rotation.y = (i * Math.PI) / 3; g.add(m); }
-    g.add(mesh(new THREE.CylinderGeometry(1.02, 1.02, 0.34, 18), gold, 0, 0.12, 0)); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; g.add(mesh(new THREE.SphereGeometry(0.17, 10, 8), pinkGem, Math.cos(a) * 1.05, 1.3, Math.sin(a) * 1.05)); }
-    return g;
-  };
-  const beam = mesh(new THREE.CylinderGeometry(0.9, 0.9, 46, 14, 1, true).translate(0, 23, 0), new THREE.MeshBasicMaterial({ color: '#ffe36b', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-  const crown = new THREE.Group(); crown.top = crownProto(); crown.add(crown.top, beam); crown.visible = false; stage.add(crown);
-  const starShape = new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5, r = i % 2 ? 0.46 : 1; return new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r); }));
-  const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.26, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.07, bevelSegments: 1 }).translate(0, 0, -0.13), starMats = [gold, mat('#ff7a1f', { emissive: '#7a2c00' })];
-  const starMesh = (s) => { const m = mesh(starGeo, starMats[s.punti === 3 ? 1 : 0], s.x, 1.5, s.z); m.size = s.punti === 3 ? 1.55 : 0.95; return m; };
+  const crown = crownProto(); crown.visible = false; stage.add(crown);
   const ringGeo = new THREE.TorusGeometry(1, 0.13, 8, 36).rotateX(Math.PI / 2);
   const ropeGeo = new THREE.CylinderGeometry(0.1, 0.1, 1, 8).rotateX(Math.PI / 2), ropeMat = new THREE.MeshBasicMaterial({ color: '#ff3b4e' });
 
@@ -231,7 +215,7 @@ export function makeScene(canvas) {
       const m = live.get(s.id); m.rotation.y = t * 2.4 + s.d; m.position.y = 1.5 + Math.sin(t * 3 + s.d) * 0.16; m.scale.setScalar(m.size * (s.life < 2.5 && Math.sin(t * 22) > 0 ? 0.6 : 1));
     }
     crown.visible = !!race.crown;
-    if (race.crown) { const c = race.crown, m = c.holder === null ? null : karts[c.holder]; crown.position.set(m ? m.position.x : c.x, 0, m ? m.position.z : c.z); crown.top.position.y = m ? m.position.y + 2.55 * m.scale.x : 1.1 + Math.sin(t * 3) * 0.2; crown.top.rotation.y = m ? m.rotation.y : t * 2; crown.top.scale.setScalar(m ? 0.62 * m.scale.x : 1.3); }
+    if (race.crown) { const c = race.crown, m = c.holder === null ? null : karts[c.holder]; crown.position.set(m ? m.position.x : c.x, 0, m ? m.position.z : c.z); crown.top.position.y = m ? m.position.y + 2.55 * m.scale.x : 1.1 + Math.sin(t * 3) * 0.2; crown.top.rotation.y = m ? m.rotation.y : t * 2; crown.top.scale.setScalar(m ? 0.62 * m.scale.x : 1.3); crown.beam.position.y = crown.top.position.y + (m ? 1.1 * m.scale.x : 1.9); }
     race.karts.forEach((k, i) => {
       if (k.prey === null || k.pull <= 0) return; const id = `traino${i}`; seen.add(id); if (!live.has(id)) { const m = mesh(ropeGeo, ropeMat); stage.add(m); live.set(id, m); }
       const a = karts[i].position, b = karts[k.prey].position, m = live.get(id); m.position.set((a.x + b.x) / 2, 1 + (a.y + b.y) / 2, (a.z + b.z) / 2); m.lookAt(b.x, 1 + b.y, b.z); m.scale.set(1 + Math.sin(t * 40) * 0.5, 1 + Math.sin(t * 40) * 0.5, Math.max(0.1, a.distanceTo(b)));
@@ -262,12 +246,14 @@ export function makeScene(canvas) {
     cam.lookAt(m.position.x + fx * 5, 1.5 + lift, m.position.z + fz * 5);
     const fov = (cam.aspect < 1.2 ? 74 : 64) + (k.boost > 0 ? 11 : 0); cam.fov += (fov - cam.fov) * (1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix();
   }
+  /** Dove cade sullo schermo il punto `ahead` metri davanti al kart `i`, in frazioni della vista. */
+  const aimed = new THREE.Vector3(), spot = (i, y = 0, ahead = 0) => { const o = race.karts[i], q = aimed.set(o.x + Math.sin(o.home ?? o.h) * ahead, y, o.z + Math.cos(o.home ?? o.h) * ahead).project(cams[0]); return [(q.x + 1) / 2, (1 - q.y) / 2]; };
   function orbit(cam, t, on) {
     const k = karts[on ?? Math.floor(t / 9) % 4], a = t * 0.16; cam.fov = 52;
     cam.position.set(k.position.x + Math.sin(a) * 14, 5.5, k.position.z + Math.cos(a) * 14); cam.lookAt(k.position.x, 1, k.position.z); cam.updateProjectionMatrix();
   }
 
-  /** views: [{ slot, x, y, w, h }] in frazioni di schermo, y dall'alto; slot null = panoramica. */
+  /** views: [{ slot, x, y, w, h }] in frazioni di schermo, y dall'alto; slot null = panoramica, `pose` = inquadratura decisa da chi chiama. */
   function render(views, dt, t) {
     const w = canvas.clientWidth, hh = canvas.clientHeight, size = renderer.getSize(new THREE.Vector2()), q = pixelRatio(detail, w, hh, views.length, devicePixelRatio);
     if (Math.abs(renderer.getPixelRatio() - q) > 0.001) renderer.setPixelRatio(q);
@@ -275,7 +261,7 @@ export function makeScene(canvas) {
     world.tick(t); effects.tick(dt, race, karts); shake = Math.max(0, shake - dt * 1.4); finish.size(Math.round(w * q), Math.round(hh * q)); finish.glow = detail > 0.7; renderer.setScissorTest(false);
     views.forEach((v, i) => {
       const cam = cams[i], pw = Math.round(v.w * w), ph = Math.round(v.h * hh), px = Math.round(v.x * w), py = Math.round((1 - v.y - v.h) * hh);
-      cam.aspect = pw / ph; if (v.slot === null) orbit(cam, t, v.on); else chase(cam, v.slot, dt, v.h < 1);
+      cam.aspect = pw / ph; if (cam.view?.enabled) cam.clearViewOffset(); if (v.pose) v.pose(cam, t, pw, ph); else if (v.slot === null) orbit(cam, t, v.on); else chase(cam, v.slot, dt, v.h < 1);
       sky.position.copy(cam.position);
       // Chi segue da vicino non deve coprire la visuale.
       const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { if (j !== v.slot && m.position.distanceTo(cam.position) < 5.5) m.visible = false; if (m.badge) m.badge.visible = v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
@@ -285,5 +271,5 @@ export function makeScene(canvas) {
     });
     finish.show(views.length);
   }
-  return { setRace, setQuality, prepare, get world() { return world; }, sync, render, boom, gust, renderer, stage, sun };
+  return { setRace, setQuality, prepare, spot, model: (i) => karts[i], get world() { return world; }, sync, render, boom, gust, renderer, stage, sun };
 }
