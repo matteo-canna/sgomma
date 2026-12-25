@@ -5,7 +5,7 @@
 Gioco di kart multiplayer: lo schermo è il Mac, il volante è il telefono.
 
 - **Web app:** https://sgomma.matteo-parkfinder.workers.dev
-- **App Mac:** `release/Sgomma-0.3.0-mac-universale.dmg` (Intel e Apple Silicon). All'avvio si aggiorna da sola all'ultima versione pubblicata.
+- **App Mac:** `release/Sgomma-0.9.2-mac-universale.dmg` (Intel e Apple Silicon). All'avvio si aggiorna da sola all'ultima versione pubblicata.
 
 ## Come si gioca (da leggere ad alta voce)
 Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare, a destra premi Gas per correre e Derapa per stringere le curve. Quando prendi una scatola gialla, tocca l'icona in alto a destra per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!
@@ -35,8 +35,8 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 | `npm run dist:mac` | Crea il DMG |
 
 ## Pubblicare un aggiornamento
-1. `npm version 0.8.0 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
-2. `npm test`, poi `npm run deploy`: pubblica insieme il sito e il pacchetto per le app Mac.
+1. `npm version 0.9.3 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
+2. `npm test`, poi `npm run deploy`: pubblica insieme il sito e il pacchetto per le app Mac. Il pacchetto deve restare sotto 25 MiB (limite di Cloudflare per file): oltre, la compilazione si ferma prima di pubblicare.
 3. Alla prossima apertura ogni app scarica la versione nuova e riparte. Se è senza rete, o il file è rovinato, parte con quella che ha.
 
 Serve un DMG nuovo solo se cambiano `electron/`, `server/` o `shared/`: in quel caso aumenta `SHELL` in `electron/aggiorna.js`, crea il DMG e distribuiscilo a mano.
