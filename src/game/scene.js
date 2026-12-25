@@ -1,12 +1,10 @@
 import * as THREE from 'three';
 import { CHARS } from './characters.js';
 import { newHeads } from '../contenuti/index.js';
-import shapes from '../contenuti/garage-forme.json' with { type: 'json' };
-import { stickerSvg } from '../garage.js';
 import { GLUE } from './sim.js';
 import { LUME, hook, makeFinish, std } from './ricca/base.js';
 import { pixelRatio } from './quality.js';
-import { dress, dressReady } from './ricca/kart.js';
+import { dress, dressReady, wardrobe } from './ricca/kart.js';
 import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeEffects } from './ricca/effetti.js';
@@ -50,21 +48,12 @@ function animalHead(id) {
   return g;
 }
 
-const stickers = new Map();
-function stickerMat(id) {
-  if (!stickers.has(id)) { const map = new THREE.TextureLoader().load(`data:image/svg+xml,${encodeURIComponent(stickerSvg(id))}`); map.colorSpace = THREE.SRGBColorSpace; stickers.set(id, new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide })); }
-  return stickers.get(id);
-}
 
 let blob;
 export function makeKart(id, look = {}) {
   const c = CHARS.find((x) => x.id === id), root = new THREE.Group(), body = new THREE.Group(), paint = mat(c.color), dark = mat('#22252d'), trim = mat(c.dark);
   const nose = mesh(new THREE.CylinderGeometry(0.45, 0.78, 1.5, 4, 1), paint, 0, 0.5, 1.25); nose.rotation.set(Math.PI / 2, Math.PI / 4, 0, 'YXZ'); nose.rotation.set(Math.PI / 2, 0, 0); nose.geometry.rotateY(Math.PI / 4); nose.scale.z = 0.5;
-  // La carrozzeria scelta nel garage prende il posto di quella di serie; sedile, ruote e volante restano.
-  if (look.body) body.add(fromShapes(shapes.carrozzerie[look.body], c.color));
-  else body.add(mesh(new THREE.BoxGeometry(1.35, 0.34, 2.7), paint, 0, 0.42, 0), nose, mesh(new THREE.BoxGeometry(2.0, 0.2, 0.42), trim, 0, 0.34, 1.95), mesh(new THREE.BoxGeometry(1.95, 0.32, 0.95), trim, 0, 0.45, 0.05));
-  // L'adesivo sta sullo schienale: è il lato che si vede sempre, da dietro.
-  if (look.sticker) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), stickerMat(look.sticker)); const rear = new THREE.Box3().setFromObject(body).min.z; p.position.set(0, 0.98, Math.min(-1.62, rear - 0.03)); p.rotation.y = Math.PI; body.add(p); }
+  body.add(mesh(new THREE.BoxGeometry(1.35, 0.34, 2.7), paint, 0, 0.42, 0), nose, mesh(new THREE.BoxGeometry(2.0, 0.2, 0.42), trim, 0, 0.34, 1.95), mesh(new THREE.BoxGeometry(1.95, 0.32, 0.95), trim, 0, 0.45, 0.05));
   body.add(
     mesh(new THREE.BoxGeometry(1.05, 0.85, 0.22), dark, 0, 0.95, -0.85), mesh(new THREE.BoxGeometry(1.2, 0.5, 0.7), dark, 0, 0.72, -1.25),
   );
@@ -72,7 +61,7 @@ export function makeKart(id, look = {}) {
   for (const [x, z] of [[1, 1.2], [-1, 1.2], [1.05, -1.1], [-1.05, -1.1]]) { const w = new THREE.Group(); w.position.set(x, 0.43, z); const spin = new THREE.Group(); spin.add(mesh(wheelGeo, dark), mesh(hubGeo, hub)); w.add(spin); w.spin = spin; w.front = z > 0; wheels.push(w); root.add(w); }
   for (const x of [0.38, -0.38]) { const e = mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.6, 10), mat('#b9bec9'), x, 0.85, -1.65); e.rotation.x = -1.2; body.add(e); }
   const sw = mesh(new THREE.TorusGeometry(0.27, 0.05, 8, 18), dark, 0, 1.05, 0.55); sw.rotation.x = -0.9; body.add(sw);
-  const torso = mesh(new THREE.CapsuleGeometry(0.38, 0.35, 6, 14), paint, 0, 1.05, -0.3), head = animalHead(id); head.position.set(0, 1.85, -0.25); if (look.hat) head.add(fromShapes(shapes.cappelli[look.hat], c.color));
+  const torso = mesh(new THREE.CapsuleGeometry(0.38, 0.35, 6, 14), paint, 0, 1.05, -0.3), head = animalHead(id); head.position.set(0, 1.85, -0.25);
   for (const s of [1, -1]) { const arm = mesh(new THREE.CapsuleGeometry(0.1, 0.5, 4, 8), paint, 0.36 * s, 1.12, 0.15); arm.rotation.set(1.35, 0, 0.22 * s); body.add(arm); }
   body.add(torso, head);
   const flames = [0.38, -0.38].map((x) => { const f = mesh(new THREE.ConeGeometry(0.24, 1.3, 10), new THREE.MeshBasicMaterial({ color: '#ffb21a' }), x, 0.95, -2.4); f.rotation.x = -Math.PI / 2; f.visible = false; body.add(f); return f; });
@@ -88,8 +77,7 @@ export function makeKart(id, look = {}) {
   const goo = mesh(new THREE.CircleGeometry(1.9, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff5ea8' }), 0, 0.1, 0); goo.visible = false;
   root.add(body, shadow, bubble, stars, spring, goo);
   Object.assign(root, { shadow, bubble, stars, spring, goo, body, wheels, sw, head, flames, sparks });
-  const back = look.sticker ? mesh(new THREE.PlaneGeometry(0.8, 0.8), stickerMat(look.sticker), 0, 1.02, -1.7) : null; if (back) back.rotation.y = Math.PI;
-  return dress(root, id, { hat: look.hat ? fromShapes(shapes.cappelli[look.hat], c.color) : null, garage: look.body ? fromShapes(shapes.carrozzerie[look.body], c.color) : null, sticker: back });
+  return dress(root, id, look);
 }
 
 /** Macchia di colla: bordo a gocce scuro, rosa sopra, riflessi chiari. Raggio come nella simulazione. */
@@ -198,7 +186,7 @@ export function makeScene(canvas) {
     karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night) m.add(headlights()); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } stage.add(m); return m; });
   }
   /** Chi è già in pista cambia vestito appena i modelli sono pronti. */
-  function fetchKarts() { const ids = [...new Set(race.karts.map((k) => k.char))], mine = race; if (![...ids, 'kart'].every(model)) dressReady(ids).then(() => { if (race === mine) buildKarts(); }); }
+  function fetchKarts() { const mine = race; if (!wardrobe(race.karts).every(model)) dressReady(race.karts).then(() => { if (race === mine) buildKarts(); }); }
   function setRace(r) {
     race = r;
     for (const o of [...movers, ...live.values()]) stage.remove(o);
@@ -232,7 +220,7 @@ export function makeScene(canvas) {
       if (m.rich) { // sospensioni, coda e sciarpa
         const v = Math.min(1, Math.abs(k.v) / 30); m.shadow.visible = m.position.y < 7;
         m.wheels.forEach((w, j) => { w.position.y = w.y0 + (k.y > 0.4 ? -0.1 : Math.sin(t * 31 + j * 2.1 + i) * (k.off ? 0.06 : 0.008) * v); });
-        m.head.rotation.z = k.steer * 0.13; m.head.position.y = 1.86 + Math.sin(t * 6 + i) * 0.012;
+        m.head.rotation.z = k.steer * 0.13; if (m.prop) m.prop.rotation.y = t * (3 + v * 40); m.head.position.y = 1.86 + Math.sin(t * 6 + i) * 0.012;
         m.roll(); if (m.tail) { m.tail.rotation.y = -0.75 + Math.sin(t * (3 + v * 6)) * 0.16 + k.steer * 0.35; m.tail.rotation.x = Math.sin(t * 4.3) * 0.08 - v * 0.12; } m.scarf.forEach((g, j) => { g.rotation.x = 0.95 + v * 0.5 + Math.sin(t * 15 + j * 1.7) * 0.16 * (0.3 + v); g.rotation.z = Math.sin(t * 9 + j) * 0.15; });
       }
     });

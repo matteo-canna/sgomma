@@ -46,10 +46,10 @@ export function lighten(o, reach) {
 
 /** Carrozzeria nel colore scelto: il rosso della texture «materia» dice dove c'è vernice. */
 const paints = new Map();
-/** `many`: copia per gli oggetti ripetuti. Un materiale condiviso fra pezzi singoli e ripetuti costringe three a rifare i conti a ogni cambio. */
-export function painted(color, many = false) {
-  const key = color + many; if (!paints.has(key)) {
-    const { skin } = model('kart'), m = new THREE.MeshPhysicalMaterial({ ...skin, clearcoat: 0.8, clearcoatRoughness: 0.1, clearcoatMap: skin.roughnessMap }), tone = { value: new THREE.Color(color) };
+/** `many`: copia per gli oggetti ripetuti. Un materiale condiviso fra pezzi singoli e ripetuti costringe three a rifare i conti a ogni cambio. `of`: l'atlante da vestire. */
+export function painted(color, many = false, of = 'kart') {
+  const key = color + many + of; if (!paints.has(key)) {
+    const { skin } = model(of), m = new THREE.MeshPhysicalMaterial({ ...skin, clearcoat: 0.8, clearcoatRoughness: 0.1, clearcoatMap: skin.roughnessMap }), tone = { value: new THREE.Color(color) };
     m.onBeforeCompile = (s) => { s.uniforms.tone = tone; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tone;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.), tone, texture2D(roughnessMap, vRoughnessMapUv).r);'); };
     m.customProgramCacheKey = () => 'vernice'; paints.set(key, m);
   }

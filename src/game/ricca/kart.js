@@ -2,10 +2,17 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CHARS } from '../characters.js';
-import { bake, enrich, put, std, tint } from './base.js';
+import { enrich, put, std, tint } from './base.js';
+import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
+import { stickerSvg } from '../../garage.js';
 import { DARK, fuse, lighten, load, model, painted, piece } from './modelli.js';
 
-export const dressReady = (ids) => Promise.all(['kart', ...ids].map(load));
+/** Gli atlanti che servono a vestire questi kart: { char, look }. */
+export const wardrobe = (karts) => [...new Set(['kart', ...karts.flatMap(({ char, look }) => [char, look?.body, look?.hat && 'cappelli'])].filter(Boolean))];
+export const dressReady = (karts) => Promise.all(wardrobe(karts).map(load));
+/** La rana ha gli occhi in cima alla testa: il cappello sta dietro, più piccolo. */
+const FIT = { rana: { y: 0.2, z: -0.2, s: 0.78 } };
+const HATS = { coroncina: 'Coroncina', cilindro: 'Cilindro', elica: 'Berretto', cuoco: 'Cuoco', pirata: 'Pirata', mago: 'Mago', casco: 'Casco', fiore: 'Fiore' };
 const NEAR = 30; // metri entro cui un kart si vede a dettaglio pieno, a schermo intero
 
 let frame = null, lights = null;
@@ -30,20 +37,50 @@ function plate(n) {
   return plates.get(n);
 }
 
+// L'adesivo: due sui parafanghi, che si vedono sempre da dietro, e uno sul muso, steso sulla forma della carrozzeria.
+const fender = [1, -1].map((s) => {
+  const g = new THREE.PlaneGeometry(0.46, 0.46, 2, 8), p = g.attributes.position, n = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) { const a = 0.62 + p.getY(i) / 0.625, x = p.getX(i); p.setXYZ(i, 1.06 * s - x, 0.47 + 0.627 * Math.sin(a), -1.1 - 0.627 * Math.cos(a)); n.setXYZ(i, 0, Math.sin(a), -Math.cos(a)); }
+  return g;
+});
+/** Dove guarda il muso di ogni carrozzeria: punto, inclinazione all'indietro, misura. */
+const SNOUT = { '': [0.84, 1.42, 1.25, 0.46], vasca: [0.62, 1.88, 0.1, 0.5], scarpa: [0.68, 1.86, 0.75, 0.42], razzino: [1.12, 1.24, 1.2, 0.42], barca: null, divano: [0.68, 1.98, 0.05, 0.5], carrello: [0.92, 2.04, 0, 0.42] };
+const noses = new Map(), stickers = new Map();
+function nose(body, g) {
+  if (!noses.has(body)) {
+    const at = SNOUT[body]; let d = null;
+    if (body === 'carrello') d = new THREE.PlaneGeometry(at[3], at[3]).translate(0, at[0], at[1]);
+    else if (at) { const near = new THREE.BufferGeometry(); near.attributes = g.attributes; near.setIndex(new THREE.BufferAttribute(g.index.array.slice(0, g.cut), 1)); d = new DecalGeometry(new THREE.Mesh(near), new THREE.Vector3(0, at[0], at[1]), new THREE.Euler(-at[2], 0, 0), new THREE.Vector3(at[3], at[3], 0.5)); }
+    noses.set(body, d);
+  }
+  return noses.get(body);
+}
+function decal(id) {
+  if (!stickers.has(id)) { const map = new THREE.TextureLoader().load(`data:image/svg+xml,${encodeURIComponent(stickerSvg(id, 256))}`); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; stickers.set(id, new THREE.MeshStandardMaterial({ map, roughness: 0.35, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); }
+  return stickers.get(id);
+}
+
 const flameGeo = [[0.23, 1.5], [0.12, 0.9]].map(([r, l]) => new THREE.ConeGeometry(r, l, 14, 1, true).translate(0, l / 2, 0));
 const flameMat = [['#ff7a12', 3], ['#fff0a0', 5]].map(([col, hot]) => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(hot), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 
 /** Veste un kart già montato; scudo, stelle e molla rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
-export function dress(k, id, { hat, garage, sticker }) {
+export function dress(k, id, look = {}) {
   k.shadow.material.opacity = 0.55;
   const driver = model(id); if (!model('kart') || !driver) return enrich(k);
+  const suit = look.body ? model(look.body) : null, hats = look.hat ? model('cappelli') : null, garage = suit?.parts.Scocca;
   const c = CHARS.find((x) => x.id === id), metal = painted(c.color), { parts, plain: fur } = driver, own = model('kart').parts;
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
   k.body.add(add(piece(garage ? own.Motore : chassis(), metal, NEAR), true), add(piece(parts.Corpo, fur, NEAR), true), lamps(garage), add(put(new THREE.PlaneGeometry(0.38, 0.38), plate(CHARS.indexOf(c) + 1), 0, 0.68, -1.912, [0, Math.PI, 0])));
-  if (garage) k.body.add(bake(enrich(garage))); if (sticker) k.body.add(enrich(sticker));
+  if (garage) k.body.add(add(piece(garage, painted(c.color, false, look.body), NEAR), true));
+  if (look.sticker) for (const g of [...fender, nose(garage ? look.body : '', garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
   k.sw = new THREE.Group(); k.sw.position.set(0, 1.05, 0.5); k.sw.rotation.x = -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));
-  k.head = new THREE.Group(); k.head.position.set(0, 1.86, -0.25); k.head.add(add(piece(parts.Testa, fur, NEAR), true)); if (hat) k.head.add(bake(enrich(hat)));
+  k.head = new THREE.Group(); k.head.position.set(0, 1.86, -0.25); k.head.add(add(piece(parts.Testa, fur, NEAR), true)); 
+  k.prop = null; if (hats) {
+    const felt = painted(c.color, false, 'cappelli'), worn = new THREE.Group(), fit = FIT[id]; worn.add(add(piece(hats.parts[HATS[look.hat]], felt, NEAR), true));
+    if (look.hat === 'elica') { k.prop = piece(hats.parts.Elica, felt, NEAR, 0, 0.95, 0); worn.add(k.prop); }
+    if (fit) { worn.position.set(0, fit.y, fit.z); worn.scale.setScalar(fit.s); } k.head.add(worn);
+  }
   k.tail = null; if (parts.Coda) { k.tail = new THREE.Group(); k.tail.position.set(0.3, 0.98, -0.95); k.tail.rotation.y = -0.75; k.tail.add(add(piece(parts.Coda, fur, NEAR), true)); k.body.add(k.tail); }
   k.scarf = [0, 1].map((i) => { const g = new THREE.Group(); g.position.set(-0.1 - i * 0.12, 1.49, -0.64); g.add(add(piece(parts.Sciarpa, fur, NEAR, 0, 0, 0, [0, i ? 0.25 : -0.1, 0]))); g.scale.setScalar(1 - i * 0.14); return g; });
   k.body.add(k.sw, k.head, ...k.scarf);
