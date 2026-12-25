@@ -1,6 +1,6 @@
 # Lista di lavoro di Claude: dalla 0.5 alla 0.8
 
-Aggiornata il 25 dicembre 2026. La 0.4.0 è pubblicata (punto di ritorno `v0.4.0`). La lista precedente è in `docs/lista-0.3-0.4.md`.
+Aggiornata il 25 dicembre 2026. La 0.8.0 è pubblicata (punto di ritorno `v0.8.0`; quello precedente è `v0.4.0`). La lista precedente è in `docs/lista-0.3-0.4.md`.
 Uscite complete e giocabili da sole: con l'aggiornamento automatico conviene pubblicare spesso.
 Gemini consegna solo dati in `KKK Kart/gemini/risposte-0.5/`, il codice lo tocca solo Claude. Regole in `gemini/0.5/LEGGIMI.md`.
 
@@ -65,6 +65,9 @@ Le tre uscite escono insieme, perché i contenuti di Gemini sono arrivati tutti 
 - [x] **Cartolina della serata:** immagine con classifica e premi, da salvare e mandare in chat.
 
 **Da Gemini:** sfide, figurine, patenti, passi dell'allenamento.
+
+## Immagini in arrivo da Gemini (0.8.1)
+- [ ] `cerimonia.png`, `album.png` e gli 8 `esulta-*.png`: non generate per quota esaurita. Il codice le usa da solo appena sono in `src/img/` come webp.
 
 ## Uscita 0.9: rimandate, non dipendono da Gemini
 - [ ] **Scorciatoie rischiose** su due piste: passaggi stretti che convengono solo a chi li centra.
