@@ -78,8 +78,8 @@ export function rimmed(m) {
   m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.rimC = RIM; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimC;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if(rimC.r>0.) ${EDGE('rimC').trim().replace(/^#if.*\n|\n#endif$/g, '')}`); };
   m.customProgramCacheKey = () => `orlo-${key}`; return m;
 }
-/** Aria del tramonto: polvere bassa sul suolo e foschia che si accende verso il sole. `sun` e `glow` sono già scritti per lo shader. */
-export const HAZE = (sun, glow) => `\n#ifdef USE_FOG\n { float aF=smoothstep(fogNear,fogFar,vFogDepth),aL=.42*(1.-exp(-max(0.,vFogDepth-28.)*.008))*exp(-max(0.,vW.y)*.11),aS=max(0.,dot(normalize(vW-cameraPosition),${sun})); aS*=aS*aS; gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,${glow},aS*.8),1.-(1.-aF)*(1.-aL*(.55+.75*aS))); }\n#endif\n`;
+/** Aria del tramonto: polvere bassa sul suolo e foschia che si accende verso il sole e si dirada dalla parte opposta. `sun` e `glow` sono già scritti per lo shader. */
+export const HAZE = (sun, glow) => `\n#ifdef USE_FOG\n { float aF=smoothstep(fogNear,fogFar,vFogDepth),aL=.42*(1.-exp(-max(0.,vFogDepth-28.)*.008))*exp(-max(0.,vW.y)*.11),aD=dot(normalize(vW-cameraPosition),${sun}),aS=max(0.,aD),aT=.5+.5*aD; aS*=aS*aS; gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,${glow},aS*.8),1.-(1.-aF*(.72+.28*aT))*(1.-aL*(.25+1.05*aS))); }\n#endif\n`;
 
 /** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. `late`: dopo ruvidità e rilievo, per cambiarli. `haze`: foschia propria (vuole anche `color`). */
 export function hook(m, { color = '', move = '', late = '', haze = '', key, mask = false, uniforms = {}, head = '' }) {

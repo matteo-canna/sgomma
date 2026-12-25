@@ -20,9 +20,9 @@ const DAY = {
   },
   deserto: {
     // Tramonto: il sole sta basso in fondo al rettilineo di partenza. `tramonto` accende gli effetti che le altre piste non hanno.
-    atlas: ['deserto'], sun: [0.13, 0.27, 0.95], light: { hemi: ['#c9c6f0', '#c98f58', 1.0], sun: ['#ffbf73', 6.2], env: 0.55, fog: ['#f3b67c', 160, 920], floor: '#b07a52' },
+    atlas: ['deserto'], sun: [0.13, 0.27, 0.95], light: { hemi: ['#c9c6f0', '#c98f58', 1.0], sun: ['#ffc885', 5.0], env: 0.55, fog: ['#f3b67c', 160, 920], floor: '#b07a52' },
     sky: { low: '#ffc47c', mid: '#b98cae', high: '#4a62b8', halo: '#ffb45a' },
-    tramonto: { rim: ['#ffb05e', 3], glow: '#ffd08a', smoke: '#ffdcb8', relief: 1.5, waves: 1.15 },
+    tramonto: { rim: ['#ffb05e', 3], glow: '#ffd08a', smoke: '#ffd2a0', relief: 1.5, waves: 1.15 },
     ground: { kind: 'sabbia', c: ['#cf9a5c', '#e2b274', '#f2cf9a'], lo: [0.86, 0.8, 0.74], hi: [1.1, 1.05, 1.0], dry: [1.12, 0.84, 0.7], stripe: 0 }, soil: ['#c07a45', '#dc9a5c'],
     road: { kind: 'asfalto', c: ['#5f5a5e', '#7d7473'], line: '#fff6e0', rough: 0.88 }, curb: ['#ffe9c4', '#c2452d'], tyres: ['#ffe2b0', '#c2452d'],
     ads: [['#c2452d', '#ffe2b0', 'SGOMMA'], ['#ffc13a', '#3a1f16', 'TURBO!'], ['#1f8f8a', '#fff3dc', 'CACTUS COLA'], ['#fff0d8', '#c2452d', 'SETE?']],

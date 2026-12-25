@@ -62,7 +62,7 @@ export function makeEffects() {
   return {
     group,
     /** `dust`: polvere e zolle nel colore del mondo; `smoke`: fumo delle gomme. */
-    reset(dust, smoke) { ground = dust ?? ground; puff = smoke ?? '#eef0f2'; lit = smoke ? 1.35 : 1; marks.wipe(); was.length = 0; },
+    reset(dust, smoke) { ground = dust ?? ground; puff = smoke ?? '#eef0f2'; lit = smoke ? 1.7 : 1; marks.wipe(); was.length = 0; },
     lens(px) { smoke.px.value = light.px.value = px; },
     burst(x, z, big) {
       for (let i = 0; i < (big ? 46 : 22); i++) { const a = Math.random() * 6.28, v = (big ? 15 : 8) * (0.4 + Math.random()); light.add(x, 1, z, Math.cos(a) * v, 3 + Math.random() * 9, Math.sin(a) * v, { color: i % 3 ? '#ff8a1f' : '#ffe27a', life: 0.55 + Math.random() * 0.4, from: 0.7, to: 0.1, alpha: 1, fall: 22, hot: 3 }); }
