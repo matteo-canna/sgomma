@@ -83,3 +83,6 @@
 @media (max-height:760px) { #how span { font-size:14px; } #where { font-size:13px; } #dash { gap:16px; } }
 @media (max-width:1080px) { #dash:not([hidden]) ~ #tools #full { display:none; } #mode img { width:34%; } }
 @media (prefers-reduced-motion:reduce) { #wipe,#wipe.in,#wipe.out { transform:skewX(-12deg); transition:opacity .12s; opacity:0; } #wipe.in { opacity:1; } #modeList button,#cupList button { transition:none; } #podium div,#awardList li { animation:none; } }
+
+/* Il punteggio delle squadre sta su una targa scura, come in gara: sul cielo chiaro il bianco non si leggeva. */
+#teamEnd:not([hidden]) { width:max-content; background:var(--ink); border-radius:14px; padding:6px 16px; }

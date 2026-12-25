@@ -13,7 +13,10 @@ fs.writeFileSync(path.join(from, 'versione.json'), JSON.stringify({ version }));
 const files = {};
 for (const name of fs.readdirSync(from, { recursive: true }).sort()) { const f = path.join(from, name); if (fs.statSync(f).isFile() && !path.basename(f).startsWith('.')) files[name] = fs.readFileSync(f).toString('base64'); }
 const data = gzipSync(JSON.stringify(files), { level: 9 }), sha256 = createHash('sha256').update(data).digest('hex'), file = `sgomma-${version}-${sha256.slice(0, 8)}.pacchetto`;
+// Cloudflare rifiuta i file oltre 25 MiB: meglio fermarsi qui che a pubblicazione iniziata.
+const LIMIT = 25 * 1024 * 1024;
+if (data.length > LIMIT) throw new Error(`pacchetto di ${(data.length / 1e6).toFixed(2)} MB: il massimo pubblicabile è ${(LIMIT / 1e6).toFixed(2)} MB`);
 fs.rmSync(to, { recursive: true, force: true }); fs.mkdirSync(to, { recursive: true });
 fs.writeFileSync(path.join(to, file), data);
 fs.writeFileSync(path.join(to, 'versione.json'), JSON.stringify({ version, shell: SHELL, file, size: data.length, sha256 }));
-console.log(`pacchetto ${version}: ${Object.keys(files).length} file, ${(data.length / 1e6).toFixed(2)} MB`);
+console.log(`pacchetto ${version}: ${Object.keys(files).length} file, ${(data.length / 1e6).toFixed(2)} MB (${((LIMIT - data.length) / 1e3).toFixed(0)} KB sotto il massimo)`);

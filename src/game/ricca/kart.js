@@ -60,6 +60,7 @@ function decal(id) {
   return stickers.get(id);
 }
 
+const plaque = new THREE.PlaneGeometry(0.38, 0.38);
 const flameGeo = [[0.23, 1.5], [0.12, 0.9]].map(([r, l]) => new THREE.ConeGeometry(r, l, 14, 1, true).translate(0, l / 2, 0));
 const flameMat = [['#ff7a12', 3], ['#fff0a0', 5]].map(([col, hot]) => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(hot), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
 
@@ -71,7 +72,7 @@ export function dress(k, id, look = {}) {
   const c = CHARS.find((x) => x.id === id), metal = painted(c.color), { parts, plain: fur } = driver, own = model('kart').parts;
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
-  k.body.add(add(piece(garage ? own.Motore : chassis(), metal, NEAR), true), add(piece(parts.Corpo, fur, NEAR), true), lamps(garage), add(put(new THREE.PlaneGeometry(0.38, 0.38), plate(CHARS.indexOf(c) + 1), 0, 0.68, -1.912, [0, Math.PI, 0])));
+  k.body.add(add(piece(garage ? own.Motore : chassis(), metal, NEAR), true), add(piece(parts.Corpo, fur, NEAR), true), lamps(garage), add(put(plaque, plate(CHARS.indexOf(c) + 1), 0, 0.68, -1.912, [0, Math.PI, 0])));
   if (garage) k.body.add(add(piece(garage, painted(c.color, false, look.body), NEAR), true));
   if (look.sticker) for (const g of [...fender, nose(garage ? look.body : '', garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
   k.sw = new THREE.Group(); k.sw.position.set(0, 1.05, 0.5); k.sw.rotation.x = -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));

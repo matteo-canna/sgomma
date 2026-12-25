@@ -51,31 +51,33 @@ function animalHead(id) {
 
 
 let blob;
-export function makeKart(id, look = {}) {
+export /** Le stesse forme servono a tutti i kart, gara dopo gara: si creano una volta sola. */
+const shapes = new Map(), once = (key, make) => shapes.get(key) ?? shapes.set(key, make()).get(key);
+function makeKart(id, look = {}) {
   const c = CHARS.find((x) => x.id === id), root = new THREE.Group(), body = new THREE.Group(), paint = mat(c.color), dark = mat('#22252d'), trim = mat(c.dark);
   const nose = mesh(new THREE.CylinderGeometry(0.45, 0.78, 1.5, 4, 1), paint, 0, 0.5, 1.25); nose.rotation.set(Math.PI / 2, Math.PI / 4, 0, 'YXZ'); nose.rotation.set(Math.PI / 2, 0, 0); nose.geometry.rotateY(Math.PI / 4); nose.scale.z = 0.5;
   body.add(mesh(new THREE.BoxGeometry(1.35, 0.34, 2.7), paint, 0, 0.42, 0), nose, mesh(new THREE.BoxGeometry(2.0, 0.2, 0.42), trim, 0, 0.34, 1.95), mesh(new THREE.BoxGeometry(1.95, 0.32, 0.95), trim, 0, 0.45, 0.05));
   body.add(
     mesh(new THREE.BoxGeometry(1.05, 0.85, 0.22), dark, 0, 0.95, -0.85), mesh(new THREE.BoxGeometry(1.2, 0.5, 0.7), dark, 0, 0.72, -1.25),
   );
-  const wheelGeo = new THREE.CylinderGeometry(0.43, 0.43, 0.4, 16).rotateZ(Math.PI / 2), hubGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.44, 8).rotateZ(Math.PI / 2), hub = mat('#fff6e2'), wheels = [];
+  const wheelGeo = once('CylinderGeometry0.43, 0.43, 0.4, 16', () => new THREE.CylinderGeometry(0.43, 0.43, 0.4, 16).rotateZ(Math.PI / 2)), hubGeo = once('CylinderGeometry0.2, 0.2, 0.44, 8', () => new THREE.CylinderGeometry(0.2, 0.2, 0.44, 8).rotateZ(Math.PI / 2)), hub = mat('#fff6e2'), wheels = [];
   for (const [x, z] of [[1, 1.2], [-1, 1.2], [1.05, -1.1], [-1.05, -1.1]]) { const w = new THREE.Group(); w.position.set(x, 0.43, z); const spin = new THREE.Group(); spin.add(mesh(wheelGeo, dark), mesh(hubGeo, hub)); w.add(spin); w.spin = spin; w.front = z > 0; wheels.push(w); root.add(w); }
-  for (const x of [0.38, -0.38]) { const e = mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.6, 10), mat('#b9bec9'), x, 0.85, -1.65); e.rotation.x = -1.2; body.add(e); }
-  const sw = mesh(new THREE.TorusGeometry(0.27, 0.05, 8, 18), dark, 0, 1.05, 0.55); sw.rotation.x = -0.9; body.add(sw);
-  const torso = mesh(new THREE.CapsuleGeometry(0.38, 0.35, 6, 14), paint, 0, 1.05, -0.3), head = animalHead(id); head.position.set(0, 1.85, -0.25);
-  for (const s of [1, -1]) { const arm = mesh(new THREE.CapsuleGeometry(0.1, 0.5, 4, 8), paint, 0.36 * s, 1.12, 0.15); arm.rotation.set(1.35, 0, 0.22 * s); body.add(arm); }
+  for (const x of [0.38, -0.38]) { const e = mesh(once('CylinderGeometry0.11, 0.14, 0.6, 10', () => new THREE.CylinderGeometry(0.11, 0.14, 0.6, 10)), mat('#b9bec9'), x, 0.85, -1.65); e.rotation.x = -1.2; body.add(e); }
+  const sw = mesh(once('TorusGeometry0.27, 0.05, 8, 18', () => new THREE.TorusGeometry(0.27, 0.05, 8, 18)), dark, 0, 1.05, 0.55); sw.rotation.x = -0.9; body.add(sw);
+  const torso = mesh(once('CapsuleGeometry0.38, 0.35, 6, 14', () => new THREE.CapsuleGeometry(0.38, 0.35, 6, 14)), paint, 0, 1.05, -0.3), head = animalHead(id); head.position.set(0, 1.85, -0.25);
+  for (const s of [1, -1]) { const arm = mesh(once('CapsuleGeometry0.1, 0.5, 4, 8', () => new THREE.CapsuleGeometry(0.1, 0.5, 4, 8)), paint, 0.36 * s, 1.12, 0.15); arm.rotation.set(1.35, 0, 0.22 * s); body.add(arm); }
   body.add(torso, head);
-  const flames = [0.38, -0.38].map((x) => { const f = mesh(new THREE.ConeGeometry(0.24, 1.3, 10), new THREE.MeshBasicMaterial({ color: '#ffb21a' }), x, 0.95, -2.4); f.rotation.x = -Math.PI / 2; f.visible = false; body.add(f); return f; });
-  const sparks = [1, -1].map((s) => { const p = mesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: '#5fd0ff' }), 1.15 * s, 0.25, -1.6); p.visible = false; root.add(p); return p; });
+  const flames = [0.38, -0.38].map((x) => { const f = mesh(once('ConeGeometry0.24, 1.3, 10', () => new THREE.ConeGeometry(0.24, 1.3, 10)), new THREE.MeshBasicMaterial({ color: '#ffb21a' }), x, 0.95, -2.4); f.rotation.x = -Math.PI / 2; f.visible = false; body.add(f); return f; });
+  const sparks = [1, -1].map((s) => { const p = mesh(once('OctahedronGeometry0.28', () => new THREE.OctahedronGeometry(0.28)), new THREE.MeshBasicMaterial({ color: '#5fd0ff' }), 1.15 * s, 0.25, -1.6); p.visible = false; root.add(p); return p; });
   blob ??= canvasTexture(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 6, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false })); shadow.position.y = 0.07;
-  const bubble = mesh(new THREE.SphereGeometry(2.35, 24, 16), new THREE.MeshPhongMaterial({ color: '#58d6ff', emissive: '#1a6f99', transparent: true, opacity: 0.32, shininess: 120, depthWrite: false }), 0, 1.2, 0); bubble.visible = false;
+  const shadow = new THREE.Mesh(once('PlaneGeometry3.6, 5', () => new THREE.PlaneGeometry(3.6, 5).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false })); shadow.position.y = 0.07;
+  const bubble = mesh(once('SphereGeometry2.35, 24, 16', () => new THREE.SphereGeometry(2.35, 24, 16)), new THREE.MeshPhongMaterial({ color: '#58d6ff', emissive: '#1a6f99', transparent: true, opacity: 0.32, shininess: 120, depthWrite: false }), 0, 1.2, 0); bubble.visible = false;
   const stars = new THREE.Group(); stars.position.y = 3.05; stars.visible = false;
-  for (let i = 0; i < 4; i++) stars.add(mesh(new THREE.OctahedronGeometry(0.24), new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffd21f' : '#c98bff' }), Math.cos(i * 1.571) * 0.95, 0, Math.sin(i * 1.571) * 0.95));
+  for (let i = 0; i < 4; i++) stars.add(mesh(once('OctahedronGeometry0.24', () => new THREE.OctahedronGeometry(0.24)), new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffd21f' : '#c98bff' }), Math.cos(i * 1.571) * 0.95, 0, Math.sin(i * 1.571) * 0.95));
   // Molla sotto il kart durante il salto; colla rosa sotto le ruote di chi è rallentato.
   const spring = new THREE.Group(); spring.visible = false;
-  for (let i = 0; i < 5; i++) { const r = mesh(new THREE.TorusGeometry(0.62, 0.11, 8, 20), mat(i === 4 ? '#ff4d5a' : '#ffd21f'), 0, -0.12 - i * 0.3, 0); r.rotation.set(Math.PI / 2 + 0.16, 0, 0); spring.add(r); }
-  const goo = mesh(new THREE.CircleGeometry(1.9, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff5ea8' }), 0, 0.1, 0); goo.visible = false;
+  for (let i = 0; i < 5; i++) { const r = mesh(once('TorusGeometry0.62, 0.11, 8, 20', () => new THREE.TorusGeometry(0.62, 0.11, 8, 20)), mat(i === 4 ? '#ff4d5a' : '#ffd21f'), 0, -0.12 - i * 0.3, 0); r.rotation.set(Math.PI / 2 + 0.16, 0, 0); spring.add(r); }
+  const goo = mesh(once('CircleGeometry1.9, 20', () => new THREE.CircleGeometry(1.9, 20).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#ff5ea8' }), 0, 0.1, 0); goo.visible = false;
   root.add(body, shadow, bubble, stars, spring, goo);
   Object.assign(root, { shadow, bubble, stars, spring, goo, body, wheels, sw, head, flames, sparks });
   return dress(root, id, look);
@@ -281,7 +283,7 @@ export function makeScene(canvas) {
       cam.aspect = pw / ph; if (cam.view?.enabled) cam.clearViewOffset(); if (v.pose) v.pose(cam, t, pw, ph); else if (v.slot === null) orbit(cam, t, v.on); else chase(cam, v.slot, dt, v.h < 1);
       sky.position.copy(cam.position); sky.updateMatrixWorld();
       // Chi segue da vicino non deve coprire la visuale.
-      const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && far < 5.5) m.visible = false; if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
+      const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && far < 5.5) m.visible = false; if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
       const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434); VIEW.tiny = 2.8 - detail; VIEW.dark = detail > 0.7; aimShadow(cam, views.length > 2); world.around(i, cam, sun.target.position, detail > 0.9, metre, views.length > 2 && (i + turn) % 2 === 0 && v.slot !== null && fast[i] === v.slot); fast[i] = v.slot; effects.lens(metre);
       finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); renderer.render(stage, cam);
       karts.forEach((m, j) => { m.visible = shown[j]; });

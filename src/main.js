@@ -284,7 +284,7 @@ async function launch(asCup, plan) {
 const clock = (t) => { const m = Math.floor(t / 60), s = (t - m * 60).toFixed(2).padStart(5, '0'); return `${m}:${s}`; };
 let star = 0; // chi si vede accanto alla classifica
 function endRace() {
-  phase = 'end'; hush();
+  phase = 'end'; hush(); $('big').classList.remove('pop'); $('big').textContent = '';
   for (const k of race.karts) closeStats(k, track.base);
   addStats(night, race.karts.filter((k) => k.human && k.pid));
   const rows = addRace(series, standings(race).map((k) => ({ pid: k.pid, slot: k.slot, char: k.char, name: k.name, done: k.done, human: k.human }))); checkDares(dares, race.karts, night, true);
