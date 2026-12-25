@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CHARS as ALL } from '../src/game/characters.js';
-import { DT, IDLE, makeRace, step, useItem } from '../src/game/sim.js';
+import { DT, IDLE, makeRace, step, threat, useItem } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
 import { TRACKS } from '../src/game/tracks.js';
 
@@ -175,4 +175,40 @@ test('colla: rallenta senza testacoda, non chi la posa, sparisce da sola e lo sc
   run(race, 3, () => [IDLE, { s: 0, g: true, b: false }]); assert.equal(b.glued, 0); assert.ok(b.v > 26, `ripresa ${b.v}`);
   put(b, race.glues[0].d, 0, 20); b.shield = 9; run(race, DT * 2); assert.equal(race.glues.length, 0); assert.ok(b.shield === 0 && b.glued === 0);
   const again = duel(300); use(again.race, again.a, 'colla'); run(again.race, 14.2, () => [{ s: 0, g: true, b: false }]); assert.equal(again.race.glues.length, 0);
+});
+
+/** Come `duel`, ma i primi due sono compagni di squadra. */
+const allies = (ahead, v) => { const d = duel(ahead, v); d.race.karts.forEach((k, i) => { k.team = i < 2 ? 0 : 1; }); return d; };
+const GAS = { s: 0, g: true, b: false };
+test('coppie: nessun oggetto fa male al compagno, ma agli avversari sì', () => {
+  for (const item of ['fulmine', 'vernice', 'capogiro']) {
+    const { race, a, b } = allies(20); a.place = 2; b.place = 1; race.karts[2].place = 3; race.karts[3].place = 4; use(race, a, item);
+    assert.ok(!b.small && !b.paint && !b.dizzy, item); assert.ok(race.karts.slice(2).some((k) => k.small || k.paint || k.dizzy), item);
+  }
+  for (const item of ['razzo', 'bomba']) for (const team of [0, 1]) {
+    const { race, a, b } = allies(item === 'bomba' ? 14 : 30, 0); b.team = team; use(race, a, item);
+    assert.equal(run(race, 2).some((e) => e.type === 'hit' && e.slot === 1), team === 1, `${item} squadra ${team}`);
+  }
+  for (const item of ['olio', 'colla']) for (const team of [0, 1]) {
+    const { race, a, b, put } = allies(300, 0); b.team = team; use(race, a, item); const o = race.oils[0] ?? race.glues[0]; put(b, o.d, 0, 0);
+    assert.equal(run(race, 0.1).some((e) => ['hit', 'glue'].includes(e.type) && e.slot === 1), team === 1, `${item} squadra ${team}`);
+  }
+});
+test('coppie: tamponare il compagno lo lancia avanti, una volta ogni 4 secondi', () => {
+  const { race, a, b } = allies(4, 30); b.v = 15; const ev = run(race, 0.6, () => [GAS, GAS]);
+  assert.deepEqual(ev.filter((e) => e.type === 'push').map((e) => [e.slot, e.by]), [[1, 0]]); assert.ok(b.boost > 0 && b.v > 17, `velocità ${b.v}`); assert.equal(b.spin, 0);
+  const foe = allies(4, 30); foe.b.team = 1; foe.b.v = 15; assert.ok(!run(foe.race, 0.6, () => [GAS, GAS]).some((e) => e.type === 'push'));
+});
+test('avviso razzo: lo riceve solo chi è nel mirino', () => {
+  const { race, a, b } = duel(60, 0); use(race, a, 'razzo'); run(race, 0.1);
+  assert.ok(threat(race, b)?.d > 20); assert.equal(threat(race, a), null); assert.equal(threat(race, race.karts[2]), null);
+});
+for (const def of TRACKS) test(`aiuti, pista ${def.id}: senza toccare nulla si finisce la gara, quasi sempre sulla strada`, () => {
+  const race = makeRace(makeTrack(def), grid(1), { laps: 1, rng: rng(5) }), k = race.karts[0]; k.aid = { gas: true, steer: true }; let off = 0, n = 0;
+  run(race, 120, () => { n++; off += k.off; return [IDLE]; });
+  assert.ok(k.done !== null, 'non arrivato'); assert.ok(off / n < 0.08, `fuori pista ${(100 * off / n).toFixed(0)}%`); console.log(`giro assistito ${k.done.toFixed(1)} s`);
+});
+test('aiuti: lo sterzo resta di chi guida, e senza gas automatico non si parte', () => {
+  const { race, a } = duel(300, 25); a.aid = { gas: true, steer: true }; const lat = a.lat; run(race, 0.7, () => [{ s: 1, g: false, b: false }]); assert.ok(a.lat > lat + 1.5, `${a.lat}`);
+  const still = duel(300, 0); still.a.aid = { steer: true }; run(still.race, 1); assert.ok(Math.abs(still.a.v) < 1);
 });

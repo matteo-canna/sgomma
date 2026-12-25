@@ -32,10 +32,12 @@
     <p id="waitText"></p>
     <ol id="results" hidden></ol>
     <p id="evening" hidden></p>
+    <div id="squads" hidden><p>Scegli la squadra</p><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
     <div id="vote" hidden><p>Vota la prossima pista</p><div id="tracks"></div></div>
     <p id="quote" hidden></p>
     <button class="go" id="start" hidden>Inizia la gara</button>
-    <div id="extra"><button class="plain" id="cup" hidden>Torneo di 4 gare</button><button class="plain" id="steer" hidden></button><button class="plain" id="audio" hidden></button><button class="plain" id="change">Cambia pilota</button></div>
+    <button class="plain" id="mode" hidden></button>
+    <div id="extra"><button class="plain" id="cup" hidden>Torneo di 4 gare</button><button class="plain" id="mix" hidden>Mescola le squadre</button><button class="plain" id="autogas" hidden></button><button class="plain" id="assist" hidden></button><button class="plain" id="steer" hidden></button><button class="plain" id="audio" hidden></button><button class="plain" id="change">Cambia pilota</button></div>
   </main>
 
   <main id="drive" hidden>
@@ -48,8 +50,9 @@
         <div id="gas" class="btn">Gas</div>
         <div id="drift" class="btn">Derapa<small>e freno</small></div>
         <div id="item" class="btn"><span></span></div>
+        <div id="horn" class="btn" aria-label="Clacson"><svg viewBox="0 0 64 64"><path d="M8 26h12l22-14v40L20 38H8z" fill="currentColor"/><path d="M49 22q8 10 0 20M55 15q14 17 0 34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div>
       </div>
-      <div id="top"><b id="pos"></b><span id="lap"></span><span id="ms"></span></div>
+      <div id="top"><i id="dot"></i><span id="face"></span><span id="myname"></span><b id="pos"></b><span id="lap"></span><span id="mate" hidden></span></div>
     </div>
   </main>
 

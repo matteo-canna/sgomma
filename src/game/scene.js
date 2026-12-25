@@ -205,6 +205,20 @@ export function makeScene(canvas) {
     scene.add(mesh(new THREE.SphereGeometry(34, 24, 18), new THREE.MeshBasicMaterial({ color: '#fdf6dc', fog: false }), cx + 420, 330, cz + 560));
   }
 
+  // Frecce all'esterno delle curve più strette, rivolte a chi arriva
+  const bends = [[], []], tight = Math.max(0.011, 0.7 * Math.max(...track.curv.map(Math.abs))); // le più strette di questa pista
+  for (let d = 0; d < track.length; d += 11) {
+    const c = track.curv[Math.floor(d / track.step) % track.N]; if (Math.abs(c) < tight) continue;
+    const p = track.at(d, -Math.sign(c) * (track.wall + 1.4)); bends[c > 0 ? 1 : 0].push({ x: p.x, z: p.z, y: 2.5, r: p.h + Math.PI + Math.sign(c) * 0.45 });
+  }
+  bends.forEach((list, right) => {
+    if (!list.length) return;
+    const tex = canvasTexture(128, 128, (x) => { x.fillStyle = '#ffd21f'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#16181d'; x.lineWidth = 8; x.strokeRect(4, 4, 120, 120); x.lineWidth = 24; x.beginPath(); const a = right ? 42 : 86, b = right ? 88 : 40; x.moveTo(a, 24); x.lineTo(b, 64); x.lineTo(a, 104); x.stroke(); });
+    const edge = mat('#22252d'), face = new THREE.MeshBasicMaterial({ map: tex });
+    instanced(new THREE.BoxGeometry(3.4, 2.7, 0.2), [edge, edge, edge, edge, face, edge], list);
+    instanced(new THREE.BoxGeometry(0.3, 2.4, 0.3).translate(0, -2.2, 0), mat('#22252d'), list);
+  });
+
   // Strisce turbo e rampe
   const arrows = canvasTexture(128, 128, (x) => { x.fillStyle = '#ff7a1f'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#ffe14d'; x.lineWidth = 17; for (const y of [58, 98, 138]) { x.beginPath(); x.moveTo(14, y); x.lineTo(64, y - 42); x.lineTo(114, y); x.stroke(); } x.strokeStyle = '#fff6e2'; x.lineWidth = 12; x.strokeRect(6, 6, 116, 116); });
   const lay = (d, lat, o) => { const p = track.at(d, lat), g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.h; g.add(...o); scene.add(g); };
@@ -249,6 +263,13 @@ export function makeScene(canvas) {
 
   for (const [id, list] of Object.entries(newMovers)) MOVERS[id] = () => { const g = new THREE.Group(), m = fromShapes(list); m.scale.setScalar(1.35); return g.add(m); };
 
+  // Segno sopra il compagno di squadra: lo vede solo l'altro. Giallo tondo, blu a rombo.
+  const badges = ['#ffd21f', '#3d8bff'].map((c, i) => new THREE.SpriteMaterial({ map: canvasTexture(128, 128, (x) => {
+    x.lineWidth = 10; x.strokeStyle = '#16181d'; x.fillStyle = c; x.beginPath();
+    if (i) { x.moveTo(64, 6); x.lineTo(110, 50); x.lineTo(64, 94); x.lineTo(18, 50); x.closePath(); } else x.arc(64, 50, 40, 0, 7);
+    x.fill(); x.stroke(); x.beginPath(); x.moveTo(44, 98); x.lineTo(84, 98); x.lineTo(64, 122); x.closePath(); x.fillStyle = '#fff6e2'; x.fill(); x.lineWidth = 6; x.stroke();
+  }), depthTest: false, transparent: true }));
+
   let karts = [], boxes = [], movers = [], race = null;
   const live = new Map(), booms = [];
   const cams = Array.from({ length: 4 }, () => Object.assign(new THREE.PerspectiveCamera(68, 1, 0.3, 1000), { fresh: true, yaw: 0 }));
@@ -257,7 +278,7 @@ export function makeScene(canvas) {
     race = r;
     for (const o of [...karts, ...boxes, ...movers, ...live.values()]) stage.remove(o);
     live.clear(); setTrack(r.track);
-    karts = r.karts.map((k) => { const m = makeKart(k.char); stage.add(m); return m; });
+    karts = r.karts.map((k) => { const m = makeKart(k.char); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } stage.add(m); return m; });
     boxes = r.boxes.map((b) => { const m = mesh(boxGeo, boxMat, b.x, 1.5, b.z); stage.add(m); return m; });
     movers = r.movers.map(() => { const m = MOVERS[r.track.mover](); stage.add(m); return m; });
     cams.forEach((c) => { c.fresh = true; });
@@ -296,18 +317,19 @@ export function makeScene(canvas) {
   }
   function boom(x, z, big) { const b = mesh(new THREE.IcosahedronGeometry(0.6, 1), new THREE.MeshBasicMaterial({ color: '#ffb21a', transparent: true }), x, 1.2, z); b.life = 0.45; b.grow = big ? 27 : 13; booms.push(b); stage.add(b); }
 
-  function chase(cam, slot, dt) {
+  /** `high`: riquadro piccolo (tre o quattro giocatori), la telecamera sale per vedere oltre il kart. */
+  function chase(cam, slot, dt, high) {
     const k = race.karts[slot], m = karts[slot], aim = k.drift ? m.head0 - k.drift * 0.12 : m.head0;
     if (cam.fresh) { cam.yaw = aim; cam.fresh = false; }
     cam.yaw = lerpA(cam.yaw, aim, 1 - Math.exp(-6.5 * dt));
-    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = 7.6 + k.v * 0.03;
+    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : 7.6) + k.v * 0.03;
     const lift = m.position.y * 0.55;
-    cam.position.set(m.position.x - fx * back, 4.0 + lift, m.position.z - fz * back);
+    cam.position.set(m.position.x - fx * back, (high ? 5.9 : 4.0) + lift, m.position.z - fz * back);
     cam.lookAt(m.position.x + fx * 5, 1.5 + lift, m.position.z + fz * 5);
     const fov = (cam.aspect < 1.2 ? 74 : 64) + (k.boost > 0 ? 11 : 0); cam.fov += (fov - cam.fov) * (1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix();
   }
-  function orbit(cam, t) {
-    const k = karts[Math.floor(t / 9) % 4], a = t * 0.16; cam.fov = 52;
+  function orbit(cam, t, on) {
+    const k = karts[on ?? Math.floor(t / 9) % 4], a = t * 0.16; cam.fov = 52;
     cam.position.set(k.position.x + Math.sin(a) * 14, 5.5, k.position.z + Math.cos(a) * 14); cam.lookAt(k.position.x, 1, k.position.z); cam.updateProjectionMatrix();
   }
 
@@ -318,10 +340,10 @@ export function makeScene(canvas) {
     renderer.setScissorTest(true);
     views.forEach((v, i) => {
       const cam = cams[i], pw = Math.round(v.w * w), ph = Math.round(v.h * hh), px = Math.round(v.x * w), py = Math.round((1 - v.y - v.h) * hh);
-      cam.aspect = pw / ph; if (v.slot === null) orbit(cam, t); else chase(cam, v.slot, dt);
+      cam.aspect = pw / ph; if (v.slot === null) orbit(cam, t, v.on); else chase(cam, v.slot, dt, v.h < 1);
       sky.position.copy(cam.position);
       // Chi segue da vicino non deve coprire la visuale.
-      const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { if (j !== v.slot && m.position.distanceTo(cam.position) < 5.5) m.visible = false; });
+      const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { if (j !== v.slot && m.position.distanceTo(cam.position) < 5.5) m.visible = false; if (m.badge) m.badge.visible = v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
       renderer.setViewport(px, py, pw, ph); renderer.setScissor(px, py, pw, ph); renderer.render(stage, cam);
       karts.forEach((m, j) => { m.visible = shown[j]; });
     });

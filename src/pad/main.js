@@ -43,11 +43,13 @@ function paintChars() {
   if (taken.has(char)) char = null;
   for (const b of $('chars').children) { b.disabled = taken.has(b.dataset.id); b.setAttribute('aria-pressed', b.dataset.id === char); }
 }
-let seq = 0, uses = 0;
-const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses }); if (!direct.alive()) direct.start(); };
+// Aiuti facoltativi, ricordati dal telefono: comodi per i più piccoli.
+const aid = { gas: store('sgomma.gas') === '1', steer: store('sgomma.guida') === '1' };
+let seq = 0, uses = 0, horns = 0;
+const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid }); if (!direct.alive()) direct.start(); };
 const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n); });
 let msAt = 0, rtt = 0;
-function showMs(n) { const t = performance.now(); rtt += (t - n - rtt) * (rtt ? 0.3 : 1); if (t - msAt > 900) { msAt = t; $('ms').textContent = `${Math.round(t - n)} ms${direct.alive() ? ' diretto' : ''}`; } }
+function showMs(n) { const t = performance.now(); rtt += (t - n - rtt) * (rtt ? 0.3 : 1); if (t - msAt > 900) { msAt = t; $('dot').className = rtt < 90 ? '' : rtt < 200 ? 'mid' : 'slow'; } }
 $('form').onsubmit = (e) => {
   e.preventDefault();
   const name = $('name').value.trim();
@@ -60,6 +62,10 @@ $('change').onclick = () => { entered = false; render(); };
 $('start').onclick = () => { link.send({ t: 'start' }); keepAwake(); };
 $('cup').onclick = () => { link.send({ t: 'start', cup: true }); keepAwake(); };
 $('audio').onclick = () => { link.send({ t: 'vol' }); buzz(15); };
+$('mode').onclick = () => { link.send({ t: 'mode', k: st?.mode === 'coppie' ? 'gara' : 'coppie' }); buzz(15); };
+$('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
+for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
+for (const [id, key, slot] of [['autogas', 'gas', 'sgomma.gas'], ['assist', 'steer', 'sgomma.guida']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link.send({ t: 'aid', aid }); buzz(15); render(); };
 $('retry').onclick = () => location.reload();
 
 // ---- Stato mandato dal gioco
@@ -75,14 +81,18 @@ function render() {
   document.documentElement.style.setProperty('--me', c.color);
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
     if ($('drive').hidden) { show('drive'); $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Trascina qui per sterzare'; $('hint').hidden = false; tilt = makeTilt(); layout(); }
+    if ($('face').dataset.k !== you.char) { $('face').dataset.k = you.char; $('face').innerHTML = FACES[you.char]; }
+    $('myname').textContent = you.name;
+    stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n} ${you.mate.pos}º` : '';
+    if ($('gas').textContent !== (aid.gas ? 'Auto' : 'Gas')) $('gas').textContent = aid.gas ? 'Auto' : 'Gas';
     $('pos').textContent = phase === 'count' ? 'Pronti…' : `${you.pos}º`;
     $('lap').textContent = you.dizzy ? 'Sterzo al contrario!' : `Giro ${you.lap}/${st.laps}`;
-    $('item').className = `btn${you.item ? ' full' : ''}${you.roll ? ' roll' : ''}`;
+    $('item').className = `btn${you.item ? ' full' : ''}${you.roll ? ' roll' : you.item ? ' ready' : ''}${$('item').classList.contains('on') ? ' on' : ''}`;
     if ($('item').dataset.k !== `${you.item}`) { $('item').dataset.k = `${you.item}`; $('item').firstElementChild.innerHTML = ITEMS[you.item]?.svg ?? ''; }
     return;
   }
   $('me').innerHTML = FACES[you.char];
-  if (st.res) wait(you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : `La prossima la fa partire ${st.boss}.`);
+  if (st.res) wait(st.win ? (st.win.t === you.team ? 'La tua squadra ha vinto!' : `Vince la squadra ${st.win.n}`) : you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : `La prossima la fa partire ${st.boss}.`);
   else if (you.fin !== null) wait(`${you.pos}º al traguardo!`, 'Aspettiamo che arrivino gli altri.');
   else if (you.wait) wait('Gara in corso', 'Corri dalla prossima!');
   else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : `Tieni il telefono in orizzontale. La gara la fa partire ${st.boss}.`);
@@ -94,6 +104,11 @@ function wait(title, text) {
   $('cup').hidden = $('start').hidden || !!(st.cup && !st.cup.done);
   $('audio').hidden = $('start').hidden; $('audio').textContent = `Audio: ${st?.vol ?? ''}`;
   $('steer').hidden = !(st?.you && free && canTilt); $('steer').textContent = tilting ? 'Sterzo: inclinando' : 'Sterzo: col dito';
+  const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), pairs = st?.mode === 'coppie';
+  $('autogas').hidden = $('assist').hidden = !seat; $('autogas').textContent = `Gas automatico: ${aid.gas ? 'sì' : 'no'}`; $('assist').textContent = `Sterzo assistito: ${aid.steer ? 'sì' : 'no'}`;
+  $('mode').hidden = $('start').hidden || locked; $('mode').textContent = pairs ? 'Si gioca a coppie: cambia' : 'Tutti contro tutti: gioca a coppie';
+  $('mix').hidden = $('mode').hidden || !pairs; $('squads').hidden = !(seat && st.squads && !locked);
+  if (st?.squads) for (const b of $('squads').querySelectorAll('button')) { const t = Number(b.dataset.t), q = st.squads[t]; b.setAttribute('aria-pressed', st.you?.team === t); b.firstChild.textContent = q.n; b.lastChild.textContent = q.who.join(' e ') || 'Computer'; }
   paintQuote();
   $('change').hidden = !(st?.you && free);
   $('vote').hidden = !(st?.you && st.votes);
@@ -102,8 +117,8 @@ function wait(title, text) {
   $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? 'Torneo finito' : `Torneo ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(' · ')}` : '';
   $('results').hidden = !st?.res;
   $('results').replaceChildren(...(st?.res ?? []).map((r, i) => {
-    const li = document.createElement('li'); li.classList.toggle('me', r.slot === st.you?.slot);
-    for (const [tag, text2] of [['b', `${i + 1}º`], ['i', r.name], ['span', r.time], ['u', r.pts ? `+${r.pts}` : '']]) { const e = document.createElement(tag); e.textContent = text2; e.style.fontStyle = 'normal'; li.append(e); }
+    const li = document.createElement('li'); li.classList.toggle('me', r.slot === st.you?.slot); if (r.team !== null) li.dataset.team = r.team;
+    for (const [tag, text2] of [['b', `${i + 1}º`], ['i', r.cpu ? `${r.name} (CPU)` : r.name], ['span', r.time], ['u', r.pts ? `+${r.pts}` : '']]) { const e = document.createElement(tag); e.textContent = text2; e.style.fontStyle = 'normal'; li.append(e); }
     return li;
   }));
   show('wait');
@@ -135,7 +150,7 @@ function onMotion(e) {
 $('steer').onclick = () => { tilting = !tilting; store('sgomma.tilt', tilting ? '1' : '0'); if (tilting) askTilt(); render(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
-const stage = $('stage'), BUTTONS = ['gas', 'drift', 'item'], circles = {};
+const stage = $('stage'), BUTTONS = ['gas', 'drift', 'item', 'horn'], circles = {};
 let turned = false, W = 0, H = 0;
 const steerTouch = { id: null, x0: 0 }, rightTouches = new Map();
 const input = { s: 0, g: false, b: false };
@@ -146,7 +161,7 @@ function layout() {
   [W, H] = turned ? [vh, vw] : [vw, vh];
   const R = W * 0.52, off = W * 0.48, big = Math.min(H * 0.5, R * 0.5);
   // Gas e derapata si toccano: un pollice solo può premerli insieme.
-  const pos = { gas: [R - big * 0.72, H - big * 0.72, big], drift: [R - big * 1.68, H - big * 0.62, big * 0.86], item: [R - big * 0.95, H - big * 1.55, big * 0.66] };
+  const pos = { gas: [R - big * 0.72, H - big * 0.72, big], drift: [R - big * 1.68, H - big * 0.62, big * 0.86], item: [R - big * 1.3, H - big * 1.58, big * 0.68], horn: [R - big * 0.38, H - big * 1.62, big * 0.42] };
   for (const [k, [x, y, d]] of Object.entries(pos)) {
     circles[k] = { x: off + x, y, r: d / 2 };
     $(k).style.cssText = `--x:${x}px;--y:${y}px;--d:${d}px`;
@@ -162,6 +177,7 @@ function pressed(p) {
 }
 function refresh() {
   const on = new Set([...rightTouches.values()].flat());
+  if (on.has('horn') && !$('horn').classList.contains('on')) horns++;
   if (on.has('item') && !$('item').classList.contains('on')) { uses++; buzz(15); }
   for (const k of BUTTONS) $(k).classList.toggle('on', on.has(k));
   input.g = on.has('gas'); input.b = on.has('drift');
@@ -211,7 +227,7 @@ function push(force) {
   if (late > 0 && !force) { queued ??= setTimeout(() => { queued = null; push(); }, late); return; }
   // Passando da internet il comando arriva tardi: mando dove sarà il dito, non dov'è.
   const s = lead(input.s, now / 1000, direct.alive() ? 0 : rtt / 2000);
-  const msg = { t: 'in', s: Math.round(s * 100) / 100, g: input.g, b: input.b, u: uses }, key = JSON.stringify(msg);
+  const msg = { t: 'in', s: Math.round(s * 100) / 100, g: input.g, b: input.b, u: uses, h: horns }, key = JSON.stringify(msg);
   if (Math.abs(s - input.s) > 0.01) queued ??= setTimeout(() => { queued = null; push(); }, 50); // il dito si è fermato? si corregge subito
   if (key === last && !force) return;
   sentAt = now; last = key; msg.q = ++seq;
@@ -247,7 +263,7 @@ else {
       if (d.t === 'st') { st = d; $('net').hidden = hostOn; render(); }
       else if (d.t === 'pong') { if (!direct.alive()) showMs(d.n); }
       else if (d.t === 'rtc') direct.signal(d);
-      else if (d.t === 'fx') buzz({ hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90] }[d.k] ?? 35);
+      else if (d.t === 'fx') buzz({ hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], alert: [50, 40, 50] }[d.k] ?? 35);
     },
   });
   setInterval(() => {

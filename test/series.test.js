@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCupRace, addRace, cupDone, newCup, packSeries, pickTrack, ranking, turnover, unpackSeries } from '../src/game/series.js';
+import { addCupRace, addRace, addTeamRace, cupDone, formTeams, newCup, packSeries, pickTrack, ranking, teamPoints, turnover, unpackSeries } from '../src/game/series.js';
 
 test('i punti si sommano solo per le persone, e chi non arriva non ne prende', () => {
   const s = new Map(), a = { pid: 'a', name: 'Anna', char: 'volpe', done: 90 }, b = { pid: 'b', name: 'Bea', char: 'orso', done: 95 }, cpu = { pid: null, name: 'Ugo', char: 'pinguino', done: 92 };
@@ -41,4 +41,21 @@ test('serata salvata: si riprende entro 12 ore, dati rotti ignorati', () => {
   const s = new Map([['a', { name: 'Anna', pts: 10 }]]), t = packSeries(s, 1000);
   assert.equal(unpackSeries(t, 1000 + 3600e3).get('a').pts, 10); assert.equal(unpackSeries(t, 1000 + 13 * 3600e3).size, 0);
   assert.equal(unpackSeries('{rotto').size, 0); assert.equal(unpackSeries(null).size, 0);
+});
+
+test('coppie: vale la scelta finché c\'è posto, il resto si pareggia e il computer completa', () => {
+  const f = (...sides) => { const r = formTeams(sides.map((side, i) => ({ id: i, side }))); return [[...r.teams].sort((a, b) => a[0] - b[0]).map((x) => x[1]).join(''), r.free.join('')]; };
+  assert.deepEqual(f(null, null, null, null), ['0101', '']); assert.deepEqual(f(1, 1, 1, null), ['1100', '']);
+  assert.deepEqual(f(null), ['0', '011'.slice(0, 3)]); assert.deepEqual(f(0, 0), ['00', '11']); assert.deepEqual(f(null, 0), ['10', '01']);
+});
+test('coppie: punti sommati, chi non arriva vale zero, parità al primo arrivato', () => {
+  const row = (team, done = 1, human = true) => ({ team, done, human });
+  assert.deepEqual(teamPoints([row(0), row(1), row(1), row(0)]), { pts: [13, 12], win: 0 });
+  assert.deepEqual(teamPoints([row(1), row(0), row(0), row(1, null)], true), { pts: [12, 10], win: 0 });
+  assert.deepEqual(teamPoints([row(1), row(0), row(0), row(1, null, false)], true).pts, [12, 13]);
+  assert.equal(teamPoints([row(1, null), row(0, null), row(0, null), row(1, null)], true).win, 1);
+});
+test('torneo a coppie: si sommano le gare, a pari punti contano le vittorie e poi l\'ultima gara', () => {
+  const cup = newCup(); addTeamRace(cup, { pts: [15, 10], win: 0 }); assert.equal(cup.teams.win, 0);
+  addTeamRace(cup, { pts: [10, 15], win: 1 }); assert.deepEqual(cup.teams.pts, [25, 25]); assert.equal(cup.teams.win, 1);
 });

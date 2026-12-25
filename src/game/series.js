@@ -51,3 +51,29 @@ export const packSeries = (series, now = Date.now()) => JSON.stringify({ at: now
 export function unpackSeries(text, now = Date.now()) {
   try { const { at, rows } = JSON.parse(text); return new Map(now - at < KEEP ? rows : []); } catch { return new Map(); }
 }
+
+// ---- Sfida a Coppie
+/**
+ * Divide le persone in due squadre da due. `people`: [{ id, side }] nell'ordine d'arrivo, side = 0, 1 o null se non ha scelto.
+ * Chi ha scelto ha la precedenza finché c'è posto; gli altri vanno dove siete in meno. Il computer riempie i posti rimasti.
+ */
+export function formTeams(people) {
+  const n = [0, 0], out = new Map(), put = (id, t) => { out.set(id, t); n[t]++; };
+  for (const p of people) if ((p.side === 0 || p.side === 1) && n[p.side] < 2) put(p.id, p.side);
+  for (const p of people) if (!out.has(p.id)) put(p.id, n[1] < n[0] ? 1 : 0);
+  return { teams: out, free: [0, 1].flatMap((t) => Array(Math.max(0, 2 - n[t])).fill(t)) };
+}
+/** Punti delle due squadre secondo l'ordine dato: `rows` = [{ team, human, done }]. Durante la gara `done` non conta. */
+export function teamPoints(rows, final = false) {
+  const pts = [0, 0];
+  rows.forEach((r, i) => { if (!(final && r.human && r.done === null)) pts[r.team] += POINTS[i] ?? 0; });
+  // A pari punti vince la squadra di chi è arrivato primo.
+  return { pts, win: pts[0] === pts[1] ? rows[0].team : pts[0] > pts[1] ? 0 : 1 };
+}
+/** Somma una gara al torneo a coppie; a pari punti contano le gare vinte, poi l'ultima gara. */
+export function addTeamRace(cup, res) {
+  cup.teams ??= { pts: [0, 0], wins: [0, 0] };
+  const t = cup.teams; t.pts = t.pts.map((p, i) => p + res.pts[i]); t.wins[res.win]++;
+  t.win = t.pts[0] !== t.pts[1] ? Number(t.pts[1] > t.pts[0]) : t.wins[0] !== t.wins[1] ? Number(t.wins[1] > t.wins[0]) : res.win;
+  return t;
+}

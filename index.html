@@ -16,6 +16,7 @@
   <canvas id="game"></canvas>
   <div id="huds"></div>
   <canvas id="map" hidden></canvas>
+  <div id="teamHud" hidden></div>
   <div id="flash"></div>
   <div id="big" role="status"></div>
   <div id="cast" role="status"></div>
@@ -34,11 +35,13 @@
     <ul id="seats"></ul>
     <p class="turns" hidden></p>
     <p id="night" hidden><span id="nightText"></span> <button id="fresh" class="plain">Ricomincia da zero</button></p>
+    <button id="mode" class="chip" hidden></button>
     <div class="row"><button id="start" class="go" disabled>Inizia la gara</button><button id="cup" class="plain" hidden></button></div>
   </section>
 
   <section id="end" hidden>
     <div class="row"><img id="trophy" alt="" hidden><h2 id="endTitle">Arrivo!</h2></div>
+    <p id="teamEnd" class="teams" hidden></p>
     <ol id="podium" hidden></ol>
     <div id="boards">
       <div><h3>Questa gara</h3><ol id="table" class="board"></ol></div>

@@ -23,13 +23,13 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const IDLE = Object.freeze({ s: 0, g: false, b: false });
 
-/** entries: 4 voci { char, name, human } in ordine di griglia. */
+/** entries: 4 voci { char, name, human, team, aid } in ordine di griglia. team 0/1 solo nella Sfida a Coppie; aid = aiuti { gas, steer }. */
 export function makeRace(track, entries, { laps = LAPS, rng = Math.random } = {}) {
   const race = { track, laps, rng, time: -COUNTDOWN, karts: [], boxes: [], oils: [], glues: [], rockets: [], bombs: [], movers: [], zap: 0, events: [], over: false, firstDone: null, nextId: 1 };
   entries.forEach((e, i) => {
     const d = -(7 + i * 5.5), lat = i % 2 ? 3.6 : -3.6, p = track.at(d, lat);
     race.karts.push({
-      slot: i, char: e.char, stats: CHARS.find((c) => c.id === e.char), name: e.name, human: e.human, auto: !e.human,
+      slot: i, char: e.char, stats: CHARS.find((c) => c.id === e.char), name: e.name, human: e.human, auto: !e.human, team: e.team ?? null, aid: e.aid ?? null, push: 0,
       x: p.x, z: p.z, h: p.h, dir: p.h, v: 0, px: 0, pz: 0, ox: p.x, oz: p.z, oh: p.h,
       idx: track.locate(p.x, p.z, track.N - Math.round(-d / track.step)), dist: d, lat, lap: 1, place: i + 1,
       y: 0, oy: 0, vy: 0, air: 0, shield: 0, small: 0, paint: 0, dizzy: 0, pad: 0, glued: 0, leap: 0,
@@ -56,6 +56,8 @@ function moveMovers(race) {
   }
 }
 
+/** Compagni di squadra: i loro oggetti non si fanno male a vicenda. */
+export const mates = (a, b) => a !== b && a.team !== null && a.team === b.team;
 const emit = (race, type, kart, extra) => race.events.push({ type, slot: kart?.slot, ...extra });
 
 function giveItem(race, k) {
@@ -81,7 +83,7 @@ function hit(race, k, by) {
 
 export function useItem(race, k) {
   if (!k.item || k.roll > 0 || k.spin > 0 || race.time < 0 || k.done !== null) return;
-  const item = k.item, rivals = race.karts.filter((o) => o !== k && o.done === null);
+  const item = k.item, rivals = race.karts.filter((o) => o !== k && o.done === null && !mates(k, o));
   k.item = null;
   emit(race, 'use', k, { item });
   if (item === 'turbo') k.boost = Math.max(k.boost, 1.7);
@@ -121,10 +123,12 @@ function drive(race, k) {
   const look = 9 + k.v * 0.42, bend = track.curv[(k.idx + Math.round(look)) % track.N];
   let lat = clamp(k.aiLat + bend * 110, -HALF_AI, HALF_AI);
   for (const o of race.oils) {
+    if (mates(k, race.karts[o.owner])) continue;
     const g = gap(track, o.d, k.dist);
     if (g > 0 && g < 24 && Math.abs(o.lat - lat) < 3) lat = o.lat > 0 ? o.lat - 4.5 : o.lat + 4.5;
   }
   for (const o of race.glues) {
+    if (mates(k, race.karts[o.owner])) continue;
     const g = gap(track, o.d, k.dist);
     if (g > -2 && g < 32 && Math.abs(o.lat - lat) < 6) lat = o.lat > 0 ? o.lat - 6.5 : o.lat + 6.5;
   }
@@ -149,10 +153,31 @@ function drive(race, k) {
 }
 const HALF_AI = 5.5;
 
+/** Aiuti facoltativi: gas automatico e sterzo che segue la strada. Chi guida resta padrone della traiettoria. */
+function aided(race, k, input) {
+  if (!k.aid || (!k.aid.gas && !k.aid.steer)) return input;
+  const out = { s: input.s, g: input.g || (!!k.aid.gas && !input.b), b: input.b };
+  if (k.aid.steer && !k.drift && k.spin <= 0) {
+    const { track } = race, p = track.at(k.dist + 9 + k.v * 0.42, clamp(k.lat, -6, 6));
+    const road = clamp(-wrap(Math.atan2(p.x - k.x, p.z - k.z) - k.h) * 2.4, -1, 1) * (k.dizzy > 0 ? -1 : 1);
+    // Mani ferme: guida la strada. Vicino al bordo l'aiuto cresce.
+    const w = Math.abs(input.s) < 0.1 ? 0.85 : 0.3 + 0.45 * clamp((Math.abs(k.lat) - 5) / 4, 0, 1);
+    out.s = input.s * (1 - w) + road * w;
+  }
+  return out;
+}
+
+/** Il razzo più vicino che punta a `k`: distanza in metri e lato da cui arriva (-1 sinistra, 0 dietro, 1 destra). */
+export function threat(race, k) {
+  let best = null;
+  for (const r of race.rockets) if (r.target === k.slot) { const d = gap(race.track, k.dist, r.d); if (d > 0 && d < (best?.d ?? 90)) best = { d, side: Math.abs(r.lat - k.lat) < 1.5 ? 0 : Math.sign(r.lat - k.lat) }; }
+  return best;
+}
+
 function moveKart(race, k, input) {
   const { track } = race, c = k.stats, racing = race.time >= 0;
   k.ox = k.x; k.oz = k.z; k.oh = k.h; k.oy = k.y;
-  for (const t of ['boost', 'safe', 'roll', 'shield', 'small', 'paint', 'dizzy', 'pad', 'glued']) k[t] = Math.max(0, k[t] - DT);
+  for (const t of ['boost', 'safe', 'roll', 'shield', 'small', 'paint', 'dizzy', 'pad', 'glued', 'push']) k[t] = Math.max(0, k[t] - DT);
 
   const flip = k.dizzy > 0 && !k.auto && k.done === null ? -1 : 1, flying = k.y > 0.05;
   const s = racing ? clamp(input.s, -1, 1) * flip : 0;
@@ -266,15 +291,22 @@ function collide(race) {
     // Chi atterra con la Molla schiaccia chi sta sotto; contro uno scudo rimbalza di lato, senza romperlo.
     const [up, low] = A.leap ? [A, B] : [B, A];
     if (up.leap && up.vy < 0 && !low.leap) {
+      if (mates(up, low)) continue;
       if (low.shield > 0) { const side = up.lat >= low.lat ? 1 : -1, i = up.idx; up.px = -track.tz[i] * side * 15; up.pz = track.tx[i] * side * 15; emit(race, 'bump', up, { other: low.slot }); }
       else hit(race, low, 'molla');
       continue;
     }
     // Chi è rimpicciolito viene travolto da chi non lo è.
-    if ((A.small > 0) !== (B.small > 0)) hit(race, A.small > 0 ? A : B);
+    if ((A.small > 0) !== (B.small > 0) && !mates(A, B)) hit(race, A.small > 0 ? A : B);
     const nx = dx / d, nz = dz / d, m = A.stats.mass + B.stats.mass, wa = B.stats.mass / m, wb = A.stats.mass / m, over = 2.7 - d;
     A.x -= nx * over * wa; A.z -= nz * over * wa; B.x += nx * over * wb; B.z += nz * over * wb;
     const closing = (Math.sin(A.dir) * A.v - Math.sin(B.dir) * B.v) * nx + (Math.cos(A.dir) * A.v - Math.cos(B.dir) * B.v) * nz;
+    if (mates(A, B)) {
+      // Spinta amica: chi tampona da dietro il compagno lo lancia avanti.
+      const [rear, front, f] = A.dist < B.dist ? [A, B, 1] : [B, A, -1], head = (Math.sin(rear.dir) * nx + Math.cos(rear.dir) * nz) * f;
+      if (closing > 1.5 && head > 0.6 && front.push <= 0 && front.spin <= 0 && front.done === null) { front.boost = Math.max(front.boost, 0.9); front.push = 4; emit(race, 'push', front, { by: rear.slot }); }
+      continue;
+    }
     const kick = 2.5 + Math.max(0, closing) * 0.55;
     A.px -= nx * kick * wa; A.pz -= nz * kick * wa; B.px += nx * kick * wb; B.pz += nz * kick * wb;
     if (closing > 4) emit(race, 'bump', A, { other: B.slot });
@@ -292,7 +324,7 @@ export function step(race, inputs) {
   for (const k of race.karts) {
     const auto = k.auto || k.done !== null;
     if (auto && lead > -Infinity) k.pace = k.skill * clamp(1 + (lead - k.dist) * 0.002, 0.84, 1.05);
-    moveKart(race, k, auto ? drive(race, k) : inputs[k.slot] ?? IDLE);
+    moveKart(race, k, auto ? drive(race, k) : aided(race, k, inputs[k.slot] ?? IDLE));
   }
   if (race.time > 0) collide(race);
   moveMovers(race);
@@ -312,14 +344,14 @@ export function step(race, inputs) {
   race.oils = race.oils.filter((o) => {
     o.life -= DT; o.arm -= DT;
     if (o.life <= 0) return false;
-    for (const k of race.karts) if (!(k.slot === o.owner && o.arm > 0) && k.y < 0.5 && (k.x - o.x) ** 2 + (k.z - o.z) ** 2 < 4.4 && hit(race, k)) return false;
+    for (const k of race.karts) if (!(k.slot === o.owner && o.arm > 0) && !mates(k, race.karts[o.owner]) && k.y < 0.5 && (k.x - o.x) ** 2 + (k.z - o.z) ** 2 < 4.4 && hit(race, k)) return false;
     return true;
   });
   race.glues = race.glues.filter((o) => {
     o.life -= DT; o.arm -= DT;
     if (o.life <= 0) return false;
     for (const k of race.karts) {
-      if ((k.slot === o.owner && o.arm > 0) || k.y >= 0.5 || k.safe > 0 || (k.x - o.x) ** 2 + (k.z - o.z) ** 2 > GLUE ** 2) continue;
+      if ((k.slot === o.owner && o.arm > 0) || mates(k, race.karts[o.owner]) || k.y >= 0.5 || k.safe > 0 || (k.x - o.x) ** 2 + (k.z - o.z) ** 2 > GLUE ** 2) continue;
       if (blocked(race, k)) return false; // lo scudo si consuma e ripulisce la macchia
       if (k.glued <= 0) emit(race, 'glue', k);
       k.glued = GLUE_TIME; k.drift = 0; k.charge = 0;
@@ -330,10 +362,10 @@ export function step(race, inputs) {
     b.life -= DT; b.v *= 1 - 1.1 * DT; b.d += (b.base + b.v) * DT; b.vy -= GRAVITY * DT; b.y += b.vy * DT;
     if (b.y < 0.7) { b.y = 0.7; b.vy = Math.abs(b.vy) * 0.45; b.v *= 0.8; }
     const p = track.at(b.d, b.lat); b.x = p.x; b.z = p.z;
-    const near = race.karts.some((k) => k.slot !== b.owner && (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < 5 && Math.abs(k.y - b.y) < 1.8);
+    const near = race.karts.some((k) => k.slot !== b.owner && !mates(k, race.karts[b.owner]) && (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < 5 && Math.abs(k.y - b.y) < 1.8);
     if (!near && b.life > 0) return true;
     // Chi la lancia non è al sicuro: troppo vicino, salta anche lui.
-    for (const k of race.karts) if (!above(k) && (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < BLAST ** 2) hit(race, k);
+    for (const k of race.karts) if (!above(k) && !mates(k, race.karts[b.owner]) && (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < BLAST ** 2) hit(race, k);
     emit(race, 'boom', race.karts[b.owner], { x: b.x, z: b.z, big: true });
     return false;
   });
@@ -341,10 +373,11 @@ export function step(race, inputs) {
     r.life -= DT; r.d += ROCKET_SPEED * DT;
     let target = null, tg = 90;
     for (const k of race.karts) {
-      if (k.slot === r.owner) continue;
+      if (k.slot === r.owner || mates(k, race.karts[r.owner])) continue;
       const g = gap(track, k.dist, r.d);
       if (g > -2 && g < tg) { tg = g; target = k; }
     }
+    r.target = target?.slot ?? null;
     if (target) r.lat += clamp(target.lat - r.lat, -16 * DT, 16 * DT);
     const p = track.at(r.d, r.lat);
     r.x = p.x; r.z = p.z; r.h = p.h;

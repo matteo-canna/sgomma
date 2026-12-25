@@ -4,14 +4,14 @@ import './main.css';
 import QRCode from 'qrcode';
 import { FACES, ITEMS, SPLATS } from './art.js';
 import { lines } from './contenuti/index.js';
-import { songFor } from './contenuti/schermo.js';
+import { songFor, songs, teamNames } from './contenuti/schermo.js';
 import { engine, hurry, music, musicTick, play, setVolume, unlock } from './game/audio.js';
 import { CHARS, charById } from './game/characters.js';
 import { makeCaster } from './game/comment.js';
 import { makeTuner } from './game/quality.js';
 import { makeScene } from './game/scene.js';
-import { DT, LAPS, makeRace, standings, step, useItem } from './game/sim.js';
-import { CUP_RACES, addCupRace, addRace, cupDone, newCup, packSeries, pickTrack, ranking, turnover, unpackSeries } from './game/series.js';
+import { DT, LAPS, POINTS, makeRace, mates, standings, step, threat, useItem } from './game/sim.js';
+import { CUP_RACES, addCupRace, addRace, addTeamRace, cupDone, formTeams, newCup, packSeries, pickTrack, ranking, teamPoints, turnover, unpackSeries } from './game/series.js';
 import { makeTrack } from './game/track.js';
 import { MOVER_NAMES, TRACKS, trackById } from './game/tracks.js';
 import { directHost } from './direct.js';
@@ -28,7 +28,7 @@ if (import.meta.env.DEV) window.__race = () => ({ race, phase, players, series, 
 const forced = import.meta.env.DEV && new URLSearchParams(location.search).get('pista');
 
 // ---------------------------------------------------------------- giocatori
-/** pid -> { name, char, slot, on, wait, input, last } ; slot null = in attesa di posto */
+/** pid -> { name, char, slot, on, wait, input, last, side, aid, horns } ; slot null = in attesa di posto */
 const players = new Map();
 const seated = () => [...players.values()].filter((p) => p.slot !== null).sort((a, b) => a.slot - b.slot);
 const captain = () => seated().find((p) => p.on);
@@ -40,6 +40,17 @@ const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : 
 const series = unpackSeries(ls('sgomma.serata')), saveSeries = () => ls('sgomma.serata', packSeries(series));
 let cup = null; // torneo in corso, o appena finito finché non parte un'altra gara
 let order = null; // pid nell'ordine d'arrivo: decide chi riposa se siete più di 4
+// Sfida a Coppie: due squadre da due, scelte dal telefono e completate dal computer.
+const TEAM_COLORS = ['#ffd21f', '#3d8bff'];
+let mode = ls('sgomma.modo') === 'coppie' ? 'coppie' : 'gara', names = null, sides = null; // sides = squadre della gara in corso
+const newNames = () => { const other = teamNames.filter((n) => n !== names); names = other[Math.floor(Math.random() * other.length)]; };
+newNames();
+const pairs = () => mode === 'coppie', teamsNow = () => formTeams(seated().filter((p) => p.on).map((p) => ({ id: p.pid, side: p.side ?? null })));
+const badge = (t) => `<i class="tm t${t}"></i>`;
+const free = () => phase === 'lobby' || phase === 'end';
+function setMode(m) { if (!free() || cupOn()) return; mode = m === 'coppie' ? m : 'gara'; ls('sgomma.modo', mode); play('votato', 'use'); if (phase === 'lobby') music(pairs() && songs.coppie ? 'coppie' : 'attesa'); refresh(); }
+/** Rimescola le squadre: due a caso da una parte, gli altri dall'altra. */
+function shuffle() { if (!free() || cupOn()) return; const ps = seated().filter((p) => p.on).sort(() => Math.random() - 0.5); ps.forEach((p, i) => { p.side = i % 2; }); newNames(); play('squadra', 'use'); refresh(); }
 const cupOn = () => !!cup && !cupDone(cup);
 const votes = () => seated().filter((p) => p.on).map((p) => p.vote);
 const tally = () => Object.fromEntries(TRACK_IDS.map((id) => [id, votes().filter((v) => v === id).length]));
@@ -88,7 +99,7 @@ function onPad(pid, d, reply = (o) => link.send({ to: pid, d: o })) {
   if (d?.t === 'hello') {
     const name = String(d.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 12) || 'Pilota', want = String(d.char);
     if (!p) { p = { pid, slot: null, on: true, left: 0, since: Date.now(), seen: Date.now(), input: { s: 0, g: false, b: false }, last: '' }; players.set(pid, p); }
-    Object.assign(p, { name, want, on: true, last: '', seq: 0, uses: Number(d.u) || 0 });
+    Object.assign(p, { name, want, on: true, last: '', seq: 0, uses: Number(d.u) || 0, horns: Number(d.h) || 0 }); setAid(p, d.aid);
     if (p.slot === null) seat(p);
     else if (phase === 'lobby' || phase === 'end') { const mine = p.char; p.char = null; p.char = freeChar(charById(want) ? want : mine); }
     const k = kartOf(p); if (k) k.auto = false;
@@ -103,12 +114,19 @@ function onPad(pid, d, reply = (o) => link.send({ to: pid, d: o })) {
     // I comandi arrivano da due strade: vale solo il più recente.
     if (!(d.q > (p.seq ?? 0))) return;
     p.seq = d.q;
+    if (d.h > p.horns) { p.horns = d.h; honk(p); }
     if (d.u > p.uses) { p.uses = d.u; const k = kartOf(p); if (k) useItem(race, k); }
     p.input = { s: Math.max(-1, Math.min(1, Number(d.s) || 0)), g: !!d.g, b: !!d.b };
   } else if (d?.t === 'vote' && trackById(d.k)) { p.vote = p.vote === d.k ? null : d.k; if (p.vote) play('votato', 'use'); refresh(); }
   else if (d?.t === 'start' && p === captain()) startRace(!!d.cup);
+  else if (d?.t === 'aid') { setAid(p, d.aid); refresh(); }
+  else if (d?.t === 'side' && (d.k === 0 || d.k === 1) && free() && !cupOn()) { p.side = d.k; play('votato', 'use'); refresh(); }
+  else if (d?.t === 'mode' && p === captain()) setMode(d.k);
+  else if (d?.t === 'mix' && p === captain()) shuffle();
   else if (d?.t === 'vol' && p === captain()) nextVolume();
 }
+function setAid(p, a) { p.aid = { gas: !!a?.gas, steer: !!a?.steer }; const k = kartOf(p); if (k) k.aid = p.aid; }
+function honk(p) { const k = kartOf(p), now = performance.now(); if (!k || now - (p.honked ?? 0) < 350) return; p.honked = now; play(`clacson-${k.char}`, `clacson${k.slot}`); }
 const kartOf = (p) => ((phase === 'count' || phase === 'race') && !p.wait && p.slot !== null ? race.karts.find((k) => k.pid === p.pid) : null);
 
 function onNet(m) {
@@ -123,16 +141,20 @@ function leave(p) {
   const k = kartOf(p); if (k) k.auto = true; // finché non torna guida il computer
 }
 
+const mateInfo = (o) => o && { n: o.name, pos: o.place };
 /** Ogni telefono riceve solo il suo stato, e solo quando cambia. */
 function tellPads() {
-  const cap = captain(), taken = seated().map((p) => p.char), free = phase === 'lobby' || phase === 'end', count = tally(), turn = changes(), line = queue();
+  const cap = captain(), taken = seated().map((p) => p.char), open = free(), count = tally(), turn = changes(), line = queue();
   const cupInfo = cup && { race: cup.race, of: cup.of, done: cupDone(cup) };
+  const now = pairs() && open ? teamsNow().teams : null;
+  const side = (p) => (now ? now.get(p.pid) : race.karts.find((k) => k.pid === p.pid)?.team) ?? null;
+  const squads = pairs() ? names.map((n, t) => ({ n, who: seated().filter((p) => p.on && side(p) === t).map((p) => p.name) })) : null;
   for (const p of players.values()) {
     if (!p.on) continue;
     const k = kartOf(p) ?? (phase === 'end' && !p.wait ? race.karts.find((x) => x.pid === p.pid) : null);
     const msg = JSON.stringify({
-      t: 'st', phase, laps: laps(), cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, cup: cupInfo, vol: VOLUMES[vol][0], turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, votes: free ? count : null, vote: p.vote ?? null,
-      you: p.slot === null ? null : { slot: k?.slot ?? -1, char: p.char, name: p.name, wait: p.wait && !k, pos: k?.place ?? 0, lap: k?.lap ?? 1, item: k?.item ?? null, roll: (k?.roll ?? 0) > 0, dizzy: (k?.dizzy ?? 0) > 0, fin: k?.done ?? null },
+      t: 'st', phase, laps: laps(), cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, cup: cupInfo, mode, squads, aid: p.aid, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, vol: VOLUMES[vol][0], turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, votes: open ? count : null, vote: p.vote ?? null,
+      you: p.slot === null ? null : { slot: k?.slot ?? -1, char: p.char, name: p.name, wait: p.wait && !k, team: pairs() ? side(p) : null, mate: k ? mateInfo(race.karts.find((o) => mates(o, k))) ?? null : null, pos: k?.place ?? 0, lap: k?.lap ?? 1, item: k?.item ?? null, roll: (k?.roll ?? 0) > 0, dizzy: (k?.dizzy ?? 0) > 0, fin: k?.done ?? null },
     });
     if (msg !== p.last && link.send({ to: p.pid, d: JSON.parse(msg) })) p.last = msg;
   }
@@ -142,7 +164,7 @@ const fx = (slot, k) => { const pid = race.karts[slot]?.pid; if (pid && players.
 // ---------------------------------------------------------------- gara
 const built = new Map();
 const trackOf = (id) => { if (!built.has(id)) built.set(id, makeTrack(trackById(id))); return built.get(id); };
-let track = trackOf(trackById(forced)?.id ?? TRACK_IDS[0]), evening = null;
+let track = trackOf(trackById(forced)?.id ?? TRACK_IDS[0]), evening = null, winner = null;
 await document.fonts.load("40px 'Lilita One'").catch(() => {});
 const scene = makeScene($('game')), tuner = makeTuner((q) => scene.setQuality(q));
 let sayOff; const say = makeCaster((t) => { const c = $('cast'); c.textContent = t; c.classList.add('on'); clearTimeout(sayOff); sayOff = setTimeout(() => c.classList.remove('on'), 2800); });
@@ -150,7 +172,7 @@ const hush = () => $('cast').classList.remove('on');
 let views = [{ slot: null, x: 0, y: 0, w: 1, h: 1 }], huds = [];
 
 function demo() {
-  phase = 'lobby'; results = null; evening = null; cup = null; hush(); music('attesa');
+  phase = 'lobby'; results = null; evening = null; cup = null; winner = null; sides = null; hush(); music(pairs() && songs.coppie ? 'coppie' : 'attesa');
   for (const p of players.values()) p.wait = false;
   race = makeRace(track, CHARS.slice(0, 4).map((c) => ({ char: c.id, name: c.name, human: false })), { laps: 999 });
   for (let i = 0; i < 700; i++) step(race, []);
@@ -163,15 +185,17 @@ function startRace(asCup = false) {
   const ps = seated().filter((p) => p.on);
   if (!ps.length) return refresh();
   if (!cupOn()) cup = asCup ? newCup() : null;
+  const line = pairs() ? teamsNow() : null;
+  if (cup && line) for (const p of ps) p.side = line.teams.get(p.pid); // nel torneo le squadre non cambiano
   for (const p of ps) { p.wait = false; p.input = { s: 0, g: false, b: false }; }
   track = trackOf(trackById(forced)?.id ?? pickTrack(TRACK_IDS, votes(), played)); played = track.id;
   for (const p of players.values()) p.vote = null;
   const rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id));
   // Il computer parte davanti, le persone dietro: più sorpassi fin da subito.
-  const grid = [...rest.slice(0, 4 - ps.length).map((c) => ({ char: c.id, name: c.name, human: false })), ...ps.map((p) => ({ char: p.char, name: p.name, human: true, pid: p.pid }))];
+  const grid = [...rest.slice(0, 4 - ps.length).map((c) => ({ char: c.id, name: c.name, human: false, team: line?.free.shift() })), ...ps.map((p) => ({ char: p.char, name: p.name, human: true, pid: p.pid, team: line?.teams.get(p.pid), aid: p.aid }))];
   race = makeRace(track, grid, { laps: laps() });
   race.karts.forEach((k, i) => { k.pid = grid[i].pid ?? null; });
-  results = null; evening = null; phase = 'count'; lastCount = 4;
+  results = null; evening = null; winner = null; sides = line && names; phase = 'count'; lastCount = 4;
   hush(); tuner.restart(); music(songFor(track.id)); scene.setRace(race); setViews(); refresh(); wakeUi();
 }
 
@@ -181,24 +205,33 @@ function endRace() {
   const rows = addRace(series, standings(race).map((k) => ({ pid: k.pid, slot: k.slot, char: k.char, name: k.name, done: k.done, human: k.human }))); saveSeries();
   if (cup) addCupRace(cup, rows);
   const board = cup ? ranking(cup.scores) : ranking(series), won = cup && cupDone(cup);
+  const duel = sides && teamPoints(rows.map((r) => ({ ...r, team: race.karts[r.slot].team })), true), total = duel && cup && addTeamRace(cup, duel), shown = total ?? duel;
+  const teamOf = (r) => race.karts.find((k) => (r.pid ? k.pid === r.pid : k.char === r.char))?.team;
+  if (won && total) board.sort((a, b) => (teamOf(b) === total.win) - (teamOf(a) === total.win) || b.pts - a.pts);
+  winner = duel ? (won ? total : duel).win : null;
   order = (won ? board : rows).map((r) => r.pid).filter((id) => players.has(id));
   evening = board.slice(0, 8).map(({ name, char, pts, wins }) => ({ name, char, pts, wins }));
-  results = rows.map((k) => ({ slot: k.slot, char: k.char, name: k.name, pts: k.pts, time: k.done === null ? (k.human ? 'Non arrivato' : 'In arrivo') : clock(k.done) }));
-  $('endTitle').textContent = won ? `Coppa a ${board[0].name}!` : cup ? `Torneo: gara ${cup.race} di ${cup.of}` : 'Arrivo!';
+  results = rows.map((k) => ({ slot: k.slot, char: k.char, name: k.name, cpu: !k.human, team: race.karts[k.slot].team, pts: duel && !k.human ? POINTS[rows.indexOf(k)] : k.pts, time: k.done === null ? (k.human ? 'Non arrivato' : '') : clock(k.done) }));
+  $('endTitle').textContent = won && total ? `Coppa: ${sides[winner]}!` : won ? `Coppa a ${board[0].name}!` : duel && !cup ? `Vince la squadra ${sides[winner]}!` : cup ? `Torneo: gara ${cup.race} di ${cup.of}` : 'Arrivo!';
   $('rankTitle').textContent = cup ? 'Il torneo' : 'La serata'; $('boards').hidden = won; $('podium').hidden = $('trophy').hidden = !won;
-  if (won) podium(board);
+  $('endTitle').classList.toggle('long', $('endTitle').textContent.length > 20);
+  $('teamEnd').hidden = !duel; if (duel) $('teamEnd').innerHTML = teamLine(shown.pts, cup ? (won ? 'Torneo' : 'Totale') : '');
+  if (won) podium(total ? board.map((r) => ({ ...r, team: teamOf(r) })) : board, total);
   music('arrivo', 'attesa');
-  $('table').replaceChildren(...results.map((r, i) => { const li = document.createElement('li'); li.innerHTML = `<b>${i + 1}º</b>${FACES[r.char]}<span></span><span></span><em>${r.pts ? `+${r.pts}` : ''}</em>`; const [a, b] = li.querySelectorAll('span'); a.textContent = r.name; b.textContent = r.time; return li; }));
+  $('table').replaceChildren(...results.map((r, i) => { const li = document.createElement('li'); li.innerHTML = `<b>${i + 1}º</b>${FACES[r.char]}${r.team === null ? '' : badge(r.team)}<span></span>${r.cpu ? '<u class="cpu">CPU</u>' : ''}<span></span><em>${r.pts ? `+${r.pts}` : ''}</em>`; const [a, b] = li.querySelectorAll('span'); a.textContent = r.name; b.textContent = r.time; return li; }));
   $('rank').replaceChildren(...evening.map((r, i) => { const li = document.createElement('li'); li.innerHTML = `<b>${i + 1}º</b>${FACES[r.char]}<span></span><em>${r.pts}</em>`; li.querySelector('span').textContent = r.name; return li; }));
   for (const p of players.values()) p.wait = p.wait && !race.karts.some((k) => k.pid === p.pid);
-  refresh();
+  if (duel && (!cup || won)) newNames();
+  setViews(); refresh();
 }
 
-/** Podio del torneo: secondo, primo, terzo. */
-function podium(board) {
-  $('podium').replaceChildren(...[1, 0, 2].filter((i) => board[i]).map((i) => {
-    const r = board[i], li = document.createElement('li'); li.className = `p${i + 1}`;
-    li.innerHTML = `<q></q>${FACES[r.char]}<strong></strong><div><b>${i + 1}º</b><small>${r.pts} punti</small></div>`;
+/** « Marmitte 17 – 8 Freni a mano ». */
+const teamLine = (pts, label = '') => `${label ? `<small>${label}</small>` : ''}${badge(0)}<span>${sides[0]}</span><b>${pts[0]}</b><s></s><b>${pts[1]}</b><span>${sides[1]}</span>${badge(1)}`;
+/** Podio del torneo: secondo, primo, terzo. A coppie: la squadra che vince al centro, l'altra ai lati. */
+function podium(board, teams) {
+  $('podium').replaceChildren(...(teams ? [2, 0, 1, 3] : [1, 0, 2]).filter((i) => board[i]).map((n) => {
+    const r = board[n], i = teams ? Number(n > 1) : n, li = document.createElement('li'); li.className = `p${i + 1}`;
+    li.innerHTML = `<q></q>${FACES[r.char]}<strong></strong><div><b>${i + 1}º</b><small>${teams ? sides[r.team] : `${r.pts} punti`}</small></div>`;
     li.querySelector('strong').textContent = r.name; li.querySelector('q').textContent = i ? '' : quote(r.char, 'vittoria'); return li;
   }));
 }
@@ -206,32 +239,43 @@ const quote = (char, when) => { const l = lines[char]?.[when] ?? []; return l[Ma
 
 function setViews() {
   const hs = race.karts.filter((k) => k.human);
-  if (phase === 'lobby') views = [{ slot: null, x: 0.3, y: 0, w: 0.7, h: 1 }];
+  if (phase === 'end') views = [{ slot: null, on: standings(race)[0].slot, x: 0, y: 0, w: 1, h: 1 }];
+  else if (phase === 'lobby') views = [{ slot: null, x: 0.3, y: 0, w: 0.7, h: 1 }];
   else if (hs.length === 1) views = [{ slot: hs[0].slot, x: 0, y: 0, w: 1, h: 1 }];
   else if (hs.length === 2) views = hs.map((k, i) => ({ slot: k.slot, x: i / 2, y: 0, w: 0.5, h: 1 }));
   else { views = hs.map((k, i) => ({ slot: k.slot, x: (i % 2) / 2, y: i > 1 ? 0.5 : 0, w: 0.5, h: 0.5 })); if (hs.length === 3) views.push({ slot: null, x: 0.5, y: 0.5, w: 0.5, h: 0.5 }); }
-  document.body.classList.toggle('splitview', phase !== 'lobby' && hs.length > 1); document.body.classList.toggle('two', hs.length === 2);
+  document.body.classList.toggle('splitview', !free() && hs.length > 1); document.body.classList.toggle('two', hs.length === 2);
+  document.body.classList.toggle('pairs', !!sides && !free()); $('teamHud').hidden = !sides || free(); teamShown = '';
   huds = [];
   $('huds').replaceChildren();
   for (const v of views) {
     if (v.slot === null) continue;
     const k = race.karts[v.slot], el = document.createElement('div'); el.className = `hud${v.w < 1 ? ' split' : ''}${v.x > 0 ? ' r' : ''}`;
     el.style.cssText = `left:${v.x * 100}%;top:${v.y * 100}%;width:${v.w * 100}%;height:${v.h * 100}%;--c:${charById(k.char).color};border-width:${v.y > 0 ? 3 : 0}px ${v.x === 0 && v.w < 1 ? 3 : 0}px ${v.y === 0 && v.h < 1 ? 3 : 0}px ${v.x > 0 ? 3 : 0}px`;
-    el.innerHTML = `<div class="paint" hidden>${SPLATS}</div><div class="who">${FACES[k.char]}<span></span></div><div class="slot"></div><div class="lap"></div><div class="pos"></div><div class="msg"></div>`;
+    el.innerHTML = `<div class="paint" hidden>${SPLATS}</div><div class="who">${FACES[k.char]}<span></span></div><div class="slot" hidden></div><div class="lap"></div><div class="gap"></div><div class="pos"></div><div class="alert" hidden></div><div class="msg"></div>`;
+    if (k.team !== null) el.querySelector('.who').insertAdjacentHTML('beforeend', badge(k.team));
     el.querySelector('.who span').textContent = k.name; $('huds').append(el);
-    huds.push({ k, slot: el.querySelector('.slot'), lap: el.querySelector('.lap'), pos: el.querySelector('.pos'), msg: el.querySelector('.msg'), paint: el.querySelector('.paint'), seen: {} });
+    huds.push({ k, el, gap: el.querySelector('.gap'), alert: el.querySelector('.alert'), slot: el.querySelector('.slot'), lap: el.querySelector('.lap'), pos: el.querySelector('.pos'), msg: el.querySelector('.msg'), paint: el.querySelector('.paint'), seen: {} });
   }
   const m = $('map'); m.hidden = phase === 'lobby';
   m.style.cssText = hs.length === 1 ? 'right:18px;bottom:54px' : hs.length === 2 ? 'left:50%;bottom:12px;transform:translateX(-50%)' : 'left:50%;top:50%;transform:translate(-50%,-50%)';
 }
+let teamShown = '';
 const setText = (h, key, val, f) => { if (h.seen[key] !== val) { h.seen[key] = val; f(val); } };
 function drawHud() {
+  const line = standings(race);
+  if (sides && !$('teamHud').hidden) { const { pts } = teamPoints(line), key = pts.join(); if (key !== teamShown) { teamShown = key; $('teamHud').innerHTML = teamLine(pts); } }
   for (const h of huds) {
-    const { k } = h;
+    const { k } = h, now = performance.now();
     setText(h, 'pos', k.place, (v) => { h.pos.innerHTML = `${v}<small>º</small>`; });
     setText(h, 'lap', `Giro ${k.lap}/${race.laps}`, (v) => { h.lap.textContent = v; });
-    setText(h, 'item', k.item, (v) => { h.slot.innerHTML = v ? ITEMS[v].svg : ''; h.slot.classList.toggle('full', !!v); });
-    setText(h, 'roll', k.roll > 0, (v) => h.slot.classList.toggle('roll', v));
+    setText(h, 'item', k.item, (v) => { if (v) h.slot.innerHTML = ITEMS[v].svg; h.slot.hidden = !v; });
+    setText(h, 'roll', k.roll > 0, (v) => { h.slot.classList.toggle('roll', v); h.slot.classList.toggle('ready', !v && !!k.item); });
+    setText(h, 'trouble', k.dizzy > 0 ? 'dizzy' : k.glued > 0 ? 'glued' : '', (v) => { h.el.classList.toggle('dizzy', v === 'dizzy'); h.el.classList.toggle('glued', v === 'glued'); });
+    // Distacco da chi precede: si aggiorna con calma, altrimenti i decimi ballano.
+    if (now > (h.gapAt ?? 0)) { h.gapAt = now + 400; const o = line[line.indexOf(k) - 1], t = o && (o.dist - k.dist) / Math.max(12, k.v); setText(h, 'gap', phase === 'race' && k.done === null && o && o.done === null ? `${o.name} a ${t < 9.95 ? t.toFixed(1).replace('.', ',') : Math.round(t)} s` : '', (v) => { h.gap.textContent = v; }); }
+    const danger = k.done === null && threat(race, k), side = danger ? { '-1': '◀ Razzo!', 0: '▼ Razzo!', 1: 'Razzo! ▶' }[danger.side] : '';
+    setText(h, 'alert', side, (v) => { if (v && h.alert.hidden) { play('avviso'); fx(k.slot, 'alert'); } h.alert.hidden = !v; h.alert.textContent = v; });
     setText(h, 'paint', k.paint > 0, (v) => { h.paint.hidden = !v; });
     if (k.paint > 0) h.paint.style.opacity = Math.min(0.85, k.paint / 1.4);
     setText(h, 'msg', k.done !== null ? 'Traguardo!' : k.auto ? 'Telefono scollegato: guida il computer' : phase === 'count' ? track.name : k.wrong > 0.7 ? 'Contromano!' : k.dizzy > 0 ? 'Sterzo al contrario!' : k.small > 0 ? 'Rimpicciolito!' : k.lapMsg > 0 ? (k.lap === race.laps ? 'Ultimo giro!' : `Giro ${k.lap}`) : '', (v) => { h.msg.textContent = v; });
@@ -244,10 +288,17 @@ function drawMap() {
   const c = $('map'); if (c.hidden) return;
   const mapBounds = boundsOf(track);
   const px = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2)); if (c.width !== px) c.width = c.height = px;
-  const x = c.getContext('2d'), f = (px * 0.84) / mapBounds.s, X = (v) => px / 2 - (v - mapBounds.cx) * f, Y = (v) => px / 2 - (v - mapBounds.cz) * f;
+  const x = c.getContext('2d'), f = (px * 0.77) / mapBounds.s, X = (v) => px / 2 - (v - mapBounds.cx) * f, Y = (v) => px / 2 - (v - mapBounds.cz) * f;
   x.clearRect(0, 0, px, px); x.beginPath(); for (let i = 0; i <= track.N; i += 6) { const j = i % track.N; i ? x.lineTo(X(track.x[j]), Y(track.z[j])) : x.moveTo(X(track.x[j]), Y(track.z[j])); } x.closePath();
   x.lineJoin = 'round'; x.strokeStyle = '#16181d'; x.lineWidth = px * 0.075; x.stroke(); x.strokeStyle = '#fff6e2'; x.lineWidth = px * 0.04; x.stroke();
-  for (const k of [...race.karts].sort((a, b) => a.human - b.human)) { x.beginPath(); x.arc(X(k.x), Y(k.z), px * (k.human ? 0.042 : 0.03), 0, 7); x.fillStyle = charById(k.char).color; x.fill(); x.strokeStyle = '#16181d'; x.lineWidth = px * 0.012; x.stroke(); }
+  // Persone grandi e con l'iniziale, così si riconoscono anche senza distinguere i colori.
+  for (const k of [...race.karts].sort((a, b) => a.human - b.human || b.place - a.place)) {
+    const R = px * (k.human ? 0.062 : 0.032), cx = X(k.x), cy = Y(k.z); x.beginPath();
+    if (k.team === 1) { const q = R * 1.3; x.moveTo(cx, cy - q); x.lineTo(cx + q, cy); x.lineTo(cx, cy + q); x.lineTo(cx - q, cy); x.closePath(); } else x.arc(cx, cy, R, 0, 7);
+    x.lineJoin = 'round'; x.strokeStyle = '#16181d'; x.lineWidth = px * (k.human ? 0.045 : 0.02); x.stroke(); if (k.human) { x.strokeStyle = k.team === null ? '#ffffff' : TEAM_COLORS[k.team]; x.lineWidth = px * 0.022; x.stroke(); }
+    x.fillStyle = charById(k.char).color; x.fill();
+    if (k.human) { x.font = `${Math.round(R * 1.5)}px 'Lilita One'`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = R * 0.42; x.strokeStyle = '#16181d'; x.strokeText(k.name[0].toUpperCase(), cx, cy + R * 0.08); x.fillStyle = '#fff'; x.fillText(k.name[0].toUpperCase(), cx, cy + R * 0.08); }
+  }
 }
 function bigText(t) { const b = $('big'); b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 
@@ -278,11 +329,12 @@ function events() {
     else if (e.type === 'overtake' || e.type === 'lead') { if (human) { play(e.type === 'lead' ? 'primo' : 'sorpasso'); say('sorpasso', race.karts[e.slot].name, race.time); } }
     else if (e.type === 'zap') { play('zap'); const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
     else if (human || e.type === 'boom') play(...(e.type === 'use' ? [e.item === 'turbo' ? 'boost' : e.item, 'use'] : [e.type]));
+    if (e.type === 'push' && human) { play('spinta', 'boost'); say('spinta', race.karts[e.slot].name, race.time); }
     if (e.type === 'glue' && human) say('colla', race.karts[e.slot].name, race.time);
     if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say(e.by === 'molla' ? 'molla' : 'colpito', name, race.time); else { play({ palla: 'neve' }[m] ?? m); say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); } }
     if (e.type === 'lap') { const k = race.karts[e.slot]; k.lapMsg = 1.8; if (human && k.lap === race.laps && race.laps > 1) { hurry(); say('ultimogiro', k.name, race.time); } }
     if (e.type === 'finish' && race.karts[e.slot].place === 1) say('vittoria', race.karts[e.slot].name, race.time);
-    if (human && ['hit', 'pickup', 'boost', 'land', 'shrink', 'paint', 'dizzy', 'block', 'glue'].includes(e.type)) fx(e.slot, e.type);
+    if (human && ['hit', 'pickup', 'boost', 'land', 'shrink', 'paint', 'dizzy', 'block', 'glue', 'push'].includes(e.type)) fx(e.slot, e.type);
   }
 }
 
@@ -291,22 +343,25 @@ let where = 'Mi collego…';
 function refresh() {
   document.body.classList.toggle('racing', phase === 'race' || phase === 'count');
   $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count';
+  const squad = pairs() ? teamsNow() : null, spare = [...(squad?.free ?? [])];
   const ps = seated(), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id));
   $('seats').replaceChildren(...[0, 1, 2, 3].map((i) => {
     const p = ps[i], li = document.createElement('li'), c = p ? charById(p.char) : rest[i - ps.length];
     li.className = p ? (p.on ? '' : 'gone') : 'cpu'; li.innerHTML = `<div class="f">${FACES[c.id]}</div><span></span>`;
-    if (p) li.firstChild.style.background = c.color;
-    li.lastChild.textContent = p ? p.name : 'Computer'; return li;
+    if (p) li.firstChild.style.background = c.color; else li.firstChild.insertAdjacentHTML('beforeend', '<u class="cpu">CPU</u>');
+    const t = squad ? (p ? squad.teams.get(p.pid) : spare.shift()) : null; if (t !== null && t !== undefined) { li.classList.add(`s${t}`); li.firstChild.insertAdjacentHTML('beforeend', badge(t)); }
+    li.lastChild.textContent = p ? p.name : c.name; return li;
   }));
   const count = tally();
   for (const box of document.querySelectorAll('.tracks')) box.replaceChildren(...TRACKS.map((t) => { const li = document.createElement('li'); li.className = count[t.id] ? 'on' : ''; li.style.backgroundImage = `url(${img(t.id)})`; li.innerHTML = `<span>${t.name}</span><b>${ps.filter((p) => p.on && p.vote === t.id).map((p) => `<i style="background:${charById(p.char).color}"></i>`).join('')}</b>`; return li; }));
   const ready = ps.some((p) => p.on);
   $('start').disabled = !ready; $('start').textContent = ready ? 'Inizia la gara' : 'Aspetto il primo telefono';
+  $('mode').hidden = !ready; $('mode').innerHTML = pairs() ? `A coppie: ${badge(0)}${names[0]} – ${names[1]}${badge(1)}` : 'Si gioca: tutti contro tutti';
   $('cup').hidden = !ready; $('cupAgain').hidden = cupOn();
   $('again').disabled = !ready; $('again').textContent = cupOn() ? 'Prossima gara' : cup ? 'Gara singola' : 'Rivincita';
   $('back').textContent = cupOn() ? 'Abbandona il torneo' : 'Torna al QR'; $('quit').textContent = cupOn() ? 'Abbandona il torneo' : 'Esci dalla gara'; $('reset').hidden = cupOn();
-  const c = changes(), names = (l) => l.map((id) => players.get(id).name).join(', '), wait = queue().length;
-  const text = c.in.length ? `Prossima gara: tocca a ${names(c.in)}. Riposa ${names(c.out)}.` : wait && cupOn() ? `In attesa: ${wait}. Entrano a fine torneo.` : wait ? `In attesa: ${wait}. Entrano dopo la prossima gara.` : '';
+  const c = changes(), listed = (l) => l.map((id) => players.get(id).name).join(', '), wait = queue().length;
+  const text = c.in.length ? `Prossima gara: tocca a ${listed(c.in)}. Riposa ${listed(c.out)}.` : wait && cupOn() ? `In attesa: ${wait}. Entrano a fine torneo.` : wait ? `In attesa: ${wait}. Entrano dopo la prossima gara.` : '';
   for (const el of document.querySelectorAll('.turns')) { el.hidden = !text; el.textContent = text; }
   const night = ranking(series).slice(0, 3); $('night').hidden = !night.length; $('nightText').textContent = `Serata in corso: ${night.map((r) => `${r.name} ${r.pts}`).join(' · ')}`;
   $('where').textContent = where;
@@ -327,6 +382,7 @@ let vol = Math.max(0, VOLUMES.findIndex(([n]) => n === ls('sgomma.audio')));
 function applyVolume() { setVolume(VOLUMES[vol][1]); $('audio').textContent = `Audio: ${VOLUMES[vol][0]}`; }
 function nextVolume() { vol = (vol + 1) % VOLUMES.length; ls('sgomma.audio', VOLUMES[vol][0]); applyVolume(); play('votato', 'use'); }
 $('audio').onclick = () => { unlock(); nextVolume(); }; applyVolume(); $('trophy').src = img('coppa');
+$('mode').onclick = () => { unlock(); setMode(pairs() ? 'gara' : 'coppie'); };
 $('back').onclick = $('quit').onclick = demo;
 $('full').onclick = () => { unlock(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); };
 document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Riduci' : 'Schermo intero'; });

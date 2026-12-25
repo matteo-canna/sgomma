@@ -33,10 +33,14 @@ const SFX = {
   shrink: () => tone(900, 0.5, { to: 180, vol: 0.12 }), paint: () => tone(260, 0.25, { type: 'triangle', to: 90, vol: 0.3 }),
   dizzy: () => [500, 380, 500, 380].forEach((f, i) => tone(f, 0.12, { at: i * 0.11, to: f * 1.3, vol: 0.1 })),
   block: () => [1200, 1600].forEach((f, i) => tone(f, 0.14, { type: 'sine', at: i * 0.05, vol: 0.25 })),
+  spinta: () => [392, 523, 784].forEach((f, i) => tone(f, 0.16, { type: 'triangle', at: i * 0.06, to: f * 1.2, vol: 0.2 })),
+  avviso: () => [0, 0.14].forEach((at) => tone(1320, 0.09, { at, vol: 0.09 })),
   lap: () => [784, 1047].forEach((f, i) => tone(f, 0.15, { at: i * 0.12, vol: 0.12 })),
   finish: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.26, { at: i * 0.13 })),
 };
 for (const [name, list] of Object.entries(sounds)) SFX[name] = () => list.forEach((t) => tone(t.da, t.durata, { type: t.onda, to: t.a, vol: t.volume, at: t.ritardo ?? 0 }));
+/** Clacson: due note, diverse per ogni posto al tavolo. */
+[[330, 415], [220, 277], [523, 392], [440, 659]].forEach((two, i) => { SFX[`clacson${i}`] = () => two.forEach((f) => { tone(f, 0.28, { type: 'square', vol: 0.09 }); }); });
 /** Suona il primo dei nomi che esiste. */
 export const play = (...names) => { const n = names.find((x) => SFX[x]); if (n) SFX[n](); };
 
