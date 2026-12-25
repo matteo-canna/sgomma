@@ -6,6 +6,7 @@ import { stickerSvg } from '../garage.js';
 import { GLUE, RAMP } from './sim.js';
 import { enrich, makeFinish } from './ricca/base.js';
 import { dress } from './ricca/kart.js';
+import { loadFox } from './ricca/volpe.js';
 import { makeEffects } from './ricca/effetti.js';
 import { SUN, buildMeadow, makeSky } from './ricca/prato.js';
 
@@ -131,6 +132,7 @@ function glueProto() {
 }
 
 export function makeScene(canvas) {
+  loadFox().then(() => { if (race && rich) buildKarts(); }); // chi è già in pista cambia vestito appena il modello è pronto
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   // Grafica ricca: per ora solo il Prato di giorno. In sviluppo ?grafica=vecchia la spegne, per confrontare.
   const plain = import.meta.env?.DEV && new URLSearchParams(location.search).get('grafica') === 'vecchia', richly = (t) => !plain && t.theme === 'prato' && !t.night;
@@ -338,11 +340,15 @@ export function makeScene(canvas) {
   const live = new Map(), booms = [];
   const cams = Array.from({ length: 4 }, () => Object.assign(new THREE.PerspectiveCamera(68, 1, 0.3, 1000), { fresh: true, yaw: 0 }));
 
+  function buildKarts() {
+    for (const o of karts) stage.remove(o);
+    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look, rich); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } stage.add(m); return m; });
+  }
   function setRace(r) {
     race = r;
-    for (const o of [...karts, ...boxes, ...movers, ...live.values()]) stage.remove(o);
+    for (const o of [...boxes, ...movers, ...live.values()]) stage.remove(o);
     live.clear(); setTrack(r.track);
-    karts = r.karts.map((k) => { const m = makeKart(k.char, k.look, rich); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } stage.add(m); return m; });
+    buildKarts();
     boxes = r.boxes.map((b) => { const m = mesh(boxGeo, boxMat, b.x, 1.5, b.z); stage.add(m); return m; });
     movers = r.movers.map(() => { const m = MOVERS[r.track.mover](); stage.add(m); return m; });
     if (rich) for (const o of [...boxes, ...movers]) enrich(o);

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CHARS } from '../characters.js';
 import { bake, enrich, put, std, tint } from './base.js';
+import { fox as foxModel, painted, piece } from './volpe.js';
 
 const ball = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h), box = (w, h, d, r = 0.06) => new RoundedBoxGeometry(w, h, d, 2, r), pill = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 12);
 const egg = (m, x, y, z, a, b, c) => { const o = put(ball(1), m, x, y, z); o.scale.set(a, b, c); return o; };
@@ -61,10 +62,27 @@ function foxTail() {
   const g = new THREE.Group(), m = put(geo, skin); m.castShadow = true; g.add(m); return g;
 }
 
+/** Il kart della volpe fatto in Blender: stessi agganci di quello semplice, così guida e animazioni non cambiano. */
+function sculpted(k, c, hat, garage, sticker) {
+  const metal = painted(c.color), { fur } = foxModel(), fixed = new THREE.Group();
+  if (garage) fixed.add(enrich(garage)); else for (const s of [1, -1]) fixed.add(egg(head, 0.37 * s, 0.57, 1.985, 0.1, 0.1, 0.06));
+  for (const s of [1, -1]) fixed.add(put(box(0.3, 0.11, 0.05, 0.02), tail, 0.78 * s, 0.58, -1.965));
+  fixed.add(put(new THREE.PlaneGeometry(0.38, 0.38), plate(CHARS.indexOf(c) + 1), 0, 0.68, -1.912, [0, Math.PI, 0])); if (sticker) fixed.add(sticker);
+  k.body.add(bake(fixed), piece('Motore', metal), piece('Corpo', fur)); if (!garage) k.body.add(piece('Scocca', metal));
+  k.sw = new THREE.Group(); k.sw.position.set(0, 1.05, 0.5); k.sw.rotation.x = -0.8; k.sw.add(piece('Volante', metal));
+  k.head = new THREE.Group(); k.head.position.set(0, 1.86, -0.25); k.head.add(piece('Testa', fur)); if (hat) k.head.add(enrich(hat));
+  k.tail = new THREE.Group(); k.tail.position.set(0.3, 0.98, -0.95); k.tail.rotation.y = -0.75; k.tail.add(piece('Coda', fur));
+  k.scarf = [0, 1].map((i) => { const g = new THREE.Group(); g.position.set(-0.1 - i * 0.12, 1.49, -0.64); g.add(piece('Sciarpa', fur, 0, 0, 0, [0, i ? 0.25 : -0.1, 0])); g.scale.setScalar(1 - i * 0.14); return g; });
+  k.body.add(k.sw, k.head, k.tail, ...k.scarf);
+  return () => { const g = new THREE.Group(); g.add(piece('Ruota', metal)); return g; };
+}
+
 /** Sostituisce carrozzeria, ruote e pilota di un kart già montato; il resto (scudo, stelle, molla) rimane. */
 export function dress(k, id, look, { oldHead, hat, garage, sticker }) {
   const c = CHARS.find((x) => x.id === id), paint = new THREE.MeshPhysicalMaterial({ color: c.color, roughness: 0.45, clearcoat: 0.7, clearcoatRoughness: 0.12, envMapIntensity: 0.6 }), trim = std(c.dark, { roughness: 0.42 }), fender = std(c.color), fixed = new THREE.Group();
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0;
+  const made = id === 'volpe' && foxModel() ? sculpted(k, c, hat, garage, sticker) : null;
+  if (!made) {
   if (garage) { fixed.add(garage); enrich(garage); }
   else {
     fixed.add(put(box(1.45, 0.16, 3.2, 0.07), dark, 0, 0.3, 0.05), egg(paint, 0, 0.47, 1.3, 0.64, 0.33, 1.02), egg(cream, 0, 0.482, 1.3, 0.17, 0.333, 1.025), put(box(1.75, 0.11, 0.55, 0.05), trim, 0, 0.33, 1.95), put(pill(0.12, 1.55), cream, 0, 0.38, 2.28, [0, 0, Math.PI / 2]));
@@ -98,7 +116,8 @@ export function dress(k, id, look, { oldHead, hat, garage, sticker }) {
     k.tail = foxTail(); k.tail.position.set(0.3, 0.98, -0.95); k.tail.rotation.y = -0.75; k.tail.scale.setScalar(0.92); k.body.add(k.tail);
     k.scarf = [0, 1].map((i) => { const g = new THREE.Group(); g.position.set(-0.12 - i * 0.14, 1.53, -0.52); const m = put(new THREE.PlaneGeometry(0.17, 0.75, 1, 6).translate(0, -0.375, 0), std('#2fb7c9', { side: THREE.DoubleSide })); m.castShadow = true; g.add(m); k.body.add(g); return g; });
   }
-  for (const [x, z] of [[1, 1.2], [-1, 1.2], [1.08, -1.1], [-1.08, -1.1]]) { const w = new THREE.Group(), back = z < 0; w.position.set(x, back ? 0.47 : 0.43, z); w.spin = wheel(paint, back); if (back) w.scale.setScalar(1.09); w.add(w.spin); w.front = !back; w.y0 = w.position.y; k.wheels.push(w); k.add(w); }
+  }
+  for (const [x, z] of [[1, 1.2], [-1, 1.2], [1.08, -1.1], [-1.08, -1.1]]) { const w = new THREE.Group(), back = z < 0; w.position.set(x, back ? 0.47 : 0.43, z); w.spin = made ? made() : wheel(paint, back); if (back) w.scale.setScalar(1.09); w.add(w.spin); w.front = !back; w.y0 = w.position.y; k.wheels.push(w); k.add(w); }
   // Fiamme a due strati, abbastanza accese da far scattare il bagliore.
   k.flames = [1, -1].flatMap((s) => [['#ff7a12', 0.23, 1.5, 3], ['#fff0a0', 0.12, 0.9, 5]].map(([col, r, l, hot]) => { const f = put(new THREE.ConeGeometry(r, l, 14, 1, true).translate(0, l / 2, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(hot), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 0.5 * s, 0.99, -2.08, [-Math.PI / 2 - 0.2, 0, 0]); f.visible = false; k.body.add(f); return f; }));
   for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
