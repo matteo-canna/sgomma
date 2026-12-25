@@ -61,7 +61,7 @@ function decal(id) {
 }
 
 const flameGeo = [[0.23, 1.5], [0.12, 0.9]].map(([r, l]) => new THREE.ConeGeometry(r, l, 14, 1, true).translate(0, l / 2, 0));
-const flameMat = [['#ff7a12', 3], ['#fff0a0', 5]].map(([col, hot]) => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(hot), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+const flameMat = [['#ff7a12', 3], ['#fff0a0', 5]].map(([col, hot]) => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(hot), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
 
 /** Veste un kart già montato; scudo, stelle e molla rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
 export function dress(k, id, look = {}) {
@@ -91,5 +91,5 @@ export function dress(k, id, look = {}) {
   k.roll = () => { k.wheels.forEach((w, i) => { w.updateMatrix(); w.spin.updateMatrix(); four.setMatrixAt(i, m.multiplyMatrices(w.matrix, w.spin.matrix)); }); four.instanceMatrix.needsUpdate = true; }; k.roll(); k.add(four);
   // Fiamme a due strati, abbastanza accese da far scattare il bagliore.
   k.flames = [1, -1].flatMap((s) => flameGeo.map((g, i) => { const f = put(g, flameMat[i], 0.5 * s, 0.99, -2.08, [-Math.PI / 2 - 0.2, 0, 0]); f.visible = false; k.body.add(f); return f; }));
-  k.rich = true; return k;
+  k.trifles = [k.sw, ...k.scarf]; k.rich = true; return k;
 }

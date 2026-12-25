@@ -35,7 +35,7 @@ export function fuse(list) {
 }
 
 /** Quanto è grande il riquadro che si sta disegnando rispetto a uno schermo intero: nei piccoli si passa prima al modello leggero. */
-export const VIEW = { k: 1 };
+export const VIEW = { k: 1, tiny: 1.3, dark: true }; // tiny: sotto questi punti di raggio un oggetto ripetuto non si disegna; dark: se fa ombra
 const here = new THREE.Vector3();
 /** Vicino si disegna il modello pieno; lontano e nelle ombre quello leggero, senza oggetti in più. */
 export function lighten(o, reach) {
@@ -81,18 +81,19 @@ export function makeCrowd(group) {
       list.forEach((o, i) => { dummy.position.set(o.x, o.y ?? 0, o.z); dummy.rotation.set(0, o.r ?? 0, 0); dummy.scale.set(o.s ?? 1, o.sy ?? o.s ?? 1, o.s ?? 1); dummy.updateMatrix(); dummy.matrix.toArray(k.mats, i * 16); const c = ball.center.clone().applyMatrix4(dummy.matrix); k.pos.set([c.x, c.y, c.z, ball.radius * Math.max(o.s ?? 1, o.sy ?? 0)], i * 4); if (o.c) tone.set(o.c).toArray(k.colors, i * 3); });
       kinds.push(k);
     },
-    /** Prepara il riquadro `view`; `dark` è il centro della zona con le ombre. */
-    aim(view, cam, dark, half) {
+    /** Prepara il riquadro `view`; `dark` è il centro della zona con le ombre. `lazy`: tiene la scelta del fotogramma prima, fatta con un po' di margine. */
+    aim(view, cam, dark, half, px = 1e4, lazy = false) {
       cam.updateMatrixWorld(); eye.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const P = eye.planes, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
       for (const k of kinds) {
         k.slots.forEach((s, i) => { if (i !== view && s) { s.near.visible = s.far.visible = false; if (s.dark) s.dark.visible = false; } });
+        if (lazy && k.slots[view]) { const s = k.slots[view]; s.near.visible = s.near.count > 0; s.far.visible = s.far.count > 0; if (s.dark) s.dark.visible = s.dark.total > 0; continue; }
         const s = k.slots[view] ??= slot(k, k.n), far2 = (k.reach * VIEW.k) ** 2, max2 = k.max ** 2; let a = 0, b = 0, d = 0;
         const copy = (m, at, i) => { const A = m.instanceMatrix.array, M = k.mats; for (let j = 0, f = i * 16, t = at * 16; j < 16; j++) A[t + j] = M[f + j]; if (k.colors) { const C = m.instanceColor.array; C[at * 3] = k.colors[i * 3]; C[at * 3 + 1] = k.colors[i * 3 + 1]; C[at * 3 + 2] = k.colors[i * 3 + 2]; } };
         for (let i = 0; i < k.n; i++) {
           const x = k.pos[i * 4], y = k.pos[i * 4 + 1], z = k.pos[i * 4 + 2], r = k.pos[i * 4 + 3];
-          if (s.dark && Math.abs(x - dark.x) < half + r && Math.abs(z - dark.z) < half + r) copy(s.dark, d++, i);
-          const q = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; if (q > max2) continue;
-          let seen = true; for (let j = 0; j < 6 && seen; j++) { const n = P[j].normal; if (n.x * x + n.y * y + n.z * z + P[j].constant < -r) seen = false; } if (!seen) continue;
+          if (s.dark && VIEW.dark && Math.abs(x - dark.x) < half + r && Math.abs(z - dark.z) < half + r) copy(s.dark, d++, i);
+          const q = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; if (q > max2 || q > (r * px / VIEW.tiny) ** 2) continue;
+          let seen = true; const slack = r + 1 + Math.sqrt(q) * 0.05; for (let j = 0; j < 6 && seen; j++) { const n = P[j].normal; if (n.x * x + n.y * y + n.z * z + P[j].constant < -slack) seen = false; } if (!seen) continue;
           if (q < far2) copy(s.near, a++, i); else copy(s.far, b++, i);
         }
         for (const [m, n] of [[s.near, a], [s.far, b], ...(s.dark ? [[s.dark, d]] : [])]) { m.count = n; m.visible = n > 0; if (m.total !== undefined) m.total = n; if (n) for (const t of [m.instanceMatrix, m.instanceColor]) if (t) { t.clearUpdateRanges(); t.addUpdateRange(0, n * t.itemSize); t.needsUpdate = true; } }

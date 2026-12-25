@@ -7,7 +7,7 @@ import { load, painted, piece } from './modelli.js';
 const paint = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.12, ...o });
 const colored = (geo, hex) => { const g = geo.index ? geo.toNonIndexed() : geo; return tint(g, (q, c) => c.set(hex)); };
 const hot = (hex, k, o = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), ...o });
-const flame = (hex, k) => hot(hex, k, { transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const flame = (hex, k) => hot(hex, k, { transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
 const cast = (m) => { m.castShadow = true; return m; };
 
 const body = paint('#ffffff', { vertexColors: true }), fire = [[0.3, 1.7, flame('#ff7a12', 3)], [0.16, 1.05, flame('#fff0a0', 5)]];
@@ -42,7 +42,7 @@ export function star(s) { const m = cast(put(starGeo, starMats[s.punti === 3 ? 1
 export function crown() {
   const g = new THREE.Group(), top = g.top = new THREE.Group(), c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), l = x.createLinearGradient(0, 0, 0, 128);
   l.addColorStop(0, 'rgb(255 214 80/0)'); l.addColorStop(0.9, 'rgb(255 214 80/.5)'); l.addColorStop(1, 'rgb(255 214 80/0)'); x.fillStyle = l; x.fillRect(0, 0, 4, 128); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-  g.beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.6, 26, 18, 1, true).translate(0, 13, 0), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+  g.beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.6, 26, 18, 1, true).translate(0, 13, 0), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, fog: false }));
   g.add(top, g.beam);
   load('cappelli').then((m) => { if (!m) return; const geo = m.parts.Coroncina; geo.computeBoundingBox(); const b = geo.boundingBox, k = 2.1 / (b.max.x - b.min.x), o = cast(piece(geo, painted('#d6263f', false, 'cappelli'), 60, 0, -b.min.y * k, -((b.max.z + b.min.z) / 2) * k)); o.scale.setScalar(k); top.add(o); });
   return g;
@@ -50,5 +50,5 @@ export function crown() {
 
 /** Chiazza d'olio: bordo irregolare, riflette il cielo. */
 const oilShape = new THREE.Shape(Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * 6.2832, r = 1.86 * (0.93 + 0.07 * Math.sin(a * 5 + 1) + 0.04 * Math.sin(a * 9)); return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
-export const oilGeo = new THREE.ShapeGeometry(oilShape).rotateX(-Math.PI / 2), oilMat = new THREE.MeshPhysicalMaterial({ color: '#241a4d', roughness: 0.06, metalness: 0.35, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [250, 650] });
+export const oilGeo = new THREE.ShapeGeometry(oilShape).rotateX(-Math.PI / 2), oilMat = new THREE.MeshPhysicalMaterial({ color: '#241a4d', roughness: 0.06, metalness: 0.35, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessMinimum: 250, iridescenceThicknessMaximum: 650 });
 export const glueMats = [new THREE.MeshBasicMaterial({ color: '#c22a72' }), paint('#ff4f9e', { roughness: 0.12, emissive: '#5a0f35' }), new THREE.MeshBasicMaterial({ color: '#ffe3f0' })];

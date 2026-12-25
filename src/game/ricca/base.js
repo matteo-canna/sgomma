@@ -95,21 +95,24 @@ export function makeFinish(renderer) {
   main.scissorTest = true;
   const down = quad('varying vec2 v; uniform sampler2D t; uniform vec2 p; uniform float cut; vec3 s(vec2 o){ return min(texture2D(t,v+o*p).rgb,vec3(4.5)); } void main(){ vec3 c=s(vec2(0.))*4.+s(vec2(-1.))+s(vec2(1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.)); c/=8.; float l=max(c.r,max(c.g,c.b)); c*=mix(1.,smoothstep(.95,1.9,l),cut); gl_FragColor=vec4(c,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() }, cut: { value: 1 } });
   const up = quad('varying vec2 v; uniform sampler2D t; uniform vec2 p; vec3 s(float x,float y){ return texture2D(t,v+vec2(x,y)*p).rgb; } void main(){ vec3 c=s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.)+2.*(s(-1.,1.)+s(1.,1.)+s(1.,-1.)+s(-1.,-1.)); gl_FragColor=vec4(c/12.,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() } }, { blending: THREE.AdditiveBlending, transparent: true });
-  const last = quad(`varying vec2 v; uniform sampler2D t,b; uniform float glow,vig;
+  const last = quad(`varying vec2 v; uniform sampler2D t,b; uniform float glow,vig,edge; uniform vec2 p;
     vec3 neutral(vec3 c){ const float s=.8-.04,d=.15; float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o; float p=max(c.r,max(c.g,c.b)); if(p<s) return c; float k=1.-s; float q=1.-k*k/(p+k-s); c*=q/p; float g=1.-1./(d*(p-q)+1.); return mix(c,vec3(q),g); }
-    void main(){ vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*glow; c=neutral(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,.97),0.); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); c=mix(c,c*c*(3.-2.*c),.12); vec2 q=v-.5; c*=1.-vig*smoothstep(.25,.85,dot(q,q)*1.7);
-      c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }`, { t: { value: main.texture }, b: { value: chain[0].texture }, glow: { value: 0.22 }, vig: { value: 0.35 } });
+    void main(){ vec3 c=texture2D(t,v).rgb;
+      if(edge>0.){ vec3 n=texture2D(t,v+vec2(0.,p.y)).rgb,s=texture2D(t,v-vec2(0.,p.y)).rgb,e=texture2D(t,v+vec2(p.x,0.)).rgb,w=texture2D(t,v-vec2(p.x,0.)).rgb; vec3 lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w))); c=clamp(c+(c*4.-n-s-e-w)*edge,mix(lo,c,-.15),mix(hi,c,-.15)); c=max(c,0.); }
+      c+=texture2D(b,v).rgb*glow; c=neutral(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,.97),0.); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); c=mix(c,c*c*(3.-2.*c),.12); vec2 q=v-.5; c*=1.-vig*smoothstep(.25,.85,dot(q,q)*1.7);
+      c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }`, { t: { value: main.texture }, b: { value: chain[0].texture }, glow: { value: 0.22 }, vig: { value: 0.35 }, edge: { value: 0 }, p: { value: new THREE.Vector2() } });
   let W = 0, H = 0, glow = true;
   return {
     main,
     set glow(on) { glow = on; },
     size(w, h) { if (w === W && h === H) return; W = w; H = h; main.setSize(w, h); chain.forEach((c, i) => c.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); },
     view(x, y, w, h) { main.viewport.set(x, y, w, h); main.scissor.set(x, y, w, h); renderer.setRenderTarget(main); },
-    show(views) {
+    /** `scale`: quanto la scena è più piccola della tela; più lo è, più si ravvivano i contorni. */
+    show(views, scale = 1) {
       const run = (q, from, to) => { q.material.uniforms.t.value = from.texture; q.material.uniforms.p.value.set(1 / from.width, 1 / from.height); renderer.setRenderTarget(to); q.render(renderer); }, clear = renderer.autoClear;
       renderer.setScissorTest(false);
       if (glow) { let from = main; chain.forEach((c, i) => { down.material.uniforms.cut.value = i ? 0 : 1; run(down, from, c); from = c; }); renderer.autoClear = false; for (let i = chain.length - 1; i > 0; i--) run(up, chain[i], chain[i - 1]); renderer.autoClear = clear; }
-      last.material.uniforms.glow.value = glow ? 0.22 : 0; last.material.uniforms.vig.value = views > 1 ? 0 : 0.18;
+      last.material.uniforms.glow.value = glow ? 0.22 : 0; last.material.uniforms.vig.value = views > 1 ? 0 : 0.18; last.material.uniforms.edge.value = scale > 0.98 ? 0 : 0.1 + (1 - scale) * 0.35; last.material.uniforms.p.value.set(1 / W, 1 / H);
       renderer.setRenderTarget(null); const s = renderer.getSize(new THREE.Vector2()); renderer.setViewport(0, 0, s.x, s.y); last.render(renderer);
     },
   };

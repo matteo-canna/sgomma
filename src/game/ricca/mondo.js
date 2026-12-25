@@ -132,7 +132,7 @@ export function buildWorld(track) {
   }
 
   // ---------------------------------------------------------------- orizzonte
-  const shade = (lo, hi, y0, y1) => (q, c) => { const t = CLIP((q.y - y0) / (y1 - y0)); c.set(lo).lerp(new THREE.Color(hi), t * t * 0.6 + t * 0.4); }, dome = (seed, low) => { const g = new THREE.SphereGeometry(1, 40, 22), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.1 * Math.sin(x * 4 + seed) * Math.cos(z * 3.3 + seed) + 0.03 * Math.sin(x * 11 + z * 9); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return tint(g, shade(low, '#ffffff', 0, 0.9)); }, hillM = std('#ffffff', { vertexColors: true, roughness: 1 });
+  const shade = (lo, hi, y0, y1) => (q, c) => { const t = CLIP((q.y - y0) / (y1 - y0)); c.set(lo).lerp(new THREE.Color(hi), t * t * 0.6 + t * 0.4); }, dome = (seed, low) => { const g = new THREE.SphereGeometry(1, 30, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.1 * Math.sin(x * 4 + seed) * Math.cos(z * 3.3 + seed) + 0.03 * Math.sin(x * 11 + z * 9); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return tint(g, shade(low, '#ffffff', 0, 0.9)); }, hillM = std('#ffffff', { vertexColors: true, roughness: 1 });
   const far = reach / 2 + 190, h0 = track.at(0).h, big = W.horizon;
   for (const R of W.rings) {
     const list = []; for (let i = 0; i < R.n; i++) { const a = (i / R.n) * 6.283 + (R.dome === 5 ? 0.1 : 0), q = far + R.far[0] + rnd() * R.far[1]; list.push({ x: cx + Math.cos(a) * q, z: cz + Math.sin(a) * q, y: R.y, s: R.s[0] + rnd() * R.s[1], sy: R.sy[0] + rnd() * R.sy[1], r: rnd() * 6, c: R.c ? R.c[i % R.c.length] : null }); }
@@ -213,7 +213,7 @@ export function buildWorld(track) {
     group, crowd, W, sun: SUN, arrived,
     tick(t) { CLOCK.value = t; for (const f of beats) f(t); },
     /** Erba e fiori si disegnano solo vicino a chi guarda. `px`: quanti punti di schermo fa un metro a un metro. */
-    around(view, cam, dark, on, px) { for (const m of near) m.visible = on && m.boundingSphere.center.distanceTo(cam.position) < m.reach; crowd.aim(view, cam, dark, 54); air?.look(cam.position, px); },
+    around(view, cam, dark, on, px, lazy = false) { for (const m of near) m.visible = on && m.boundingSphere.center.distanceTo(cam.position) < m.reach; crowd.aim(view, cam, dark, 56, px, lazy); air?.look(cam.position, px); },
     /** Libera la memoria della scheda grafica; gli atlanti dei modelli restano per la prossima volta. */
     drop() { gone = true; const kept = new Set(); for (const a of atlasesOf(track)) load(a).then((m) => m && Object.values(m.skin).forEach((v) => kept.add(v))).catch(() => {}); Promise.resolve().then(() => group.traverse((o) => { if (!o.geometry) return; o.geometry.dispose(); o.dispose?.(); for (const m of [o.material].flat()) { for (const v of Object.values(m)) if (v?.isTexture && !v.userData.atlas) v.dispose(); m.dispose(); } })); wet?.dispose(); },
   };

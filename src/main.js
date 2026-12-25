@@ -441,7 +441,7 @@ let dareAt = 0, cheerAt = 28, last = performance.now(), acc = 0, lastCount = 4, 
 function frame(now) {
   requestAnimationFrame(frame);
   const real = (now - last) / 1000, dt = Math.min(0.1, real); last = now; acc += dt;
-  if (phase === 'race') tuner.frame(real);
+  tuner.frame(real, scene.gpu());
   musicTick();
   const inputs = [];
   for (const p of players.values()) { const k = kartOf(p); if (k) inputs[k.slot] = p.input; }

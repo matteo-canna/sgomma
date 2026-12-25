@@ -10,7 +10,24 @@ import { makeLead, makeTilt } from '../src/pad/steer.js';
 const play = (fpsAt, sec = 30) => { let q = LEVELS[0]; const log = [], t = makeTuner((v) => { q = v; log.push(v); }); for (let s = 0; s < sec;) { const dt = 1 / fpsAt(q); t.frame(dt); s += dt; } return { q, log }; };
 test('fluidità: resta al massimo se va bene, cala solo quanto serve', () => {
   assert.deepEqual(play(() => 60).log, []);
-  assert.equal(play((q) => (q > 1 ? 38 : 60)).q, 0.85);
+  assert.equal(play((q) => (q > 1 ? 38 : 60)).q, 1);
+});
+test('fluidità: due o tre intoppi isolati non tolgono nitidezza', () => {
+  const log = [], t = makeTuner((v) => log.push(v)); for (let i = 0; i < 1200; i++) t.frame(i % 100 === 40 ? 0.3 : 1 / 60); assert.deepEqual(log, []);
+});
+test('fluidità: a ogni gara si riprova un gradino più nitido', () => {
+  let q = LEVELS[0], fps = 38; const t = makeTuner((v) => { q = v; }), run = (sec) => { for (let s = 0; s < sec;) { const dt = 1 / (q > 1 ? fps : 60); t.frame(dt); s += dt; } };
+  run(10); assert.equal(q, 1); fps = 60; for (const next of [1.15, 1.3, 1.5]) { t.restart(); run(10); assert.equal(q, next); }
+  fps = 38; t.restart(); run(10); assert.equal(q, 1);
+});
+test('fluidità: a Mac caldo cala prima degli scatti, e torna nitido quando si raffredda', () => {
+  let q = LEVELS[0], heat = 0, lost = 0, air = 1, moves = 0; const t = makeTuner((v) => { q = v; moves++; }), seen = [];
+  for (let i = 0; i < 60 * 240; i++) {
+    if (i === 60 * 150) air = 3; // gara finita, finestra aperta
+    const clock = 1 - 0.65 * heat, ms = (9 * q) / LEVELS[0] / clock; heat = Math.min(1, Math.max(0, heat + (ms / 16.7 * clock * 1.4 - 0.62 * air) / 1800)); if (ms > 16.7) lost++;
+    t.frame(ms > 16.7 ? 1 / 30 : 1 / 60, ms); if (i % 1800 === 0) seen.push(q);
+  }
+  assert.equal(lost, 0); assert.ok(Math.min(...seen) < 1.5, 'doveva alleggerire'); assert.equal(q, 1.5); assert.ok(moves < 14, `troppi cambi: ${moves}`);
 });
 test('fluidità: se calare non aiuta, torna nitido', () => { assert.equal(play(() => 30).q, LEVELS[0]); });
 

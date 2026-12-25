@@ -40,7 +40,7 @@ function cloud(max, glow) {
 function skids(max) {
   const g = new THREE.BufferGeometry(), pos = new Float32Array(max * 12), col = new Float32Array(max * 16), ix = []; for (let i = 0; i < max; i++) { const k = i * 4; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
-  const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#15161a', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); o.frustumCulled = false; o.renderOrder = 1;
+  const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#15161a', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); o.frustumCulled = false; o.renderOrder = 1;
   const last = new Map(); let next = 0;
   return {
     mesh: o,

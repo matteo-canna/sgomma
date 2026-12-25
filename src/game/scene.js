@@ -3,7 +3,7 @@ import { CHARS } from './characters.js';
 import { newHeads } from '../contenuti/index.js';
 import { GLUE } from './sim.js';
 import { LUME, hook, makeFinish, std } from './ricca/base.js';
-import { pixelRatio } from './quality.js';
+import { LEVELS, makeStopwatch, pixelRatio } from './quality.js';
 import { dress, dressReady, wardrobe } from './ricca/kart.js';
 import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
 import { bomb as bombProto, crown as crownProto, glueMats, oilGeo, oilMat, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
@@ -94,11 +94,11 @@ function glueProto() {
 }
 
 export function makeScene(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' }); // i contorni li liscia `finish`: qui arriva l'immagine pronta
   let detail = 1.5;
-  const setQuality = (q) => { detail = q; };
+  const setQuality = (q) => { detail = q; }, clock = makeStopwatch(renderer.getContext());
   const stage = new THREE.Scene(), haze = new THREE.Color(), finish = makeFinish(renderer), effects = makeEffects(), sky = makeSky();
-  stage.background = haze; stage.fog = new THREE.Fog(haze, 150, 760);
+  stage.matrixWorldAutoUpdate = false; stage.background = haze; stage.fog = new THREE.Fog(haze, 150, 760);
   const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); stage.add(hemi, sun, sun.target, sky, effects.group);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 20, far: 330 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.5;
@@ -121,9 +121,10 @@ export function makeScene(canvas) {
   const prepare = (track) => Promise.all(atlasesOf(track).map(load));
   /** Le ombre coprono la zona davanti a chi guarda, a scatti di un punto per non tremare. */
   const ahead = new THREE.Vector3();
-  function aimShadow(cam) {
+  function aimShadow(cam, small) {
+    const half = small ? 38 : 52, box = sun.shadow.camera; if (box.right !== half) { Object.assign(box, { left: -half, right: half, top: half, bottom: -half }); box.updateProjectionMatrix(); } // nei riquadri piccoli le ombre lontane non si leggono
     const res = detail > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== res) { sun.shadow.mapSize.set(res, res); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-    cam.getWorldDirection(ahead).setY(0).normalize().multiplyScalar(36).add(cam.position).setY(0); const step = 104 / res * 4; ahead.set(Math.round(ahead.x / step) * step, 0, Math.round(ahead.z / step) * step);
+    cam.getWorldDirection(ahead).setY(0).normalize().multiplyScalar(half * 0.69).add(cam.position).setY(0); const step = (half * 2) / res * 4; ahead.set(Math.round(ahead.x / step) * step, 0, Math.round(ahead.z / step) * step);
     sun.target.position.copy(ahead); sun.position.copy(ahead).addScaledVector(world.sun, 170); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
   }
 
@@ -150,7 +151,7 @@ export function makeScene(canvas) {
   const ropeGeo = new THREE.CylinderGeometry(0.1, 0.1, 1, 8).rotateX(Math.PI / 2), ropeMat = new THREE.MeshBasicMaterial({ color: '#ff3b4e' });
 
   // Scatole: tutte in un disegno solo.
-  const crateGeo = new RoundedBoxGeometry(1.9, 1.9, 1.9, 4, 0.3), crateMat = new THREE.MeshPhysicalMaterial({ map: boxTex, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#ffb300', emissiveMap: boxTex, emissiveIntensity: 0.35 }); let crates = null; const cratePose = new THREE.Object3D();
+  const crateGeo = new RoundedBoxGeometry(1.9, 1.9, 1.9, 2, 0.3), crateMat = new THREE.MeshPhysicalMaterial({ map: boxTex, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#ffb300', emissiveMap: boxTex, emissiveIntensity: 0.35 }); let crates = null; const cratePose = new THREE.Object3D();
   function makeCrates(n) {
     const o = new THREE.InstancedMesh(crateGeo, crateMat, n); o.castShadow = true; o.customDepthMaterial = DARK.plain; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o;
   }
@@ -178,7 +179,20 @@ export function makeScene(canvas) {
     fetchKarts(); buildKarts();
     if (crates) { stage.remove(crates); crates.dispose(); } stage.add(crates = makeCrates(r.boxes.length));
     movers = r.movers.map(() => { const m = makeMover(r.track.mover); stage.add(m); return m; });
-    cams.forEach((c) => { c.fresh = true; });
+    cams.forEach((c) => { c.fresh = true; }); fast.length = 0;
+    Promise.all([world.arrived, dressReady(r.karts), prepare(r.track)]).then(() => { if (race === r) untried = true; });
+  }
+  /**
+   * Prova generale: un fotogramma minuscolo con tutto acceso, anche ciò che apparirà solo in gara (oggetti, scudo,
+   * molla, turbo, scoppi). La scheda grafica prepara qui i suoi programmi, altrimenti il primo razzo farebbe uno scatto.
+   */
+  let untried = false, props = null, turn = 0; const fast = [];
+  function rehearse() {
+    props ??= new THREE.Group().add(rocketProto(), bombProto(), starMesh({ punti: 1, x: 0, z: 0 }), starMesh({ punti: 3, x: 0, z: 0 }), mesh(oilGeo, oilMat), glueProto(), mesh(ropeGeo, ropeMat), mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true })));
+    stage.add(props); world.around(0, cams[0], sun.target.position, true, 1); const was = []; // gli oggetti ripetuti nascono al primo sguardo
+    stage.traverse((o) => { if (o.isLight) return; was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    stage.updateMatrixWorld(); finish.view(0, 0, 8, 8); renderer.render(stage, cams[0]);
+    for (const [o, seen, cull] of was) { o.visible = seen; o.frustumCulled = cull; } stage.remove(props);
   }
   const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
@@ -255,21 +269,24 @@ export function makeScene(canvas) {
 
   /** views: [{ slot, x, y, w, h }] in frazioni di schermo, y dall'alto; slot null = panoramica, `pose` = inquadratura decisa da chi chiama. */
   function render(views, dt, t) {
-    const w = canvas.clientWidth, hh = canvas.clientHeight, size = renderer.getSize(new THREE.Vector2()), q = pixelRatio(detail, w, hh, views.length, devicePixelRatio);
-    if (Math.abs(renderer.getPixelRatio() - q) > 0.001) renderer.setPixelRatio(q);
+    const w = canvas.clientWidth, hh = canvas.clientHeight, size = renderer.getSize(new THREE.Vector2()), sharp = pixelRatio(LEVELS[0], w, hh, views.length, devicePixelRatio), q = Math.min(sharp, pixelRatio(detail, w, hh, views.length, devicePixelRatio));
+    // La tela resta alla misura piena: cambia solo la scena, che poi si ingrandisce.
+    if (Math.abs(renderer.getPixelRatio() - sharp) > 0.001) renderer.setPixelRatio(sharp); clock.start();
     if (size.x !== w || size.y !== hh) renderer.setSize(w, hh, false);
     world.tick(t); effects.tick(dt, race, karts); shake = Math.max(0, shake - dt * 1.4); finish.size(Math.round(w * q), Math.round(hh * q)); finish.glow = detail > 0.7; renderer.setScissorTest(false);
+    if (untried) { untried = false; rehearse(); }
+    stage.updateMatrixWorld(); turn++; // una volta sola, non per ogni riquadro
     views.forEach((v, i) => {
       const cam = cams[i], pw = Math.round(v.w * w), ph = Math.round(v.h * hh), px = Math.round(v.x * w), py = Math.round((1 - v.y - v.h) * hh);
       cam.aspect = pw / ph; if (cam.view?.enabled) cam.clearViewOffset(); if (v.pose) v.pose(cam, t, pw, ph); else if (v.slot === null) orbit(cam, t, v.on); else chase(cam, v.slot, dt, v.h < 1);
-      sky.position.copy(cam.position);
+      sky.position.copy(cam.position); sky.updateMatrixWorld();
       // Chi segue da vicino non deve coprire la visuale.
-      const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { if (j !== v.slot && m.position.distanceTo(cam.position) < 5.5) m.visible = false; if (m.badge) m.badge.visible = v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
-      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / 800)); aimShadow(cam); world.around(i, cam, sun.target.position, detail > 0.9, metre); effects.lens(metre);
+      const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && far < 5.5) m.visible = false; if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
+      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434); VIEW.tiny = 2.8 - detail; VIEW.dark = detail > 0.7; aimShadow(cam, views.length > 2); world.around(i, cam, sun.target.position, detail > 0.9, metre, views.length > 2 && (i + turn) % 2 === 0 && v.slot !== null && fast[i] === v.slot); fast[i] = v.slot; effects.lens(metre);
       finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); renderer.render(stage, cam);
       karts.forEach((m, j) => { m.visible = shown[j]; });
     });
-    finish.show(views.length);
+    finish.show(views.length, q / sharp); clock.stop();
   }
-  return { setRace, setQuality, prepare, spot, model: (i) => karts[i], get world() { return world; }, sync, render, boom, gust, renderer, stage, sun };
+  return { setRace, setQuality, prepare, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, renderer, stage, sun };
 }
