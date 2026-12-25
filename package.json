@@ -29,5 +29,18 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "vite": "^8.4.6"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "minimatch": "^11.0.8",
+      "semver": "^7.8.6",
+      "tar": "^8.0.2"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.8"
+    },
+    "node-gyp": {
+      "tar": "^8.0.2"
+    }
   }
 }
