@@ -8,3 +8,12 @@ app-web
 .dev.vars*
 public/aggiornamento
 __pycache__/
+*.dmg
+*.blockmap
+*.app
+*.zip
+*.log
+*.tmp
+*.swp
+.vite
+coverage
