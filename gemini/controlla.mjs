@@ -67,17 +67,48 @@ const FIRST = {
   'suoni.json': (d) => sfx(d, ['pecora', 'rotolacampo', 'neve', 'sorpasso', 'primo', 'votato', 'entra', 'conto']),
   'testi.json': (d) => { need(str(d.guida), 'guida mancante'); for (const k of ['partenza', 'sorpasso', 'colpito', 'pecora', 'ultimogiro', 'vittoria']) need(list(d.telecronaca?.[k]).length > 0 && d.telecronaca[k].every((t) => str(t) && t.length <= 60), `telecronaca ${k}`); },
 };
-const LINES = ['partenza', 'sorpasso', 'colpito', 'ultimogiro', 'vittoria', 'molla', 'colla', 'spinta', 'ostacolo'], PRIZES = ['ostacoli', 'colpito', 'colla', 'salti', 'derapate', 'sorpassi', 'barriere', 'erba', 'oggetti', 'rimonta'];
+const LINES = 'partenza sorpasso colpito ultimogiro vittoria molla colla spinta ostacolo corona coronapersa stella ultimo fotofinish'.split(' '), PRIZES = 'ostacoli colpito colla salti derapate sorpassi barriere erba oggetti rimonta testa coda parate tamponi volo clacson'.split(' ');
+const CAST = 'volpe orso rana pinguino leone maiale gatto coniglio'.split(' '), OLD_ITEMS = 'turbo olio razzo scudo bomba fulmine vernice capogiro molla colla'.split(' '), OLD_TRACKS = 'prato deserto ghiaccio spiaggia notte vulcano'.split(' ');
+const text = (v, max) => str(v) && v.length <= max, many = (v, n, max, name) => need(list(v).length === n && v.every((t) => text(t, max)) && new Set(v).size === n, `${name}: ne servono ${n}, tutti diversi, massimo ${max} caratteri`);
+const names = (v, name) => need(new Set(list(v).map((o) => o.id)).size === list(v).length && list(v).every((o) => /^[a-z][a-z0-9]*$/.test(o.id)), `${name}: id ripetuti o non validi`);
+const count = (v, n, name) => need(list(v).length === n, `${name}: ne servono ${n}, trovati ${list(v).length}`);
+const EFFECTS = { velocita: [0.7, 1.4], sterzo: [0.6, 1.5], aderenza: [0.4, 1], gravita: [0.4, 1.5], scala: [0.5, 1.6], rimbalzo: [0.5, 3] };
+const MEASURES = [...PRIZES, 'vittorie', 'gare', 'podi', 'piste', 'personaggi'];
+const goal = (o, name) => need(text(o.nome, 22) && text(o.testo, 60) && MEASURES.includes(o.misura) && num(o.quanto, 1, 10000), `${name} ${o.id}: testi, misura o quantità`);
+// "#kart00" sta per il colore del giocatore: per il controllo vale come un colore qualsiasi.
+const paint = (v) => list(v).map((f) => ({ ...f, colore: f.colore === '#kart00' ? '#ffffff' : f.colore }));
 const SECOND = {
-  ...Object.fromEntries(['spiaggia', 'notte', 'vulcano', 'coppie'].map((n) => [`musica-${n}.json`, (d) => { song(d, n); need(n === 'coppie' || d.ultimoGiro, `${n}: manca ultimoGiro`); }])),
-  'suoni-serata.json': (d) => sfx(d, ['squadra', 'spinta', 'pareggio', 'premio', 'conferma', 'quasi']),
+  ...Object.fromEntries('spiaggia notte vulcano corona stelle pazza coppie premi'.split(' ').map((n) => [`musica-${n}.json`, (d) => { song(d, n); need(!OLD_TRACKS.includes(n) || d.ultimoGiro, `${n}: manca ultimoGiro`); }])),
+  'suoni-serata.json': (d) => sfx(d, 'squadra spinta pareggio premio conferma quasi corona coronapersa stella stellona regola scade traguardo calamita soffio tamponamento'.split(' ')),
+  'clacson.json': (d) => { sfx(d, CAST); for (const k of CAST) need(list(d[k]).every((t) => (t.ritardo ?? 0) + t.durata <= 0.81), `clacson ${k}: più lungo di 0,8 secondi`); },
   'testi-serata.json': (d) => {
-    for (const k of LINES) { need(list(d.telecronaca?.[k]).length === 8, `telecronaca ${k}: servono 8 frasi`); for (const t of list(d.telecronaca?.[k])) need(str(t) && t.length <= 45 && t.split('{nome}').length === 2 && (k !== 'ostacolo' || t.includes('{cosa}')), `telecronaca ${k}: "${t}"`); }
-    need(list(d.squadre).length === 8 && d.squadre.every((q) => q?.length === 2 && q.every((n) => str(n) && n.length <= 14)), 'squadre: 8 coppie di nomi, massimo 14 caratteri');
-    for (const k of PRIZES) { const x = d.premi?.[k]; need(str(x?.titolo) && x.titolo.length <= 24 && str(x?.motivo) && x.motivo.length <= 60 && x.motivo.includes('{nome}') && x.motivo.includes('{n}'), `premio ${k}`); }
-    need(str(d.regoleCoppie) && d.regoleCoppie.split(/\s+/).length <= 60, 'regoleCoppie: massimo 60 parole');
+    for (const k of LINES) { count(d.telecronaca?.[k], 12, `telecronaca ${k}`); for (const t of list(d.telecronaca?.[k])) need(text(t, 45) && t.split('{nome}').length === 2 && (k !== 'ostacolo' || t.includes('{cosa}')), `telecronaca ${k}: "${t}"`); }
+    need(list(d.squadre).length === 16 && d.squadre.every((q) => q?.length === 2 && q.every((n) => text(n, 14))), 'squadre: 16 coppie di nomi, massimo 14 caratteri');
+    for (const k of PRIZES) { const x = d.premi?.[k]; need(text(x?.titolo, 24) && list(x?.motivi).length === 2 && x.motivi.every((m) => text(m, 60) && m.includes('{nome}') && m.includes('{n}')), `premio ${k}`); }
+    for (const k of ['coppie', 'corona', 'stelle', 'pazza']) need(str(d.regole?.[k]) && d.regole[k].split(/\s+/).length <= 60, `regole ${k}: massimo 60 parole`);
+    many(d.consigli, 30, 60, 'consigli'); many(d.penitenze, 20, 70, 'penitenze'); many(d.cori, 8, 30, 'cori');
   },
-  'piste.json': FIRST['piste.json'],
+  'piste.json': (d) => { count(d, 4, 'piste'); FIRST['piste.json'](d); },
+  'personaggi.json': (d) => { count(d.personaggi, 4, 'personaggi'); FIRST['personaggi.json'](d); for (const c of list(d.personaggi)) { need(num(c.speed, 0.996, 1.015), `${c.id}: speed tra 0.996 e 1.015`); const b = d.battute?.[c.id]; need(list(b?.vittoria).length === 5 && list(b?.ultimo).length === 5, `battute ${c.id}: 5 e 5`); } },
+  'garage.json': (d) => {
+    for (const [k, n, max] of [['carrozzerie', 6, 10], ['cappelli', 8, 5]]) { count(d[k], n, k); names(d[k], k); for (const o of list(d[k])) { need(text(o.nome, 16), `${o.id}: nome`); shapes(paint(o.forme), max, o.id); } }
+    count(d.adesivi, 12, 'adesivi'); names(d.adesivi, 'adesivi'); for (const o of list(d.adesivi)) { need(text(o.nome, 16), `${o.id}: nome`); svg(o.disegno, o.id); }
+  },
+  'modalita.json': (d) => {
+    count(d.pazza, 16, 'pazza'); names(d.pazza, 'pazza'); const ids = list(d.pazza).map((o) => o.id);
+    for (const o of list(d.pazza)) { const e = Object.entries(o.effetti ?? {}); need(str(o.nome) && text(o.avviso, 28) && num(o.secondi, 8, 14), `${o.id}: nome, avviso o secondi`); need(e.length >= 1 && e.length <= 3 && e.every(([k, v]) => (EFFECTS[k] ? num(v, ...EFFECTS[k]) : k === 'specchio' ? typeof v === 'boolean' : k === 'oggetto' && (v === null || OLD_ITEMS.includes(v)))), `${o.id}: effetti fuori limite`); }
+    count(d.maiDiSeguito, 10, 'maiDiSeguito'); need(list(d.maiDiSeguito).every((q) => q?.length === 2 && q.every((x) => ids.includes(x))), 'maiDiSeguito: id sconosciuti');
+    count(d.stelle, 8, 'stelle'); list(d.stelle).forEach((q, i) => need(list(q).length === 14 && q.every((x) => num(x.f, 0, 1) && num(x.lat, -7, 7) && [1, 3].includes(x.punti)) && q.filter((x) => x.punti === 3).length === 4, `stelle, schema ${i + 1}`));
+    count(d.tornei, 8, 'tornei'); for (const t of list(d.tornei)) need(text(t.nome, 22) && text(t.descrizione, 60) && list(t.gare).length === 4 && t.gare.every((g) => OLD_TRACKS.includes(g.pista) && ['gara', 'coppie', 'corona', 'stelle', 'pazza'].includes(g.modo)), `torneo ${t.nome}`);
+    many(d.varianti, 10, 70, 'varianti');
+  },
+  'sfide.json': (d) => {
+    for (const [k, n] of [['lampo', 40], ['coppia', 6]]) { count(d[k], n, k); for (const o of list(d[k])) { goal(o, k); need(['gara', 'serata'].includes(o.dove) && [1, 2, 3].includes(o.difficolta) && (k === 'lampo' || o.dove === 'gara'), `${k} ${o.id}: dove o difficolta`); } }
+    count(d.album, 30, 'album'); names([...list(d.lampo), ...list(d.coppia), ...list(d.album)], 'sfide'); for (const o of list(d.album)) { goal(o, 'album'); svg(o.icona, o.id); }
+    for (const [r, n] of [['comune', 15], ['rara', 10], ['epica', 5]]) count(list(d.album).filter((o) => o.rarita === r), n, `album, ${r}`);
+    count(d.patenti, 8, 'patenti'); need(list(d.patenti).every((o, i, a) => text(o.nome, 22) && num(o.gare, 0, 10000) && (!i || o.gare > a[i - 1].gare)), 'patenti: nome o gare non crescenti');
+    for (const k of 'gas sterzo derapata oggetto striscia rampa scudo traguardo'.split(' ')) { const x = d.allenamento?.[k]; need(text(x?.mac, 70) && text(x?.telefono, 35) && text(x?.riuscito, 35), `allenamento ${k}`); }
+  },
 };
 const FILES = first ? FIRST : SECOND;
 for (const [file, check] of Object.entries(FILES)) {

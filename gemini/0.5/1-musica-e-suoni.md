@@ -7,7 +7,7 @@ Già presenti (versione 0.4):
 - piste: Prato, Deserto, Ghiaccio, Spiaggia, Notte Stellata, Vulcano;
 - personaggi: Zoe la volpe, Bruno l'orso, Gigi la rana, Ugo il pinguino, Milo il leone, Lola il maiale, Cleo il gatto, Toto il coniglio;
 - oggetti: turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro, molla (salto lungo), colla (macchia che rallenta).
-In arrivo nella 0.5: la modalità "Sfida a Coppie", due contro due.
+In arrivo: Sfida a Coppie (due contro due), Acchiappa Corona (punti per ogni secondo con la corona), Caccia alle Stelle (90 secondi), Gara Pazza (una mini-regola buffa ogni 15 secondi), garage con kart da decorare, sfide e album dei traguardi.
 
 ## Regole per tutti i compiti
 - Tutto originale: niente nomi, personaggi, oggetti, musiche o grafica di Nintendo o di altri giochi.
@@ -15,6 +15,7 @@ In arrivo nella 0.5: la modalità "Sfida a Coppie", due contro due.
 - Svolgi tutti i compiti nell'ordine, con un titolo per ognuno. Non farmi domande: se manca qualcosa scegli tu e scrivilo in una riga.
 - Un altro sviluppatore sta modificando il gioco nello stesso momento. Consegna solo i file indicati in "Consegna": non proporre modifiche al codice.
 - Se hai accesso alla cartella del progetto, scrivi soltanto dentro `KKK Kart/gemini/risposte-0.5/`. Non toccare nient'altro.
+- Se la risposta è troppo lunga, fermati alla fine di un file o di una voce completa e scrivi "CONTINUA": ti risponderò "vai". Non accorciare mai i dati.
 - I formati sono fissi: non aggiungere, togliere o rinominare campi. Il JSON deve essere valido: virgolette doppie, niente commenti, niente virgola finale, niente puntini di sospensione al posto dei dati.
 
 Il tuo ruolo: compositore per videogiochi.
@@ -39,14 +40,17 @@ Ogni nota è [inizio in quarti dall'inizio del brano, nota, durata in quarti]. T
 Note ammesse: da C1 a B7, con # o b. Nel ritmo solo cassa, rullante, piatto.
 
 ## Compiti
-1. Scrivi 3 brani completi di 16 battute che si ripetano senza stacco: "spiaggia" (estivo, saltellante), "notte" (misterioso ma allegro, con luccichii acuti), "vulcano" (teso, incalzante, ritmo forte). Tutte le note scritte per esteso, almeno melodia, basso e ritmo.
-2. Per ognuno indica l'ultimo giro: velocità maggiore e una traccia in più.
-3. Scrivi un brano "coppie" di 8 battute, da sfida tra due squadre, per la schermata in cui si formano le coppie.
-4. Scrivi gli effetti sonori: `squadra` (due squadre pronte), `spinta` (il compagno ti lancia avanti), `pareggio`, `premio` (premio buffo a fine serata), `conferma` (tocco di un pulsante), `quasi` (sei a un soffio da chi precede).
-5. Controlla: nessuna nota oltre la fine, volumi delle tracce tra 0.05 e 0.20, nessuna melodia che ricordi brani famosi.
+1. Scrivi 3 brani di pista, 16 battute, che si ripetano senza stacco: "spiaggia" (estivo, saltellante), "notte" (misterioso ma allegro, con luccichii acuti), "vulcano" (teso, incalzante, ritmo forte). Per ognuno: melodia, contromelodia, basso e ritmo, tutte le note per esteso, più l'ultimo giro (più veloce, con una traccia in più).
+2. Scrivi 3 brani di modalità, 16 battute: "corona" (regale e buffo, da inseguimento), "stelle" (scintillante, da conto alla rovescia), "pazza" (cambia carattere ogni 4 battute).
+3. Scrivi "coppie", 8 battute, da sfida tra due squadre, e "premi", 8 battute, da cerimonia comica di fine serata.
+4. Scrivi 16 effetti sonori: `squadra` (squadre pronte), `spinta` (il compagno ti lancia), `pareggio`, `premio`, `conferma` (tocco di un pulsante), `quasi` (a un soffio da chi precede), `corona` (la prendi), `coronapersa`, `stella` (una stella), `stellona` (vale 3), `regola` (parte una mini-regola), `scade` (ultimi 10 secondi), `traguardo` (sfida riuscita), `calamita` (aggancio), `soffio` (onda d'aria), `tamponamento` (colpo buffo).
+5. Scrivi 8 clacson, uno per personaggio, che facciano ridere e si riconoscano a occhi chiusi: volpe, orso, rana, pinguino, leone, maiale, gatto, coniglio. Durata totale massima 0,8 secondi.
+6. Controlla ogni brano: nessuna nota oltre la fine, volumi delle tracce tra 0.05 e 0.20, melodie diverse tra loro e che non ricordino brani famosi. Se puoi eseguire codice, verifica davvero i JSON.
+7. Chiudi con una tabella: brano, bpm, umore, momento più riconoscibile.
 
-## Consegna: cinque file
+## Consegna: dieci file
 - `musica-spiaggia.json`, `musica-notte.json`, `musica-vulcano.json`: formato sopra, con in più `"ultimoGiro": { "bpm": 165, "traccia": { "ruolo": "", "onda": "", "volume": 0.1, "note": [] } }`.
-- `musica-coppie.json`: stesso formato, con `"ultimoGiro": null`.
-- `suoni-serata.json`: i 6 effetti con le chiavi scritte sopra, da 1 a 5 toni ciascuno.
-Un blocco di codice per file, con il nome del file sopra. Se la risposta è troppo lunga, fermati alla fine di un file e scrivi "CONTINUA": ti risponderò "vai".
+- `musica-corona.json`, `musica-stelle.json`, `musica-pazza.json`, `musica-coppie.json`, `musica-premi.json`: stesso formato, con `"ultimoGiro": null`.
+- `suoni-serata.json`: i 16 effetti, con le chiavi scritte sopra, da 1 a 5 toni ciascuno.
+- `clacson.json`: gli 8 clacson, con l'id del personaggio come chiave, da 1 a 5 toni ciascuno.
+Un blocco di codice per file, con il nome del file sopra.

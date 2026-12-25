@@ -1,52 +1,83 @@
-# Lista di lavoro di Claude, versione 0.5
+# Lista di lavoro di Claude: dalla 0.5 alla 0.8
 
 Aggiornata il 25 dicembre 2026. La 0.4.0 è pubblicata (punto di ritorno `v0.4.0`). La lista precedente è in `docs/lista-0.3-0.4.md`.
-Claude e Gemini lavorano insieme: Gemini consegna solo dati in `KKK Kart/gemini/risposte-0.5/`, il codice lo tocca solo Claude. Regole in `gemini/0.5/LEGGIMI.md`.
+Quattro uscite, ognuna completa e giocabile da sola: con l'aggiornamento automatico conviene pubblicare spesso.
+Gemini consegna solo dati in `KKK Kart/gemini/risposte-0.5/`, il codice lo tocca solo Claude. Regole in `gemini/0.5/LEGGIMI.md`.
 
-## Fase 1. Mentre Gemini lavora
-**Leggibilità dal divano**
+## Uscita 0.5: si legge dal divano, si gioca a coppie
+**Schermo del Mac**
 - [ ] Posizione e giro in riquadri scuri, più grandi, lontani dai bordi.
 - [ ] Telecamera più alta quando si gioca in tre o quattro.
 - [ ] Mappa: puntini più grandi per le persone, contorno netto.
 - [ ] Casella dell'oggetto nascosta quando è vuota, con un lampo quando arriva qualcosa.
-- [ ] Bordo viola sul riquadro di chi ha il capogiro, rosa per chi è sulla colla.
+- [ ] Bordo viola per chi ha il capogiro, rosa per chi è sulla colla.
+- [ ] Segni oltre ai colori (forma o iniziale) per chi confonde rosso e verde.
 - [ ] Frecce gialle all'esterno delle curve strette.
+- [ ] Avviso "arriva un razzo" con la direzione, e distacco da chi precede.
 - [ ] Scritta "CPU" sui kart del computer, in attesa e all'arrivo.
 - [ ] A fine gara: sfondo sfocato, senza la riga dello schermo diviso.
 
 **Telefono**
 - [ ] Muso e nome al posto dei millisecondi; resta un pallino di stato.
 - [ ] Tasto oggetto che pulsa quando è pronto, più lontano dal Gas.
-- [ ] "Gas automatico" facoltativo, per i bambini.
+- [ ] Tasto clacson.
+- [ ] Aiuti facoltativi per ogni giocatore: gas automatico e sterzo assistito, per i bambini.
 
 **Sfida a Coppie**
-- [ ] Scelta della modalità e delle squadre dal telefono; il computer completa le coppie.
-- [ ] Regole: oggetti che non colpiscono il compagno, spinta amica tamponandolo, punti sommati.
-- [ ] Punteggio di squadra sullo schermo, segno sopra il compagno, bordo della squadra sul telefono.
-- [ ] Prove automatiche delle regole e gare simulate, con nomi e suoni provvisori.
+- [ ] Scelta della modalità dal telefono del primo giocatore; squadre a caso o a scelta; il computer completa le coppie.
+- [ ] Oggetti che non colpiscono il compagno, spinta amica tamponandolo, punti sommati.
+- [ ] Punteggio di squadra, segno sopra il compagno, bordo della squadra sul telefono.
+- [ ] Torneo a coppie di 4 gare.
 
-**Attacchi per Gemini**
-- [ ] Musica propria per ogni pista, con quella attuale di riserva.
-- [ ] Conteggi per i premi di fine serata (ostacoli, testacoda, derapate, sorpassi) e schermata dei premi, con testi provvisori.
-- [ ] Voto con 8 piste, sul Mac e sul telefono.
+**Da Gemini:** musica, suoni, clacson, telecronaca, nomi delle squadre, critica.
 
-## Fase 2. Unione, una consegna alla volta
-| Ordine | Consegna | Cosa verifico |
-|---|---|---|
-| 1 | `testi-serata.json` | Lunghezze, parole neutre, premi giusti |
-| 2 | `musica-*.json`, `suoni-serata.json` | Ripetizione, volume, nessun accavallamento |
-| 3 | Immagini | Peso, scritte, angolo della versione libero |
-| 4 | `piste.json` | 20 gare simulate per pista, leggibilità, spazio per Molla e Colla |
-| 5 | `critica-0.4.md` | Ogni problema verificato nel gioco prima di correggerlo |
+## Uscita 0.6: serate sempre diverse
+- [ ] **Base comune delle modalità:** durata, punteggio, condizione di vittoria e schermate separate dalla gara normale, così ogni modalità nuova non tocca le altre.
+- [ ] **Acchiappa Corona:** 2 minuti, un punto al secondo a chi la tiene, furto con contatto od oggetto, computer che insegue.
+- [ ] **Caccia alle Stelle:** 90 secondi, stelle da 1 e 3 punti, stelle che cadono a chi viene colpito, finale doppio.
+- [ ] **Gara Pazza:** una mini-regola ogni 15 secondi (gravità, dimensioni, velocità, oggetti per tutti), con avviso prima.
+- [ ] **Oggetti:** Calamita (traina e ruba) e Soffio (spinge e respinge i razzi), già progettati da Gemini.
+- [ ] **Regolatore del caos:** calmo, normale, scatenato; cambia quante scatole ci sono e quali oggetti escono.
+- [ ] **Tornei pronti** con piste e modalità miste, scelti dal telefono.
+- [ ] **Premi buffi di fine serata:** 16 conteggi durante le gare e cerimonia finale.
+- [ ] Consigli e penitenze sul telefono di chi aspetta il turno.
 
-Ogni consegna è indipendente: se una tarda, si pubblica senza. Dopo ogni unione: prove automatiche, una gara, punto di ritorno.
+**Da Gemini:** mini-regole, schemi di stelle, tornei, premi, musica e immagini delle modalità.
 
-## Fase 3. Chiusura
-- [ ] Equilibrio di personaggi e oggetti misurato di nuovo, anche a coppie.
-- [ ] Prove complete con telefoni simulati e aggiornamento da 0.4 a 0.5 in locale.
-- [ ] Pubblicazione, solo con l'ok di Matteo. Se cambiano `electron/`, `server/` o `shared/` serve anche un DMG nuovo.
+## Uscita 0.7: garage, personaggi e piste
+- [ ] **Garage sul telefono:** carrozzeria, cappello e adesivo; solo aspetto, nessun vantaggio. Il telefono ricorda la scelta.
+- [ ] **12 personaggi:** scelta comoda anche su schermi piccoli, velocità riequilibrate.
+- [ ] **10 piste:** voto a pagine, e "scegli per noi" che evita quelle appena fatte.
+- [ ] **Piste al contrario e di notte:** varianti ricavate da quelle esistenti, provate una per una.
+- [ ] **Scorciatoie rischiose** su due piste: passaggi stretti che convengono solo a chi li centra.
+- [ ] **Mondo più vivo:** polvere, gocce, coriandoli, segni delle gomme, tifosi a bordo pista.
+- [ ] Fluidità: misurare quattro kart decorati sulla pista più pesante e alleggerire dove serve.
+
+**Da Gemini:** 4 piste, 4 personaggi, carrozzerie, cappelli, adesivi, immagine del garage.
+
+## Uscita 0.8: un motivo per un'altra partita
+- [ ] **Sfide lampo** prima della gara, con un piccolo punto bonus per la serata.
+- [ ] **Album delle figurine** e patenti, conservati sul telefono di ognuno.
+- [ ] **Allenamento** di un minuto per chi non ha mai giocato, anche mentre gli altri si collegano.
+- [ ] **Replay degli ultimi 6 secondi** all'arrivo, al rallentatore.
+- [ ] **Giro fantasma:** corsa contro il proprio tempo migliore, per chi gioca da solo.
+- [ ] **Cartolina della serata:** immagine con classifica e premi, da salvare e mandare in chat.
+
+**Da Gemini:** sfide, figurine, patenti, passi dell'allenamento.
+
+## In ogni uscita
+- [ ] Unione di una consegna alla volta: controllo automatico, correzioni, prove, punto di ritorno.
+- [ ] Regole nuove con prove automatiche; 20 gare simulate per pista e modalità.
+- [ ] Equilibrio misurato di nuovo: ogni personaggio vicino al 25% di vittorie, nessun oggetto dominante.
+- [ ] Prove con quattro telefoni simulati, a schermo grande e nella finestra minima.
+- [ ] Aggiornamento dalla versione precedente provato in locale.
+- [ ] Documenti aggiornati. Pubblicazione solo con l'ok di Matteo.
+- [ ] Se cambiano `electron/`, `server/` o `shared/` serve anche un DMG nuovo: cerco di evitarlo.
+
+Se una consegna di Gemini tarda, l'uscita parte con contenuti provvisori scritti da Claude.
 
 ## Da provare con Matteo
 - [ ] iPhone vero in Wi-Fi e con dati mobili, sterzo inclinato, un Android.
 - [ ] Volume e suoni, compresi Molla e Colla.
+- [ ] Una serata vera con almeno quattro persone, usando le prove scritte in `critica-0.4.md`.
 - [ ] Un Mac Apple Silicon, se ne troviamo uno.

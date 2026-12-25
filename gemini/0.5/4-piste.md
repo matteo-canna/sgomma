@@ -1,4 +1,4 @@
-# Due piste nuove
+# Quattro piste nuove
 
 ## Il gioco
 "Sgomma" è un gioco di kart 3D per serate tra amici. Lo schermo è un Mac, ogni telefono diventa il volante inquadrando un QR. Giocano da 1 a 4 persone a schermo diviso, con turni fino a 8 amici; il computer guida i kart rimasti liberi. Una gara dura 3 giri, circa 100 secondi.
@@ -7,7 +7,7 @@ Già presenti (versione 0.4):
 - piste: Prato, Deserto, Ghiaccio, Spiaggia, Notte Stellata, Vulcano;
 - personaggi: Zoe la volpe, Bruno l'orso, Gigi la rana, Ugo il pinguino, Milo il leone, Lola il maiale, Cleo il gatto, Toto il coniglio;
 - oggetti: turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro, molla (salto lungo), colla (macchia che rallenta).
-In arrivo nella 0.5: la modalità "Sfida a Coppie", due contro due.
+In arrivo: Sfida a Coppie (due contro due), Acchiappa Corona (punti per ogni secondo con la corona), Caccia alle Stelle (90 secondi), Gara Pazza (una mini-regola buffa ogni 15 secondi), garage con kart da decorare, sfide e album dei traguardi.
 
 ## Regole per tutti i compiti
 - Tutto originale: niente nomi, personaggi, oggetti, musiche o grafica di Nintendo o di altri giochi.
@@ -15,6 +15,7 @@ In arrivo nella 0.5: la modalità "Sfida a Coppie", due contro due.
 - Svolgi tutti i compiti nell'ordine, con un titolo per ognuno. Non farmi domande: se manca qualcosa scegli tu e scrivilo in una riga.
 - Un altro sviluppatore sta modificando il gioco nello stesso momento. Consegna solo i file indicati in "Consegna": non proporre modifiche al codice.
 - Se hai accesso alla cartella del progetto, scrivi soltanto dentro `KKK Kart/gemini/risposte-0.5/`. Non toccare nient'altro.
+- Se la risposta è troppo lunga, fermati alla fine di un file o di una voce completa e scrivi "CONTINUA": ti risponderò "vai". Non accorciare mai i dati.
 - I formati sono fissi: non aggiungere, togliere o rinominare campi. Il JSON deve essere valido: virgolette doppie, niente commenti, niente virgola finale, niente puntini di sospensione al posto dei dati.
 
 Il tuo ruolo: progettista di piste.
@@ -61,14 +62,16 @@ Misure in metri: sfera [raggio], scatola [larghezza, altezza, profondità], cili
 - La Colla è larga 9 metri su 18: evita rampe o strisce turbo obbligate subito dopo una curva.
 
 ## Compiti
-1. Proponi 5 idee molto diverse tra loro e dalle sei piste esistenti, due righe ciascuna. Scegli le 2 più divertenti: una facile e veloce per chi inizia, una tecnica per chi ha già giocato.
-2. Per ognuna scrivi l'oggetto pista completo.
-3. Per ognuna scrivi i colori completi.
+1. Proponi 10 idee molto diverse tra loro e dalle sei piste esistenti, due righe ciascuna. Scegli le 4 migliori: una facile e veloce per chi inizia, una tecnica per chi ha già giocato, una scivolosa ma chiara (`grip` tra 0.45 e 0.7), una spettacolare con almeno 3 rampe.
+2. Per ognuna scrivi l'oggetto pista completo. I quattro tracciati devono avere forme davvero diverse: descrivi la forma in una riga prima dei dati.
+3. Per ognuna scrivi i colori completi. Le quattro devono distinguersi al primo sguardo in un riquadro di 140 pixel.
 4. Per ognuna inventa un ostacolo mobile buffo, con al massimo 8 forme, e scrivi in `nome` come lo direbbe il telecronista, con l'articolo (esempio: "una palla di neve").
-5. Calcola lunghezza, raggio minimo e distanza minima tra tratti. Se puoi eseguire codice, fallo davvero; altrimenti scrivi che è una stima. Correggi prima di rispondere.
+5. Per ognuna indica 3 momenti: dove si sorpassa, dove si rischia, dove conviene la Molla.
+6. Calcola lunghezza, raggio minimo e distanza minima tra tratti. Se puoi eseguire codice, fallo davvero; altrimenti scrivi che è una stima. Correggi prima di rispondere.
+7. Chiudi con una tabella: pista, difficoltà 1-5, lunghezza, rampe, momento più divertente.
 
 ## Consegna: un solo file, `piste.json`
-Un elenco di 2 elementi:
+Un elenco di 4 elementi. I compiti 1, 5 e 7 restano nella chat, fuori dal file:
 ```json
 [ { "pista": { "id": "", "name": "", "theme": "", "grip": 1, "mover": "", "points": [], "pads": [], "ramps": [], "movers": [] }, "colori": { }, "ostacolo": { "id": "", "nome": "", "forme": [] } } ]
 ```
