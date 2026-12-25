@@ -82,6 +82,23 @@ export function torch(k) {
   for (const f of k.flames) f.visible = false;
 }
 
+/** Copia di un materiale che si dirada a puntini avvicinandosi a chi guarda: sotto i quattro metri si comincia a vedere attraverso. */
+const veils = new WeakMap();
+function veil(m) {
+  if (m.isShaderMaterial || m.isSpriteMaterial) return null;
+  if (!veils.has(m)) {
+    const v = m.clone(), key = m.customProgramCacheKey();
+    v.onBeforeCompile = (s, r) => { m.onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n { float zV=1./gl_FragCoord.w; if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>(.3+.7*smoothstep(1.9,4.2,zV))*smoothstep(.5,1.6,zV)) discard; }'); };
+    v.customProgramCacheKey = () => `velo-${key}`; veils.set(m, v);
+  }
+  return veils.get(m);
+}
+/** Mette il velo a un kart che sta per coprire la visuale; restituisce la funzione che lo toglie. Il kart resta visibile, e la sua ombra pure. */
+export function ghost(k) {
+  const was = []; k.traverse((o) => { if (!o.material) return; const v = veil(o.material); was.push([o, o.material, o.visible]); if (v) o.material = v; else o.visible = false; });
+  return () => { for (const [o, m, seen] of was) { o.material = m; o.visible = seen; } };
+}
+
 /** Veste un kart già montato; scudo, stelle e molla rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
 export function dress(k, id, look = {}) {
   k.shadow.material.opacity = 0.55;

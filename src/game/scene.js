@@ -4,7 +4,7 @@ import { newHeads } from '../contenuti/index.js';
 import { GLUE, SLIDE, SPIN } from './sim.js';
 import { LUME, RIM, hook, makeFinish, std } from './ricca/base.js';
 import { LEVELS, makeStopwatch, pixelRatio } from './quality.js';
-import { dress, dressReady, torch, wardrobe } from './ricca/kart.js';
+import { dress, dressReady, ghost, torch, wardrobe } from './ricca/kart.js';
 import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
 import { bomb as bombProto, crown as crownProto, glueMats, peel as peelProto, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -213,6 +213,7 @@ export function makeScene(canvas) {
     stage.add(props); world.around(0, cams[0], sun.target.position, true, 1); const was = []; // gli oggetti ripetuti nascono al primo sguardo
     stage.traverse((o) => { if (o.isLight) return; was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     stage.updateMatrixWorld(); finish.view(0, 0, 8, 8); renderer.render(stage, cams[0]);
+    const bare = karts.map(ghost); renderer.render(stage, cams[0]); for (const f of bare) f(); // anche i kart velati
     for (const [o, seen, cull] of was) { o.visible = seen; o.frustumCulled = cull; } stage.remove(props);
   }
   const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -305,10 +306,10 @@ export function makeScene(canvas) {
       const cam = cams[i], pw = Math.round(v.w * w), ph = Math.round(v.h * hh), px = Math.round(v.x * w), py = Math.round((1 - v.y - v.h) * hh);
       cam.aspect = pw / ph; if (cam.view?.enabled) cam.clearViewOffset(); if (v.pose) v.pose(cam, t, pw, ph); else if (v.slot === null) orbit(cam, t, v.on); else chase(cam, v.slot, dt, v.h < 1);
       sky.position.copy(cam.position); sky.updateMatrixWorld();
-      // Chi segue da vicino non deve coprire la visuale.
-      const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && far < 5.5 && m.visible) { m.visible = false; hidden.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
+      // Chi segue da vicino non deve coprire la visuale: in gara si vede in trasparenza, nelle panoramiche non si disegna.
+      const shown = karts.map((m) => m.visible), veiled = []; karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && m.visible) { if (v.slot === null) { if (far < 5.5) { m.visible = false; hidden.push(m); } } else if (far < 10) veiled.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
       const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434); VIEW.tiny = 2.8 - detail; VIEW.dark = detail > 0.7; const fresh = aimShadow(cam, views.length > 2, i > 0); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh ? sun.target.position : null, detail > 0.9, metre, views.length > 2 && (i + turn) % 2 === 0 && v.slot !== null && fast[i] === v.slot && own[i] === fresh); fast[i] = v.slot; own[i] = fresh; effects.lens(metre);
-      finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); renderer.render(stage, cam);
+      finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); for (const [n, m] of veiled.entries()) veiled[n] = ghost(m); renderer.render(stage, cam); for (const f of veiled) f();
       karts.forEach((m, j) => { m.visible = shown[j]; }); hidden.length = 0;
     });
     renderer.shadowMap.autoUpdate = true;
