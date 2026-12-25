@@ -54,7 +54,10 @@ export function noise(n, cells, seed) {
     for (let x = 0; x < n; x++) { const u = (x / n) * cells, i = Math.floor(u), fx = s(u - i), i1 = (i + 1) % cells, a = g[j * cells + i], b = g[j * cells + i1], c = g[j1 * cells + i], d = g[j1 * cells + i1]; out[y * n + x] = a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; } }
   return out;
 }
-export const layers = (n, list, seed) => { const out = new Float32Array(n * n); list.forEach(([cells, k], i) => { const a = noise(n, cells, seed + i * 17); for (let j = 0; j < out.length; j++) out[j] += (a[j] - 0.5) * k; }); return out; };
+const made = new Map();
+/** Somma di rumori; le stesse trame servono a più mondi, quindi si tengono. */
+export const layers = (n, list, seed) => { const key = `${n}|${list}|${seed}`; if (!made.has(key)) made.set(key, sum(n, list, seed)); return made.get(key); };
+const sum = (n, list, seed) => { const out = new Float32Array(n * n); list.forEach(([cells, k], i) => { const a = noise(n, cells, seed + i * 17); for (let j = 0; j < out.length; j++) out[j] += (a[j] - 0.5) * k; }); return out; };
 function texture(n, fill, srgb) {
   const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), d = x.createImageData(n, n); fill(d.data); x.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return Object.assign(t, { ctx: x });
@@ -62,18 +65,22 @@ function texture(n, fill, srgb) {
 export const colorMap = (n, fn) => texture(n, (d) => { for (let i = 0; i < n * n; i++) { const [r, g, b] = fn(i % n, (i / n) | 0, i); d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; } }, true);
 export const normalMap = (n, h, k) => texture(n, (d) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, a = (h[y * n + ((x + 1) % n)] - h[y * n + ((x - 1 + n) % n)]) * k, b = (h[((y + 1) % n) * n + x] - h[((y - 1 + n) % n) * n + x]) * k, l = 1 / Math.hypot(a, b, 1); d[i * 4] = 127.5 - a * l * 127.5; d[i * 4 + 1] = 127.5 + b * l * 127.5; d[i * 4 + 2] = 127.5 + l * 127.5; d[i * 4 + 3] = 255; } });
 
-/** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. */
-export function hook(m, { color = '', move = '', key, mask = false }) {
+/** Parti luminose dei modelli: nella texture «materia» hanno ruvidità zero. */
+export const LUME = (k) => `totalEmissiveRadiance += diffuseColor.rgb*(1.-smoothstep(.015,.04,texture2D(roughnessMap,vRoughnessMapUv).g))*${k.toFixed(2)};`;
+
+/** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. `late`: dopo ruvidità e rilievo, per cambiarli. */
+export function hook(m, { color = '', move = '', late = '', key, mask = false, uniforms = {}, head = '' }) {
   m.onBeforeCompile = (s) => {
-    s.uniforms.uT = CLOCK;
+    s.uniforms.uT = CLOCK; Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 iw = vec3(0.);\n#ifdef USE_INSTANCING\n iw = instanceMatrix[3].xyz;\n#endif\n${move}
       vec4 wq = vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq = instanceMatrix*wq;\n#endif\n vW = (modelMatrix*wq).xyz;`);
-    if (color) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uT;
+    if (color) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uT; ${head}
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>\n${color}`);
+    if (late) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${late}`);
     // Con `mask` la tinta del singolo oggetto colora solo le parti segnate nel rosso della texture «materia».
-    if (mask) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, texture2D(roughnessMap, vRoughnessMapUv).r);');
+    if (mask) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)\n diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, texture2D(roughnessMap, vRoughnessMapUv).r);\n#endif');
   };
   m.customProgramCacheKey = () => key; return m;
 }
