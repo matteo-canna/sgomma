@@ -1,5 +1,6 @@
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource-variable/nunito/index.css';
+import { fonts } from './caratteri.js';
 import './main.css';
 import './sala.css';
 import QRCode from 'qrcode';
@@ -191,7 +192,7 @@ const fx = (slot, k) => { const pid = race.karts[slot]?.pid; if (pid && players.
 const built = new Map();
 const trackOf = (id, twist = '') => { const key = id + twist; if (!built.has(key)) built.set(key, makeTrack(variant(trackById(id), twist))); return built.get(key); };
 let track = trackOf(trackById(forced)?.id ?? TRACK_IDS[0]), evening = null, winner = null;
-await document.fonts.load("40px 'Lilita One'").catch(() => {});
+await fonts();
 const scene = makeScene($('game')), tuner = makeTuner((q) => scene.setQuality(q));
 let sayOff; const say = makeCaster((t) => { const c = $('cast'); c.textContent = t; c.classList.add('on'); clearTimeout(sayOff); sayOff = setTimeout(() => c.classList.remove('on'), 2800); });
 const hush = () => $('cast').classList.remove('on');

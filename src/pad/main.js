@@ -1,5 +1,6 @@
 import '@fontsource/lilita-one/latin-400.css';
 import '@fontsource-variable/nunito/index.css';
+import { fonts } from '../caratteri.js';
 import './pad.css';
 import './sale.css';
 import { ITEMS } from '../art.js';
@@ -17,6 +18,7 @@ import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, prog
 import { drawCard } from './card.js';
 import { makeSpin } from './giostra.js';
 import { makeLead, makeTilt } from './steer.js';
+fonts();
 
 const $ = (id) => document.getElementById(id);
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };

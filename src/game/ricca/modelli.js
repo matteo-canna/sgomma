@@ -1,6 +1,7 @@
 // Modelli fatti in Blender (sorgenti in modelli/*.py): caricamento, versione da lontano, vernice.
 import * as THREE from 'three';
 import { put } from './base.js';
+import { insist } from './insisti.js';
 
 const files = import.meta.glob('./modelli/*.{json,webp}', { query: '?url', import: 'default', eager: true }), url = (name) => files[`./modelli/${name}`];
 const asked = new Map(), ready = new Map(), images = new THREE.TextureLoader();
@@ -19,8 +20,8 @@ function unpack({ size, l, p, n, u, i }) {
   g.setIndex(new THREE.BufferAttribute(ints(i, Uint16Array), 1)); g.cut = l; return g;
 }
 async function read(id) {
-  const tex = async (kind, srgb) => { const t = await images.loadAsync(url(`${id}-${kind}.webp`)); t.flipY = false; t.anisotropy = 8; t.userData.atlas = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const [g, map, stuff, normalMap] = await Promise.all([fetch(url(`${id}.json`)).then((r) => r.json()), tex('colore', true), tex('materia'), tex('rilievo')]);
+  const tex = async (kind, srgb) => { const t = await insist(() => images.loadAsync(url(`${id}-${kind}.webp`))); t.flipY = false; t.anisotropy = 8; t.userData.atlas = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const [g, map, stuff, normalMap] = await Promise.all([insist(() => fetch(url(`${id}.json`)).then((r) => { if (!r.ok) throw new Error(`risposta ${r.status}`); return r.json(); })), tex('colore', true), tex('materia'), tex('rilievo')]);
   // Le coordinate della texture sono capovolte rispetto a quelle di three: il rilievo va girato con loro.
   const skin = { map, roughnessMap: stuff, metalnessMap: stuff, normalMap, normalScale: new THREE.Vector2(1, -1), roughness: 1, metalness: 1 };
   return { parts: Object.fromEntries(Object.entries(g).map(([name, s]) => [name, unpack(s)])), skin, plain: new THREE.MeshStandardMaterial(skin) };
