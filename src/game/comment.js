@@ -1,7 +1,7 @@
 // Telecronaca: poche frasi, mai una sull'altra, mai la stessa due volte di fila.
 import { commentary } from '../contenuti/schermo.js';
 
-const RANK = { sorpasso: 1, colpito: 2, pecora: 2, ostacolo: 2, partenza: 3, ultimogiro: 4, vittoria: 5 };
+const RANK = { sorpasso: 1, colpito: 2, pecora: 2, ostacolo: 2, molla: 2, colla: 2, partenza: 3, ultimogiro: 4, vittoria: 5 };
 export function makeCaster(show, { lines = commentary, gap = 5, rng = Math.random } = {}) {
   let until = 0, level = 0; const lastLine = {};
   return (kind, name, now, thing = '') => {

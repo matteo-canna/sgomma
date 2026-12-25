@@ -247,7 +247,7 @@ else {
       if (d.t === 'st') { st = d; $('net').hidden = hostOn; render(); }
       else if (d.t === 'pong') { if (!direct.alive()) showMs(d.n); }
       else if (d.t === 'rtc') direct.signal(d);
-      else if (d.t === 'fx') buzz({ hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90 }[d.k] ?? 35);
+      else if (d.t === 'fx') buzz({ hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90] }[d.k] ?? 35);
     },
   });
   setInterval(() => {

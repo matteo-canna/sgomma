@@ -277,11 +277,12 @@ function events() {
     if (e.type === 'go') { bigText('Via!'); play('via', 'go'); }
     else if (e.type === 'overtake' || e.type === 'lead') { if (human) { play(e.type === 'lead' ? 'primo' : 'sorpasso'); say('sorpasso', race.karts[e.slot].name, race.time); } }
     else if (e.type === 'zap') { play('zap'); const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-    else if (human || e.type === 'boom') play(e.type === 'use' && e.item === 'turbo' ? 'boost' : e.type);
-    if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say('colpito', name, race.time); else { play({ palla: 'neve' }[m] ?? m); say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); } }
+    else if (human || e.type === 'boom') play(...(e.type === 'use' ? [e.item === 'turbo' ? 'boost' : e.item, 'use'] : [e.type]));
+    if (e.type === 'glue' && human) say('colla', race.karts[e.slot].name, race.time);
+    if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say(e.by === 'molla' ? 'molla' : 'colpito', name, race.time); else { play({ palla: 'neve' }[m] ?? m); say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); } }
     if (e.type === 'lap') { const k = race.karts[e.slot]; k.lapMsg = 1.8; if (human && k.lap === race.laps && race.laps > 1) { hurry(); say('ultimogiro', k.name, race.time); } }
     if (e.type === 'finish' && race.karts[e.slot].place === 1) say('vittoria', race.karts[e.slot].name, race.time);
-    if (human && ['hit', 'pickup', 'boost', 'land', 'shrink', 'paint', 'dizzy', 'block'].includes(e.type)) fx(e.slot, e.type);
+    if (human && ['hit', 'pickup', 'boost', 'land', 'shrink', 'paint', 'dizzy', 'block', 'glue'].includes(e.type)) fx(e.slot, e.type);
   }
 }
 

@@ -5,7 +5,7 @@ import { DT, IDLE, makeRace, step, useItem } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
 import { TRACKS } from '../src/game/tracks.js';
 
-const CHARS = ALL.slice(0, 4), track = makeTrack(), ITEMS = ['turbo', 'olio', 'razzo', 'scudo', 'bomba', 'fulmine', 'vernice', 'capogiro'];
+const CHARS = ALL.slice(0, 4), track = makeTrack(), ITEMS = ['turbo', 'olio', 'razzo', 'scudo', 'bomba', 'fulmine', 'vernice', 'capogiro', 'molla', 'colla'];
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const grid = (humans = 0) => CHARS.map((c, i) => ({ char: c.id, name: c.name, human: i < humans }));
 const run = (race, sec, input = () => []) => { const ev = []; for (let t = 0; t < sec && !race.over; t += DT) { step(race, input(race)); ev.push(...race.events.splice(0)); } return ev; };
@@ -138,4 +138,41 @@ test('rampa: si vola, si atterra e si riceve la spinta', () => {
 test('chi è rimpicciolito va più piano e viene travolto', () => {
   const { race, a, b, put } = pair(); b.small = 4; put(a, 88);
   assert.ok(run(race, 0.1).some((e) => e.type === 'hit' && e.slot === 1));
+});
+
+/** Due kart fermi sul dritto, l'altro a `ahead` metri; gli altri due lontani. */
+const duel = (ahead, v = 30) => {
+  const race = makeRace(track, grid(4)); go(race); race.movers.forEach((m) => { m.amp = 0; m.lat0 = 99; }); race.boxes = [];
+  const put = (k, d, lat, v) => { const p = track.at(d, lat); Object.assign(k, { x: p.x, z: p.z, ox: p.x, oz: p.z, h: p.h, dir: p.h, v, idx: (Math.round(d / track.step) + track.N) % track.N, dist: d, base: Math.round(d / track.step), lat, y: 0, vy: 0, safe: 0 }); };
+  put(race.karts[0], 20, 0, v); put(race.karts[1], 20 + ahead, 0, 0); put(race.karts[2], -60, -5, 0); put(race.karts[3], -70, 5, 0);
+  return { race, a: race.karts[0], b: race.karts[1], put };
+};
+const use = (race, k, item) => { k.item = item; k.roll = 0; useItem(race, k); };
+
+test('molla: salto lungo che scavalca olio, colla e razzi, e chi è ultimo riceve più spinta', () => {
+  const { race, a } = duel(300), d = a.dist; race.oils.push({ id: 1, x: 0, z: 0, d: 0, lat: 0, owner: 3, arm: 0, life: 99 });
+  Object.assign(race.oils[0], track.at(d + 25, 0)); race.glues.push({ id: 2, ...track.at(d + 30, 0), d: d + 30, lat: 0, owner: 3, arm: 0, life: 9 });
+  use(race, a, 'molla'); race.rockets.push({ id: 3, d: d - 14, lat: 0, owner: 3, life: 4, x: 0, z: 0, h: 0 });
+  let top = 0, t = 0; const ev = []; while ((a.y > 0 || a.vy > 0) && t < 3) { step(race, [{ s: 0, g: true, b: false }]); ev.push(...race.events.splice(0)); top = Math.max(top, a.y); t += DT; }
+  assert.ok(top > 4 && t > 1.2 && t < 1.6, `alto ${top}, ${t} s`); assert.ok(a.dist - d > 45); assert.ok(a.spin === 0 && a.glued === 0);
+  assert.ok(ev.some((e) => e.type === 'land')); assert.equal(a.leap, 0); assert.ok(a.boost > 0.5 && a.boost < 0.6);
+  const two = duel(300); two.a.place = 4; use(two.race, two.a, 'molla'); let b = 0; for (let i = 0; i < 100; i++) { step(two.race, [{ s: 0, g: true, b: false }]); b = Math.max(b, two.a.boost); } assert.ok(b > 0.95);
+});
+test('molla: chi sta sotto va in testacoda, con lo scudo fa rimbalzare e lo scudo resta', () => {
+  for (const shield of [0, 9]) {
+    const { race, a, b, put } = duel(40); use(race, a, 'molla'); b.shield = shield;
+    put(b, a.dist + 52, 0, 0); b.shield = shield; const ev = [];
+    for (let i = 0; i < 100; i++) { if (a.vy < 0 && a.y > 0 && a.y < 1.2) put(b, a.dist + 0.5, a.lat, 0); step(race, [{ s: 0, g: true, b: false }]); ev.push(...race.events.splice(0)); if (shield && ev.some((e) => e.type === 'bump')) break; }
+    assert.equal(ev.some((e) => e.type === 'hit' && e.slot === 1 && e.by === 'molla'), !shield); assert.equal(b.shield > 0, !!shield);
+    if (shield) assert.ok(Math.hypot(a.px, a.pz) > 10);
+  }
+});
+test('colla: rallenta senza testacoda, non chi la posa, sparisce da sola e lo scudo la pulisce', () => {
+  const { race, a, b, put } = duel(300); use(race, a, 'colla'); assert.equal(race.glues.length, 1);
+  run(race, 1, () => [{ s: 0, g: true, b: false }]); assert.equal(a.glued, 0);
+  put(b, race.glues[0].d - 12, 0, 33); const ev = run(race, 0.9, () => [{}, { s: 0, g: true, b: false }].map((x) => ({ s: 0, g: false, b: false, ...x })));
+  assert.equal(ev.filter((e) => e.type === 'glue').length, 1); assert.ok(b.v < 24 && b.spin === 0, `velocità ${b.v}`);
+  run(race, 3, () => [IDLE, { s: 0, g: true, b: false }]); assert.equal(b.glued, 0); assert.ok(b.v > 26, `ripresa ${b.v}`);
+  put(b, race.glues[0].d, 0, 20); b.shield = 9; run(race, DT * 2); assert.equal(race.glues.length, 0); assert.ok(b.shield === 0 && b.glued === 0);
+  const again = duel(300); use(again.race, again.a, 'colla'); run(again.race, 14.2, () => [{ s: 0, g: true, b: false }]); assert.equal(again.race.glues.length, 0);
 });

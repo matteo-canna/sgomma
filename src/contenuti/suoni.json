@@ -338,5 +338,57 @@
    "volume": 0.12,
    "ritardo": 0.03
   }
+ ],
+ "molla": [
+  {
+   "onda": "sine",
+   "da": 160,
+   "a": 900,
+   "durata": 0.28,
+   "volume": 0.28,
+   "ritardo": 0
+  },
+  {
+   "onda": "sine",
+   "da": 520,
+   "a": 980,
+   "durata": 0.14,
+   "volume": 0.16,
+   "ritardo": 0.16
+  },
+  {
+   "onda": "sine",
+   "da": 560,
+   "a": 1040,
+   "durata": 0.14,
+   "volume": 0.12,
+   "ritardo": 0.3
+  }
+ ],
+ "colla": [
+  {
+   "onda": "triangle",
+   "da": 420,
+   "a": 90,
+   "durata": 0.22,
+   "volume": 0.26,
+   "ritardo": 0
+  },
+  {
+   "onda": "triangle",
+   "da": 300,
+   "a": 70,
+   "durata": 0.2,
+   "volume": 0.2,
+   "ritardo": 0.14
+  },
+  {
+   "onda": "sine",
+   "da": 700,
+   "a": 160,
+   "durata": 0.08,
+   "volume": 0.1,
+   "ritardo": 0.3
+  }
  ]
 }

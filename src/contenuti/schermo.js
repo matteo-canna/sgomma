@@ -9,6 +9,6 @@ export const songFor = (track) => (musica[track] ? track : { spiaggia: 'prato', 
 /** Frasi di riserva, sostituite da quelle consegnate. */
 export const commentary = {
   partenza: ['E sono partiti!'], sorpasso: ['{nome} passa avanti!'], colpito: ['Che botta per {nome}!'],
-  pecora: ['{nome} saluta la pecora!'], ostacolo: ['{nome} centra {cosa}!'], ultimogiro: ['Ultimo giro per {nome}!'], vittoria: ['{nome} vince la gara!'],
+  pecora: ['{nome} saluta la pecora!'], ostacolo: ['{nome} centra {cosa}!'], molla: ['Pioggia di kart su {nome}!'], colla: ['{nome} resta sulla colla!'], ultimogiro: ['Ultimo giro per {nome}!'], vittoria: ['{nome} vince la gara!'],
   ...testi.telecronaca,
 };

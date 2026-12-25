@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CHARS } from './characters.js';
 import { newHeads, newMovers, newThemes } from '../contenuti/index.js';
-import { RAMP } from './sim.js';
+import { GLUE, RAMP } from './sim.js';
 
 /** Colori e arredo di ogni mondo. */
 const THEMES = {
@@ -87,8 +87,25 @@ function makeKart(id) {
   const bubble = mesh(new THREE.SphereGeometry(2.35, 24, 16), new THREE.MeshPhongMaterial({ color: '#58d6ff', emissive: '#1a6f99', transparent: true, opacity: 0.32, shininess: 120, depthWrite: false }), 0, 1.2, 0); bubble.visible = false;
   const stars = new THREE.Group(); stars.position.y = 3.05; stars.visible = false;
   for (let i = 0; i < 4; i++) stars.add(mesh(new THREE.OctahedronGeometry(0.24), new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffd21f' : '#c98bff' }), Math.cos(i * 1.571) * 0.95, 0, Math.sin(i * 1.571) * 0.95));
-  root.add(body, shadow, bubble, stars);
-  return Object.assign(root, { shadow, bubble, stars, body, wheels, sw, head, flames, sparks });
+  // Molla sotto il kart durante il salto; colla rosa sotto le ruote di chi è rallentato.
+  const spring = new THREE.Group(); spring.visible = false;
+  for (let i = 0; i < 5; i++) { const r = mesh(new THREE.TorusGeometry(0.62, 0.11, 8, 20), mat(i === 4 ? '#ff4d5a' : '#ffd21f'), 0, -0.12 - i * 0.3, 0); r.rotation.set(Math.PI / 2 + 0.16, 0, 0); spring.add(r); }
+  const goo = mesh(new THREE.CircleGeometry(1.9, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff5ea8' }), 0, 0.1, 0); goo.visible = false;
+  root.add(body, shadow, bubble, stars, spring, goo);
+  return Object.assign(root, { shadow, bubble, stars, spring, goo, body, wheels, sw, head, flames, sparks });
+}
+
+/** Macchia di colla: bordo a gocce scuro, rosa sopra, riflessi chiari. Raggio come nella simulazione. */
+const GLUE_MATS = ['#c22a72', '#ff5ea8', '#ffc2df'].map((color) => new THREE.MeshBasicMaterial({ color }));
+let glueGeo;
+function glueProto() {
+  glueGeo ??= [GLUE + 0.25, GLUE - 0.15].map((r) => {
+    const s = new THREE.Shape(); for (let i = 0; i <= 60; i++) { const a = (i / 60) * Math.PI * 2, q = r * (0.93 + 0.07 * Math.sin(a * 7)); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
+    return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2);
+  });
+  const g = new THREE.Group(); glueGeo.forEach((geo, i) => g.add(mesh(geo, GLUE_MATS[i], 0, i * 0.02, 0)));
+  for (const [x, z, r] of [[-1.6, 1.2, 0.75], [1.3, -1.7, 0.55], [1.9, 1.5, 0.35], [-0.4, -2.6, 0.3]]) g.add(mesh(new THREE.CircleGeometry(r, 16).rotateX(-Math.PI / 2), GLUE_MATS[2], x, 0.04, z));
+  return g;
 }
 
 export function makeScene(canvas) {
@@ -255,6 +272,8 @@ export function makeScene(canvas) {
       m.body.rotation.x += ((k.y > 0 ? -k.vy * 0.03 : 0) - m.body.rotation.x) * 0.25;
       m.bubble.visible = k.shield > 1.5 || (k.shield > 0 && Math.sin(t * 25) > 0); m.bubble.scale.setScalar(1 + Math.sin(t * 5) * 0.03);
       m.stars.visible = k.dizzy > 0; m.stars.rotation.y = t * 5;
+      m.spring.visible = k.leap > 0; m.spring.scale.y = Math.min(1, m.position.y / 1.6);
+      m.goo.visible = k.glued > 0 && k.y < 0.5; m.goo.scale.setScalar(0.6 + k.glued * 0.3);
       const head = lerpA(k.oh, k.h, alpha); m.head0 = head;
       m.rotation.y = head - k.drift * 0.32 + (k.spin > 0 ? (1.1 - k.spin) * 11.4 : 0);
       m.body.rotation.z += (k.steer * 0.1 * Math.min(1, k.v / 20) - m.body.rotation.z) * 0.2;
@@ -268,6 +287,7 @@ export function makeScene(canvas) {
     race.boxes.forEach((b, i) => { const m = boxes[i]; m.visible = b.off <= 0; m.rotation.set(0.35, t * 1.6 + i, 0); m.position.y = 1.5 + Math.sin(t * 2.4 + i) * 0.18; });
     const seen = new Set();
     for (const o of race.oils) { seen.add(o.id); if (!live.has(o.id)) { const m = mesh(oilGeo, oilMat, o.x, 0.08, o.z); stage.add(m); live.set(o.id, m); } }
+    for (const o of race.glues) { seen.add(o.id); if (!live.has(o.id)) { const m = glueProto(); m.position.set(o.x, 0.06, o.z); m.rotation.y = o.id; stage.add(m); live.set(o.id, m); } live.get(o.id).scale.setScalar(Math.min(1, o.life / 0.6, (14 - o.life) / 0.25 + 0.15)); }
     for (const r of race.rockets) { seen.add(r.id); if (!live.has(r.id)) { const m = rocketProto(); stage.add(m); live.set(r.id, m); } const m = live.get(r.id); m.position.set(r.x, 0.95, r.z); m.rotation.y = r.h; }
     for (const b of race.bombs) { seen.add(b.id); if (!live.has(b.id)) { const m = bombProto(); stage.add(m); live.set(b.id, m); } const m = live.get(b.id); m.position.set(b.x, b.y, b.z); m.rotation.x += dt * 5; m.fuse.scale.setScalar(0.7 + Math.random()); m.scale.setScalar(b.life < 0.4 ? 1.25 + Math.sin(t * 50) * 0.2 : 1); }
     race.movers.forEach((o, i) => { const m = movers[i]; m.position.set(o.x, m.roll ? 0 : Math.abs(Math.sin(t * 7 + i)) * 0.25, o.z); m.rotation.y = o.h - (Math.PI / 2) * o.dir; if (m.roll) m.roll.rotation.x = (o.lat * o.dir) / 1.4; });

@@ -24,7 +24,9 @@
 
 ## Versione 0.2: caos da serata
 - **Piste:** Prato (pecore), Deserto (rotolacampo), Ghiaccio (aderenza ridotta, palle di neve). Una pista nuova è una voce in `src/game/tracks.js`.
-- **Oggetti:** turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro. Chi è ultimo riceve quelli più forti; le probabilità sono in `CHANCES` dentro `src/game/sim.js`.
+- **Molla:** salto di 1,4 s alto 5 m; scavalca macchie, ostacoli, razzi e scoppi, e manda in testacoda chi sta sotto (con lo scudo si rimbalza di lato). Chi è ultimo riceve più spinta all'atterraggio.
+- **Colla:** macchia rosa di raggio 4,5 m che dura 14 s e porta a 19 m/s. Gemini proponeva 2,5 s di effetto: ridotti a 1,6, così costa circa 29 m contro i 46 di un testacoda.
+- **Oggetti:** turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro, molla, colla. Chi è ultimo riceve quelli più forti; le probabilità sono in `CHANCES` dentro `src/game/sim.js`.
 - **Serata:** ognuno vota dal telefono; senza voti si passa alla pista successiva. La classifica resta finché non si preme "Azzera la serata" (dalla 0.3, per 12 ore anche chiudendo il gioco).
 
 ## Versione 0.3

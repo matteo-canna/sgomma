@@ -32,7 +32,8 @@ Gemini consegna solo dati in `gemini/risposte/`; il codice lo tocca solo Claude.
 - [x] Immagini: icona, copertina, coppa, vedute per il voto. Spiaggia, Notte e Vulcano sono riprese dal gioco.
 - [x] Critica, prime correzioni: riquadri colorati, vernice ai lati, nome di chi fa partire la gara, conferma prima di azzerare.
 - [ ] Critica, il resto: posizione e giro più leggibili, telecamera più alta in quattro, puntini della mappa.
-- [ ] Oggetti: Gemini consiglia Molla e Colla. Modalità: Sfida a Coppie.
+- [x] Oggetti: Molla e Colla, nella 0.4.
+- [ ] Modalità: Sfida a Coppie.
 - [ ] Immagini mancanti: prompt in `gemini/7-immagini-mancanti.md`.
 
 Ordine dal meno rischioso al più delicato. Ogni riga è indipendente: se una consegna tarda, si passa alla successiva.
