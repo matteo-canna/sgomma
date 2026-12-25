@@ -123,11 +123,15 @@ export function makeScene(canvas) {
   const prepare = (track) => Promise.all(atlasesOf(track).map(load));
   /** Le ombre coprono la zona davanti a chi guarda, a scatti di un punto per non tremare. */
   const ahead = new THREE.Vector3();
-  function aimShadow(cam, small) {
+  // Chi è nascosto in un riquadro perché copre la visuale fa ombra lo stesso: qui la scelta di che cosa si vede è già fatta.
+  const hidden = [], aimLight = sun.shadow.updateMatrices.bind(sun.shadow); sun.shadow.updateMatrices = (...a) => { for (const m of hidden) m.visible = true; aimLight(...a); };
+  /** Restituisce falso se vanno bene le ombre appena fatte per il riquadro prima (`again`): alla griglia i kart sono tutti lì. */
+  function aimShadow(cam, small, again) {
     const half = small ? 38 : 52, box = sun.shadow.camera; if (box.right !== half) { Object.assign(box, { left: -half, right: half, top: half, bottom: -half }); box.updateProjectionMatrix(); } // nei riquadri piccoli le ombre lontane non si leggono
     const res = detail > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== res) { sun.shadow.mapSize.set(res, res); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     cam.getWorldDirection(ahead).setY(0).normalize().multiplyScalar(half * 0.69).add(cam.position).setY(0); const step = (half * 2) / res * 4; ahead.set(Math.round(ahead.x / step) * step, 0, Math.round(ahead.z / step) * step);
-    sun.target.position.copy(ahead); sun.position.copy(ahead).addScaledVector(world.sun, 170); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+    if (again && ahead.distanceTo(sun.target.position) < half * 0.3) return false;
+    sun.target.position.copy(ahead); sun.position.copy(ahead).addScaledVector(world.sun, 170); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); return true;
   }
 
   // Oggetti in gara
@@ -188,7 +192,7 @@ export function makeScene(canvas) {
    * Prova generale: un fotogramma minuscolo con tutto acceso, anche ciò che apparirà solo in gara (oggetti, scudo,
    * molla, turbo, scoppi). La scheda grafica prepara qui i suoi programmi, altrimenti il primo razzo farebbe uno scatto.
    */
-  let untried = false, props = null, turn = 0; const fast = [];
+  let untried = false, props = null, turn = 0; const fast = [], own = [];
   function rehearse() {
     props ??= new THREE.Group().add(rocketProto(), bombProto(), starMesh({ punti: 1, x: 0, z: 0 }), starMesh({ punti: 3, x: 0, z: 0 }), mesh(oilGeo, oilMat), glueProto(), mesh(ropeGeo, ropeMat), mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true })));
     stage.add(props); world.around(0, cams[0], sun.target.position, true, 1); const was = []; // gli oggetti ripetuti nascono al primo sguardo
@@ -283,11 +287,12 @@ export function makeScene(canvas) {
       cam.aspect = pw / ph; if (cam.view?.enabled) cam.clearViewOffset(); if (v.pose) v.pose(cam, t, pw, ph); else if (v.slot === null) orbit(cam, t, v.on); else chase(cam, v.slot, dt, v.h < 1);
       sky.position.copy(cam.position); sky.updateMatrixWorld();
       // Chi segue da vicino non deve coprire la visuale.
-      const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && far < 5.5) m.visible = false; if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
-      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434); VIEW.tiny = 2.8 - detail; VIEW.dark = detail > 0.7; aimShadow(cam, views.length > 2); world.around(i, cam, sun.target.position, detail > 0.9, metre, views.length > 2 && (i + turn) % 2 === 0 && v.slot !== null && fast[i] === v.slot); fast[i] = v.slot; effects.lens(metre);
+      const shown = karts.map((m) => m.visible); karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && far < 5.5 && m.visible) { m.visible = false; hidden.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
+      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434); VIEW.tiny = 2.8 - detail; VIEW.dark = detail > 0.7; const fresh = aimShadow(cam, views.length > 2, i > 0); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh ? sun.target.position : null, detail > 0.9, metre, views.length > 2 && (i + turn) % 2 === 0 && v.slot !== null && fast[i] === v.slot && own[i] === fresh); fast[i] = v.slot; own[i] = fresh; effects.lens(metre);
       finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); renderer.render(stage, cam);
-      karts.forEach((m, j) => { m.visible = shown[j]; });
+      karts.forEach((m, j) => { m.visible = shown[j]; }); hidden.length = 0;
     });
+    renderer.shadowMap.autoUpdate = true;
     finish.show(views.length, q / sharp); clock.stop();
   }
   return { setRace, setQuality, prepare, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, renderer, stage, sun };

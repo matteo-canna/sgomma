@@ -23,6 +23,7 @@ export function enrich(root, cast = true) {
 
 const MATTE = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), METAL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.9 });
 /** Fonde i pezzi fermi di un gruppo. Le tinte unite finiscono nei vertici: un kart intero costa pochi disegni. */
+/* `shadeless` nei materiali: cose incollate a un pezzo che l'ombra la fa già. */
 export function bake(group) {
   group.updateMatrixWorld(true);
   const inv = group.matrixWorld.clone().invert(), by = new Map(), k = new THREE.Color();
@@ -35,7 +36,7 @@ export function bake(group) {
     if (!by.has(to)) by.set(to, []); by.get(to).push(g);
   });
   const out = new THREE.Group();
-  for (const [m, list] of by) { const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = o.receiveShadow = !m.transparent && !m.isMeshBasicMaterial; out.add(o); }
+  for (const [m, list] of by) { const o = new THREE.Mesh(mergeGeometries(list), m); o.receiveShadow = !m.transparent && !m.isMeshBasicMaterial; o.castShadow = o.receiveShadow && !m.userData.shadeless; out.add(o); }
   return out;
 }
 

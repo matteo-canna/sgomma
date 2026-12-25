@@ -45,7 +45,8 @@ export function buildWorld(track) {
 
   // Gli oggetti ripetuti si dividono in riquadri: quelli fuori vista non si disegnano.
   const dummy = new THREE.Object3D(), col = new THREE.Color();
-  function scatter(geo, material, list, { cell = 80, cast = true, reach: far = 0 } = {}) {
+  // Celle larghe: per oggetti da pochi triangoli un disegno in meno vale più di qualche triangolo fuori vista.
+  function scatter(geo, material, list, { cell = 240, cast = true, reach: far = 0 } = {}) {
     const by = new Map(); for (const o of list) { const k = `${Math.floor(o.x / cell)},${Math.floor(o.z / cell)}`; if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
     for (const part of by.values()) {
       const m = new THREE.InstancedMesh(geo, material, part.length); m.castShadow = cast; m.receiveShadow = true;
@@ -74,12 +75,12 @@ export function buildWorld(track) {
   const curve = (d) => Math.abs(track.curv[(Math.floor(d / track.step) + track.N * 2) % track.N]), bent = (d) => { let m = 0; for (let k = -12; k <= 12; k += 4) m = Math.max(m, curve(d + k)); return m > 0.0085; };
   const adT = face(2048, 160, (x) => { x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = "92px 'Lilita One', sans-serif"; W.ads.forEach(([b, f, t], i) => { x.fillStyle = b; x.fillRect(i * 512, 0, 512, 128); x.fillStyle = f; x.fillText(t, i * 512 + 256, 70, 460); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(i * 512, 0, 4, 128); }); x.fillStyle = '#ffffff'; x.fillRect(0, 128, 2048, 32); });
   const lit = W.adGlow ? { emissive: '#ffffff', emissiveIntensity: W.adGlow } : {}, panel = std('#ffffff', { map: adT, vertexColors: true, roughness: 0.4, ...(W.adGlow ? { ...lit, emissiveMap: adT } : {}) });
-  // Pannello, tubo e paletto diventano un pezzo unico ogni 60 metri: un disegno solo per tratto. La riga bianca in fondo alla texture serve alle tinte unite.
+  // Pannello, tubo e paletto diventano un pezzo unico ogni 120 metri: un disegno solo per tratto. La riga bianca in fondo alla texture serve alle tinte unite.
   const tyres = [], stretch = new Map(), solid = (g, c) => { const n = g.attributes.position.count, k = new THREE.Color(c); for (let i = 0; i < n; i++) g.attributes.uv.setXY(i, 0.5, 0.08); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [k.r, k.g, k.b]).flat(), 3)); return g.index ? g.toNonIndexed() : g; };
   const pipeG = solid(new THREE.CylinderGeometry(0.11, 0.11, 4.06, 8, 1, true).rotateX(Math.PI / 2).translate(0, 1.14, 0), W.gate.post), baseG = solid(new THREE.BoxGeometry(0.3, 0.16, 4.06).translate(0, 0.1, 0), W.gate.beam), postG = solid(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6, 1, true).translate(0, 0.5, -2), W.gate.beam), pose = new THREE.Object3D();
   const boardG = [0, 1, 2, 3].map((q) => { const g = new THREE.BoxGeometry(0.16, 0.86, 4.06), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, i < 8 ? (q + uv.getX(i)) / 4 : (q + 0.02) / 4, i < 8 ? 0.2 + uv.getY(i) * 0.8 : 0.6); g.translate(0, 0.62, 0); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3)); return g.toNonIndexed(); });
   for (const s of [-1, 1]) {
-    for (let d = 0, i = 0, step = L / Math.round(L / 4); d < L - 1; d += step, i++) if (!bent(d)) { const a = track.at(d, s * wall), b = track.at(d + step, s * wall); pose.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2); pose.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); pose.updateMatrix(); const k = `${s},${Math.floor(d / 60)}`; if (!stretch.has(k)) stretch.set(k, []); stretch.get(k).push(...[boardG[i % 4], pipeG, baseG, postG].map((g) => g.clone().applyMatrix4(pose.matrix))); }
+    for (let d = 0, i = 0, step = L / Math.round(L / 4); d < L - 1; d += step, i++) if (!bent(d)) { const a = track.at(d, s * wall), b = track.at(d + step, s * wall); pose.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2); pose.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); pose.updateMatrix(); const k = `${s},${Math.floor(d / 120)}`; if (!stretch.has(k)) stretch.set(k, []); stretch.get(k).push(...[boardG[i % 4], pipeG, baseG, postG].map((g) => g.clone().applyMatrix4(pose.matrix))); }
     for (let d = 0, i = 0; d < L; d += 1.02, i++) if (bent(d)) { const p = track.at(d, s * wall); tyres.push({ x: p.x, z: p.z, r: rnd() * 6, c: W.tyres[(i >> 2) % 2] }); }
   }
   for (const list of stretch.values()) { const m = new THREE.Mesh(mergeGeometries(list), panel); m.castShadow = m.receiveShadow = true; group.add(m); }
@@ -113,7 +114,7 @@ export function buildWorld(track) {
   if (W.lamps) { // Lampioni e la loro luce per terra.
     const list = []; for (let d = 14, i = 0; d < L - 8; d += 23, i++) { const s = i % 2 ? 1 : -1, p = track.at(d, s * (wall + 0.9)); if (D(p.x, p.z) > wall - 1) list.push({ x: p.x, z: p.z, r: p.h, s: 1.35 }); } want('notte', 'Lampione', list, { reach: 55 });
     const spot = face(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 2, 64, 64, 63); g.addColorStop(0, 'rgba(255,196,110,.85)'); g.addColorStop(0.35, 'rgba(255,176,90,.4)'); g.addColorStop(1, 'rgba(255,160,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }), m = new THREE.MeshBasicMaterial({ map: spot, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.42 });
-    scatter(new THREE.PlaneGeometry(21, 21).rotateX(-Math.PI / 2), m, list.map((o) => ({ x: o.x, z: o.z, y: 0.075 })), { cast: false });
+    scatter(new THREE.PlaneGeometry(21, 21).rotateX(-Math.PI / 2), m, list.map((o) => ({ x: o.x, z: o.z, y: 0.075 })), { cell: 1e4, cast: false });
   }
 
   // ---------------------------------------------------------------- erba alta, fiori, foglie cadute
@@ -137,7 +138,7 @@ export function buildWorld(track) {
   for (const R of W.rings) {
     const list = []; for (let i = 0; i < R.n; i++) { const a = (i / R.n) * 6.283 + (R.dome === 5 ? 0.1 : 0), q = far + R.far[0] + rnd() * R.far[1]; list.push({ x: cx + Math.cos(a) * q, z: cz + Math.sin(a) * q, y: R.y, s: R.s[0] + rnd() * R.s[1], sy: R.sy[0] + rnd() * R.sy[1], r: rnd() * 6, c: R.c ? R.c[i % R.c.length] : null }); }
     const free = big ? list.filter((o) => { const q = Math.atan2(o.x - cx, o.z - cz) - h0 - big.dir; return Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > 0.42 || Math.hypot(o.x - cx, o.z - cz) < far + big.far - 90; }) : list;
-    if (R.p) want(own, R.p, free, { reach: 400, cast: false }); else scatter(dome(R.dome, R.low), hillM, free, { cell: 400, cast: false });
+    if (R.p) want(own, R.p, free, { reach: 400, cast: false }); else scatter(dome(R.dome, R.low), hillM, free, { cell: 800, cast: false });
     // Boschetti sulle colline: solo modelli leggeri, ma danno la misura della distanza.
     if (R.trees) { const woods = [[], []]; for (const h of free) for (let j = 0; j < 9; j++) { const a = Math.atan2(cz - h.z, cx - h.x) + (rnd() - 0.5) * 2.4, q = 0.35 + rnd() * 0.42, y = h.y + h.sy * Math.sqrt(1 - q * q) * 0.97; woods[(h.r * 10 | 0) % 2].push({ x: h.x + Math.cos(a) * q * h.s, z: h.z + Math.sin(a) * q * h.s, y: y - 1.2, s: 1 + rnd() * 0.7, r: rnd() * 6, c: pick(R.tc) }); } R.trees.forEach((p, i) => want(['Quercia', 'Pioppo', 'Pino'].includes(p) ? 'natura' : p === 'Palma' ? 'spiaggia' : own, p, woods[1 - i], { reach: 1, cast: false, wind: true })); }
   }
@@ -155,7 +156,9 @@ export function buildWorld(track) {
   for (let i = 0; i < 15; i++) for (const s of [1, -1]) fixed.add(put(new THREE.SphereGeometry(0.16, 10, 8), bulb, (i / 14 - 0.5) * width, 6.8, 0.74 * s));
   start.position.set(p0.x, 0, p0.z); start.rotation.y = p0.h; start.add(line, bake(fixed)); group.add(start);
 
-  const adBits = [0, 1, 2, 3].map((i) => { const t = adT.clone(); t.repeat.set(0.25, 0.8); t.offset.set(i / 4, 0.2); return std('#ffffff', { map: t, roughness: 0.4 }); });
+  // Cartelloni sotto le tribune: un materiale solo, il pezzo d'immagine è scritto nelle coordinate.
+  const adPlain = std('#ffffff', { map: adT, roughness: 0.4 }), adBoard = (i) => { const b = new THREE.BoxGeometry(4.2, 0.95, 0.06), uv = b.attributes.uv; for (let n = 0; n < uv.count; n++) uv.setXY(n, (uv.getX(n) + i) / 4, uv.getY(n) * 0.8 + 0.2); return b; };
+  for (const m of [adPlain, sign, bulb]) m.userData.shadeless = true;
   const fans = [], roofT = std('#ffffff', { side: THREE.DoubleSide, roughness: 0.6, map: face(512, 16, (x) => { for (let i = 0; i < 16; i++) { x.fillStyle = W.tent[(i + 1) % 2]; x.fillRect(i * 32, 0, 32, 16); } }) });
   // Tribune di legno con il tendone a strisce, come a una fiera di paese.
   const grain = layers(256, [[3, 0.3], [90, 0.5]], 77), plank = (hex, hex2) => { const a = rgb(hex), b = rgb(hex2); return std('#ffffff', { roughness: 0.85, map: colorMap(256, (x, y) => { const row = Math.floor(y / 32), g = grain[((y * 5) % 256) * 256 + ((x >> 3) + row * 37) % 256], c = mix(a, b, CLIP(0.5 + g + ((row * 7) % 5 - 2) * 0.11)); return y % 32 < 2 ? c.map((v) => v * 0.45) : c; }) }); };
@@ -167,7 +170,7 @@ export function buildWorld(track) {
     const arch = (z) => 11 + Math.cos((z / 6.6) * 1.35) * 1.9, top = canvas(new THREE.PlaneGeometry(B + 3, 13.2, 32, 8).rotateX(-Math.PI / 2), (p, i) => p.setY(i, arch(p.getZ(i)) - 0.22 * Math.sin(((p.getX(i) / (B + 3) + 0.5) * 8 % 1) * Math.PI)));
     parts.add(put(top, roofT, 0, 0, -0.6)); for (const z of [6.6, -6.6]) parts.add(put(canvas(new THREE.PlaneGeometry(B + 3, 1.1, 128, 1), (p, i) => { if (p.getY(i) < 0) p.setY(i, 0.1 - 0.62 * Math.abs(Math.sin((p.getX(i) / (B + 3) + 0.5) * 16 * Math.PI))); }), roofT, 0, arch(6.6) - 0.35, -0.6 + z));
     for (let i = 0; i < 5; i++) for (const z of [5.7, -6.7]) parts.add(put(new THREE.CylinderGeometry(0.17, 0.17, 11.6, 10), chalk, (i / 4 - 0.5) * B, 5.8, z), put(new THREE.SphereGeometry(0.3, 10, 8), W.night ? bulb : gold, (i / 4 - 0.5) * B, 11.7, z));
-    parts.add(put(new RoundedBoxGeometry(B + 0.4, 0.2, 0.35, 2, 0.08), seatW, 0, 1.55, 5.45), put(new THREE.BoxGeometry(B, 1.15, 0.16), oakW, 0, 0.7, 5.35)); for (let i = 0; i < 9; i++) parts.add(put(new THREE.BoxGeometry(4.2, 0.95, 0.06), adBits[i % 4], (i - 4) * 4.4, 0.78, 5.46));
+    parts.add(put(new RoundedBoxGeometry(B + 0.4, 0.2, 0.35, 2, 0.08), seatW, 0, 1.55, 5.45), put(new THREE.BoxGeometry(B, 1.15, 0.16), oakW, 0, 0.7, 5.35)); for (let i = 0; i < 9; i++) parts.add(put(adBoard(i % 4), adPlain, (i - 4) * 4.4, 0.78, 5.46));
     g.add(bake(parts)); group.add(g);
   }
   const CHEER = 'transformed.y += abs(sin(uT*5.+iw.x*3.1+iw.z*2.3))*.32*step(.35,fract(iw.x*7.3+iw.z*3.7)); transformed.x += sin(uT*3.+iw.z*5.)*.06*transformed.y;';
