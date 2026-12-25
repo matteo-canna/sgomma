@@ -75,6 +75,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
 #cards div:not(.got) svg { filter:grayscale(1) brightness(.55); } #cards .got i { display:none; } #cards .got { background:#3a4152; } #cards .rara.got { border-color:#3d8bff; } #cards .epica.got { border-color:var(--sun); } #albumClose { position:sticky; bottom:0; }
 #wait:has(#results:not([hidden])) #me svg { height:84px; width:84px; }
 #enter { position:sticky; bottom:0; z-index:1; }
+#cover { width:116px; height:116px; border-radius:18px; object-fit:cover; }
 @media (orientation:landscape) and (max-height:480px) {
   /* In orizzontale la classifica è già sul Mac: qui servono voto e rivincita. */
   #wait #results { display:none; }

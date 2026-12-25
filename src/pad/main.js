@@ -96,6 +96,7 @@ function collect() {
   store(KEEP_AS, JSON.stringify(album)); found = fresh; if (fresh.length) buzz([40, 40, 40, 40, 160]);
 }
 function paintAlbum() {
+  $('cover').hidden = !img('album'); if (img('album')) $('cover').src = img('album');
   const l = licence(album); $('licence').textContent = l.nome; $('licenceNext').textContent = l.next ? `Patente numero ${LEVEL(l.nome)}. ${l.next.left === 1 ? 'Manca una gara' : `Mancano ${l.next.left} gare`} a «${l.next.nome}».` : 'Hai la patente più alta che c\'è!';
   $('cards').replaceChildren(...CARDS.map((c) => { const d = document.createElement('div'), n = progress(album, c), got = album.got.includes(c.id); d.className = `${c.rarita}${got ? ' got' : ''}`; d.innerHTML = `${cardArt(c)}<b></b><small></small><i><u style="width:${(n / c.quanto) * 100}%"></u></i>`; d.children[1].textContent = c.nome; d.children[2].textContent = got ? c.testo : `${c.testo} ${n}/${c.quanto}`; return d; }));
 }
