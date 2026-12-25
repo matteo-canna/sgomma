@@ -5,7 +5,7 @@ import { makeCaster } from '../src/game/comment.js';
 import { makePlayer, pitch } from '../src/game/music.js';
 import { commentary, songFor, songs, sounds } from '../src/contenuti/schermo.js';
 import { MOVER_NAMES, TRACKS } from '../src/game/tracks.js';
-import { makeLead, makeTilt } from '../src/pad/steer.js';
+import { FEEL, feel, makeLead, makeTilt } from '../src/pad/steer.js';
 
 const play = (fpsAt, sec = 30) => { let q = LEVELS[0]; const log = [], t = makeTuner((v) => { q = v; log.push(v); }); for (let s = 0; s < sec;) { const dt = 1 / fpsAt(q); t.frame(dt); s += dt; } return { q, log }; };
 test('fluidità: resta al massimo se va bene, cala solo quanto serve', () => {
@@ -82,4 +82,11 @@ test('telecronaca: nessun segnaposto o nome vuoto resta sullo schermo', () => {
 test('fluidità: i pixel hanno un tetto, su qualsiasi schermo', () => {
   for (const views of [1, 2, 3, 4]) for (const [w, h] of [[1440, 900], [1792, 1120], [3840, 2160]]) { const q = pixelRatio(LEVELS[0], w, h, views, 2); assert.ok(w * h * q * q <= (views > 2 ? 2.41e6 : 4.21e6), `${w}x${h} con ${views}`); }
   assert.equal(pixelRatio(LEVELS[0], 1280, 800, 1, 1), 1); assert.ok(pixelRatio(LEVELS[1], 1792, 1120, 4, 2) < pixelRatio(LEVELS[0], 1792, 1120, 4, 2));
+});
+
+test('sensibilità del telefono: meno gradi, più sterzo; valori salvati sempre validi', () => {
+  const g = (deg) => ({ x: 9.8 * Math.cos((deg * Math.PI) / 180), y: 9.8 * Math.sin((deg * Math.PI) / 180), z: 0 });
+  assert.ok(Math.abs(makeTilt()(g(15), 30) - 0.5) < 0.01); assert.ok(makeTilt()(g(15), 15) > 0.99); assert.ok(Math.abs(makeTilt()(g(15), 60) - 0.25) < 0.01); assert.ok(makeTilt()(g(-15), 30) < 0);
+  for (const k of ['lean', 'turn']) { for (const v of [null, '', 'x', undefined]) assert.equal(feel(k, v), FEEL[k].first); assert.equal(feel(k, 999), FEEL[k].max); assert.equal(feel(k, '-4'), FEEL[k].min); }
+  assert.equal(feel('lean', '33'), 35);
 });

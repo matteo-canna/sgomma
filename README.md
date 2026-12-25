@@ -8,7 +8,7 @@ Gioco di kart multiplayer: lo schermo è il Mac, il volante è il telefono.
 - **App Mac:** `release/Sgomma-0.9.2-mac-universale.dmg` (Intel e Apple Silicon). All'avvio si aggiorna da sola all'ultima versione pubblicata.
 
 ## Come si gioca (da leggere ad alta voce)
-Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare, a destra premi Gas per correre e Derapa per stringere le curve. Quando prendi una scatola gialla, tocca l'icona in alto a destra per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!
+Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare (o inclini il telefono), a destra premi Gas per correre e Freno per rallentare. In curva a tutta velocità la derapata parte da sola. Quando prendi una scatola gialla, tocca l'icona in alto a destra per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!
 
 ## Modalità e aiuti
 Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.

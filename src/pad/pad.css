@@ -3,7 +3,7 @@
 * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
 [hidden] { display:none !important; }
 html,body { height:100%; overflow:hidden; background:var(--asphalt); color:var(--cream); font:600 16px/1.4 'Nunito Variable',system-ui,sans-serif; overscroll-behavior:none; -webkit-text-size-adjust:100%; }
-#gas,#drift,#pos,#lap { font-family:'Lilita One',sans-serif; font-weight:400; }
+#gas,#brake,#pos,#lap { font-family:'Lilita One',sans-serif; font-weight:400; }
 #drive { position:fixed; inset:0; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 #stage { position:absolute; top:0; left:0; width:100vw; height:100dvh; background:var(--me); color:var(--ink); }
 /* Telefono dritto o rotazione bloccata: giro io il telecomando. */
@@ -14,9 +14,10 @@ html,body { height:100%; overflow:hidden; background:var(--asphalt); color:var(-
 #wheel i:nth-child(2) { transform:translateY(-50%) rotate(90deg); } #wheel i:nth-child(3) { transform:translateY(-50%) rotate(180deg); }
 #hint { position:absolute; bottom:calc(24px + env(safe-area-inset-bottom)); font-size:15px; pointer-events:none; }
 #right { position:absolute; inset:0 0 0 48%; }
+.swap #left { inset:0 0 0 52%; } .swap #right { inset:0 52% 0 0; } #stage.swap #top { left:auto; right:calc(18px + env(safe-area-inset-right)); max-width:44%; } #stage.swap.turned #top { right:calc(18px + env(safe-area-inset-bottom)); }
 .btn { position:absolute; border-radius:50%; display:grid; place-content:center; place-items:center; text-align:center; pointer-events:none; line-height:1; background:var(--road); color:var(--cream); width:var(--d); height:var(--d); left:calc(var(--x) - var(--d)/2); top:calc(var(--y) - var(--d)/2); }
 .btn.on { background:var(--cream); color:var(--ink); transform:scale(.95); }
-#gas { font-size:calc(var(--d)*.27); } #drift { font-size:calc(var(--d)*.2); } #drift small { font:700 13px 'Nunito Variable',sans-serif; margin-top:3px; }
+#gas { font-size:calc(var(--d)*.27); } #brake { font-size:calc(var(--d)*.24); }
 #item { background:none; border:4px dashed rgb(22 24 29/.45); } #item.full { background:var(--cream); border:4px solid var(--ink); } #item svg { width:calc(var(--d)*.6); height:calc(var(--d)*.6); display:block; } #item.roll span { opacity:.35; }
 #item.ready { animation:ready .7s ease-in-out infinite alternate; } @keyframes ready { from { box-shadow:0 0 0 0 var(--sun); } to { box-shadow:0 0 0 11px var(--sun); } }
 #horn { background:rgb(22 24 29/.18); color:var(--ink); } #horn.on { background:var(--cream); } #horn svg { width:calc(var(--d)*.56); height:calc(var(--d)*.56); }
@@ -29,3 +30,11 @@ html,body { height:100%; overflow:hidden; background:var(--asphalt); color:var(-
 @media (prefers-reduced-motion:reduce) { #item.ready { animation:none; box-shadow:0 0 0 7px var(--sun); } }
 #net { position:fixed; left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%); background:#ff4b3e; color:var(--ink); padding:8px 18px; border-radius:99px; z-index:5; }
 #stage.king { box-shadow:inset 0 0 0 12px #fff6e2; }
+/* Impostazioni: un tasto fra volante e pulsanti, e un foglio che gira insieme al telecomando. */
+#gear { position:absolute; top:calc(10px + env(safe-area-inset-top)); left:50%; width:48px; height:48px; border:0; border-radius:50%; background:rgb(22 24 29/.18); color:var(--ink); display:grid; place-items:center; } .swap #gear { left:auto; right:50%; } .turned #gear { top:10px; } #gear svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; } #gear:active { background:var(--cream); }
+#tune { position:fixed; top:0; left:0; width:100vw; height:100dvh; z-index:4; background:var(--asphalt); overflow-y:auto; padding:12px calc(18px + env(safe-area-inset-right)) 18px calc(18px + env(safe-area-inset-left)); touch-action:pan-y; }
+#tune.turned { width:100dvh; height:100vw; transform-origin:0 0; transform:translateX(100vw) rotate(90deg); touch-action:pan-x; padding-inline:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-bottom)); }
+#tune header { display:flex; align-items:center; gap:14px; margin-bottom:12px; } #tune header p { flex:1; color:var(--sun); font-weight:800; } #tune .go { width:auto; min-height:46px; padding:6px 20px; font-size:19px; }
+#ctl { display:grid; gap:9px; } #tune #ctl { grid-template-columns:1fr 1fr; }
+.feel { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 12px; } .feel small { grid-column:1/3; } .step { display:grid; grid-template-columns:46px 62px 46px; align-items:center; text-align:center; } .step output { font:400 21px/1 'Lilita One',sans-serif; } .step button { height:46px; border:0; border-radius:12px; background:var(--sun); color:var(--ink); font:400 27px/1 'Lilita One',sans-serif; } .step button:disabled { background:var(--asphalt); color:#8b92a3; }
+#steer .seg button:disabled { opacity:.45; } #noTilt { margin-top:8px; } #try { display:flex; align-items:center; gap:16px; } #try > div { width:58px; height:58px; flex:none; border:8px solid var(--sun); border-radius:50%; position:relative; } #try i { position:absolute; left:50%; top:50%; width:50%; height:7px; background:var(--sun); transform-origin:0 50%; transform:translateY(-50%); } #try i:nth-child(2) { transform:translateY(-50%) rotate(90deg); } #try i:nth-child(3) { transform:translateY(-50%) rotate(180deg); }

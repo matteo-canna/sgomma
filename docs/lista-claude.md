@@ -1,5 +1,7 @@
 # Lista di lavoro di Claude: dalla 1.0 alla 1.2
 
+**In pausa** dal 25 dicembre 2026: prima il lavoro su telecomando, scia, banane e derapata (vedi `docs/progetto.md`).
+
 Scritta il 25 dicembre 2026, partendo dalla 0.9.3 pubblicata. La lista precedente è in `docs/lista-0.5-0.8.md`.
 Obiettivo: serate con amici. Partite immediate, più caos, nessuno che si annoia mentre aspetta.
 Gemini consegna solo dati in `KKK Kart/gemini/risposte-1.0/`, il codice lo tocca solo Claude. Regole in `gemini/1.0/LEGGIMI.md`.

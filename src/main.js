@@ -19,7 +19,7 @@ import { CHAOS, MODES, MODE_IDS, doubled } from './game/modes.js';
 import { makeTuner } from './game/quality.js';
 import { makeScene } from './game/scene.js';
 import { STEPS, makeSchool, schoolTick } from './game/school.js';
-import { COUNTDOWN, DT, LAPS, POINTS, gap, makeRace, mates, standings, step, threat, useItem } from './game/sim.js';
+import { COUNTDOWN, DT, LAPS, POINTS, STEER_MAX, gap, makeRace, mates, standings, step, threat, useItem } from './game/sim.js';
 import { CUP_RACES, addBonus, addCupRace, addRace, addTeamRace, cupDone, formTeams, newCup, packSeries, pickTrack, ranking, teamPoints, turnover, unpackSeries } from './game/series.js';
 import { makeTrack } from './game/track.js';
 import { MOVER_NAMES, TRACKS, trackById, variant } from './game/tracks.js';
@@ -135,7 +135,7 @@ function onPad(pid, d, reply = (o) => link.send({ to: pid, d: o })) {
     p.seq = d.q;
     if (d.h > p.horns) { p.horns = d.h; honk(p); }
     if (d.u > p.uses) { p.uses = d.u; const k = kartOf(p); if (k) useItem(race, k); }
-    p.input = { s: Math.max(-1, Math.min(1, Number(d.s) || 0)), g: !!d.g, b: !!d.b };
+    p.input = { s: Math.max(-STEER_MAX, Math.min(STEER_MAX, Number(d.s) || 0)), g: !!d.g, b: !!d.b };
   } else if (d?.t === 'vote' && trackById(d.k)) { p.vote = p.vote === d.k ? null : d.k; if (p.vote) play('votato', 'use'); refresh(); }
   else if (d?.t === 'start' && p === captain()) startRace(!!d.cup, waiting.tornei[d.plan] ?? null);
   else if (d?.t === 'school' && p === captain()) startSchool();
@@ -478,6 +478,7 @@ function events() {
     if (e.type === 'starlost') note(who, e.n === 1 ? 'Persa una stella!' : 'Perse due stelle!');
     if (e.type === 'steal' && e.item) note(who, `Rubato: ${ITEMS[e.item].name}!`);
     if (e.type === 'robbed') { note(who, 'Oggetto rubato!'); if (human) play('coronapersa', 'hit'); }
+    if (e.type === 'tow') note(who, 'In scia!', 0.9);
     if (e.type === 'blown') note(who, 'Che folata!', 0.9);
     if (e.type === 'finish' && !race.limit && who.place === 2) { const first = race.karts.find((k) => k.place === 1); if (first && who.done - first.done < 0.35) say('fotofinish', first.name, race.time); }
     if (e.type === 'go') { bigText('Via!'); play('via', 'go'); }
@@ -487,10 +488,10 @@ function events() {
     else if (human || e.type === 'boom') play(...(e.type === 'bump' && e.other !== undefined ? ['tamponamento', 'bump'] : e.type === 'finish' ? ['traguardo', 'finish'] : e.type === 'use' ? [e.item === 'turbo' ? 'boost' : e.item, 'use'] : [e.type]));
     if (e.type === 'push' && human) { play('spinta', 'boost'); say('spinta', race.karts[e.slot].name, race.time); }
     if (e.type === 'glue' && human) say('colla', race.karts[e.slot].name, race.time);
-    if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say(e.by === 'molla' ? 'molla' : 'colpito', name, race.time); else { play({ palla: 'neve' }[m] ?? m); say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); } }
+    if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say(['molla', 'schianto'].includes(e.by) ? e.by : 'colpito', name, race.time); else { play({ palla: 'neve' }[m] ?? m); say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); } }
     if (e.type === 'lap') { const k = race.karts[e.slot]; k.lapMsg = 1.8; if (human && k.lap === race.laps && race.laps > 1) { hurry(); say('ultimogiro', k.name, race.time); } }
     if (e.type === 'finish' && race.karts[e.slot].place === 1) say('vittoria', race.karts[e.slot].name, race.time);
-    if (human && ['hit', 'pickup', 'boost', 'land', 'shrink', 'paint', 'dizzy', 'block', 'glue', 'push', 'crown', 'crownlost', 'star', 'starlost', 'robbed', 'steal', 'blown'].includes(e.type)) fx(e.slot, e.type);
+    if (human && ['hit', 'pickup', 'boost', 'land', 'shrink', 'paint', 'dizzy', 'block', 'glue', 'push', 'crown', 'crownlost', 'star', 'starlost', 'robbed', 'steal', 'blown', 'tow'].includes(e.type)) fx(e.slot, e.type);
   }
 }
 

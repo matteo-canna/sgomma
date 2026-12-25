@@ -1,5 +1,5 @@
 {
- "guida": "Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare, a destra premi Gas per correre e Derapa per stringere le curve. Quando prendi una scatola gialla, tocca l'icona in alto a destra per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!",
+ "guida": "Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare (o inclini il telefono), a destra premi Gas per correre e Freno per rallentare. In curva a tutta velocità la derapata parte da sola. Quando prendi una scatola gialla, tocca l'icona in alto a destra per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!",
  "telecronaca": {
   "partenza": [
    "Via! {nome} scatta subito a razzo!",
@@ -234,6 +234,18 @@
    "Deciso all'ultimo centimetro da {nome}!",
    "Soffio vincente sul traguardo per {nome}!",
    "Arrivo da cinema: vince {nome} di un nulla!"
+  ],
+  "schianto": [
+   "Curva troppo allegra: capriola per {nome}!",
+   "{nome} derapa, sbatte e fa la capriola!",
+   "Che botto! {nome} vola a gambe all'aria!",
+   "Derapata lunga, muro vicino: ahi, {nome}!",
+   "{nome} prova la curva da film... e capriola!",
+   "Capriola con applausi per {nome}!",
+   "{nome} saluta tutti a testa in giù!",
+   "Troppa fretta in curva: {nome} si ribalta!",
+   "{nome} fa il giro della morte in curva!",
+   "Botta e capriola: {nome} riparte subito!"
   ]
  },
  "squadre": [

@@ -6,7 +6,7 @@ Contano divertimento immediato, risate e rivincite veloci, non il realismo. Stil
 Già presenti (versione 0.9.3):
 - piste: prato, deserto, ghiaccio, spiaggia, notte (Notte Stellata), vulcano, ciliegi (Parco Ciliegi), giungla (Giungla d'Oro), sapone (Valle Sapone), autunno (Bosco d'Autunno);
 - personaggi: Zoe la volpe, Bruno l'orso, Gigi la rana, Ugo il pinguino, Milo il leone, Lola il maialino, Cleo il gatto, Toto il coniglio, Otto l'elefante, Momo il panda, Niki il gufo, Bibi il camaleonte;
-- oggetti: turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro, molla (salto lungo), colla (macchia che rallenta), calamita (traina e ruba), soffio (spinge via);
+- oggetti: turbo, banana (buccia che fa fare una capriola), razzo, scudo, bomba, fulmine, vernice, capogiro, molla (salto lungo), colla (macchia che rallenta), calamita (traina e ruba), soffio (spinge via);
 - modalità: gara, coppie (due contro due), corona (un punto al secondo a chi la tiene), stelle (90 secondi per raccoglierle), pazza (una mini-regola ogni 15 secondi);
 - garage, sfide lampo, album di figurine, tornei, premi buffi di fine serata.
 In arrivo con questo giro:

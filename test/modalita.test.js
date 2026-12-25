@@ -47,7 +47,7 @@ test('corona: si prende passando, dà un punto al secondo, passa di mano al cont
 test('corona: un colpo la passa a chi ha colpito, un ostacolo la fa cadere, lo scudo la salva', () => {
   const race = make('corona', {}, 4), [a, b, c] = race.karts; calm(race); race.time = 1;
   race.karts.forEach((k, i) => put(race, k, 200 + i * 60)); race.crown.holder = a.slot;
-  race.oils.push({ id: 9, x: a.x, z: a.z, d: a.dist, lat: 0, owner: c.slot, arm: 0, life: 9 }); run(race, 0.05);
+  race.peels.push({ id: 9, x: a.x, z: a.z, d: a.dist, lat: 0, owner: c.slot, arm: 0, life: 9 }); run(race, 0.05);
   assert.equal(race.crown.holder, c.slot);
   race.crown.lock = 0; c.shield = 5; put(race, b, c.dist, 1.5); run(race, 0.05); assert.equal(race.crown.holder, c.slot); assert.equal(c.shield, 0);
 });
@@ -56,7 +56,7 @@ test('stelle: 1 e 3 punti, chi è colpito ne perde due che restano a terra, alla
   race.karts.forEach((k, i) => put(race, k, 300 + i * 50)); race.stars.forEach((s) => { s.off = 99; });
   const s = race.stars.find((x) => x.punti === 3); s.off = 0; put(race, a, s.d, s.lat); run(race, 0.05);
   assert.equal(a.pts, 3); assert.ok(s.off > 0);
-  put(race, a, 200); race.oils.push({ id: 9, x: a.x, z: a.z, d: 200, lat: 0, owner: c.slot, arm: 0, life: 9 }); run(race, 0.05);
+  put(race, a, 200); race.peels.push({ id: 9, x: a.x, z: a.z, d: 200, lat: 0, owner: c.slot, arm: 0, life: 9 }); run(race, 0.05);
   assert.equal(a.pts, 1); assert.equal(race.loose.length, 2);
   race.time = 80; s.off = 0; put(race, c, s.d, s.lat); run(race, 0.05); assert.equal(c.pts, 6);
 });

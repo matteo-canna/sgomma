@@ -5,7 +5,7 @@ import { DT, IDLE, makeRace, step, threat, useItem } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
 import { TRACKS } from '../src/game/tracks.js';
 
-const CHARS = ALL.slice(0, 4), track = makeTrack(), ITEMS = ['turbo', 'olio', 'razzo', 'scudo', 'bomba', 'fulmine', 'vernice', 'capogiro', 'molla', 'colla'];
+const CHARS = ALL.slice(0, 4), track = makeTrack(), ITEMS = ['turbo', 'banana', 'razzo', 'scudo', 'bomba', 'fulmine', 'vernice', 'capogiro', 'molla', 'colla'];
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const grid = (humans = 0) => CHARS.map((c, i) => ({ char: c.id, name: c.name, human: i < humans }));
 const run = (race, sec, input = () => []) => { const ev = []; for (let t = 0; t < sec && !race.over; t += DT) { step(race, input(race)); ev.push(...race.events.splice(0)); } return ev; };
@@ -51,14 +51,47 @@ test('sterzare a destra porta a destra', () => {
   assert.ok(k.lat > lat + 0.5, `${lat} -> ${k.lat}`);
 });
 
-test('derapata: caricata e rilasciata dà il turbo', () => {
-  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race);
-  race.karts.slice(1).forEach((o) => { o.stats = { ...o.stats, speed: 0.01 }; });
-  run(race, 1.7, () => [{ s: 0, g: true, b: false }]);
-  run(race, 1.1, () => [{ s: 0.5, g: true, b: true }]);
-  assert.equal(k.drift, 1);
-  const ev = run(race, 0.05, () => [{ s: 0, g: true, b: false }]);
-  assert.ok(ev.some((e) => e.type === 'boost' && e.slot === 0)); assert.ok(k.boost > 0);
+/** Un kart lanciato a tutta velocità all'ingresso della prima curva; gli altri tre lontani e lenti. */
+const bendAt = (from = 0) => { let i = from; while (Math.abs(track.curv[i % track.N]) < 0.012) i++; return i; };
+const fast = (n = 1, back = 14) => {
+  const race = makeRace(track, grid(n)), at = bendAt(100), side = Math.sign(track.curv[at]); go(race);
+  race.karts.forEach((k, i) => { const j = i < n ? at - back - i * 9 : 20 + i * 12, p = track.at(j * track.step); Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, idx: j, base: j, dist: j * track.step, lat: 0, v: i < n ? 33 * k.stats.speed : 0, spin: 0, safe: 0, boost: 0 }); if (i >= n) k.stats = { ...k.stats, speed: 0.01 }; });
+  return { race, k: race.karts[0], side };
+};
+test('derapata: parte da sola in curva a tutta velocità e alla fine spinge', () => {
+  const { race, k, side } = fast(), ev = run(race, 1.6, () => [{ s: 0.45 * side, g: true, b: false }]);
+  assert.ok(ev.some((e) => e.type === 'drift' && e.slot === 0)); assert.equal(k.drift, side); assert.ok(!ev.some((e) => e.type === 'boost' && e.slot === 0));
+  const end = run(race, 0.3, () => [{ s: 0, g: true, b: false }]); assert.equal(k.drift, 0); assert.ok(end.some((e) => e.type === 'boost' && e.slot === 0));
+});
+test('derapata: non parte sul dritto, piano, sterzando dalla parte sbagliata o frenando', () => {
+  const none = (race, input) => assert.ok(!run(race, 0.7, () => [input]).some((e) => e.type === 'drift' && e.slot === 0));
+  { const { race, k, side } = fast(); k.v = 18; none(race, { s: 0.45 * side, g: false, b: false }); }
+  { const { race, side } = fast(); none(race, { s: -0.45 * side, g: true, b: false }); }
+  { const { race, side } = fast(); none(race, { s: 0.45 * side, g: true, b: true }); }
+  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.v = 33; none(race, { s: 0.4, g: true, b: false });
+});
+test('freno: frena e basta', () => { const { race, k, side } = fast(); const v = k.v; run(race, 0.4, () => [{ s: 0.5 * side, g: true, b: true }]); assert.ok(k.v < v - 12); assert.equal(k.drift, 0); });
+test('derapando contro il muro si fa la capriola e si riparte dritti; senza derapare no', () => {
+  for (const drift of [1, 0]) {
+    const { race, k, side } = fast(), i = k.idx, d = track.wall - 1.4; Object.assign(k, { x: k.x + track.tz[i] * side * d, z: k.z - track.tx[i] * side * d, h: k.h + side * 0.5, dir: k.dir + side * 0.5, drift: drift * side, charge: 1 });
+    const ev = run(race, 0.1, () => [{ s: 0, g: true, b: false }]); assert.equal(ev.some((e) => e.type === 'hit' && e.by === 'schianto'), !!drift);
+    if (drift) { assert.ok(k.spin > 0); run(race, 2.6, () => [{ s: 0, g: true, b: false }]); assert.ok(k.spin === 0 && k.v > 8, `v ${k.v}`); }
+  }
+});
+test('derapando addosso a un altro: capriola a chi va addosso, non a chi viene preso', () => {
+  const { race, side } = fast(2), [front, rear] = race.karts, p = track.at(front.dist - 3.2); Object.assign(rear, { x: p.x, z: p.z, h: p.h, dir: p.h, idx: front.idx - 3, base: front.base - 3 }); front.v = 18; rear.v = 34; front.drift = rear.drift = side;
+  const ev = run(race, 0.15, () => [{ s: 0.4 * side, g: true, b: false }, { s: 0.4 * side, g: true, b: false }]).filter((e) => e.by === 'schianto'); assert.deepEqual(ev.map((e) => e.slot), [1]);
+});
+test('scia: chi sta dietro va più forte, chi è di lato o troppo lontano no', () => {
+  const top = (gap, lat) => { const race = makeRace(track, grid(2)), [a, b] = race.karts; go(race); race.karts.slice(2).forEach((o) => { o.stats = { ...o.stats, speed: 0.01 }; }); b.stats = a.stats;
+    const put = (k, d, l) => { const p = track.at(d, l); Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, idx: Math.round(d), base: Math.round(d), dist: d, lat: l, v: 32 * a.stats.speed, boost: 0 }); }; put(a, 20 + gap, 0); put(b, 20, lat);
+    const ev = run(race, 1.2, () => [{ s: 0, g: true, b: false }, { s: 0, g: true, b: false }]); return { extra: b.v - a.v, tow: ev.some((e) => e.type === 'tow' && e.slot === 1), first: a.tow }; };
+  const near = top(10, 0); assert.ok(near.tow && near.extra > 1.5, `+${near.extra}`); assert.equal(near.first, 0);
+  for (const [g, l] of [[10, 4], [30, 0]]) { const o = top(g, l); assert.ok(!o.tow && Math.abs(o.extra) < 0.3, `${g} ${l} +${o.extra}`); }
+});
+test('sensibilità: sterzo oltre 1 stringe di più, ma non oltre il limite', () => {
+  const turn = (s) => { const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.v = 12; const h = k.h; run(race, 0.5, () => [{ s, g: true, b: false }]); return Math.abs(Math.atan2(Math.sin(k.h - h), Math.cos(k.h - h))); };
+  assert.ok(turn(0.6) < turn(1) && turn(1) < turn(1.3)); assert.equal(turn(1.3), turn(9));
 });
 
 test('contro la barriera si resta dentro la pista e si può ripartire', () => {
@@ -73,7 +106,7 @@ test('guidare al contrario non fa guadagnare giri', () => {
   assert.ok(k.dist < -100, `dist ${k.dist}`); assert.equal(k.lap, 1); assert.ok(k.wrong > 0);
 });
 
-test('oggetti: olio e razzo mandano in testacoda, il turbo accelera', () => {
+test('oggetti: banana e razzo mandano in testacoda, il turbo accelera', () => {
   const race = makeRace(track, grid(2)), [a, b] = race.karts; go(race);
   race.karts.slice(2).forEach((o) => { o.stats = { ...o.stats, speed: 0.01 }; });
   const gas = { s: 0, g: true, b: false };
@@ -82,8 +115,8 @@ test('oggetti: olio e razzo mandano in testacoda, il turbo accelera', () => {
   const pa = track.at(60), pb = track.at(85); Object.assign(a, { ...pa, dir: pa.h, idx: 60, base: 60 }); Object.assign(b, { ...pb, dir: pb.h, idx: 85, base: 85 });
   run(race, 0.02, () => [gas, gas]); useItem(race, a);
   assert.ok(run(race, 2, () => [gas, gas]).some((e) => e.type === 'hit' && e.slot === 1));
-  b.spin = b.safe = 0; b.item = 'olio'; useItem(race, b);
-  const o = race.oils[0]; Object.assign(a, { x: o.x, z: o.z, idx: track.locate(o.x, o.z, b.idx), base: undefined, spin: 0, safe: 0 });
+  b.spin = b.safe = 0; b.item = 'banana'; useItem(race, b);
+  const o = race.peels[0]; Object.assign(a, { x: o.x, z: o.z, idx: track.locate(o.x, o.z, b.idx), base: undefined, spin: 0, safe: 0 });
   assert.ok(run(race, 0.05, () => [IDLE, IDLE]).some((e) => e.type === 'hit' && e.slot === 0));
   a.spin = 0; a.v = 20; a.item = 'turbo'; useItem(race, a); run(race, 0.5, () => [gas, IDLE]); assert.ok(a.v > 30);
 });
@@ -149,9 +182,9 @@ const duel = (ahead, v = 30) => {
 };
 const use = (race, k, item) => { k.item = item; k.roll = 0; useItem(race, k); };
 
-test('molla: salto lungo che scavalca olio, colla e razzi, e chi è ultimo riceve più spinta', () => {
-  const { race, a } = duel(300), d = a.dist; race.oils.push({ id: 1, x: 0, z: 0, d: 0, lat: 0, owner: 3, arm: 0, life: 99 });
-  Object.assign(race.oils[0], track.at(d + 25, 0)); race.glues.push({ id: 2, ...track.at(d + 30, 0), d: d + 30, lat: 0, owner: 3, arm: 0, life: 9 });
+test('molla: salto lungo che scavalca bucce, colla e razzi, e chi è ultimo riceve più spinta', () => {
+  const { race, a } = duel(300), d = a.dist; race.peels.push({ id: 1, x: 0, z: 0, d: 0, lat: 0, owner: 3, arm: 0, life: 99 });
+  Object.assign(race.peels[0], track.at(d + 25, 0)); race.glues.push({ id: 2, ...track.at(d + 30, 0), d: d + 30, lat: 0, owner: 3, arm: 0, life: 9 });
   use(race, a, 'molla'); race.rockets.push({ id: 3, d: d - 14, lat: 0, owner: 3, life: 4, x: 0, z: 0, h: 0 });
   let top = 0, t = 0; const ev = []; while ((a.y > 0 || a.vy > 0) && t < 3) { step(race, [{ s: 0, g: true, b: false }]); ev.push(...race.events.splice(0)); top = Math.max(top, a.y); t += DT; }
   assert.ok(top > 4 && t > 1.2 && t < 1.6, `alto ${top}, ${t} s`); assert.ok(a.dist - d > 45); assert.ok(a.spin === 0 && a.glued === 0);
@@ -189,8 +222,8 @@ test('coppie: nessun oggetto fa male al compagno, ma agli avversari sì', () => 
     const { race, a, b } = allies(item === 'bomba' ? 14 : 30, 0); b.team = team; use(race, a, item);
     assert.equal(run(race, 2).some((e) => e.type === 'hit' && e.slot === 1), team === 1, `${item} squadra ${team}`);
   }
-  for (const item of ['olio', 'colla']) for (const team of [0, 1]) {
-    const { race, a, b, put } = allies(300, 0); b.team = team; use(race, a, item); const o = race.oils[0] ?? race.glues[0]; put(b, o.d, 0, 0);
+  for (const item of ['banana', 'colla']) for (const team of [0, 1]) {
+    const { race, a, b, put } = allies(300, 0); b.team = team; use(race, a, item); const o = race.peels[0] ?? race.glues[0]; put(b, o.d, 0, 0);
     assert.equal(run(race, 0.1).some((e) => ['hit', 'glue'].includes(e.type) && e.slot === 1), team === 1, `${item} squadra ${team}`);
   }
 });

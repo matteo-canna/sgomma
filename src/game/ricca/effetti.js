@@ -1,6 +1,7 @@
 // Polvere, fumo, scintille, segni delle gomme: riserve fisse, niente si crea durante la gara.
 import * as THREE from 'three';
 import { layers } from './base.js';
+import { SLIDE } from '../sim.js';
 
 /** Bozzi del fumo, uguali per tutti gli sbuffi ma girati e spostati a caso. */
 function lumps() { const n = 64, h = layers(n, [[4, 0.6], [9, 0.45], [20, 0.25]], 91), d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) d[i * 4] = d[i * 4 + 3] = Math.min(255, Math.max(0, 127 + h[i] * 200)); const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
@@ -75,7 +76,7 @@ export function makeEffects() {
           const [x, z] = at(1.05 * side, -1.15), key = i * 2 + (side > 0 ? 1 : 0);
           if (!air && !k.off && (k.drift || k.spin > 0) && v > 5) marks.draw(key, x, z, h); else marks.lift(key);
           if (k.drift && !air) {
-            const tone = k.charge > 1.7 ? '#ff7a1a' : k.charge > 0.75 ? '#ffd21f' : '#4bc4ff';
+            const tone = k.charge > SLIDE.big ? '#ff7a1a' : k.charge > SLIDE.small ? '#ffd21f' : '#4bc4ff';
             for (let j = 0; j < 2; j++) if (Math.random() < 0.75 * n) light.add(x, 0.15, z, -fx * v * 0.25 + rx * side * 3 + R() * 5, 2 + Math.random() * 4, -fz * v * 0.25 + rz * side * 3 + R() * 5, { color: tone, life: 0.22 + Math.random() * 0.25, from: 0.34, to: 0.06, alpha: 1, fall: 15, hot: 3.4 });
             if (Math.random() < 0.55 * n) smoke.add(x, 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: '#eef0f2', life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4 });
           }

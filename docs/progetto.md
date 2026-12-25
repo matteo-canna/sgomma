@@ -26,7 +26,7 @@
 - **Piste:** Prato (pecore), Deserto (rotolacampo), Ghiaccio (aderenza ridotta, palle di neve). Una pista nuova è una voce in `src/game/tracks.js`.
 - **Molla:** salto di 1,4 s alto 5 m; scavalca macchie, ostacoli, razzi e scoppi, e manda in testacoda chi sta sotto (con lo scudo si rimbalza di lato). Chi è ultimo riceve più spinta all'atterraggio.
 - **Colla:** macchia rosa di raggio 4,5 m che dura 14 s e porta a 19 m/s. Gemini proponeva 2,5 s di effetto: ridotti a 1,6, così costa circa 29 m contro i 46 di un testacoda.
-- **Oggetti:** turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro, molla, colla. Chi è ultimo riceve quelli più forti; le probabilità sono in `CHANCES` dentro `src/game/sim.js`.
+- **Oggetti:** turbo, banana (fino alla 0.9.3 era una macchia d'olio), razzo, scudo, bomba, fulmine, vernice, capogiro, molla, colla. Chi è ultimo riceve quelli più forti; le probabilità sono in `CHANCES` dentro `src/game/sim.js`.
 - **Serata:** ognuno vota dal telefono; senza voti si passa alla pista successiva. La classifica resta finché non si preme "Azzera la serata" (dalla 0.3, per 12 ore anche chiudendo il gioco).
 
 ## Versione 0.3
@@ -49,3 +49,13 @@
 - **Varianti:** una pista già corsa nella serata torna allo specchio, poi di notte (`variant` in `tracks.js`).
 - **Miniature** di Ciliegi, Giungla, Sapone e Autunno: riprese dal gioco, non disegnate.
 - **Equilibrio misurato** su 2614 gare: ogni personaggio vince tra il 21 e il 27%.
+
+## Telecomando e guida (dopo la 0.9.3)
+- **Impostazioni:** scheda Opzioni nella sala d'attesa e, in gara, tasto rotondo in alto. Sono lo stesso blocco (`#ctl` in `pad.html`) spostato da un posto all'altro. Ogni telefono ricorda le sue scelte.
+- **Lati:** volante a sinistra o a destra; i pulsanti si specchiano e il Gas resta verso l'esterno, sotto il pollice.
+- **Sensibilità:** "Quanto inclini" (10-60 gradi per lo sterzo pieno, di partenza 30) vale solo inclinando. "Quanto sterza il kart" (60-130%) vale sempre; il gioco accetta sterzo fino a `STEER_MAX`.
+- **Freno:** frena e basta. Un dito a metà fra Gas e Freno ne preme uno solo, il più vicino; Gas e oggetto insieme restano possibili.
+- **Derapata:** parte da sola oltre l'86% della velocità massima, con lo sterzo girato dentro una curva vera (`SLIDE` in `sim.js`). Finisce raddrizzando, frenando o a curva finita, e dà una spinta. Con lo sterzo assistito a mani ferme non parte.
+- **Capriola:** derapando, un urto sopra i 6 m/s (`CRASH`) contro muro, ostacolo o kart costa come una buccia. Fra due kart la fa solo chi va addosso. Lo scudo la ferma.
+- **Scia:** fra 3 e 17 m dietro a un kart, quasi in linea, dopo 0,7 s si arriva al 15% di velocità in più (`WAKE`).
+- **Traguardi e sfide** contano solo le derapate lunghe (`slide`), altrimenti con quella automatica sarebbero regalati.

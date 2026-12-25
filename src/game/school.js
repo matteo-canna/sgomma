@@ -1,5 +1,5 @@
 // L'allenamento: otto passi da fare in pista, ognuno col suo ritmo.
-import { shieldTest } from './sim.js';
+import { SLIDE, shieldTest } from './sim.js';
 
 export const STEPS = ['gas', 'sterzo', 'derapata', 'oggetto', 'striscia', 'rampa', 'scudo', 'traguardo'];
 export const makeSchool = (race) => race.karts.map((k) => ({ slot: k.slot, at: 0, okFor: 0, mem: {} }));
@@ -15,7 +15,7 @@ export function schoolTick(race, pupils, inputs, dt) {
     let ok = false;
     if (id === 'gas') ok = k.v > 14;
     else if (id === 'sterzo') { if (k.v > 6) { if (s < -0.35) m.l = true; if (s > 0.35) m.r = true; } ok = m.l && m.r; }
-    else if (id === 'derapata') { if (k.drift && k.charge > 0.75) m.ready = true; ok = m.ready && !k.drift; }
+    else if (id === 'derapata') { if (k.drift && k.charge > SLIDE.small) m.ready = true; ok = m.ready && !k.drift; }
     else if (id === 'oggetto') { m.from ??= k.stat.use ?? 0; ok = (k.stat.use ?? 0) > m.from; }
     else if (id === 'striscia') ok = k.pad > 0;
     else if (id === 'rampa') { m.from ??= k.stat.land ?? 0; ok = (k.stat.land ?? 0) > m.from; }

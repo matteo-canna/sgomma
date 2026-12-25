@@ -26,6 +26,7 @@ const SFX = {
   pickup: () => [660, 880, 1175].forEach((f, i) => tone(f, 0.09, { at: i * 0.06, vol: 0.1 })),
   boost: () => tone(180, 0.5, { type: 'sawtooth', to: 900, vol: 0.12 }),
   use: () => tone(520, 0.16, { to: 260, vol: 0.12 }),
+  tow: () => tone(1, 0.55, { type: 'noise', vol: 0.07 }),
   hit: () => tone(700, 0.7, { type: 'sawtooth', to: 90 }), boom: () => tone(120, 0.4, { type: 'sawtooth', to: 35, vol: 0.3 }),
   bump: () => tone(110, 0.1, { type: 'triangle', to: 60, vol: 0.3 }),
   land: () => { tone(90, 0.16, { type: 'triangle', to: 50, vol: 0.35 }); tone(300, 0.35, { type: 'sawtooth', to: 800, vol: 0.09, at: 0.05 }); },

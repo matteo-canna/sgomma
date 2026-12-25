@@ -2,7 +2,7 @@
 
 /** Per ogni premio: da quale conteggio viene e quanto è normale in una gara. */
 const PRIZES = {
-  ostacoli: [(s) => s.mover, 1], colpito: [(s) => s.hit, 2.5], colla: [(s) => s.glue, 1], salti: [(s) => s.land, 6], derapate: [(s) => s.drift, 9],
+  ostacoli: [(s) => s.mover, 1], colpito: [(s) => s.hit, 2.5], colla: [(s) => s.glue, 1], salti: [(s) => s.land, 6], derapate: [(s) => s.slide, 6],
   sorpassi: [(s) => (s.overtake ?? 0) + (s.lead ?? 0), 4], barriere: [(s) => s.wall, 4], erba: [(s) => s.grass, 7], oggetti: [(s) => s.use, 6], rimonta: [(s) => s.rimonta, 1.5],
   testa: [(s) => s.first, 38], coda: [(s) => s.last, 38], parate: [(s) => s.block, 1.2], tamponi: [(s) => s.bump, 3], volo: [(s) => s.air, 9], clacson: [(s) => s.horn, 8],
 };

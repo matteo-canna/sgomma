@@ -5,9 +5,10 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
  * iPhone e Android la danno con segno opposto, e il telefono si può impugnare nei due versi:
  * in tutti i casi x e y cambiano segno insieme, quindi il prodotto y·segno(x) è sempre giusto.
  */
-export function makeTilt(full = 32) {
+export function makeTilt(first = 32) {
   let side = 0;
-  return (g) => {
+  /** `full`: gradi di inclinazione che valgono lo sterzo tutto girato. */
+  return (g, full = first) => {
     const len = Math.hypot(g.x, g.y, g.z);
     if (!(len > 3)) return null; // caduta libera o sensore muto
     // Il verso si aggiorna solo quando è chiaro: a telefono sdraiato x è quasi zero.
@@ -28,3 +29,8 @@ export function makeLead(max = 0.09) {
     return clamp(s + clamp(slope * Math.min(delay, max), -0.25, 0.25), -1, 1);
   };
 }
+
+/** Sensibilità: gradi da inclinare per lo sterzo pieno, e quanto sterza il kart in percentuale. */
+export const FEEL = { lean: { min: 10, max: 60, by: 5, first: 30 }, turn: { min: 60, max: 130, by: 10, first: 100 } };
+/** Valore salvato o cambiato: sempre dentro i limiti e su un passo valido. */
+export const feel = (k, v) => { const f = FEEL[k], n = v === null || v === '' ? NaN : Number(v); return Number.isFinite(n) ? clamp(Math.round(n / f.by) * f.by, f.min, f.max) : f.first; };

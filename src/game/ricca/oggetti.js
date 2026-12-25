@@ -48,7 +48,20 @@ export function crown() {
   return g;
 }
 
-/** Chiazza d'olio: bordo irregolare, riflette il cielo. */
-const oilShape = new THREE.Shape(Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * 6.2832, r = 1.86 * (0.93 + 0.07 * Math.sin(a * 5 + 1) + 0.04 * Math.sin(a * 9)); return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); }));
-export const oilGeo = new THREE.ShapeGeometry(oilShape).rotateX(-Math.PI / 2), oilMat = new THREE.MeshPhysicalMaterial({ color: '#241a4d', roughness: 0.06, metalness: 0.35, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessMinimum: 250, iridescenceThicknessMaximum: 650 });
+/** Buccia di banana: quattro strisce che ricadono dal picciolo, gialle fuori e crema dentro. */
+function strip(turn, long) {
+  const N = 12, M = 4, pos = [], col = [], ix = [], skin = new THREE.Color('#ffcf1a'), tip = new THREE.Color('#6b4a12'), pulp = new THREE.Color('#fff1bd'), c = new THREE.Color();
+  for (const inner of [0, 1]) for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
+    const u = i / N, w = (j / M) * 2 - 1, r = 0.14 + long * u ** 1.25, y = 0.12 + 0.98 * (1 - u) ** 1.9 + 0.16 * Math.max(0, u - 0.8) * 5 * u, half = 0.13 + 0.36 * Math.sin(Math.PI * Math.min(1, u * 0.86 + 0.08)) * (1 - u * 0.35), a = turn + w * 0.1;
+    pos.push(Math.sin(a) * r + Math.cos(turn) * w * half, y - w * w * 0.12 - inner * 0.05, Math.cos(a) * r - Math.sin(turn) * w * half);
+    c.copy(inner ? pulp : skin); if (u > 0.86) c.lerp(tip, (u - 0.86) * 6); col.push(c.r, c.g, c.b);
+  }
+  for (const inner of [0, 1]) for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const k = inner * (N + 1) * (M + 1) + i * (M + 1) + j, q = k + M + 1; ix.push(...(inner ? [k, k + 1, q, k + 1, q + 1, q] : [k, q, k + 1, k + 1, q, q + 1])); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+}
+let peelGeo = null; const peelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide, emissive: '#5a3c00', emissiveIntensity: 0.35 });
+export function peel() {
+  peelGeo ??= mergeGeometries([...[[0.3, 1.45], [1.9, 1.3], [3.4, 1.5], [4.95, 1.28]].map((q) => strip(...q).toNonIndexed()), colored(new THREE.CylinderGeometry(0.1, 0.17, 0.42, 9).rotateZ(0.22).translate(-0.04, 1.2, 0).deleteAttribute('uv'), '#8a6a1c')]);
+  return cast(new THREE.Mesh(peelGeo, peelMat));
+}
 export const glueMats = [new THREE.MeshBasicMaterial({ color: '#c22a72' }), paint('#ff4f9e', { roughness: 0.12, emissive: '#5a0f35' }), new THREE.MeshBasicMaterial({ color: '#ffe3f0' })];

@@ -17,7 +17,7 @@ import { connect } from '../net.js';
 import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
 import { drawCard } from './card.js';
 import { makeSpin } from './giostra.js';
-import { makeLead, makeTilt } from './steer.js';
+import { FEEL, feel, makeLead, makeTilt } from './steer.js';
 fonts();
 
 const $ = (id) => document.getElementById(id);
@@ -30,7 +30,7 @@ let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, 
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['join', 'wait', 'cups', 'drive', 'stop']) $(s).hidden = s !== id; if (id !== 'drive') release(); spin.awake(id === 'wait' && tab === 'garage'); }
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['join', 'wait', 'cups', 'drive', 'stop']) $(s).hidden = s !== id; if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 /** La pedana: il kart sul colore del pilota, con la stessa targhetta che ha sotto sullo schermo del Mac. */
@@ -149,7 +149,7 @@ function render() {
   document.documentElement.style.setProperty('--me', c.color);
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
-    if ($('drive').hidden) { was = phase; show('drive'); $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Trascina qui per sterzare'; $('hint').hidden = false; tilt = makeTilt(); layout(); }
+    if ($('drive').hidden) { was = phase; show('drive'); paintHint(); tilt = makeTilt(); layout(); }
     if ($('face').dataset.k !== you.char) { $('face').dataset.k = you.char; $('face').innerHTML = FACES[you.char]; }
     $('myname').textContent = you.name;
     stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n} ${you.mate.pos}º` : '';
@@ -175,7 +175,7 @@ function wait(title, text) {
   $('start').hidden = !(st?.you && st.cap && free); $('start').textContent = st?.cup && !st.cup.done ? 'Prossima gara' : st?.phase === 'end' ? 'Rivincita' : 'Inizia la gara';
   $('cup').hidden = $('start').hidden || !!(st.cup && !st.cup.done);
   $('audio').hidden = $('start').hidden; for (const b of $('audio').lastElementChild.children) b.setAttribute('aria-pressed', b.dataset.k === st?.vol);
-  $('steer').hidden = !canTilt; for (const b of $('steer').lastElementChild.children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === tilting);
+  paintCtl();
   const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), pairs = st?.mode === 'coppie';
   $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); $('autogas').setAttribute('aria-checked', aid.gas); $('assist').setAttribute('aria-checked', aid.steer);
   const boss = !$('start').hidden;
@@ -221,7 +221,8 @@ function paintQuote() {
 
 // ---- Sterzo inclinando il telefono (serve una pagina sicura: non c'è sulla sola rete locale)
 const canTilt = isSecureContext && 'DeviceMotionEvent' in window && navigator.maxTouchPoints > 0;
-let tilting = canTilt && store('sgomma.tilt') === '1', tilt = makeTilt(), hearing = false;
+let tilting = canTilt && store('sgomma.tilt') === '1', tilt = makeTilt(), hearing = false, felt = false;
+const hold = { swap: store('sgomma.lato') === '1', lean: feel('lean', store('sgomma.gradi')), turn: feel('turn', store('sgomma.sterzata')) };
 async function askTilt() {
   let ok = true; // iPhone chiede il permesso, e solo dopo un tocco
   try { if (DeviceMotionEvent.requestPermission) ok = await DeviceMotionEvent.requestPermission() === 'granted'; } catch { ok = false; }
@@ -229,28 +230,46 @@ async function askTilt() {
   if (!hearing) { hearing = true; addEventListener('devicemotion', onMotion); }
 }
 function onMotion(e) {
-  if (!tilting || $('drive').hidden || steerTouch.id !== null || !e.accelerationIncludingGravity) return;
-  const s = tilt(e.accelerationIncludingGravity); if (s === null) return;
+  if (!tilting || !e.accelerationIncludingGravity || ($('drive').hidden && !trying())) return;
+  const s = tilt(e.accelerationIncludingGravity, hold.lean); if (s === null) return;
+  felt = true;
+  if (trying()) { const g = e.accelerationIncludingGravity, up = Math.abs(g.y) > Math.abs(g.x) * 1.9; return paintTry(up ? 0 : s, up && 'Tieni il telefono in orizzontale e inclinalo'); }
   const next = input.s + (s - input.s) * 0.4; input.s = s === 0 && Math.abs(next) < 0.02 ? 0 : Math.abs(s) === 1 && Math.abs(next) > 0.97 ? s : next;
   refresh();
 }
-for (const b of $('steer').lastElementChild.children) b.onclick = () => { tilting = b.dataset.k === '1'; store('sgomma.tilt', tilting ? '1' : '0'); if (tilting) askTilt(); render(); };
+// ---- Impostazioni del telecomando: le stesse nella scheda Opzioni e, in gara, dal tasto in alto.
+const trying = () => !$('tune').hidden || (!$('wait').hidden && tab === 'options');
+let shown = 0;
+function paintTry(s, note) { shown = s; $('try').firstElementChild.style.transform = `rotate(${s * 95}deg)`; $('try').querySelector('small').textContent = note || `Sterzo ${Math.abs(Math.round(s * hold.turn))}%${s ? (s < 0 ? ' a sinistra' : ' a destra') : ''}`; }
+function paintHint() { $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Trascina qui per sterzare'; $('hint').hidden = false; }
+function paintCtl() {
+  for (const [id, on] of [['sides', hold.swap], ['steer', tilting]]) for (const b of $(id).querySelectorAll('.seg button')) b.setAttribute('aria-pressed', (b.dataset.k === '1') === on);
+  $('steer').querySelector('[data-k="1"]').disabled = !canTilt; $('noTilt').hidden = canTilt; $('lean').hidden = $('try').hidden = !tilting;
+  for (const k of ['lean', 'turn']) { $(k).querySelector('output').textContent = k === 'lean' ? `${hold.lean}°` : `${hold.turn}%`; for (const b of $(k).querySelectorAll('button')) b.disabled = hold[k] === FEEL[k][b.dataset.d === '1' ? 'max' : 'min']; }
+  paintTry(shown);
+}
+for (const b of $('sides').querySelectorAll('button')) b.onclick = () => { hold.swap = b.dataset.k === '1'; store('sgomma.lato', b.dataset.k); buzz(15); layout(); paintCtl(); };
+for (const b of $('steer').querySelectorAll('button')) b.onclick = () => { tilting = b.dataset.k === '1'; felt = false; shown = 0; store('sgomma.tilt', b.dataset.k); if (tilting) askTilt(); buzz(15); paintHint(); paintCtl(); };
+for (const [k, slot] of [['lean', 'sgomma.gradi'], ['turn', 'sgomma.sterzata']]) for (const b of $(k).querySelectorAll('button')) b.onclick = () => { hold[k] = feel(k, hold[k] + Number(b.dataset.d) * FEEL[k].by); store(slot, hold[k]); buzz(10); paintCtl(); };
+function closeTune() { if ($('tune').hidden) return; $('tune').hidden = true; $('options').prepend($('ctl')); }
+$('gear').onclick = () => { release(); push(true); $('tuneBody').append($('ctl')); $('tune').hidden = false; layout(); paintCtl(); };
+$('tuned').onclick = () => { closeTune(); tilt = makeTilt(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
-const stage = $('stage'), BUTTONS = ['gas', 'drift', 'item', 'horn'], circles = {};
+const stage = $('stage'), BUTTONS = ['gas', 'brake', 'item', 'horn'], circles = {};
 let turned = false, W = 0, H = 0;
 const steerTouch = { id: null, x0: 0 }, rightTouches = new Map();
 const input = { s: 0, g: false, b: false };
 
 function layout() {
   const vw = innerWidth, vh = innerHeight;
-  turned = vh > vw; stage.classList.toggle('turned', turned);
+  turned = vh > vw; stage.classList.toggle('turned', turned); $('tune').classList.toggle('turned', turned); stage.classList.toggle('swap', hold.swap);
   [W, H] = turned ? [vh, vw] : [vw, vh];
   const R = W * 0.52, off = W * 0.48, big = Math.min(H * 0.5, R * 0.5);
-  // Gas e derapata si toccano: un pollice solo può premerli insieme.
-  const pos = { gas: [R - big * 0.72, H - big * 0.72, big], drift: [R - big * 1.68, H - big * 0.62, big * 0.86], item: [R - big * 1.3, H - big * 1.58, big * 0.68], horn: [R - big * 0.38, H - big * 1.62, big * 0.42] };
-  for (const [k, [x, y, d]] of Object.entries(pos)) {
-    circles[k] = { x: off + x, y, r: d / 2 };
+  const pos = { gas: [R - big * 0.72, H - big * 0.72, big], brake: [R - big * 1.72, H - big * 0.6, big * 0.8], item: [R - big * 1.3, H - big * 1.58, big * 0.68], horn: [R - big * 0.38, H - big * 1.62, big * 0.42] };
+  // Volante a destra: i tasti si specchiano, il Gas resta sotto il pollice.
+  for (const [k, [x0, y, d]] of Object.entries(pos)) {
+    const x = hold.swap ? R - x0 : x0; circles[k] = { x: hold.swap ? x : off + x, y, r: d / 2 };
     $(k).style.cssText = `--x:${x}px;--y:${y}px;--d:${d}px`;
   }
 }
@@ -259,6 +278,9 @@ const local = (e) => (turned ? { x: e.clientY, y: innerWidth - e.clientX } : { x
 
 function pressed(p) {
   const hits = BUTTONS.filter((k) => Math.hypot(p.x - circles[k].x, p.y - circles[k].y) < circles[k].r * 1.16);
+  // Con un pollice si può usare un oggetto tenendo il Gas, ma mai frenare e accelerare insieme.
+  const far = (k) => Math.hypot(p.x - circles[k].x, p.y - circles[k].y) / circles[k].r;
+  if (hits.includes('gas') && hits.includes('brake')) hits.splice(hits.indexOf(far('gas') < far('brake') ? 'brake' : 'gas'), 1);
   if (hits.length) return hits;
   return [BUTTONS.reduce((a, b) => (Math.hypot(p.x - circles[a].x, p.y - circles[a].y) - circles[a].r < Math.hypot(p.x - circles[b].x, p.y - circles[b].y) - circles[b].r ? a : b))];
 }
@@ -267,7 +289,7 @@ function refresh() {
   if (on.has('horn') && !$('horn').classList.contains('on')) horns++;
   if (on.has('item') && !$('item').classList.contains('on')) { uses++; buzz(15); }
   for (const k of BUTTONS) $(k).classList.toggle('on', on.has(k));
-  input.g = on.has('gas'); input.b = on.has('drift');
+  input.g = on.has('gas'); input.b = on.has('brake');
   $('wheel').style.transform = `rotate(${input.s * 95}deg)`;
   push();
 }
@@ -275,7 +297,7 @@ const range = () => Math.min(90, W * 0.11);
 $('drive').addEventListener('pointerdown', (e) => {
   e.preventDefault(); $('drive').setPointerCapture?.(e.pointerId);
   const p = local(e);
-  if (p.x < W * 0.48) { if (steerTouch.id === null) { steerTouch.id = e.pointerId; steerTouch.x0 = p.x; $('hint').hidden = true; } } else rightTouches.set(e.pointerId, pressed(p));
+  if (hold.swap ? p.x > W * 0.52 : p.x < W * 0.48) { if (steerTouch.id === null && !(tilting && felt)) { steerTouch.id = e.pointerId; steerTouch.x0 = p.x; $('hint').hidden = true; } } else rightTouches.set(e.pointerId, pressed(p));
   refresh();
 });
 $('drive').addEventListener('pointermove', (e) => {
@@ -296,7 +318,7 @@ const up = (e) => {
 $('drive').addEventListener('pointerup', up); $('drive').addEventListener('pointercancel', up);
 function release() { steerTouch.id = null; rightTouches.clear(); input.s = 0; input.g = input.b = false; for (const k of BUTTONS) $(k).classList.remove('on'); $('wheel').style.transform = ''; }
 for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
-document.addEventListener('touchmove', (e) => { if (!$('drive').hidden) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', (e) => { if (!$('drive').hidden && !e.target.closest?.('#tune')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { 
   if (!link) return;
   if (document.hidden) { release(); push(true); link.send({ t: 'away' }); return; }
@@ -314,7 +336,7 @@ function push(force) {
   if (late > 0 && !force) { queued ??= setTimeout(() => { queued = null; push(); }, late); return; }
   // Passando da internet il comando arriva tardi: mando dove sarà il dito, non dov'è.
   const s = lead(input.s, now / 1000, direct.alive() ? 0 : rtt / 2000);
-  const msg = { t: 'in', s: Math.round(s * 100) / 100, g: input.g, b: input.b, u: uses, h: horns }, key = JSON.stringify(msg);
+  const msg = { t: 'in', s: Math.round(s * hold.turn) / 100, g: input.g, b: input.b, u: uses, h: horns }, key = JSON.stringify(msg);
   if (Math.abs(s - input.s) > 0.01) queued ??= setTimeout(() => { queued = null; push(); }, 50); // il dito si è fermato? si corregge subito
   if (key === last && !force) return;
   sentAt = now; last = key; msg.q = ++seq;
@@ -350,7 +372,7 @@ else {
       if (d.t === 'st') { st = d; collect(); $('net').hidden = hostOn; render(); }
       else if (d.t === 'pong') { if (!direct.alive()) showMs(d.n); }
       else if (d.t === 'rtc') direct.signal(d);
-      else if (d.t === 'fx') buzz({ hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] }[d.k] ?? 35);
+      else if (d.t === 'fx') buzz({ hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] }[d.k] ?? 35);
     },
   });
   setInterval(() => {

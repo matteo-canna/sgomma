@@ -6,7 +6,7 @@ Contano divertimento immediato, risate e rivincite veloci, non il realismo. Stil
 Già presenti (versione 0.9.3):
 - piste: prato, deserto, ghiaccio, spiaggia, notte (Notte Stellata), vulcano, ciliegi (Parco Ciliegi), giungla (Giungla d'Oro), sapone (Valle Sapone), autunno (Bosco d'Autunno);
 - personaggi: Zoe la volpe, Bruno l'orso, Gigi la rana, Ugo il pinguino, Milo il leone, Lola il maialino, Cleo il gatto, Toto il coniglio, Otto l'elefante, Momo il panda, Niki il gufo, Bibi il camaleonte;
-- oggetti: turbo, olio, razzo, scudo, bomba, fulmine, vernice, capogiro, molla (salto lungo), colla (macchia che rallenta), calamita (traina e ruba), soffio (spinge via);
+- oggetti: turbo, banana (buccia che fa fare una capriola), razzo, scudo, bomba, fulmine, vernice, capogiro, molla (salto lungo), colla (macchia che rallenta), calamita (traina e ruba), soffio (spinge via);
 - modalità: gara, coppie (due contro due), corona (un punto al secondo a chi la tiene), stelle (90 secondi per raccoglierle), pazza (una mini-regola ogni 15 secondi);
 - garage, sfide lampo, album di figurine, tornei, premi buffi di fine serata.
 In arrivo con questo giro:
@@ -26,9 +26,9 @@ In arrivo con questo giro:
 Il tuo ruolo: autore comico per un telecronista che si legge in due secondi da tre metri di distanza.
 
 ## Cosa può misurare il gioco
-`ostacoli` (ostacoli centrati), `colpito` (testacoda), `colla` (volte sulla colla), `salti`, `derapate`, `sorpassi`, `barriere` (urti contro il muro), `erba` (secondi fuori pista), `oggetti` (oggetti usati), `rimonta` (posizioni recuperate), `testa` (secondi al primo posto), `coda` (secondi all'ultimo posto), `parate` (colpi fermati con lo scudo), `tamponi` (urti dati agli altri), `volo` (secondi in aria), `clacson`, `vittorie`, `gare` (gare finite), `podi`, `piste` (piste diverse), `personaggi` (personaggi diversi).
+`ostacoli` (ostacoli centrati), `colpito` (testacoda), `colla` (volte sulla colla), `salti`, `derapate` (solo quelle lunghe: la derapata parte da sola in curva a tutta velocità), `sorpassi`, `barriere` (urti contro il muro), `erba` (secondi fuori pista), `oggetti` (oggetti usati), `rimonta` (posizioni recuperate), `testa` (secondi al primo posto), `coda` (secondi all'ultimo posto), `parate` (colpi fermati con lo scudo), `tamponi` (urti dati agli altri), `volo` (secondi in aria), `clacson`, `vittorie`, `gare` (gare finite), `podi`, `piste` (piste diverse), `personaggi` (personaggi diversi).
 Nuove con questo giro: `passaggi` (patate passate), `scoppi` (patate scoppiate in mano), `scorciatoie` (prese bene), `voti` (voti dati dalla tribuna).
-`dove` vale "gara" se si conta in una sola gara, "serata" se si somma. In media, in una gara, una persona usa 5-8 oggetti, prende 1-3 testacoda, fa 4-10 derapate.
+`dove` vale "gara" se si conta in una sola gara, "serata" se si somma. In media, in una gara, una persona usa 5-8 oggetti, prende 1-3 testacoda, fa 4-9 derapate lunghe.
 
 ## Compiti
 1. **Telecronaca**: 12 frasi per ognuna di queste 9 situazioni, massimo 45 caratteri, tutte diverse, con {nome} esattamente una volta: `patata` (la passa), `scoppio` (gli scoppia in mano), `regalo` (la tribuna lo aiuta), `dispetto` (la tribuna gli fa uno scherzo), `scorciatoia` (la prende bene), `sbaglia` (sbaglia la scorciatoia), `record` (tempo migliore), `rivale` (supera chi lo ha battuto prima; contiene anche {altro} una volta), `replay` (commento all'arrivo rallentato).

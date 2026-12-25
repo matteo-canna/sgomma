@@ -24,7 +24,7 @@ test('premi: ogni misura ha il suo testo, uno diverso a testa', () => {
   assert.equal(a.length, 4); assert.equal(new Set(a.map((x) => x.id)).size, 4); assert.ok(a.every((x) => !/[{}]|undefined|NaN/.test(x.motivo + x.titolo)));
 });
 test('premi: chi spicca davvero vince il premio giusto', () => {
-  const night = new Map([['a', { name: 'A', char: 'orso', stat: { races: 1, drift: 30, horn: 2 } }], ['b', { name: 'B', char: 'rana', stat: { races: 1, drift: 3, horn: 40 } }]]);
+  const night = new Map([['a', { name: 'A', char: 'orso', stat: { races: 1, slide: 30, horn: 2 } }], ['b', { name: 'B', char: 'rana', stat: { races: 1, slide: 3, horn: 40 } }]]);
   const a = awards(night, prizes.premi); assert.equal(a.find((x) => x.pid === 'a').id, 'derapate'); assert.equal(a.find((x) => x.pid === 'b').id, 'clacson');
 });
 
@@ -37,7 +37,7 @@ test('sfide: facili per chi è indietro, una diversa a testa, mai impossibili', 
 });
 test('sfide: quella di coppia somma i due e riesce una volta sola', () => {
   const d = deal({ teams: [['a', 'b']] }), x = d.get('a'); assert.equal(d.get('b').id, x.id);
-  const key = { derapate: 'drift', clacson: 'horn', oggetti: 'use', salti: 'land', sorpassi: 'overtake', volo: 'air' }[x.misura], ks = [{ pid: 'a', stat: { [key]: x.quanto - 1 } }, { pid: 'b', stat: {} }];
+  const key = { derapate: 'slide', clacson: 'horn', oggetti: 'use', salti: 'land', sorpassi: 'overtake', volo: 'air' }[x.misura], ks = [{ pid: 'a', stat: { [key]: x.quanto - 1 } }, { pid: 'b', stat: {} }];
   assert.deepEqual(checkDares(d, ks, new Map()), []); ks[1].stat[key] = 1; assert.deepEqual(checkDares(d, ks, new Map()).sort(), ['a', 'b']); assert.deepEqual(checkDares(d, ks, new Map()), []);
 });
 test('sfide: vittoria e podio contano solo a gara finita', () => {
@@ -46,7 +46,7 @@ test('sfide: vittoria e podio contano solo a gara finita', () => {
 });
 
 test('album: ogni gara conta una volta, figurine e patente avanzano', () => {
-  const a = loadAlbum(null), sum = { id: 'r1', c: forAlbum({ gare: 1, vittorie: 1, podi: 1, drift: 20 }), p: 'prato', k: 'orso' }, got = addToAlbum(a, sum);
+  const a = loadAlbum(null), sum = { id: 'r1', c: forAlbum({ gare: 1, vittorie: 1, podi: 1, slide: 20 }), p: 'prato', k: 'orso' }, got = addToAlbum(a, sum);
   assert.ok(got.some((c) => c.id === 'primagara') && got.some((c) => c.id === 'primavittoria') && got.some((c) => c.id === 'scivolone'));
   assert.equal(addToAlbum(a, sum), null); assert.equal(a.tot.gare, 1); assert.equal(licence(a).nome, LICENCES[1].nome);
   assert.deepEqual(loadAlbum(JSON.stringify(a)), a); assert.deepEqual(loadAlbum('rotto').got, []);
@@ -64,8 +64,8 @@ test('allenamento: si finisce in circa un minuto e mezzo, un passo alla volta', 
         const at = STEPS[pupils[k.slot].at], lat = at === 'striscia' ? [...track.pads].sort((a, b) => ((a.d - k.dist + 9e5 * track.length) % track.length) - ((b.d - k.dist + 9e5 * track.length) % track.length))[0].lat : at === 'oggetto' ? 2 : 0;
         const p = track.at(k.dist + 9 + k.v * 0.42, lat), e = Math.atan2(p.x - k.x, p.z - k.z) - k.h, s = Math.max(-1, Math.min(1, -Math.atan2(Math.sin(e), Math.cos(e)) * 2.6));
         if (k.item && !k.roll && (at === 'oggetto' || at === 'scudo')) useItem(race, k);
-        const bend = Math.abs(s) > 0.32 && at === 'derapata' && k.v > 20, hold = k.drift && k.charge < 0.9 && at === 'derapata';
-        return { s, g: true, b: bend || !!hold };
+        
+        return { s, g: true, b: false };
       });
       step(race, inputs); seen.push(...schoolTick(race, pupils, inputs, DT));
       for (const k of race.karts) assert.ok(Number.isFinite(k.x + k.z + k.v));

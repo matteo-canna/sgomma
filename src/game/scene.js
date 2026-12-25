@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { CHARS } from './characters.js';
 import { newHeads } from '../contenuti/index.js';
-import { GLUE } from './sim.js';
+import { GLUE, SLIDE, SPIN } from './sim.js';
 import { LUME, hook, makeFinish, std } from './ricca/base.js';
 import { LEVELS, makeStopwatch, pixelRatio } from './quality.js';
 import { dress, dressReady, wardrobe } from './ricca/kart.js';
 import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
-import { bomb as bombProto, crown as crownProto, glueMats, oilGeo, oilMat, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
+import { bomb as bombProto, crown as crownProto, glueMats, peel as peelProto, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeEffects } from './ricca/effetti.js';
 import { buildWorld, makeSky } from './ricca/mondo.js';
@@ -161,6 +161,21 @@ export function makeScene(canvas) {
   function makeCrates(n) {
     const o = new THREE.InstancedMesh(crateGeo, crateMat, n); o.castShadow = true; o.customDepthMaterial = DARK.plain; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o;
   }
+  // Scia: nastri d'aria tesi fra chi sta davanti e chi segue. Un disegno solo per tutti.
+  const WISPS = [[-1.75, 0.6], [1.75, 0.6], [-1.35, 1.9], [1.35, 1.9]], TAIL = 3, wakeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { t: { value: 0 } },
+    vertexShader: 'attribute float power; varying vec3 v; void main(){ v=vec3(uv,power); vec3 p=position; p.x*=.6+uv.y*.8; gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(p,1.); }',
+    fragmentShader: 'varying vec3 v; uniform float t; void main(){ float l=fract(v.y*2.+t*2.6), d=smoothstep(0.,.25,l)*smoothstep(1.,.55,l), e=smoothstep(0.,.5,v.x)*smoothstep(1.,.5,v.x), a=v.z*e*(.4+.6*d)*smoothstep(0.,.12,v.y)*smoothstep(1.,.8,v.y); if(a<.01) discard; gl_FragColor=vec4(mix(vec3(.45,.8,1.),vec3(1.15),d),a); }' });
+  const wakes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 1, 1, 6).rotateX(-Math.PI / 2), wakeMat, 16), wakePower = new THREE.InstancedBufferAttribute(new Float32Array(16), 1).setUsage(THREE.DynamicDrawUsage), wakePose = new THREE.Object3D();
+  wakes.geometry.setAttribute('power', wakePower); wakes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); wakes.frustumCulled = false; wakes.renderOrder = 4; wakes.visible = false; stage.add(wakes);
+  function drawWakes(t) {
+    let n = 0; wakeMat.uniforms.t.value = t % 100;
+    race.karts.forEach((k, i) => {
+      if (k.wake === null || k.tow < 0.05) return; const a = karts[k.wake].home, b = karts[i].home, yaw = Math.atan2(a.x - b.x, a.z - b.z), long = Math.hypot(a.x - b.x, a.z - b.z); if (long > 24) return;
+      for (const [side, up] of WISPS) { wakePose.position.set((a.x + b.x) / 2 - Math.cos(yaw) * side - Math.sin(yaw) * TAIL / 2, up + (a.y + b.y) / 2, (a.z + b.z) / 2 + Math.sin(yaw) * side - Math.cos(yaw) * TAIL / 2); wakePose.rotation.set(0, yaw + Math.PI, 0); wakePose.scale.set(1, 1, long + TAIL); wakePose.updateMatrix(); wakes.setMatrixAt(n, wakePose.matrix); wakePower.setX(n++, k.tow); }
+    });
+    wakes.count = n || 1; wakes.visible = n > 0; // mai zero: così la prova generale la disegna davvero
+    if (n) wakes.instanceMatrix.needsUpdate = wakePower.needsUpdate = true;
+  }
   let karts = [], movers = [], race = null;
   const live = new Map(), booms = [];
   const cams = Array.from({ length: 4 }, () => Object.assign(new THREE.PerspectiveCamera(68, 1, 0.3, 1000), { fresh: true, yaw: 0 }));
@@ -174,7 +189,7 @@ export function makeScene(canvas) {
   };
   function buildKarts() {
     for (const o of karts) stage.remove(o);
-    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night) m.add(headlights()); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } stage.add(m); return m; });
+    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night) m.add(headlights()); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); stage.add(m); return m; });
   }
   /** Chi è già in pista cambia vestito appena i modelli sono pronti. */
   function fetchKarts() { const mine = race; if (!wardrobe(race.karts).every(model)) dressReady(race.karts).then(() => { if (race === mine) buildKarts(); }); }
@@ -194,7 +209,7 @@ export function makeScene(canvas) {
    */
   let untried = false, props = null, turn = 0; const fast = [], own = [];
   function rehearse() {
-    props ??= new THREE.Group().add(rocketProto(), bombProto(), starMesh({ punti: 1, x: 0, z: 0 }), starMesh({ punti: 3, x: 0, z: 0 }), mesh(oilGeo, oilMat), glueProto(), mesh(ropeGeo, ropeMat), mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true })));
+    props ??= new THREE.Group().add(rocketProto(), bombProto(), starMesh({ punti: 1, x: 0, z: 0 }), starMesh({ punti: 3, x: 0, z: 0 }), peelProto(), glueProto(), mesh(ropeGeo, ropeMat), mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true })));
     stage.add(props); world.around(0, cams[0], sun.target.position, true, 1); const was = []; // gli oggetti ripetuti nascono al primo sguardo
     stage.traverse((o) => { if (o.isLight) return; was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     stage.updateMatrixWorld(); finish.view(0, 0, 8, 8); renderer.render(stage, cams[0]);
@@ -213,22 +228,26 @@ export function makeScene(canvas) {
       m.spring.visible = k.leap > 0; m.spring.scale.y = Math.min(1, m.position.y / 1.6);
       m.goo.visible = k.glued > 0 && k.y < 0.5; m.goo.scale.setScalar(0.6 + k.glued * 0.3);
       const head = lerpA(k.oh, k.h, alpha); m.head0 = head;
-      m.rotation.y = head - k.drift * 0.32 + (k.spin > 0 ? (1.1 - k.spin) * 11.4 : 0);
+      m.slide = (m.slide ?? 0) + (k.drift * 0.34 - (m.slide ?? 0)) * 0.16;
+      // Colpito: una capriola in avanti e un giro su sé stesso, attorno al centro del kart e non alle ruote.
+      const roll = k.spin > 0 ? 1 - k.spin / SPIN : 0, flip = roll * roll * (3 - 2 * roll) * Math.PI * 2, mid = 0.95 * m.scale.x; m.rotation.set(flip, head - m.slide + flip, 0, 'YXZ'); m.home.copy(m.position); m.shadow.visible = !flip;
+      if (flip) { const f = Math.sin(flip) * mid; m.position.x -= Math.sin(m.rotation.y) * f; m.position.z -= Math.cos(m.rotation.y) * f; m.position.y += mid * (1 - Math.cos(flip)) + Math.sin(roll * Math.PI) * 1.5; }
       m.body.rotation.z += (k.steer * 0.1 * Math.min(1, k.v / 20) - m.body.rotation.z) * 0.2;
       m.body.position.y = Math.abs(k.v) > 1 ? Math.sin(t * 38 + i) * (k.off ? 0.09 : 0.018) : Math.sin(t * 24 + i) * 0.012;
       for (const w of m.wheels) { w.spin.rotation.x += (k.v / 0.43) * dt; if (w.front) w.rotation.y = -k.steer * 0.42; }
       m.sw.rotation.z = -k.steer * 1.4; m.head.rotation.y = -k.steer * 0.4;
       for (const f of m.flames) { f.visible = k.boost > 0; f.scale.setScalar(0.8 + Math.random() * 0.5); }
-      for (const s of m.sparks) { s.visible = k.drift !== 0 && Math.random() > 0.25; s.material.color.set(k.charge > 1.7 ? '#ff9d1f' : k.charge > 0.75 ? '#ffd21f' : '#5fd0ff'); s.scale.setScalar(0.5 + Math.random()); s.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
+      for (const s of m.sparks) { s.visible = k.drift !== 0 && Math.random() > 0.25; s.material.color.set(k.charge > SLIDE.big ? '#ff9d1f' : k.charge > SLIDE.small ? '#ffd21f' : '#5fd0ff'); s.scale.setScalar(0.5 + Math.random()); s.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
       m.visible = !(k.safe > 0 && k.spin <= 0 && Math.sin(t * 40) > 0.4);
       if (m.rich) { // sospensioni, coda e sciarpa
-        const v = Math.min(1, Math.abs(k.v) / 30); m.shadow.visible = m.position.y < 7;
+        const v = Math.min(1, Math.abs(k.v) / 30); m.shadow.visible = !flip && m.position.y < 7;
         m.wheels.forEach((w, j) => { w.position.y = w.y0 + (k.y > 0.4 ? -0.1 : Math.sin(t * 31 + j * 2.1 + i) * (k.off ? 0.06 : 0.008) * v); });
         m.head.rotation.z = k.steer * 0.13; if (m.prop) m.prop.rotation.y = t * (3 + v * 40); m.head.position.y = 1.86 + Math.sin(t * 6 + i) * 0.012;
         m.roll(); if (m.tail) { m.tail.rotation.y = -0.75 + Math.sin(t * (3 + v * 6)) * 0.16 + k.steer * 0.35; m.tail.rotation.x = Math.sin(t * 4.3) * 0.08 - v * 0.12; } m.scarf.forEach((g, j) => { g.rotation.x = 0.95 + v * 0.5 + Math.sin(t * 15 + j * 1.7) * 0.16 * (0.3 + v); g.rotation.z = Math.sin(t * 9 + j) * 0.15; });
       }
     });
     race.boxes.forEach((b, i) => { cratePose.position.set(b.x, 1.5 + Math.sin(t * 2.4 + i) * 0.18, b.z); cratePose.rotation.set(0.35, t * 1.6 + i, 0); cratePose.scale.setScalar(b.off <= 0 ? 1 : 0); cratePose.updateMatrix(); crates.setMatrixAt(i, cratePose.matrix); }); crates.instanceMatrix.needsUpdate = true;
+    drawWakes(t);
     const seen = new Set();
     for (const s of [...(race.stars ?? []), ...(race.loose ?? [])]) {
       if (s.off > 0) continue; seen.add(s.id); if (!live.has(s.id)) { const m = starMesh(s); stage.add(m); live.set(s.id, m); }
@@ -240,7 +259,7 @@ export function makeScene(canvas) {
       if (k.prey === null || k.pull <= 0) return; const id = `traino${i}`; seen.add(id); if (!live.has(id)) { const m = mesh(ropeGeo, ropeMat); stage.add(m); live.set(id, m); }
       const a = karts[i].position, b = karts[k.prey].position, m = live.get(id); m.position.set((a.x + b.x) / 2, 1 + (a.y + b.y) / 2, (a.z + b.z) / 2); m.lookAt(b.x, 1 + b.y, b.z); m.scale.set(1 + Math.sin(t * 40) * 0.5, 1 + Math.sin(t * 40) * 0.5, Math.max(0.1, a.distanceTo(b)));
     });
-    for (const o of race.oils) { seen.add(o.id); if (!live.has(o.id)) { const m = mesh(oilGeo, oilMat, o.x, 0.08, o.z); stage.add(m); live.set(o.id, m); } }
+    for (const o of race.peels) { seen.add(o.id); if (!live.has(o.id)) { const m = peelProto(); m.position.set(o.x, 0.04, o.z); m.rotation.y = o.id * 2.4; stage.add(m); live.set(o.id, m); } live.get(o.id).scale.setScalar(Math.min(1.12, 0.3 + (45 - o.life) * 4, o.life * 2)); }
     for (const o of race.glues) { seen.add(o.id); if (!live.has(o.id)) { const m = glueProto(); m.position.set(o.x, 0.06, o.z); m.rotation.y = o.id; stage.add(m); live.set(o.id, m); } live.get(o.id).scale.setScalar(Math.min(1, o.life / 0.6, (14 - o.life) / 0.25 + 0.15)); }
     for (const r of race.rockets) { seen.add(r.id); if (!live.has(r.id)) { const m = rocketProto(); stage.add(m); live.set(r.id, m); } const m = live.get(r.id); m.position.set(r.x, 0.95, r.z); m.rotation.y = r.h; }
     for (const b of race.bombs) { seen.add(b.id); if (!live.has(b.id)) { const m = bombProto(); stage.add(m); live.set(b.id, m); } const m = live.get(b.id); m.position.set(b.x, b.y, b.z); m.rotation.x += dt * 5; m.fuse.scale.setScalar(0.7 + Math.random()); m.scale.setScalar(b.life < 0.4 ? 1.25 + Math.sin(t * 50) * 0.2 : 1); }
@@ -260,11 +279,11 @@ export function makeScene(canvas) {
     if (cam.fresh) { cam.yaw = aim; cam.fresh = false; }
     cam.yaw = lerpA(cam.yaw, aim, 1 - Math.exp(-6.5 * dt));
     const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : 7.6) + k.v * 0.03;
-    const lift = m.position.y * 0.55;
-    cam.position.set(m.position.x - fx * back, (high ? 5.9 : 4.0) + lift, m.position.z - fz * back);
+    const at = m.home, lift = at.y * 0.55;
+    cam.position.set(at.x - fx * back, (high ? 5.9 : 4.0) + lift, at.z - fz * back);
     { const j = shake * 0.35 + (k.off && k.v > 10 ? 0.03 : 0); cam.position.x += (Math.random() - 0.5) * j; cam.position.y += (Math.random() - 0.5) * j; }
-    cam.lookAt(m.position.x + fx * 5, 1.5 + lift, m.position.z + fz * 5);
-    const fov = (cam.aspect < 1.2 ? 74 : 64) + (k.boost > 0 ? 11 : 0); cam.fov += (fov - cam.fov) * (1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix();
+    cam.lookAt(at.x + fx * 5, 1.5 + lift, at.z + fz * 5);
+    const fov = (cam.aspect < 1.2 ? 74 : 64) + (k.boost > 0 ? 11 : k.tow * 5); cam.fov += (fov - cam.fov) * (1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix();
   }
   /** Dove cade sullo schermo il punto `ahead` metri davanti al kart `i`, in frazioni della vista. */
   const aimed = new THREE.Vector3(), spot = (i, y = 0, ahead = 0) => { const o = race.karts[i], q = aimed.set(o.x + Math.sin(o.home ?? o.h) * ahead, y, o.z + Math.cos(o.home ?? o.h) * ahead).project(cams[0]); return [(q.x + 1) / 2, (1 - q.y) / 2]; };
