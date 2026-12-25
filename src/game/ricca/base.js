@@ -1,0 +1,107 @@
+// Grafica ricca: strumenti comuni (materiali, trame, geometrie) e resa finale dell'immagine.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+
+/** Orologio unico per vento, tifosi e frecce: lo leggono gli shader. */
+export const CLOCK = { value: 0 };
+export const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o });
+export const put = (geo, m, x = 0, y = 0, z = 0, r) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (r) o.rotation.set(...r); return o; };
+
+const converted = new Map();
+/** I materiali semplici di prima, portati alla luce nuova. */
+export function enrich(root, cast = true) {
+  const swap = (m) => {
+    if (!m.isMeshLambertMaterial) return m;
+    if (!converted.has(m)) converted.set(m, new THREE.MeshStandardMaterial({ color: m.color, map: m.map, emissive: m.emissive, emissiveIntensity: 0.6, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side, roughness: 0.62 }));
+    return converted.get(m);
+  };
+  root.traverse((o) => { if (!o.isMesh) return; o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material); if (!o.material.isMeshBasicMaterial && !o.material.transparent) { o.castShadow = cast; o.receiveShadow = true; } });
+  return root;
+}
+
+const MATTE = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), METAL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.9 });
+/** Fonde i pezzi fermi di un gruppo. Le tinte unite finiscono nei vertici: un kart intero costa pochi disegni. */
+export function bake(group) {
+  group.updateMatrixWorld(true);
+  const inv = group.matrixWorld.clone().invert(), by = new Map(), k = new THREE.Color();
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material, g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld)), flat = m.type === 'MeshStandardMaterial' && !m.map && !m.flatShading && !m.transparent && m.side === THREE.FrontSide && m.emissive.getHex() === 0;
+    if (flat) { const n = g.attributes.position.count, old = m.vertexColors ? g.attributes.color : null, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { k.copy(m.color); if (old) { k.r *= old.getX(i); k.g *= old.getY(i); k.b *= old.getZ(i); } k.toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+    const to = flat ? (m.metalness > 0.4 ? METAL : MATTE) : m, keep = ['position', 'normal', ...(to.vertexColors ? ['color'] : []), ...(to.map ? ['uv'] : [])];
+    for (const a of Object.keys(g.attributes)) if (!keep.includes(a)) g.deleteAttribute(a);
+    if (!by.has(to)) by.set(to, []); by.get(to).push(g);
+  });
+  const out = new THREE.Group();
+  for (const [m, list] of by) { const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = o.receiveShadow = !m.transparent && !m.isMeshBasicMaterial; out.add(o); }
+  return out;
+}
+
+/** Colora i vertici con una funzione della posizione. */
+export function tint(geo, fn) {
+  const p = geo.attributes.position, c = new Float32Array(p.count * 3), v = new THREE.Vector3(), k = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { fn(v.fromBufferAttribute(p, i), k); k.toArray(c, i * 3); }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo;
+}
+
+// ------------------------------------------------------------------ trame
+/** Rumore morbido che si ripete senza giunte. */
+export function noise(n, cells, seed) {
+  const r = seeded(seed), g = Float32Array.from({ length: cells * cells }, r), out = new Float32Array(n * n), s = (t) => t * t * (3 - 2 * t);
+  for (let y = 0; y < n; y++) { const v = (y / n) * cells, j = Math.floor(v), fy = s(v - j), j1 = (j + 1) % cells;
+    for (let x = 0; x < n; x++) { const u = (x / n) * cells, i = Math.floor(u), fx = s(u - i), i1 = (i + 1) % cells, a = g[j * cells + i], b = g[j * cells + i1], c = g[j1 * cells + i], d = g[j1 * cells + i1]; out[y * n + x] = a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; } }
+  return out;
+}
+export const layers = (n, list, seed) => { const out = new Float32Array(n * n); list.forEach(([cells, k], i) => { const a = noise(n, cells, seed + i * 17); for (let j = 0; j < out.length; j++) out[j] += (a[j] - 0.5) * k; }); return out; };
+function texture(n, fill, srgb) {
+  const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), d = x.createImageData(n, n); fill(d.data); x.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return Object.assign(t, { ctx: x });
+}
+export const colorMap = (n, fn) => texture(n, (d) => { for (let i = 0; i < n * n; i++) { const [r, g, b] = fn(i % n, (i / n) | 0, i); d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; } }, true);
+export const normalMap = (n, h, k) => texture(n, (d) => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, a = (h[y * n + ((x + 1) % n)] - h[y * n + ((x - 1 + n) % n)]) * k, b = (h[((y + 1) % n) * n + x] - h[((y - 1 + n) % n) * n + x]) * k, l = 1 / Math.hypot(a, b, 1); d[i * 4] = 127.5 - a * l * 127.5; d[i * 4 + 1] = 127.5 + b * l * 127.5; d[i * 4 + 2] = 127.5 + l * 127.5; d[i * 4 + 3] = 255; } });
+
+/** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. */
+export function hook(m, { color = '', move = '', key }) {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uT = CLOCK;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 iw = vec3(0.);\n#ifdef USE_INSTANCING\n iw = instanceMatrix[3].xyz;\n#endif\n${move}
+      vec4 wq = vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq = instanceMatrix*wq;\n#endif\n vW = (modelMatrix*wq).xyz;`);
+    if (color) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uT;
+      float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+      float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>\n${color}`);
+  };
+  m.customProgramCacheKey = () => key; return m;
+}
+
+// ------------------------------------------------------------------ resa finale
+const VERT = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
+const quad = (fragmentShader, uniforms, o = {}) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...o }));
+
+/** Tutte le viste finiscono in una sola immagine ad alta gamma; bagliore e colori si calcolano una volta. */
+export function makeFinish(renderer) {
+  const main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), chain = [2, 4, 8, 16, 32].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }));
+  main.scissorTest = true;
+  const down = quad('varying vec2 v; uniform sampler2D t; uniform vec2 p; uniform float cut; vec3 s(vec2 o){ return min(texture2D(t,v+o*p).rgb,vec3(12.)); } void main(){ vec3 c=s(vec2(0.))*4.+s(vec2(-1.))+s(vec2(1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.)); c/=8.; float l=max(c.r,max(c.g,c.b)); c*=mix(1.,smoothstep(.95,1.9,l),cut); gl_FragColor=vec4(c,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() }, cut: { value: 1 } });
+  const up = quad('varying vec2 v; uniform sampler2D t; uniform vec2 p; vec3 s(float x,float y){ return texture2D(t,v+vec2(x,y)*p).rgb; } void main(){ vec3 c=s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.)+2.*(s(-1.,1.)+s(1.,1.)+s(1.,-1.)+s(-1.,-1.)); gl_FragColor=vec4(c/12.,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() } }, { blending: THREE.AdditiveBlending, transparent: true });
+  const last = quad(`varying vec2 v; uniform sampler2D t,b; uniform float glow,vig;
+    vec3 neutral(vec3 c){ const float s=.8-.04,d=.15; float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o; float p=max(c.r,max(c.g,c.b)); if(p<s) return c; float k=1.-s; float q=1.-k*k/(p+k-s); c*=q/p; float g=1.-1./(d*(p-q)+1.); return mix(c,vec3(q),g); }
+    void main(){ vec3 c=texture2D(t,v).rgb+texture2D(b,v).rgb*glow; c=neutral(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,.97),0.); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); c=mix(c,c*c*(3.-2.*c),.12); vec2 q=v-.5; c*=1.-vig*smoothstep(.25,.85,dot(q,q)*1.7);
+      c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }`, { t: { value: main.texture }, b: { value: chain[0].texture }, glow: { value: 0.22 }, vig: { value: 0.35 } });
+  let W = 0, H = 0, glow = true;
+  return {
+    main,
+    set glow(on) { glow = on; },
+    size(w, h) { if (w === W && h === H) return; W = w; H = h; main.setSize(w, h); chain.forEach((c, i) => c.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); },
+    view(x, y, w, h) { main.viewport.set(x, y, w, h); main.scissor.set(x, y, w, h); renderer.setRenderTarget(main); },
+    show(views) {
+      const run = (q, from, to) => { q.material.uniforms.t.value = from.texture; q.material.uniforms.p.value.set(1 / from.width, 1 / from.height); renderer.setRenderTarget(to); q.render(renderer); }, clear = renderer.autoClear;
+      renderer.setScissorTest(false);
+      if (glow) { let from = main; chain.forEach((c, i) => { down.material.uniforms.cut.value = i ? 0 : 1; run(down, from, c); from = c; }); renderer.autoClear = false; for (let i = chain.length - 1; i > 0; i--) run(up, chain[i], chain[i - 1]); renderer.autoClear = clear; }
+      last.material.uniforms.glow.value = glow ? 0.22 : 0; last.material.uniforms.vig.value = views > 1 ? 0 : 0.18;
+      renderer.setRenderTarget(null); const s = renderer.getSize(new THREE.Vector2()); renderer.setViewport(0, 0, s.x, s.y); last.render(renderer);
+    },
+  };
+}

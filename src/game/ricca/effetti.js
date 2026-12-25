@@ -1,0 +1,81 @@
+// Polvere, fumo, scintille, segni delle gomme: riserve fisse, niente si crea durante la gara.
+import * as THREE from 'three';
+
+function cloud(max, glow) {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(max * 3), col = new Float32Array(max * 4), size = new Float32Array(max);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('tone', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('size', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { px: { value: 600 } },
+    vertexShader: 'attribute vec4 tone; attribute float size; varying vec4 c; uniform float px; void main(){ c=tone; vec4 q=modelViewMatrix*vec4(position,1.); c.a*=smoothstep(1.5,8.,-q.z); gl_Position=projectionMatrix*q; gl_PointSize=min(size*px/max(.5,-q.z),px*.3); }',
+    fragmentShader: glow ? 'varying vec4 c; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.1,d)*c.a; if(a<.01) discard; gl_FragColor=vec4(c.rgb*a,a); }'
+      : 'varying vec4 c; void main(){ vec2 p=gl_PointCoord-.5; float d=length(p)*2.; float a=smoothstep(1.,.35,d)*c.a; if(a<.01) discard; gl_FragColor=vec4(c.rgb*(1.08-p.y*.5),a); }',
+  });
+  const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = glow ? 6 : 5;
+  const list = Array.from({ length: max }, () => ({ life: 0 })); let next = 0; const k = new THREE.Color();
+  return {
+    mesh: o, px: m.uniforms.px,
+    add(x, y, z, vx, vy, vz, { color, life, from, to, alpha = 0.6, fall = 0, drag = 1.5, hot = 1 }) { const p = list[next]; next = (next + 1) % max; k.set(color); Object.assign(p, { x, y, z, vx, vy, vz, life, max: life, from, to, alpha, fall, drag, r: k.r * hot, g: k.g * hot, b: k.b * hot }); },
+    tick(dt) {
+      list.forEach((p, i) => {
+        if (p.life <= 0) { size[i] = 0; return; }
+        p.life -= dt; const f = Math.exp(-p.drag * dt); p.vx *= f; p.vz *= f; p.vy = p.vy * f - p.fall * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 0.06) { p.y = 0.06; p.vy *= -0.4; }
+        const t = 1 - Math.max(0, p.life) / p.max; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; size[i] = p.life > 0 ? p.from + (p.to - p.from) * t : 0;
+        col[i * 4] = p.r; col[i * 4 + 1] = p.g; col[i * 4 + 2] = p.b; col[i * 4 + 3] = p.alpha * Math.min(1, t * 8) * (1 - t);
+      });
+      for (const a of ['position', 'tone', 'size']) g.attributes[a].needsUpdate = true;
+    },
+  };
+}
+
+/** Strisce nere: un anello di tratti, i più vecchi vengono riscritti. */
+function skids(max) {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array(max * 12), col = new Float32Array(max * 16), ix = []; for (let i = 0; i < max; i++) { const k = i * 4; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
+  const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#15161a', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); o.frustumCulled = false; o.renderOrder = 1;
+  const last = new Map(); let next = 0;
+  return {
+    mesh: o,
+    lift(key) { last.delete(key); },
+    wipe() { col.fill(0); last.clear(); g.attributes.color.needsUpdate = true; },
+    draw(key, x, z, h) {
+      const w = 0.2, a = [x + Math.cos(h) * w, z - Math.sin(h) * w, x - Math.cos(h) * w, z + Math.sin(h) * w], b = last.get(key);
+      if (b && Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.35) return; last.set(key, a); if (!b || Math.hypot(b[0] - a[0], b[1] - a[1]) > 4) return;
+      const i = next; next = (next + 1) % max; [b[0], 0.045, b[1], b[2], 0.045, b[3], a[0], 0.045, a[1], a[2], 0.045, a[3]].forEach((v, j) => { pos[i * 12 + j] = v; });
+      for (let j = 0; j < 4; j++) col.set([1, 1, 1, 0.5], i * 16 + j * 4); g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
+    },
+  };
+}
+
+export function makeEffects() {
+  const smoke = cloud(900, false), light = cloud(700, true), marks = skids(1400), group = new THREE.Group(), R = () => Math.random() - 0.5, was = [];
+  group.add(marks.mesh, smoke.mesh, light.mesh);
+  return {
+    group, reset() { marks.wipe(); was.length = 0; },
+    lens(px) { smoke.px.value = light.px.value = px; },
+    burst(x, z, big) {
+      for (let i = 0; i < (big ? 46 : 22); i++) { const a = Math.random() * 6.28, v = (big ? 15 : 8) * (0.4 + Math.random()); light.add(x, 1, z, Math.cos(a) * v, 3 + Math.random() * 9, Math.sin(a) * v, { color: i % 3 ? '#ff8a1f' : '#ffe27a', life: 0.55 + Math.random() * 0.4, from: 0.7, to: 0.1, alpha: 1, fall: 22, hot: 3 }); }
+      for (let i = 0; i < (big ? 26 : 12); i++) smoke.add(x + R() * 3, 0.8, z + R() * 3, R() * 9, 2 + Math.random() * 3, R() * 9, { color: i % 2 ? '#6b625c' : '#a59a90', life: 1.1 + Math.random() * 0.7, from: 1.4, to: big ? 5.5 : 3.4, alpha: 0.6 });
+    },
+    tick(dt, race, karts) {
+      const n = dt * 60;
+      race.karts.forEach((k, i) => {
+        const m = karts[i], s = m.scale.x, h = m.rotation.y, fx = Math.sin(h), fz = Math.cos(h), rx = -fz, rz = fx, air = m.position.y > 0.4, v = Math.abs(k.v), at = (r, f) => [m.position.x + (rx * r + fx * f) * s, m.position.z + (rz * r + fz * f) * s], old = was[i] ?? {};
+        for (const side of [1, -1]) {
+          const [x, z] = at(1.05 * side, -1.15), key = i * 2 + (side > 0 ? 1 : 0);
+          if (!air && !k.off && (k.drift || k.spin > 0) && v > 5) marks.draw(key, x, z, h); else marks.lift(key);
+          if (k.drift && !air) {
+            const tone = k.charge > 1.7 ? '#ff7a1a' : k.charge > 0.75 ? '#ffd21f' : '#4bc4ff';
+            for (let j = 0; j < 2; j++) if (Math.random() < 0.75 * n) light.add(x, 0.15, z, -fx * v * 0.25 + rx * side * 3 + R() * 5, 2 + Math.random() * 4, -fz * v * 0.25 + rz * side * 3 + R() * 5, { color: tone, life: 0.22 + Math.random() * 0.25, from: 0.34, to: 0.06, alpha: 1, fall: 15, hot: 3.4 });
+            if (Math.random() < 0.55 * n) smoke.add(x, 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: '#eef0f2', life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4 });
+          }
+          if (k.off && !air && v > 6 && Math.random() < 0.6 * n) { smoke.add(x, 0.2, z, R() * 3, 1.2 + Math.random() * 1.5, R() * 3, { color: '#b99a63', life: 0.7 + Math.random() * 0.4, from: 0.5, to: 2.3, alpha: 0.42 }); if (Math.random() < 0.5) smoke.add(x, 0.2, z, R() * 5 - fx * 4, 3 + Math.random() * 4, R() * 5 - fz * 4, { color: '#4f9a35', life: 0.6, from: 0.22, to: 0.16, alpha: 1.6, fall: 16, drag: 0.4 }); }
+          if (k.boost > 0 && Math.random() < 0.8 * n) { const [ex, ez] = at(0.5 * side, -2.4); light.add(ex, m.position.y + 1.05 * s, ez, -fx * 6 + R() * 2, R() * 2, -fz * 6 + R() * 2, { color: Math.random() > 0.4 ? '#ff7a1a' : '#ffd21f', life: 0.28 + Math.random() * 0.22, from: 0.62, to: 0.1, alpha: 0.9, hot: 2.6 }); }
+        }
+        if (old.air && !air) for (let j = 0; j < 14; j++) { const a = (j / 14) * 6.28; smoke.add(m.position.x + Math.cos(a), 0.2, m.position.z + Math.sin(a), Math.cos(a) * 7, 0.8, Math.sin(a) * 7, { color: k.off ? '#b99a63' : '#e4e0d8', life: 0.6, from: 0.7, to: 2.2, alpha: 0.5 }); }
+        if (v < 4 && !air && Math.random() < 0.12 * n) { const [ex, ez] = at(0.5 * (Math.random() > 0.5 ? 1 : -1), -2.2); smoke.add(ex, 1.05, ez, -fx * 1.5, 0.7, -fz * 1.5, { color: '#d8dadf', life: 0.8, from: 0.2, to: 0.9, alpha: 0.35 }); }
+        was[i] = { air };
+      });
+      smoke.tick(dt); light.tick(dt);
+    },
+  };
+}

@@ -32,7 +32,7 @@ const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL ?? '').replace(/\/$/, '');
 
 // Solo in sviluppo: ?giri=1 accorcia la gara, ?pista=ghiaccio la sceglie e __race espone lo stato ai test.
 const laps = () => (import.meta.env.DEV && Number(new URLSearchParams(location.search).get('giri'))) || LAPS;
-if (import.meta.env.DEV) window.__race = () => ({ race, phase, players, series, cup, tuner });
+if (import.meta.env.DEV) window.__race = () => ({ race, phase, players, series, cup, tuner, scene });
 const forced = import.meta.env.DEV && new URLSearchParams(location.search).get('pista');
 
 // ---------------------------------------------------------------- giocatori
