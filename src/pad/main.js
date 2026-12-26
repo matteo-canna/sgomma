@@ -161,6 +161,12 @@ $('retry').onclick = () => location.reload();
 let was = null;
 /** La Tribuna: tre eventi da votare mentre si guarda la gara. */
 let standAt = 0;
+/** Chi aspetta segue la gara: i musi si scavalcano quando cambia la classifica. */
+function paintLive() {
+  const l = st?.live, box = $('live'); box.hidden = !l; if (!l) { box.replaceChildren(); return; }
+  if (box.children.length !== l.length) box.replaceChildren(...l.map(([slot, c]) => { const li = document.createElement('li'); li.dataset.slot = slot; li.style.setProperty('--c', charById(c).color); li.innerHTML = `<b></b>${FACES[c]}<span></span><i></i>`; return li; }));
+  l.forEach(([slot, , name, done], i) => { const li = box.querySelector(`[data-slot="${slot}"]`); if (!li || li.dataset.k === `${i}${done}`) return; if (li.dataset.k && Number(li.dataset.k[0]) > i) { li.classList.remove('up'); void li.offsetWidth; li.classList.add('up'); } li.dataset.k = `${i}${done}`; li.style.transform = `translateY(${i * 54}px)`; li.children[0].textContent = `${i + 1}º`; li.querySelector('span').textContent = name; li.lastChild.textContent = done ? 'Arrivo!' : ''; });
+}
 function paintStand() {
   const s = st?.stand, box = $('stand'); box.hidden = !s; if (!s) { standAt = 0; return; }
   box.querySelector('h3').textContent = s.c ? `Tribuna: vota! ${s.left}` : 'Tribuna: fra poco si vota'; const list = box.lastElementChild, key = s.c ? s.c.map((c) => c.n + c.who).join() : '';
@@ -168,7 +174,7 @@ function paintStand() {
   [...list.children].forEach((b, i) => b.setAttribute('aria-pressed', s.mine === i));
 }
 function render() {
-  paintChars(); paintStand();
+  paintChars(); paintStand(); paintLive();
   if (!hostOn && st) { $('net').textContent = 'Il gioco sul Mac non risponde. Aspetto…'; $('net').hidden = false; }
   if (!entered) return show('join');
   if (!st?.you) {
@@ -209,7 +215,7 @@ function wait(title, text) {
   $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); $('autogas').setAttribute('aria-checked', aid.gas); $('assist').setAttribute('aria-checked', aid.steer);
   const boss = !$('start').hidden;
   const now = !!(free && st?.you && st?.mode), may = boss && !locked; if (!may) playing = false; $('now').hidden = !now; $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
-  if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.k = key; $('now').innerHTML = `<img src="${img(`modo-${st.mode}`)}" alt=""><span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
+  if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<img src="${img(`modo-${st.mode}`)}" alt=""><span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
   $('grid').hidden = !(st?.phase === 'lobby' && st.you); if (!$('grid').hidden) { const key = st.taken.join(); if ($('grid').dataset.k !== key) { const had = ($('grid').dataset.k ?? '').split(','); $('grid').dataset.k = key; $('grid').firstChild.innerHTML = Array.from({ length: 4 }, (_, i) => { const c = charById(st.taken[i]); return c ? `<i class="${had.includes(c.id) ? '' : 'new'}${c.id === st.you.char ? ' me' : ''}" style="--c:${c.color}">${FACES[c.id]}</i>` : '<i class="free"></i>'; }).join(''); $('grid').lastChild.textContent = st.taken.length > 3 ? 'Griglia al completo!' : `${st.taken.length === 1 ? 'Per ora ci sei tu.' : `Siete in ${st.taken.length}.`} Gli altri li guida il computer.`; } }
   $('play').hidden = !may || !playing; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.id === st?.mode);
   $('chaos').hidden = !boss || (!playing && !locked); for (const b of $('caos').children) b.setAttribute('aria-pressed', b.dataset.k === st?.caos); $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);

@@ -70,10 +70,10 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
 
 /** La bandiera: copre lo schermo, si lavora, si scopre. */
 export function makeCurtain(el) {
-  const big = el.querySelector('b'), small = el.querySelector('span');
+  const big = el.querySelector('b'), small = el.querySelector('span'), photo = el.querySelector('img');
   return {
-    async close(title = '', note = '') { big.textContent = title; small.textContent = note; el.hidden = false; el.className = ''; void el.offsetWidth; el.className = 'in'; await wait(calm.matches ? 120 : 300); },
-    async title(title, note = '') { big.textContent = title; small.textContent = note; await painted(); },
+    async close(title = '', note = '') { big.textContent = title; small.textContent = note; photo.hidden = true; el.hidden = false; el.className = ''; void el.offsetWidth; el.className = 'in'; await wait(calm.matches ? 120 : 300); },
+    async title(title, note = '', pic = '') { big.textContent = title; small.textContent = note; photo.hidden = !pic; if (pic) photo.src = pic; el.classList.add('named'); await painted(); },
     async open(hold = 250) { await painted(); await wait(hold); el.className = 'out'; await wait(calm.matches ? 120 : 320); el.hidden = true; el.className = ''; },
   };
 }
