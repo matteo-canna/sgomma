@@ -36,6 +36,8 @@ export function connect(url, { onmessage, onstate, maxFirstMs = 0, slowMs = 6000
   open();
   return {
     send: (o) => { if (ws?.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; },
+    /** C'è roba ancora da spedire: la rete non sta dietro. */
+    busy: () => (ws?.bufferedAmount ?? 0) > 400,
     /** Butta la connessione attuale e ne apre una nuova. */
     reset: () => { const old = ws; ws = null; old?.close(); clearTimeout(timer); open(); },
     close: () => { stopped = true; clearTimeout(timer); clearInterval(pulse); ws?.close(); },

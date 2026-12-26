@@ -1,6 +1,9 @@
 // Canale diretto telefono <-> gioco (WebRTC). Il ponte fa solo da centralino;
 // se il canale non si apre o si interrompe, chi lo usa torna al ponte.
-const CONFIG = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] };
+// Gli indirizzi si cercano prima ancora di chiedere: il canale si apre prima.
+const CONFIG = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 };
+/** Prove a vuoto prima di diradare: 5, 10, 20, poi ogni 30 secondi. */
+export const retry = (n) => Math.min(30000, 5000 * 2 ** n);
 
 function peer(signal) {
   const pc = new RTCPeerConnection(CONFIG), early = [];
@@ -14,24 +17,26 @@ function peer(signal) {
 
 /** Lato telefono: propone il canale, lo sorveglia e lo rifà se muore. */
 export function directPad(signal, onmessage) {
-  let p = null, dc = null, id = 0, bornAt = 0, heard = -Infinity;
+  let p = null, dc = null, id = 0, bornAt = 0, heard = -Infinity, misses = 0;
   const now = () => performance.now();
   async function open() {
     p?.pc.close(); bornAt = now(); heard = -Infinity;
     const mine = ++id, me = p = peer((m) => signal({ ...m, id: mine }));
     const ch = dc = me.pc.createDataChannel('comandi', { ordered: false, maxRetransmits: 0 });
-    ch.onopen = () => { if (ch === dc) heard = now(); };
+    ch.onopen = () => { if (ch === dc) { heard = now(); misses = 0; } };
     ch.onmessage = (e) => { if (ch === dc) { heard = now(); onmessage(JSON.parse(e.data)); } };
     await me.pc.setLocalDescription(); signal({ sdp: me.pc.localDescription.toJSON(), id: mine });
   }
-  const start = () => { if (globalThis.RTCPeerConnection) open().catch(() => {}); };
+  const start = () => { misses = 0; again(); }, again = () => { if (globalThis.RTCPeerConnection) open().catch(() => {}); };
   return {
     start,
     signal(m) { if (m.id !== id || !p) return; (m.sdp ? p.remote(m.sdp) : p.ice(m.ice)).catch(() => {}); },
-    alive: () => dc?.readyState === 'open' && now() - heard < 1200,
+    alive: () => dc?.readyState === 'open' && now() - heard < 900,
+    /** Da quanti millisecondi non si sente il gioco per la via diretta. */
+    silence: () => now() - heard,
     send(o) { if (dc?.readyState !== 'open') return false; try { dc.send(JSON.stringify(o)); return true; } catch { return false; } },
     /** Da chiamare ogni tanto: riprova se è muto da un po'. */
-    check() { if (now() - Math.max(heard, bornAt) > 12000) start(); },
+    check() { if (now() - Math.max(heard, bornAt) > retry(misses)) { misses++; again(); } },
   };
 }
 

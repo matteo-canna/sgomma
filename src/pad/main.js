@@ -12,6 +12,7 @@ import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
 import { TRACKS, trackById } from '../game/tracks.js';
 import { directPad } from '../direct.js';
+import { makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
 import { connect } from '../net.js';
 import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
@@ -68,9 +69,14 @@ const aid = { gas: store('sgomma.gas') === '1', steer: store('sgomma.guida') ===
 let look = cleanLook((() => { try { return JSON.parse(store('sgomma.garage')); } catch { return null; } })());
 let seq = 0, uses = 0, horns = 0;
 const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look }); if (!direct.alive()) direct.start(); };
-const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n); });
-let msAt = 0, rtt = 0;
-function showMs(n) { const t = performance.now(); rtt += (t - n - rtt) * (rtt ? 0.3 : 1); if (t - msAt > 900) { msAt = t; $('dot').className = rtt < 90 ? '' : rtt < 200 ? 'mid' : 'slow'; } }
+const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); });
+const near = makeDelay(), far = makeDelay(), route = makeRoute(direct, { send: (o) => link.send(o), busy: () => link.busy() }, () => near.ms), delay = () => (direct.alive() && near.ms ? (route.sure() || !far.ms ? near.ms : Math.min(near.ms, far.ms)) : far.ms);
+let msAt = 0;
+function showMs(n, way) {
+  const t = performance.now(); way.add(t - n); if (t - msAt < 900) return; msAt = t; const ms = delay(), straight = direct.alive();
+  $('dot').className = ms < 90 ? '' : ms < 200 ? 'mid' : 'slow';
+  $('wire').querySelector('small').textContent = straight ? `Diretto col Mac: ${Math.max(1, Math.round(ms))} millesimi di secondo.` : `Passa da internet: ${Math.round(ms)} millesimi di secondo. Con lo stesso Wi-Fi del Mac è più svelto.`;
+}
 $('form').onsubmit = (e) => {
   e.preventDefault();
   const name = $('name').value.trim();
@@ -342,24 +348,24 @@ document.addEventListener('visibilitychange', () => {
   setTimeout(() => { if (lastMsg < asked && !document.hidden) link.reset(); }, 1500);
 });
 
-// Al massimo ~40 invii al secondo, sempre con l'ultimo valore.
-let sentAt = 0, last = '', queued = null; const lead = makeLead();
+// I tasti partono subito; lo sterzo fino a 120 volte al secondo sulla via diretta, 50 dal ponte, sempre con l'ultimo valore.
+let sentAt = 0, last = '', keys = '', queued = null; const lead = makeLead();
 function push(force) {
   if ($('drive').hidden || !link) return;
-  const now = performance.now(), late = 25 - (now - sentAt);
-  if (late > 0 && !force) { queued ??= setTimeout(() => { queued = null; push(); }, late); return; }
-  // Passando da internet il comando arriva tardi: mando dove sarà il dito, non dov'è.
-  const s = lead(input.s, now / 1000, direct.alive() ? 0 : rtt / 2000);
+  const now = performance.now(), late = route.every() - (now - sentAt), held = `${input.g}${input.b}${uses}/${horns}`, urgent = held !== keys;
+  if (late > 0 && !force && !urgent) { queued ??= setTimeout(() => { queued = null; push(); }, late); return; }
+  // Con un ritardo vero il comando arriva tardi: mando dove sarà il dito, non dov'è.
+  const s = lead(input.s, now / 1000, route.sure() ? 0 : delay() / 2000);
   const msg = { t: 'in', s: Math.round(s * hold.turn) / 100, g: input.g, b: input.b, u: uses, h: horns }, key = JSON.stringify(msg);
   if (Math.abs(s - input.s) > 0.01) queued ??= setTimeout(() => { queued = null; push(); }, 50); // il dito si è fermato? si corregge subito
   if (key === last && !force) return;
-  sentAt = now; last = key; msg.q = ++seq;
-  if (!(direct.alive() && direct.send(msg))) link.send(msg);
+  sentAt = now; last = key; keys = held; msg.q = ++seq; if (!route.send(msg, urgent, now)) { last = ''; queued ??= setTimeout(() => { queued = null; push(); }, 25); }
 }
-// Il canale diretto può perdere un messaggio: lì ripeto lo stato più spesso.
-let beat = 0;
-setInterval(() => { if (!document.hidden && (direct.alive() || ++beat % 4 === 0)) push(true); }, 100);
-setInterval(() => { if (!document.hidden && entered) { direct.send({ t: 'ping', n: performance.now() }); direct.check(); } }, 400);
+// Il canale diretto può perdere un messaggio: ripeto lo stato. Il traffico continuo tiene anche sveglia l'antenna del telefono, che altrimenti sonnecchia.
+setInterval(() => { if (!document.hidden && performance.now() - sentAt >= route.still() - 5) push(true); }, 50);
+setInterval(() => { if (!document.hidden && entered) { direct.send({ t: 'ping', n: performance.now() }); direct.check(); } }, 200);
+// Cambio di rete (Wi-Fi, 5G): si cerca subito la strada nuova.
+const moved = () => setTimeout(() => { if (direct.silence() < 500) return; near.clear(); far.clear(); if (entered && link) direct.start(); }, 700); addEventListener('online', moved); navigator.connection?.addEventListener?.('change', moved);
 const buzz = (ms) => navigator.vibrate?.(ms);
 /** Safari su iPhone non fa vibrare: ogni fatto importante si vede anche come lampo colorato e scossone del tasto giusto. */
 const JOLTS = { hit: 'bad', shrink: 'bad', dizzy: 'bad', paint: 'bad', glue: 'bad', crownlost: 'bad', starlost: 'bad', robbed: 'bad', blown: 'bad', dispetto: 'bad', spud: 'bad', alert: 'warn', mini: 'warn', boost: 'good', land: 'good', push: 'good', crown: 'good', star: 'good', steal: 'good', regalo: 'good', block: 'good', tow: 'good' };
@@ -391,7 +397,7 @@ else {
       if (m.t === 'host') { hostOn = m.on; if (m.on) { $('net').hidden = true; if (entered) hello(); } render(); return; }
       const d = m.d;
       if (d.t === 'st') { st = d; collect(); $('net').hidden = hostOn; render(); }
-      else if (d.t === 'pong') { if (!direct.alive()) showMs(d.n); }
+      else if (d.t === 'pong') { showMs(d.n, far); }
       else if (d.t === 'rtc') direct.signal(d);
       else if (d.t === 'fx') { jolt(d.k); buzz({ regalo: [30, 30, 30], dispetto: [120, 40, 60], spud: [60, 30, 60, 30, 60], use: 20, hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] }[d.k] ?? 35); }
     },
