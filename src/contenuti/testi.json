@@ -307,9 +307,9 @@
    "Ecco il momento di {nome}!"
   ],
   "rivalita": [
-   "{nome} batte {altro} da {cosa} gare di fila: oggi cambia?",
+   "{nome} batte {altro} da {cosa} gare!",
    "{altro} cerca la rivincita su {nome}!",
-   "Occhi su {altro}: {nome} vince da {cosa} gare!"
+   "{cosa} a zero per {nome}: {altro} non ci sta!"
   ]
  },
  "squadre": [

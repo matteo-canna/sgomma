@@ -80,7 +80,7 @@ test('contenuti: ogni pista ha musica, verso e nome per il suo ostacolo', () => 
 });
 test('telecronaca: nessun segnaposto o nome vuoto resta sullo schermo', () => {
   for (const [kind, list] of Object.entries(commentary)) for (const line of list) {
-    let shown = ''; makeCaster((t) => { shown = t; }, { lines: { [kind]: [line] } })(kind, 'Maria Chiara', 0, 'una palla di neve');
+    let shown = ''; makeCaster((t) => { shown = t; }, { lines: { [kind]: [line] } })(kind, 'Maria Chiara', 0, kind === 'rivalita' ? '3' : 'una palla di neve', 'Massimiliano');
     assert.ok(shown.includes('Maria Chiara') && !/[{}]| ,/.test(shown) && shown.length <= 62, shown);
   }
 });
