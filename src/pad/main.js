@@ -14,6 +14,7 @@ import { TRACKS, trackById } from '../game/tracks.js';
 import { directPad } from '../direct.js';
 import { makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
+import { cleanCode, isCode, readQr, scan } from './stanza.js';
 import { connect } from '../net.js';
 import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
 import { drawCard } from './card.js';
@@ -24,7 +25,7 @@ fonts();
 
 const $ = (id) => document.getElementById(id);
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
-const code = (new URLSearchParams(location.search).get('r') ?? '').toUpperCase();
+let code = cleanCode(new URLSearchParams(location.search).get('r') ?? '');
 
 let pid = store('sgomma.pid');
 if (!pid) { pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); store('sgomma.pid', pid); }
@@ -32,7 +33,7 @@ let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, 
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['join', 'wait', 'cups', 'drive', 'stop']) $(s).hidden = s !== id; if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop']) $(s).hidden = s !== id; if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 /** Tutto il telefono prende il colore di chi guida, barra di sistema compresa. */
@@ -405,17 +406,37 @@ async function keepAwake() { try { if (!lock || lock.released) lock = await navi
 
 // ---- Rete
 let lastMsg = Date.now();
-if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) fail('Inquadra il QR', 'Apri il gioco sul Mac e inquadra il codice con la fotocamera del telefono.', false);
-else {
-  show('join'); paintChars();
+/** Chi arriva dal QR salta questa pagina; gli altri inquadrano da qui o scrivono il codice. */
+const HELP = 'Lo trovi sul Mac, sotto il QR.', canShoot = isSecureContext && !!navigator.mediaDevices?.getUserMedia; let unscan = null;
+function door(note = HELP, bad = false) {
+  stopScan(); tint(charById(char) ?? CHARS[0]); $('hall').querySelector('.kart').src = img(`pilota-${(charById(char) ?? CHARS[0]).id}`); $('shoot').hidden = !canShoot; $('net').hidden = true;
+  $('doorNote').textContent = canShoot || bad ? note : `${note} Per inquadrarlo usa la fotocamera del telefono.`; $('doorNote').classList.toggle('bad', bad); show('door'); paintRoom();
+}
+function paintRoom() { const v = $('room').value, at = document.activeElement === $('room') ? Math.min(v.length, 5) : -1; [...$('typed').querySelectorAll('i')].forEach((b, i) => { b.textContent = v[i] ?? ''; b.className = i === at ? 'at' : ''; }); }
+$('room').oninput = () => { const v = $('room').value, c = cleanCode(v); if (c !== v) $('room').value = c; if ($('doorNote').classList.contains('bad')) { $('doorNote').classList.remove('bad'); $('doorNote').textContent = HELP; } paintRoom(); if (isCode(c)) enter(c); };
+$('room').onfocus = $('room').onblur = paintRoom;
+$('typed').onsubmit = (e) => { e.preventDefault(); const c = $('room').value; if (isCode(c)) enter(c); else { $('doorNote').textContent = 'Il codice ha 6 fra lettere e numeri.'; $('doorNote').classList.add('bad'); } };
+function stopScan() { unscan?.(); unscan = null; $('scan').hidden = true; }
+$('unscan').onclick = stopScan;
+$('shoot').onclick = async () => {
+  $('scan').hidden = false; const p = $('scan').querySelector('p'); p.textContent = 'Inquadra il QR sullo schermo del Mac';
+  try { const stop = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { p.textContent = 'Questo QR non è di Sgomma'; return false; } buzz(40); $('scan').hidden = true; unscan = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) stop(); else unscan = stop; }
+  catch (e) { door(e?.name === 'NotAllowedError' ? 'La fotocamera è bloccata: consentila nelle impostazioni del browser, o scrivi il codice.' : 'La fotocamera non parte. Scrivi il codice.', true); }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden && !$('scan').hidden) stopScan(); });
+/** Entra nella stanza. Chi ha già giocato ha nome e pilota salvati: va dritto in partita. */
+function enter(c) {
+  code = c; history.replaceState(null, '', `${location.pathname}?r=${c}`); $('room').blur(); link?.close(); st = null; lastMsg = Date.now();
+  if (store('sgomma.name') && charById(char)) { entered = true; $('waitTitle').textContent = 'Entro in partita…'; if (tilting && !hearing) addEventListener('pointerup', () => { if (tilting && !hearing) askTilt(); }, { once: true }); show('wait'); render(); } else { show('join'); paintChars(); }
   link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}?role=pad&pid=${pid}`, {
     onstate: ({ on, final, code: c }) => {
       $('net').textContent = 'Mi ricollego…'; $('net').hidden = on || !!final;
       if (on) { lastMsg = Date.now(); last = ''; if (entered) hello(); }
       if (!final) return;
       if (c === 4005) fail('Partita piena', 'Troppi telefoni collegati a questa partita.');
+      else if (c === 4004) { entered = false; $('room').value = ''; door(`Nessuna partita con il codice ${code}. Controlla che sia lo stesso scritto sul Mac.`, true); }
       else if (c === 4006) fail('Aperto altrove', 'Il telecomando è aperto in un\'altra scheda di questo telefono.');
-      else fail('Partita non trovata', 'Controlla che il gioco sia aperto sul Mac, poi inquadra di nuovo il QR.');
+      else door('Il collegamento non riesce. Riprova.', true);
     },
     onmessage: (m) => {
       lastMsg = Date.now();
@@ -427,10 +448,11 @@ else {
       else if (d.t === 'fx') signal(d);
     },
   });
-  setInterval(() => {
-    if (document.hidden) return;
-    link.send({ t: 'ping', n: performance.now() });
-    // Risposte sparite: la rete è cambiata sotto i piedi (es. da Wi-Fi a 5G).
-    if (hostOn && !document.hidden && Date.now() - lastMsg > 7000) { lastMsg = Date.now(); link.reset(); }
-  }, 2000);
 }
+setInterval(() => {
+  if (document.hidden || !link) return;
+  link.send({ t: 'ping', n: performance.now() });
+  // Risposte sparite: la rete è cambiata sotto i piedi (es. da Wi-Fi a 5G).
+  if (hostOn && !document.hidden && Date.now() - lastMsg > 7000) { lastMsg = Date.now(); link.reset(); }
+}, 2000);
+if (isCode(code)) enter(code); else door();

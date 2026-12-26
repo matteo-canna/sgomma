@@ -13,6 +13,17 @@
   <script type="module" src="/src/pad/main.js"></script>
 </head>
 <body>
+  <main id="door" class="screen" hidden>
+    <div class="stage" id="hall"><i class="rays"></i><h1>Sgomma</h1><img class="kart" alt=""></div>
+    <div class="fields">
+      <h2>Entra in una partita</h2>
+      <button type="button" class="go" id="shoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM14 14h2v2"/></svg>Inquadra il QR</button>
+      <form id="typed"><label for="room">Oppure scrivi il codice</label><div><input id="room" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="doorNote"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div></form>
+      <p id="doorNote" role="status"></p>
+    </div>
+  </main>
+  <div id="scan" role="dialog" aria-label="Inquadra il QR" hidden><video playsinline muted></video><div></div><p>Inquadra il QR sullo schermo del Mac</p><button type="button" class="go" id="unscan">Annulla</button></div>
+
   <main id="join" class="screen">
     <form id="form">
       <div class="stage" id="pick"><i class="rays"></i><h1>Sgomma</h1><b class="num"></b><img class="kart" alt=""><div class="tag"><i></i><span><b></b><small></small></span></div></div>

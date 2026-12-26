@@ -684,13 +684,13 @@ async function join(origin, padOrigin, label, firstMs) {
 async function showQr(url) {
   $('qr').innerHTML = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#16181d', light: '#ffffff' } });
   $('qr').querySelector('svg').setAttribute('role', 'img'); $('qr').querySelector('svg').setAttribute('aria-label', `Codice QR per collegare un telefono: ${url}`);
-  $('qr').dataset.url = url;
+  $('qr').dataset.url = url; const u = new URL(url); $('code').hidden = false; $('code').firstChild.textContent = `oppure apri ${u.host} e scrivi`; $('code').lastChild.innerHTML = [...u.searchParams.get('r')].map((c) => `<i>${c}</i>`).join('');
 }
 async function goOnline() {
   if (!inApp) return join(location.origin, location.origin, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 0);
   if (PUBLIC_URL && await join(PUBLIC_URL, PUBLIC_URL, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 7000)) return;
   const { ip, port } = await (await fetch('/lan.json')).json();
-  if (!ip) { where = 'Il Mac non è collegato a nessuna rete.'; $('qr').textContent = 'Collega il Mac a internet e riprova.'; $('online').hidden = false; return refresh(); }
+  if (!ip) { where = 'Il Mac non è collegato a nessuna rete.'; $('qr').textContent = 'Collega il Mac a internet e riprova.'; $('code').hidden = true; $('online').hidden = false; return refresh(); }
   await join(location.origin, `http://${ip}:${port}`, 'Solo telefoni sulla stessa rete del Mac.', 0);
   $('online').hidden = !PUBLIC_URL;
 }

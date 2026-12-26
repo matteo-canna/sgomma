@@ -11,6 +11,8 @@
   <meta property="og:description" content="Kart tra amici: inquadra il QR e il telefono diventa il volante.">
   <meta property="og:image" content="https://sgomma.matteo-parkfinder.workers.dev/copertina.jpg">
   <style>#boot{position:fixed;inset:0;z-index:20;background:#4aa8ea url(/caricamento.webp) center/cover;transition:opacity .5s}#boot.via{opacity:0;pointer-events:none}</style>
+  <!-- Chi apre l'indirizzo dal telefono vuole giocare, non fare da schermo. -->
+  <script>if(matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<600&&!/[?&]app=/.test(location.search))location.replace("/pad"+location.search)</script>
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
@@ -29,6 +31,7 @@
     <div id="card" class="plate">
       <p id="ask">Inquadra col telefono</p>
       <div id="qr"></div>
+      <p id="code" hidden><small></small><b></b></p>
       <p id="where"></p>
       <button id="online" class="plain" hidden>Riprova il collegamento online</button>
     </div>

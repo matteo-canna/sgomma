@@ -20,6 +20,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Patata Bollente:** due minuti; chi ha la patata la passa toccando un altro, prima che scoppi.
 - **Tornei:** quello libero di 4 gare o gli otto già pronti, con piste e modalità miste. Chi arriva ultimo ha una penitenza.
 - **Caos:** calmo, normale o scatenato cambia quante scatole ci sono e cosa esce.
+- **Entrare:** si inquadra il QR del Mac, oppure si apre il sito dal telefono e da lì si inquadra o si scrive il codice di 6 caratteri. Chi ha già giocato va dritto in partita.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
 - **Tredici piste**, con scorciatoie rischiose su Prato, Deserto e Vulcano.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
@@ -40,7 +41,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 | `npm run dist:mac` | Crea il DMG |
 
 ## Pubblicare un aggiornamento
-1. `npm version 1.6.1 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
+1. `npm version 1.7.1 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
 2. `npm test`, poi `npm run deploy`: pubblica insieme il sito e il pacchetto per le app Mac. Il pacchetto deve restare sotto 25 MiB (limite di Cloudflare per file): oltre, la compilazione si ferma prima di pubblicare.
 3. Alla prossima apertura ogni app scarica la versione nuova e riparte. Se è senza rete, o il file è rovinato, parte con quella che ha.
 
