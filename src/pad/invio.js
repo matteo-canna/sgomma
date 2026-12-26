@@ -7,7 +7,7 @@ export function makeDelay() {
   return { get ms() { return ms; }, add(v) { ms = ms ? ms + (v - ms) * (v > ms ? 0.4 : 0.2) : v; }, clear() { ms = 0; } };
 }
 
-export const PACE = { direct: 8, bridge: 20, still: 50, stillBridge: 200 };
+export const PACE = { direct: 8, bridge: 20, still: 25, stillBridge: 200 };
 /** Sotto questi millisecondi, e senza silenzi, la via diretta basta da sola: è lo stesso Wi-Fi. */
 const NEAR = 40, QUIET = 350;
 

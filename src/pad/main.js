@@ -18,6 +18,7 @@ import { connect } from '../net.js';
 import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
 import { drawCard } from './card.js';
 import { makeSpin } from './giostra.js';
+import { makeShow } from './plancia.js';
 import { FEEL, feel, makeLead, makeTilt } from './steer.js';
 fonts();
 
@@ -69,7 +70,7 @@ const aid = { gas: store('sgomma.gas') === '1', steer: store('sgomma.guida') ===
 let look = cleanLook((() => { try { return JSON.parse(store('sgomma.garage')); } catch { return null; } })());
 let seq = 0, uses = 0, horns = 0;
 const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look }); if (!direct.alive()) direct.start(); };
-const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); });
+const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); else if (d.t === 'fx') signal(d); });
 const near = makeDelay(), far = makeDelay(), route = makeRoute(direct, { send: (o) => link.send(o), busy: () => link.busy() }, () => near.ms), delay = () => (direct.alive() && near.ms ? (route.sure() || !far.ms ? near.ms : Math.min(near.ms, far.ms)) : far.ms);
 let msAt = 0;
 function showMs(n, way) {
@@ -165,19 +166,17 @@ function render() {
     return;
   }
   const { you, phase } = st, c = charById(you.char);
-  document.documentElement.style.setProperty('--me', c.color);
+  document.documentElement.style.setProperty('--me', c.color); stage.style.setProperty('--deep', c.dark);
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
-    if ($('drive').hidden) { was = phase; show('drive'); paintHint(); tilt = makeTilt(); layout(); }
+    if ($('drive').hidden) { was = phase; display.clear(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
     if ($('face').dataset.k !== you.char) { $('face').dataset.k = you.char; $('face').innerHTML = FACES[you.char]; }
-    $('myname').textContent = you.name;
-    stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n} ${you.mate.pos}º` : '';
-    if ($('gas').textContent !== (aid.gas ? 'Auto' : 'Gas')) $('gas').textContent = aid.gas ? 'Auto' : 'Gas';
-    $('pos').textContent = phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : `${you.pos}º`;
+        stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n} ${you.mate.pos}º` : '';
+    $('gas').querySelector('span').textContent = aid.gas ? 'Auto' : 'Gas'; $('gas').classList.toggle('auto', aid.gas);
+    display.place(phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : `${you.pos}º`, phase === 'race' && !st.school ? you.pos : 0);
     $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
-    $('stage').classList.toggle('king', !!you.crown); $('stage').classList.toggle('hot', !!you.spud);
-    $('item').className = `btn${you.item ? ' full' : ''}${you.roll ? ' roll' : you.item ? ' ready' : ''}${$('item').classList.contains('on') ? ' on' : ''}`;
-    if ($('item').dataset.k !== `${you.item}`) { $('item').dataset.k = `${you.item}`; $('item').firstElementChild.innerHTML = ITEMS[you.item]?.svg ?? ''; $('item').lastElementChild.textContent = you.item ? 'Usa' : ''; }
+    stage.classList.toggle('hot', !!you.spud); display.wear(you.crown ? 'crown' : you.spud ? 'spud' : ''); display.dizzy(!!you.dizzy);
+    display.item(you.item, you.roll);
     return;
   }
   if (was !== phase) { if (phase === 'end') openTab('race'); was = phase; }
@@ -261,7 +260,7 @@ function onMotion(e) {
 const trying = () => !$('tune').hidden || (!$('wait').hidden && tab === 'options');
 let shown = 0;
 function paintTry(s, note) { shown = s; $('try').firstElementChild.style.transform = `rotate(${s * 95}deg)`; $('try').querySelector('small').textContent = note || `Sterzo ${Math.abs(Math.round(s * hold.turn))}%${s ? (s < 0 ? ' a sinistra' : ' a destra') : ''}`; }
-function paintHint() { $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Trascina qui per sterzare'; $('hint').hidden = false; }
+function paintHint() { $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Scorri col pollice per sterzare'; $('hint').hidden = false; }
 function paintCtl() {
   for (const [id, on] of [['sides', hold.swap], ['steer', tilting]]) for (const b of $(id).querySelectorAll('.seg button')) b.setAttribute('aria-pressed', (b.dataset.k === '1') === on);
   $('steer').querySelector('[data-k="1"]').disabled = !canTilt; $('noTilt').hidden = canTilt; $('lean').hidden = $('try').hidden = !tilting;
@@ -276,14 +275,14 @@ $('gear').onclick = () => { release(); push(true); $('tuneBody').append($('ctl')
 $('tuned').onclick = () => { closeTune(); tilt = makeTilt(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
-const stage = $('stage'), BUTTONS = ['gas', 'brake', 'item', 'horn'], circles = {};
+const stage = $('stage'), display = makeShow(stage, $), BUTTONS = ['gas', 'brake', 'item', 'horn'], circles = {};
 let turned = false, W = 0, H = 0;
 const steerTouch = { id: null, x0: 0 }, rightTouches = new Map();
 const input = { s: 0, g: false, b: false };
 
 function layout() {
   const vw = innerWidth, vh = innerHeight;
-  turned = vh > vw; stage.classList.toggle('turned', turned); $('tune').classList.toggle('turned', turned); stage.classList.toggle('swap', hold.swap);
+  display.resize(); turned = vh > vw; stage.classList.toggle('turned', turned); $('tune').classList.toggle('turned', turned); stage.classList.toggle('swap', hold.swap);
   [W, H] = turned ? [vh, vw] : [vw, vh];
   const R = W * 0.52, off = W * 0.48, big = Math.min(H * 0.5, R * 0.5);
   const pos = { gas: [R - big * 0.72, H - big * 0.72, big], brake: [R - big * 1.72, H - big * 0.6, big * 0.8], item: [R - big * 1.3, H - big * 1.58, big * 0.68], horn: [R - big * 0.38, H - big * 1.62, big * 0.42] };
@@ -308,10 +307,9 @@ function refresh() {
   const on = new Set([...rightTouches.values()].flat());
   if (on.has('horn') && !$('horn').classList.contains('on')) horns++;
   if (on.has('item') && !$('item').classList.contains('on')) { uses++; buzz(15); }
-  for (const k of BUTTONS) $(k).classList.toggle('on', on.has(k));
+  for (const k of BUTTONS) if ($(k).classList.contains('on') !== on.has(k)) $(k).classList.toggle('on', on.has(k));
   input.g = on.has('gas'); input.b = on.has('brake');
-  $('wheel').style.transform = `rotate(${input.s * 95}deg)`;
-  push();
+  push(); display.steer(input.s); display.pedals(input.g || aid.gas, input.b);
 }
 const range = () => Math.min(90, W * 0.11);
 $('drive').addEventListener('pointerdown', (e) => {
@@ -336,7 +334,7 @@ const up = (e) => {
   rightTouches.delete(e.pointerId); refresh();
 };
 $('drive').addEventListener('pointerup', up); $('drive').addEventListener('pointercancel', up);
-function release() { steerTouch.id = null; rightTouches.clear(); input.s = 0; input.g = input.b = false; for (const k of BUTTONS) $(k).classList.remove('on'); $('wheel').style.transform = ''; }
+function release() { steerTouch.id = null; rightTouches.clear(); input.s = 0; input.g = input.b = false; for (const k of BUTTONS) $(k).classList.remove('on'); display.steer(0); display.pedals(false, false); }
 for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (!$('drive').hidden && !e.target.closest?.('#tune')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { 
@@ -355,14 +353,14 @@ function push(force) {
   const now = performance.now(), late = route.every() - (now - sentAt), held = `${input.g}${input.b}${uses}/${horns}`, urgent = held !== keys;
   if (late > 0 && !force && !urgent) { queued ??= setTimeout(() => { queued = null; push(); }, late); return; }
   // Con un ritardo vero il comando arriva tardi: mando dove sarà il dito, non dov'è.
-  const s = lead(input.s, now / 1000, route.sure() ? 0 : delay() / 2000);
+  const s = lead(input.s, now / 1000, delay() / 2000 + 0.008);
   const msg = { t: 'in', s: Math.round(s * hold.turn) / 100, g: input.g, b: input.b, u: uses, h: horns }, key = JSON.stringify(msg);
   if (Math.abs(s - input.s) > 0.01) queued ??= setTimeout(() => { queued = null; push(); }, 50); // il dito si è fermato? si corregge subito
   if (key === last && !force) return;
   sentAt = now; last = key; keys = held; msg.q = ++seq; if (!route.send(msg, urgent, now)) { last = ''; queued ??= setTimeout(() => { queued = null; push(); }, 25); }
 }
 // Il canale diretto può perdere un messaggio: ripeto lo stato. Il traffico continuo tiene anche sveglia l'antenna del telefono, che altrimenti sonnecchia.
-setInterval(() => { if (!document.hidden && performance.now() - sentAt >= route.still() - 5) push(true); }, 50);
+setInterval(() => { if (!document.hidden && performance.now() - sentAt >= route.still() - 5) push(true); }, 25);
 setInterval(() => { if (!document.hidden && entered) { direct.send({ t: 'ping', n: performance.now() }); direct.check(); } }, 200);
 // Cambio di rete (Wi-Fi, 5G): si cerca subito la strada nuova.
 const moved = () => setTimeout(() => { if (direct.silence() < 500) return; near.clear(); far.clear(); if (entered && link) direct.start(); }, 700); addEventListener('online', moved); navigator.connection?.addEventListener?.('change', moved);
@@ -373,6 +371,15 @@ function jolt(k) {
   const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
   if (k === 'pickup' || k === 'use') return again($('item'), 'pop'); if (!JOLTS[k]) return;
   $('jolt').className = ''; again($('jolt'), JOLTS[k]); if (JOLTS[k] === 'bad') again($('wheel'), 'shake'); if (k === 'boost' || k === 'land' || k === 'push') again($('gas'), 'pop');
+}
+
+/** Un fatto di gara dal Mac. Arriva per due strade: il secondo uguale si ignora. */
+const BUZZ = { regalo: [30, 30, 30], dispetto: [120, 40, 60], spud: [60, 30, 60, 30, 60], use: 20, hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] };
+let heardFx = 0;
+function signal(d) {
+  if (d.n && d.n <= heardFx && heardFx - d.n < 500) return; if (d.n) heardFx = d.n;
+  if (/^n\d$|^via$/.test(d.k)) { display.lights(d.k); return buzz(d.k === 'via' ? 120 : 30); }
+  jolt(d.k); display.react(d.k); buzz(BUZZ[d.k] ?? 35);
 }
 
 let lock = null;
@@ -394,12 +401,12 @@ else {
     },
     onmessage: (m) => {
       lastMsg = Date.now();
-      if (m.t === 'host') { hostOn = m.on; if (m.on) { $('net').hidden = true; if (entered) hello(); } render(); return; }
+      if (m.t === 'host') { heardFx = 0; hostOn = m.on; if (m.on) { $('net').hidden = true; if (entered) hello(); } render(); return; }
       const d = m.d;
       if (d.t === 'st') { st = d; collect(); $('net').hidden = hostOn; render(); }
       else if (d.t === 'pong') { showMs(d.n, far); }
       else if (d.t === 'rtc') direct.signal(d);
-      else if (d.t === 'fx') { jolt(d.k); buzz({ regalo: [30, 30, 30], dispetto: [120, 40, 60], spud: [60, 30, 60, 30, 60], use: 20, hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] }[d.k] ?? 35); }
+      else if (d.t === 'fx') signal(d);
     },
   });
   setInterval(() => {

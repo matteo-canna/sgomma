@@ -1,0 +1,68 @@
+// La plancia del telecomando: volante col muso del pilota, raggi, oggetti che girano, semaforo, scintille.
+// Qui c'è solo ciò che si vede; i comandi stanno in main.js.
+import { ITEMS } from '../art.js';
+
+const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const STAR = '<svg viewBox="0 0 64 64"><path d="M32 4l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 24l20-2z" fill="#ffd21f" stroke="#16181d" stroke-width="5" stroke-linejoin="round"/></svg>';
+const PUFF = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#fff6e2" stroke="#16181d" stroke-width="5"/></svg>';
+const SPLAT = '<svg class="splat" viewBox="0 0 64 64"><path d="M30 6c7 0 6 9 12 9s10-6 14-1-5 9-3 14 10 6 7 13-10 1-14 5 0 12-7 13-6-9-12-10-11 7-16 1 5-9 3-14-11-6-8-13 10-1 13-5 3-12 11-12z" fill="#ff4fa3"/></svg>';
+const HATS = {
+  crown: '<svg viewBox="0 0 64 56"><path d="M6 50V16l14 12L32 6l12 22 14-12v34z" fill="#ffd21f" stroke="#16181d" stroke-width="5" stroke-linejoin="round"/></svg>',
+  spud: '<svg viewBox="0 0 64 60"><path d="M14 34C10 18 24 7 38 10s18 16 14 28-16 16-26 13S16 42 14 34z" fill="#d09a55" stroke="#16181d" stroke-width="5"/><path d="M26 26h1M40 22h1M36 38h1" stroke="#6b4423" stroke-width="7" stroke-linecap="round"/></svg>',
+};
+const GOOD = new Set(['pickup', 'boost', 'land', 'push', 'crown', 'star', 'steal', 'regalo', 'block', 'tow']), BAD = new Set(['hit', 'crownlost', 'starlost', 'robbed', 'blown', 'dispetto']);
+
+export function makeShow(stage, $) {
+  const rim = $('rim'), hub = $('hub'), rail = $('rail'), fill = rail.children[0], knob = rail.children[1], slot = $('item');
+  const spin = CALM ? null : $('rays').animate([{ transform: 'rotate(0deg) scale(3)' }, { transform: 'rotate(360deg) scale(3)' }], { duration: 22000, iterations: Infinity });
+  let gas = false, dazed = false, turbo = 0, lastPos = 0, item, rolling = null, hat = '', locked = 0, reach = 0;
+  const pace = () => spin?.updatePlaybackRate(dazed ? -5 : performance.now() < turbo ? 9 : gas ? 1.8 : 0.25);
+  const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
+  /** Scintille da un punto del telecomando: x e y in frazioni. */
+  function burst(svg, x, y, n = 9) {
+    if (CALM) return; const w = stage.clientWidth, h = stage.clientHeight;
+    for (let i = 0; i < n; i++) {
+      const box = document.createElement('div'); box.innerHTML = svg; const el = box.firstChild; el.style.left = `${x * w}px`; el.style.top = `${y * h}px`; $('bits').append(el);
+      const a = (i / n) * 6.283 + Math.random() * 0.5, r = h * (0.32 + Math.random() * 0.3), k = 0.6 + Math.random() * 0.8;
+      el.animate([{ transform: `scale(${k * 0.3})`, opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(${k}) rotate(${200 * (i % 2 ? 1 : -1)}deg)`, opacity: 1, offset: 0.7 }, { transform: `translate(${Math.cos(a) * r * 1.15}px,${Math.sin(a) * r * 1.15 + h * 0.08}px) scale(0) rotate(${280 * (i % 2 ? 1 : -1)}deg)`, opacity: 0 }], { duration: 620 + Math.random() * 260, easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => el.remove();
+    }
+  }
+  const heart = () => (stage.classList.contains('swap') ? 0.76 : 0.24), show = (k) => { slot.children[1].innerHTML = ITEMS[k]?.svg ?? ''; };
+  return {
+    steer(s) {
+      rim.style.transform = `rotate(${s * 95}deg)`; hub.style.transform = `translateX(${s * 7}%) rotate(${s * 24}deg)`; // il muso si inclina, ma resta leggibile
+      reach ||= rail.clientWidth / 2 - 12; fill.style.transform = `scaleX(${s})`; knob.style.transform = `translateX(${s * reach}px)`;
+      const full = Math.abs(s) > 0.985 ? Math.sign(s) : 0; if (full !== locked) { locked = full; rail.classList.toggle('full', !!full); if (full) navigator.vibrate?.(8); }
+    },
+    /** Lo schermo ha cambiato misura. */
+    resize() { reach = 0; },
+    pedals(g, b) { if (g !== gas) { gas = g; stage.classList.toggle('driving', g); pace(); } stage.classList.toggle('braking', b); },
+    dizzy(on) { if (on !== dazed) { dazed = on; stage.classList.toggle('dizzy', on); pace(); } },
+    place(text, n) {
+      const el = $('pos'); if (el.textContent !== text) el.textContent = text; el.classList.toggle('wait', text.length > 4);
+      if (n && lastPos && n !== lastPos) { el.classList.remove('up', 'down'); again(el, n < lastPos ? 'up' : 'down'); if (n === 1) burst(STAR, heart(), 0.2, 7); } lastPos = n;
+    },
+    wear(k) { if (k !== hat) { hat = k; $('hat').innerHTML = HATS[k] ?? ''; } },
+    item(k, roll) {
+      slot.classList.toggle('roll', !!roll); slot.classList.toggle('full', !!k && !roll); slot.classList.toggle('ready', !!k && !roll);
+      // Mentre gira si vedono passare gli oggetti, come sul Mac.
+      if (roll && !rolling) { const all = Object.keys(ITEMS); let i = Math.floor(Math.random() * all.length); show(all[i]); rolling = setInterval(() => show(all[++i % all.length]), 90); item = undefined; }
+      if (!roll && rolling) { clearInterval(rolling); rolling = null; }
+      if (!roll && k !== item) { item = k; show(k); slot.lastElementChild.textContent = k ? 'Usa' : ''; }
+    },
+    lights(k) {
+      const box = $('lights'); if (k === 'via') { again(box, 'via'); setTimeout(() => { box.hidden = true; }, 1100); return; }
+      box.hidden = false; box.classList.remove('via'); const lit = 4 - Number(k[1]); [...box.children].forEach((l, i) => l.classList.toggle('red', i < lit));
+    },
+    clear() { $('lights').hidden = true; $('bits').replaceChildren(); stage.classList.remove('turbo'); lastPos = 0; },
+    react(k) {
+      if (k === 'boost' || k === 'push' || k === 'land') { again(stage, 'turbo'); const ms = k === 'land' ? 600 : 1400; turbo = performance.now() + ms; pace(); setTimeout(() => { pace(); if (performance.now() >= turbo) stage.classList.remove('turbo'); }, ms + 20); }
+      if (BAD.has(k)) { hub.classList.remove('yay'); again(hub, 'ouch'); burst(PUFF, heart(), 0.5, 7); }
+      if (GOOD.has(k)) { hub.classList.remove('ouch'); again(hub, 'yay'); }
+      if (['star', 'crown', 'steal', 'regalo', 'boost'].includes(k)) burst(STAR, heart(), 0.5);
+      if (k === 'shrink') again(hub, 'tiny');
+      if (k === 'glue') { stage.classList.add('glued'); setTimeout(() => stage.classList.remove('glued'), 1800); }
+      if (k === 'paint') for (const [x, y, z] of [[0.12, 0.3, 1], [0.38, 0.22, 0.8], [0.3, 0.8, 1.15]]) { const box = document.createElement('div'); box.innerHTML = SPLAT; const el = box.firstChild; el.style.left = `${(heart() > 0.5 ? 1 - x : x) * 100}%`; el.style.top = `${y * 100}%`; $('bits').append(el); const end = () => el.remove(); if (CALM) setTimeout(end, 1200); else el.animate([{ transform: 'scale(0)', opacity: 1 }, { transform: `scale(${z * 1.2})`, opacity: 1, offset: 0.06 }, { transform: `scale(${z})`, opacity: 1, offset: 0.6 }, { transform: `scale(${z}) translateY(14%)`, opacity: 0 }], { duration: 2400, easing: 'ease-out' }).onfinish = end; }
+    },
+  };
+}

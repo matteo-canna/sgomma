@@ -55,6 +55,11 @@ test('anticipo: con 80 ms di ritardo lo sterzo segue meglio la mano', () => {
   assert.equal(lead(0, 7, delay), 0);
 });
 
+test('anticipo: anche sullo stesso Wi-Fi (20 ms) lo sterzo arriva più vicino alla mano', () => {
+  const hand = (t) => 0.8 * Math.sin(t * 5), lead = makeLead(), delay = 0.028; let raw = 0, fixed = 0;
+  for (let t = 0; t < 6; t += 0.0083) { const s = lead(hand(t), t, delay); if (t > 0.5) { raw += Math.abs(hand(t) - hand(t + delay)); fixed += Math.abs(s - hand(t + delay)); } }
+  console.log(`errore ${raw.toFixed(1)} -> ${fixed.toFixed(1)}`); assert.ok(fixed < raw * 0.5);
+});
 test('musica: ogni nota una volta per giro, a tempo, più svelta all\'ultimo giro', () => {
   assert.equal(Math.round(pitch('A4')), 440); assert.equal(Math.round(pitch('C5')), 523); assert.equal(Math.round(pitch('Bb3')), 233);
   const T = (n) => ({ onda: 'square', volume: 0.1, note: n }), list = { gara: { bpm: 120, battute: 1, tracce: [T([[0, 'A4', 1], [2.5, 'C5', 1]])], ultimoGiro: { bpm: 240, traccia: T([[1, 'E5', 1]]) } }, fine: { bpm: 120, battute: 1, tracce: [T([[0, 'G4', 1]])], ultimoGiro: null } };

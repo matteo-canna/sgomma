@@ -246,9 +246,11 @@ export function makeScene(canvas) {
     const happy = won && k.place === 1, shaky = mood === 'paura' ? Math.sin(t * 42) * 0.035 : 0; m.head.rotation.x = mood === 'grinta' ? 0.12 : mood === 'botta' ? -0.25 + Math.sin(t * 19) * 0.2 : happy ? Math.sin(t * 11) * 0.22 : won && k.place === race.karts.length ? 0.3 : 0; m.head.rotation.z += shaky;
     const bounce = happy ? Math.abs(Math.sin(t * 8)) * 0.12 : 0, squash = k.y > 0.5 ? 0.07 : 0; m.head.scale.set(1 - squash * 0.5, 1 + squash + bounce, 1 - squash * 0.5);
   }
-  function sync(alpha, dt, t) {
+  /** `ahead`: passi disegnati in anticipo. Uno solo toglie il ritardo dell'interpolazione: il kart si vede dov'è, non dov'era un fotogramma fa. */
+  function sync(now, dt, t, ahead = 0) {
     race.karts.forEach((k, i) => {
-      const m = karts[i]; m.position.set(k.ox + (k.x - k.ox) * alpha, k.oy + (k.y - k.oy) * alpha, k.oz + (k.z - k.oz) * alpha);
+      const alpha = ahead && k.spin <= 0 && Math.abs(k.x - k.ox) + Math.abs(k.z - k.oz) < 3 ? now + ahead : now;
+      const m = karts[i]; m.position.set(k.ox + (k.x - k.ox) * alpha, Math.max(0, k.oy + (k.y - k.oy) * alpha), k.oz + (k.z - k.oz) * alpha);
       m.scale.setScalar(m.scale.x + ((k.small > 0 ? 0.5 : 1) * race.fx.scala * (k.own?.scala ?? 1) - m.scale.x) * 0.18);
       m.shadow.position.y = 0.07 - m.position.y / m.scale.x;
       m.body.rotation.x += ((k.y > 0 ? -k.vy * 0.03 : 0) - m.body.rotation.x) * 0.25;
@@ -312,7 +314,7 @@ export function makeScene(canvas) {
   function chase(cam, slot, dt, high) {
     const k = race.karts[slot], m = karts[slot], aim = k.drift ? m.head0 - k.drift * 0.12 : m.head0;
     if (cam.fresh) { cam.yaw = aim; cam.fresh = false; }
-    cam.yaw = lerpA(cam.yaw, aim, 1 - Math.exp(-6.5 * dt));
+    cam.yaw = lerpA(cam.yaw, aim, 1 - Math.exp(-8 * dt));
     const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : 7.6) + k.v * 0.03;
     const at = m.home, lift = at.y * 0.55;
     cam.position.set(at.x - fx * back, (high ? 5.9 : 4.0) + lift, at.z - fz * back);

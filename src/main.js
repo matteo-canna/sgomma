@@ -199,7 +199,8 @@ function tellPads() {
 }
 /** Cosa deve fare adesso chi si allena: { n, mac, tel, ok }. */
 function lesson(slot) { const s = school?.[slot]; if (!s) return null; const id = STEPS[Math.min(s.at, STEPS.length - 1)], l = lessons[id]; return { n: Math.min(s.at + 1, STEPS.length), mac: s.okFor > 0 ? l.riuscito : l.mac, tel: s.okFor > 0 ? l.riuscito : l.telefono, ok: s.okFor > 0 }; }
-const fx = (slot, k) => { const pid = race.karts[slot]?.pid; if (pid && players.get(pid)?.on) link.send({ to: pid, d: { t: 'fx', k } }); };
+let told = 0; // i segnali al telefono partono per tutte e due le strade: vale il primo che arriva
+const fx = (slot, k) => { const pid = race.karts[slot]?.pid, p = pid && players.get(pid); if (!p?.on) return; const d = { t: 'fx', k, n: ++told }; p.direct?.send(d); link.send({ to: pid, d }); };
 
 // ---------------------------------------------------------------- gara
 const built = new Map();
@@ -516,7 +517,7 @@ function frame(now) {
   if (phase === 'lobby' || ceremony) { hall.tick(now); acc = 0; }
   while (acc >= DT) { acc -= DT; if (phase === 'replay') { if (!film.play(DT)) { film.stop = () => {}; stopFilm(); endRace(); break; } if (!film.hit && film.time > tape.finishAt) { film.hit = true; scene.confetti(film.star.x, 2.5, film.star.z, 80); play('tifo', 'tow'); } continue; } step(race, inputs); tape?.record(); solo?.rec.step(race.time); if (school) for (const slot of schoolTick(race, school, inputs, DT)) { play('conferma', 'votato'); fx(slot, 'mini'); } for (const k of race.karts) k.lapMsg = Math.max(0, (k.lapMsg ?? 0) - DT); events(); }
   if (phase === 'count' && feud && race.time > -COUNTDOWN) { const { from, to, n } = feud, [a, b] = [to, from].map((id) => players.get(id)?.name); feud = null; if (a && b) { say('rivalita', a, race.time, String(n), b); play('sfida', 'avviso'); } }
-  if (phase === 'count') { const n = Math.ceil(-race.time); if (n < lastCount && n > 0) { lastCount = n; bigText(String(n)); play(`conto${n}`, 'count'); } if (race.time >= 0) { phase = 'race'; opened = false; cheerAt = 28; } }
+  if (phase === 'count') { const n = Math.ceil(-race.time); if (n < lastCount && n > 0) { lastCount = n; bigText(String(n)); play(`conto${n}`, 'count'); for (const k of race.karts) if (k.human) fx(k.slot, `n${n}`); } if (race.time >= 0) { for (const k of race.karts) if (k.human) fx(k.slot, 'via'); phase = 'race'; opened = false; cheerAt = 28; } }
   // La partenza si commenta quando c'è davvero qualcuno in testa.
   if (phase === 'race' && !school && !opened && race.time > 2.2) { opened = true; say('partenza', standings(race)[0].name, race.time); }
   if (solo) { scene.movePhantom(solo.trail && phase === 'race' ? solo.trail(race.time) : null); if (!solo.told && solo.old && phase === 'count' && race.time > -COUNTDOWN) { solo.told = true; $('cast').textContent = `Record da battere: ${clock(solo.old.t)}`; $('cast').classList.add('on'); clearTimeout(sayOff); sayOff = setTimeout(hush, 3000); } }
@@ -525,7 +526,7 @@ function frame(now) {
   if (phase === 'race' && !school && race.time > cheerAt) { cheerAt = race.time + 34; const k = race.karts.find((o) => o.human && !o.auto && o.done === null && o.place === race.karts.length); if (k) say('ultimo', k.name, race.time); }
   if (phase === 'race' && !school && now > dareAt) { dareAt = now + 250; for (const pid of checkDares(dares, race.karts, night)) { const k = race.karts.find((o) => o.pid === pid); k.dareUntil = race.time + 2.6; play('premio', 'primo'); fx(k.slot, 'crown'); } }
   if (phase === 'race' && race.over) { if (school) demo(); else if (!startFilm()) endRace(); }
-  scene.sync(acc / DT, dt, now / 1000); scene.render(views, dt, now / 1000); if (phase === 'lobby') hall.label(innerWidth, innerHeight); drawHud(); drawMap();
+  scene.sync(acc / DT, dt, now / 1000, phase === 'race' ? 1 : 0); scene.render(views, dt, now / 1000); if (phase === 'lobby') hall.label(innerWidth, innerHeight); drawHud(); drawMap();
   engine(phase === 'race' || phase === 'count' ? race.karts.filter((k) => k.human).map((k) => k.v) : []);
   if (now - tellAt > 100) { tellAt = now; checkSilent(); tellPads(); }
 }

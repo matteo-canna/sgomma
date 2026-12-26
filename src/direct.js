@@ -53,6 +53,7 @@ export function directHost(signal, onmessage) {
         } else if (m.id === id) await p?.ice(m.ice);
       } catch { /* si resta sul ponte */ }
     },
+    send(o) { if (ch?.readyState !== 'open') return false; try { ch.send(JSON.stringify(o)); return true; } catch { return false; } },
     close() { p?.pc.close(); p = null; },
   };
 }

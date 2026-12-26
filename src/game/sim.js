@@ -309,7 +309,7 @@ function moveKart(race, k, input) {
   if (k.own && (k.ownFor -= DT) <= 0) k.own = null;
   const flip = mirror(race, k), fx = rulesFor(race, k), grab = Math.min(track.grip, fx.aderenza), flying = k.y > 0.05;
   const s = racing ? clamp(input.s, -STEER_MAX, STEER_MAX) * flip : 0;
-  k.steer += (clamp(input.s, -1, 1) * flip - k.steer) * 0.25;
+  k.steer += (clamp(input.s, -1, 1) * flip - k.steer) * 0.42; // ruote e testa: si vedono girare appena giri tu
   if (k.prey !== null) pulling(race, k);
   let max = TOP * c.speed * (k.auto ? (k.pace ?? k.skill) * k.ease : 1) * fx.velocita * (race.rule.speed?.(race, k) ?? 1);
   const full = max; slipstream(race, k);
