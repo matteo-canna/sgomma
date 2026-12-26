@@ -23,6 +23,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const gap = (L, a, b) => ((((a - b) % L) + L * 1.5) % L) - L / 2;
 const say = (race, type, k, extra) => race.events.push({ type, slot: k?.slot, ...extra });
 const left = (race) => race.limit - race.time;
+/** Dove cade qualcosa perché si possa riprendere: sempre sull'asfalto. */
+const inside = (race, lat, edge = 2) => clamp(lat, edge - race.track.half, race.track.half - edge);
 export const doubled = (race) => race.mode === 'stelle' && left(race) <= LAST;
 
 function giveCrown(race, k, from = null) {
@@ -33,8 +35,8 @@ function giveCrown(race, k, from = null) {
   say(race, 'crown', k, { from: from?.slot ?? null });
 }
 function dropCrown(race, k) {
-  const p = race.track.at(k.dist, clamp(k.lat, -7, 7));
-  Object.assign(race.crown, { holder: null, lock: 0.9, x: p.x, z: p.z, d: k.dist, lat: clamp(k.lat, -7, 7) });
+  const lat = inside(race, k.lat), p = race.track.at(k.dist, lat);
+  Object.assign(race.crown, { holder: null, lock: 0.9, x: p.x, z: p.z, d: k.dist, lat });
   say(race, 'crownlost', k);
 }
 
@@ -81,7 +83,7 @@ const corona = {
 
 const placeStars = (race, n) => {
   const { track } = race;
-  race.scheme = n; race.stars = race.schemes[n].map((s) => ({ id: race.nextId++, d: s.f * track.length, lat: s.lat, punti: s.punti, off: 0, ...pos(track, s.f * track.length, s.lat) }));
+  race.scheme = n; race.stars = race.schemes[n].map((s) => ({ id: race.nextId++, d: s.f * track.length, lat: s.lat * track.wide, punti: s.punti, off: 0, ...pos(track, s.f * track.length, s.lat * track.wide) }));
 };
 const pos = (track, d, lat) => { const p = track.at(d, lat); return { x: p.x, z: p.z }; };
 const stelle = {
@@ -97,7 +99,7 @@ const stelle = {
   struck(race, k) {
     const n = Math.min(2, k.pts); if (!n) return;
     k.pts -= n; say(race, 'starlost', k, { n });
-    for (let i = 0; i < n; i++) { const d = k.dist + 5 + i * 5, lat = clamp(k.lat + (i ? -3 : 3), -7, 7); race.loose.push({ id: race.nextId++, d, lat, punti: 1, life: 9, arm: 0.7, ...pos(race.track, d, lat) }); }
+    for (let i = 0; i < n; i++) { const d = k.dist + 5 + i * 5, lat = inside(race, k.lat + (i ? -3 : 3)); race.loose.push({ id: race.nextId++, d, lat, punti: 1, life: 9, arm: 0.7, ...pos(race.track, d, lat) }); }
   },
   steer(race, k, lat) {
     // Il computer punta la stella più vicina, ma non le vede tutte: resta battibile.
@@ -181,7 +183,7 @@ const patata = {
       let best = null, bd = 60; for (const o of race.karts) if (o !== k && o.done === null && !holds(race, o)) { const g = gap(L, o.dist, k.dist), d = g < 0 ? -g * 1.6 : g; if (d < bd) { bd = d; best = o; } }
       if (!best) return lat; if (gap(L, best.dist, k.dist) < -3) k.ease = 0.7; return best.lat;
     }
-    for (const s of race.spuds) { if (s.holder === null) continue; const h = race.karts[s.holder], g = gap(L, h.dist, k.dist); if (Math.abs(g) < 13 && Math.abs(h.lat - k.lat) < 4.5) return clamp(k.lat + (k.lat >= h.lat ? 4 : -4), -6.5, 6.5); }
+    for (const s of race.spuds) { if (s.holder === null) continue; const h = race.karts[s.holder], g = gap(L, h.dist, k.dist); if (Math.abs(g) < 13 && Math.abs(h.lat - k.lat) < 4.5) return inside(race, k.lat + (k.lat >= h.lat ? 4 : -4), 2.5); }
     return lat;
   },
 };
