@@ -26,6 +26,19 @@ jobs:
           codesign --verify --deep --strict "$app"
           lipo -archs "$app/Contents/MacOS/Sgomma" | grep x86_64 | grep arm64
           cp release/Sgomma-*-mac-universale.dmg Sgomma-mac.dmg
+      - name: Installa e apre l'app come farebbe una persona
+        run: |
+          sw_vers; uname -m
+          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" Sgomma-mac.dmg
+          vol=$(hdiutil attach -nobrowse Sgomma-mac.dmg | grep -o '/Volumes/.*' | tail -1); ls -la "$vol"
+          test -L "$vol/Applications"
+          cp -R "$vol/Sgomma.app" /Applications/; hdiutil detach "$vol"
+          codesign --verify --deep --strict --verbose=2 /Applications/Sgomma.app
+          echo "Giudizio di Gatekeeper (senza account Apple a pagamento il rifiuto e' normale):"; spctl -a -vv /Applications/Sgomma.app || true; xattr -l /Applications/Sgomma.app || true
+          xattr -dr com.apple.quarantine /Applications/Sgomma.app
+          open /Applications/Sgomma.app
+          for i in $(seq 1 40); do curl -sf http://localhost:4747/versione.json && break; sleep 2; done
+          echo; curl -sf http://localhost:4747/ | grep -q '<title>Sgomma' && pgrep -fl 'Sgomma.app' | head -3
       - uses: actions/upload-artifact@v4
         with: { name: Sgomma-mac, path: Sgomma-mac.dmg }
       - name: Mette l'app fra le Release
