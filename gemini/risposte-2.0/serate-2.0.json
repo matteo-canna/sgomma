@@ -1,0 +1,207 @@
+{
+  "tornei": [
+    {
+      "nome": "Coppa Dolcetti",
+      "descrizione": "Partenza morbida fra merenda, ciliegi e bolle di sapone.",
+      "gare": [
+        {
+          "pista": "prato",
+          "modo": "gara"
+        },
+        {
+          "pista": "merenda",
+          "modo": "stelle"
+        },
+        {
+          "pista": "ciliegi",
+          "modo": "gara"
+        },
+        {
+          "pista": "sapone",
+          "modo": "corona"
+        }
+      ]
+    },
+    {
+      "nome": "Salto sulla Luna",
+      "descrizione": "Salti lunghi a bassa gravità e inseguimenti fra le stelle.",
+      "gare": [
+        {
+          "pista": "formaggio",
+          "modo": "gara"
+        },
+        {
+          "pista": "notte",
+          "modo": "stelle"
+        },
+        {
+          "pista": "merenda",
+          "modo": "pazza"
+        },
+        {
+          "pista": "formaggio",
+          "modo": "corona"
+        }
+      ]
+    },
+    {
+      "nome": "Sotto il Tendone",
+      "descrizione": "Risate da circo con patata bollente e regole pazze.",
+      "gare": [
+        {
+          "pista": "circo",
+          "modo": "gara"
+        },
+        {
+          "pista": "spiaggia",
+          "modo": "patata"
+        },
+        {
+          "pista": "circo",
+          "modo": "pazza"
+        },
+        {
+          "pista": "autunno",
+          "modo": "stelle"
+        }
+      ]
+    },
+    {
+      "nome": "Sfida a Coppie",
+      "descrizione": "Due contro due fra scorciatoie, tende e snack giganti.",
+      "gare": [
+        {
+          "pista": "deserto",
+          "modo": "coppie"
+        },
+        {
+          "pista": "merenda",
+          "modo": "coppie"
+        },
+        {
+          "pista": "circo",
+          "modo": "coppie"
+        },
+        {
+          "pista": "vulcano",
+          "modo": "coppie"
+        }
+      ]
+    },
+    {
+      "nome": "Giro Pazzo",
+      "descrizione": "Ogni gara cambia faccia: zero tregua sul divano!",
+      "gare": [
+        {
+          "pista": "formaggio",
+          "modo": "pazza"
+        },
+        {
+          "pista": "giungla",
+          "modo": "patata"
+        },
+        {
+          "pista": "circo",
+          "modo": "corona"
+        },
+        {
+          "pista": "ghiaccio",
+          "modo": "pazza"
+        }
+      ]
+    },
+    {
+      "nome": "Gran Finale 2.0",
+      "descrizione": "Le tre piste nuove più il vulcano per chiudere col botto.",
+      "gare": [
+        {
+          "pista": "merenda",
+          "modo": "gara"
+        },
+        {
+          "pista": "formaggio",
+          "modo": "stelle"
+        },
+        {
+          "pista": "circo",
+          "modo": "patata"
+        },
+        {
+          "pista": "vulcano",
+          "modo": "gara"
+        }
+      ]
+    }
+  ],
+  "tredici": {
+    "descrizione": "Tutte e 13 le piste di fila, alternando sfide pulite e caos puro per una maratona da leggenda.",
+    "ordine": [
+      {
+        "pista": "prato",
+        "modo": "gara"
+      },
+      {
+        "pista": "merenda",
+        "modo": "pazza"
+      },
+      {
+        "pista": "ciliegi",
+        "modo": "stelle"
+      },
+      {
+        "pista": "vulcano",
+        "modo": "patata"
+      },
+      {
+        "pista": "spiaggia",
+        "modo": "coppie"
+      },
+      {
+        "pista": "formaggio",
+        "modo": "corona"
+      },
+      {
+        "pista": "autunno",
+        "modo": "gara"
+      },
+      {
+        "pista": "sapone",
+        "modo": "pazza"
+      },
+      {
+        "pista": "notte",
+        "modo": "stelle"
+      },
+      {
+        "pista": "circo",
+        "modo": "patata"
+      },
+      {
+        "pista": "deserto",
+        "modo": "coppie"
+      },
+      {
+        "pista": "giungla",
+        "modo": "corona"
+      },
+      {
+        "pista": "ghiaccio",
+        "modo": "gara"
+      }
+    ]
+  },
+  "sfide": [
+    "Si guida parlando come l'animale scelto per tutta la gara.",
+    "Vietato dire 'no', 'ops' o 'dai': chi sbaglia fa un applauso.",
+    "Chi prende una scorciatoia sceglie la prossima pista!",
+    "Ogni volta che fai una sportellata devi dire 'permesso!'.",
+    "Tutti con il pollice sinistro sul tasto oggetto per un giro.",
+    "Al terzo giro nessuno può parlare: solo versi del motore.",
+    "Chi arriva ultimo sceglie il colore del kart di chi ha vinto.",
+    "In Kart-Calcio si esulta in piedi a braccia alzate a ogni gol.",
+    "Nessuno può usare oggetti durante il primo giro completo.",
+    "Chi finisce sulla colla deve restare immobile finché non esce.",
+    "A ogni sorpasso si chiama il nome del proprio compagno di divano.",
+    "Per l'ultima gara tutti scelgono il personaggio più buffo a caso."
+  ]
+}

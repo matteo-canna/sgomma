@@ -1,0 +1,13 @@
+{
+  "sportellata": [{"da": 240, "a": 110, "durata": 0.11, "onda": "triangle", "volume": 0.16, "ritardo": 0}, {"da": 420, "a": 260, "durata": 0.08, "onda": "square", "volume": 0.09, "ritardo": 0.02}],
+  "sportellatona": [{"da": 210, "a": 55, "durata": 0.2, "onda": "sawtooth", "volume": 0.18, "ritardo": 0}, {"da": 320, "a": 90, "durata": 0.18, "onda": "noise", "volume": 0.16, "ritardo": 0}, {"da": 520, "a": 180, "durata": 0.12, "onda": "square", "volume": 0.11, "ritardo": 0.04}],
+  "colore": [{"da": 520, "a": 780, "durata": 0.09, "onda": "sine", "volume": 0.14, "ritardo": 0}, {"da": 780, "a": 1040, "durata": 0.11, "onda": "triangle", "volume": 0.14, "ritardo": 0.06}],
+  "codice": [{"da": 440, "a": 440, "durata": 0.08, "onda": "triangle", "volume": 0.13, "ritardo": 0}, {"da": 554, "a": 554, "durata": 0.08, "onda": "triangle", "volume": 0.13, "ritardo": 0.08}, {"da": 659, "a": 880, "durata": 0.16, "onda": "sine", "volume": 0.15, "ritardo": 0.16}],
+  "pallone": [{"da": 180, "a": 340, "durata": 0.09, "onda": "sine", "volume": 0.18, "ritardo": 0}, {"da": 340, "a": 140, "durata": 0.1, "onda": "triangle", "volume": 0.15, "ritardo": 0.06}],
+  "gol": [{"da": 523, "a": 523, "durata": 0.12, "onda": "sawtooth", "volume": 0.12, "ritardo": 0}, {"da": 659, "a": 659, "durata": 0.12, "onda": "sawtooth", "volume": 0.12, "ritardo": 0.11}, {"da": 784, "a": 1047, "durata": 0.32, "onda": "square", "volume": 0.13, "ritardo": 0.22}, {"da": 800, "a": 1500, "durata": 0.45, "onda": "noise", "volume": 0.13, "ritardo": 0.15}],
+  "palo": [{"da": 860, "a": 820, "durata": 0.26, "onda": "triangle", "volume": 0.17, "ritardo": 0}, {"da": 1290, "a": 1210, "durata": 0.2, "onda": "sine", "volume": 0.11, "ritardo": 0}, {"da": 430, "a": 180, "durata": 0.14, "onda": "square", "volume": 0.1, "ritardo": 0.02}],
+  "fischio": [{"da": 2650, "a": 2850, "durata": 0.16, "onda": "sine", "volume": 0.13, "ritardo": 0}, {"da": 2850, "a": 2600, "durata": 0.24, "onda": "triangle", "volume": 0.13, "ritardo": 0.18}],
+  "telpronto": [{"da": 880, "a": 1320, "durata": 0.07, "onda": "sine", "volume": 0.14, "ritardo": 0}, {"da": 1320, "a": 1760, "durata": 0.08, "onda": "triangle", "volume": 0.14, "ritardo": 0.06}],
+  "telcolpo": [{"da": 1100, "a": 540, "durata": 0.09, "onda": "square", "volume": 0.12, "ritardo": 0}, {"da": 740, "a": 500, "durata": 0.09, "onda": "triangle", "volume": 0.13, "ritardo": 0.07}],
+  "telsorpasso": [{"da": 720, "a": 1440, "durata": 0.08, "onda": "triangle", "volume": 0.14, "ritardo": 0}, {"da": 1180, "a": 2100, "durata": 0.08, "onda": "sine", "volume": 0.13, "ritardo": 0.06}]
+}

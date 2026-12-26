@@ -169,7 +169,7 @@ function onPad(pid, d, reply = (o) => link.send({ to: pid, d: o })) {
   else if (d?.t === 'caos' && p === captain()) setChaos(CHAOS[d.k] ? d.k : chaos + 1);
   else if (d?.t === 'prizes' && p === captain()) showPrizes();
   else if (d?.t === 'aid') { setAid(p, d.aid); refresh(); }
-  else if (d?.t === 'look') { p.look = okLook(p, d.look); refresh(); }
+  else if (d?.t === 'look') { const was = p.look?.color; p.look = okLook(p, d.look); if (p.look.color !== was) play('colore', 'votato'); refresh(); }
   else if (d?.t === 'side' && (d.k === 0 || d.k === 1) && free() && !cupOn()) { p.side = d.k; play('votato', 'use'); refresh(); }
   else if (d?.t === 'mode' && p === captain()) setMode(d.k);
   else if (d?.t === 'mix' && p === captain()) shuffle();
@@ -207,7 +207,7 @@ function tellPads() {
     if (!p.on) continue;
     const k = kartOf(p) ?? ((phase === 'end' || phase === 'replay') && !p.wait ? race.karts.find((x) => x.pid === p.pid) : null);
     const msg = JSON.stringify({
-      t: 'st', phase: phase === 'replay' ? 'race' : phase, film: phase === 'replay', live: seats.has(p) && phase === 'race' && !school ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0]) : null, stand: seats.has(p) ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: laps(), cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: modeNow() === 'coppie' ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, next: next && { k: next.pista, m: next.modo }, left: clockLeft, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, vol: VOLUMES[vol][0], turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next ? count : null, vote: p.vote ?? null,
+      t: 'st', phase: phase === 'replay' ? 'race' : phase, film: phase === 'replay', live: seats.has(p) && phase === 'race' && !school ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0]) : null, stand: seats.has(p) ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: laps(), cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: modeNow() === 'coppie' ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, next: next && { k: next.pista, m: next.modo }, left: clockLeft, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, vol: VOLUMES[vol][0], turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next ? count : null, vote: p.vote ?? null,
       you: p.slot === null ? null : { slot: k?.slot ?? -1, char: p.char, name: p.name, wait: p.wait && !k, team: pairs() ? side(p) : null, mate: k ? mateInfo(race.karts.find((o) => mates(o, k))) ?? null : null, pos: k?.place ?? 0, lap: k?.lap ?? 1, pts: race.limit && k ? Math.floor(k.pts) : null, crown: !!k && race.crown?.holder === k.slot, spud: !!k && !!race.spuds?.some((s) => s.holder === k.slot), item: k?.item ?? null, roll: (k?.roll ?? 0) > 0, dizzy: (k?.dizzy ?? 0) > 0, fin: k?.done ?? null },
     });
     if (msg !== p.last && link.send({ to: p.pid, d: JSON.parse(msg) })) p.last = msg;
@@ -224,7 +224,13 @@ const trackOf = (id, twist = '') => { const key = id + twist; if (!built.has(key
 let track = trackOf(trackById(forced)?.id ?? TRACK_IDS[0]), evening = null, winner = null;
 await fonts();
 const scene = makeScene($('game')), tuner = makeTuner((q, crowd) => scene.setQuality(q, crowd));
-let sayOff; const say = makeCaster((t) => { const c = $('cast'); c.textContent = t; c.classList.add('on'); clearTimeout(sayOff); sayOff = setTimeout(() => c.classList.remove('on'), 2800); });
+let sayOff; const say = makeCaster((t) => { const c = $('cast'); c.textContent = t; c.classList.remove('quip'); c.classList.add('on'); clearTimeout(sayOff); sayOff = setTimeout(() => c.classList.remove('on'), 2800); });
+/** Una battuta del pilota guidato dal computer, col suo muso: solo quando c'entra una persona, e di rado. */
+let quipAt = 0;
+function quip(k, kind) {
+  const c = $('cast'), all = lines[k.char]?.[kind] ?? []; if (k.human || !all.length || race.time < quipAt || c.classList.contains('on') || Math.random() > 0.6) return;
+  quipAt = race.time + 11; c.innerHTML = `${FACES[k.char]}<span></span>`; c.lastChild.textContent = all[Math.floor(Math.random() * all.length)]; c.classList.add('on', 'quip'); clearTimeout(sayOff); sayOff = setTimeout(() => c.classList.remove('on'), 2600);
+}
 const hush = () => $('cast').classList.remove('on');
 /** Avviso della Tribuna: chi ha deciso, che cosa succede e a chi. */
 let noticeOff; function notice(kind, title, text) { const n = $('notice'); n.className = ''; void n.offsetWidth; n.className = `on ${kind}`; n.querySelector('b').textContent = title; n.querySelector('span').textContent = text; clearTimeout(noticeOff); noticeOff = setTimeout(() => { n.className = ''; }, 3400); }
@@ -490,11 +496,11 @@ function drawHud() {
     const danger = k.done === null && threat(race, k), side = danger ? { '-1': '◀ Razzo!', 0: '▼ Razzo!', 1: 'Razzo! ▶' }[danger.side] : '';
     setText(h, 'alert', side, (v) => { if (v && h.alert.hidden) { play('avviso'); fx(k.slot, 'alert'); } h.alert.hidden = !v; h.alert.textContent = v; });
     // In basso al centro: la sfida lampo prima del via, o l'istruzione dell'allenamento.
-    const d = dares.get(k.pid), l = school && lesson(k.slot), task = l ? (k.done === null || l.ok ? l.mac : '') : d && phase === 'count' && $('rule').hidden ? `${d.nome}: ${d.testo}` : d && k.dareUntil > race.time ? `Sfida riuscita: ${d.nome}` : '';
+    const d = dares.get(k.pid), l = school && lesson(k.slot), task = l ? (k.done === null || l.ok ? l.mac : '') : d && phase === 'count' && $('rule').hidden ? d.testo : d && k.dareUntil > race.time ? `Sfida riuscita: ${d.nome}` : '';
     setText(h, 'task', task, (v) => { h.task.hidden = !v; h.task.textContent = v; h.task.classList.toggle('ok', l ? l.ok : !!d?.done); h.task.classList.toggle('dare', !l && !d?.done); });
     setText(h, 'paint', k.paint > 0, (v) => { h.paint.hidden = !v; });
     if (k.paint > 0) h.paint.style.opacity = Math.min(0.85, k.paint / 1.4);
-    setText(h, 'msg', school && k.done !== null ? 'Allenamento finito!' : k.done !== null ? (race.limit ? 'Tempo scaduto!' : 'Traguardo!') : k.auto ? 'Guida il computer' : phase === 'count' ? ($('rule').hidden ? track.name : '') : k.noteUntil > race.time ? k.note : k.wrong > 0.7 && !race.crown ? 'Contromano!' : k.dizzy > 0 ? 'Sterzo al contrario!' : k.small > 0 ? 'Rimpicciolito!' : k.lapMsg > 0 && !race.limit ? (k.lap === race.laps ? 'Ultimo giro!' : `Giro ${k.lap}`) : '', (v) => { h.msg.textContent = v; h.msg.dataset.k = /Contromano|Rimpicc|contrario|Boom|Colpit|Persa|-\d/i.test(v) ? 'bad' : phase === 'count' ? 'name' : 'good'; if (v) kick(h.msg, 'in'); });
+    setText(h, 'msg', school && k.done !== null ? 'Allenamento finito!' : k.done !== null ? (race.limit ? 'Tempo scaduto!' : 'Traguardo!') : k.auto ? 'Guida il computer' : phase === 'count' ? '' : k.noteUntil > race.time ? k.note : k.wrong > 0.7 && !race.crown ? 'Contromano!' : k.dizzy > 0 ? 'Sterzo al contrario!' : k.small > 0 ? 'Rimpicciolito!' : k.lapMsg > 0 && !race.limit ? (k.lap === race.laps ? 'Ultimo giro!' : `Giro ${k.lap}`) : '', (v) => { h.msg.textContent = v; h.msg.dataset.k = /Contromano|Rimpicc|contrario|Boom|Colpit|Persa|-\d/i.test(v) ? 'bad' : phase === 'count' ? 'name' : 'good'; if (v) kick(h.msg, 'in'); });
   }
 }
 
@@ -512,7 +518,7 @@ function drawMap() {
   if (race.crown) { const h = race.crown.holder, o = h === null ? race.crown : race.karts[h]; x.beginPath(); x.arc(X(o.x), Y(o.z), px * 0.095, 0, 7); x.fillStyle = 'rgb(255 210 31/.75)'; x.fill(); }
   for (const s of race.spuds ?? []) if (s.holder !== null) { const o = race.karts[s.holder]; x.beginPath(); x.arc(X(o.x), Y(o.z), px * 0.095, 0, 7); x.fillStyle = 'rgb(255 90 30/.85)'; x.fill(); }
   // Persone grandi e con l'iniziale, così si riconoscono anche senza distinguere i colori.
-  const dots = race.karts.map((k) => ({ k, x: X(k.x), y: Y(k.z), R: px * (k.human ? 0.062 : 0.032) }));
+  const dots = race.karts.map((k) => ({ k, x: X(k.x), y: Y(k.z), R: px * (k.human ? 0.062 : 0.044) }));
   for (let n = 0; n < 4; n++) for (const a of dots) for (const b of dots) if (a.k.slot < b.k.slot && a.k.human && b.k.human) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), gap = (a.R + b.R) * 0.95 - d; if (gap > 0) { const ux = d > 0.5 ? dx / d : Math.cos(b.k.slot * 2.1), uy = d > 0.5 ? dy / d : Math.sin(b.k.slot * 2.1); a.x -= ux * gap / 2; a.y -= uy * gap / 2; b.x += ux * gap / 2; b.y += uy * gap / 2; } }
   for (const { k, R, x: cx, y: cy } of dots.sort((a, b) => a.k.human - b.k.human || b.k.place - a.k.place)) {
     x.beginPath();
@@ -578,11 +584,11 @@ function events() {
     if (e.type === 'finish' && !school) { scene.confetti(who.x, 3, who.z, human ? 70 : 25); if (human) play('urlo', 'tow'); }
     if (e.type === 'finish' && !race.limit && who.place === 2) { const first = race.karts.find((k) => k.place === 1); if (first && who.done - first.done < 0.35) say('fotofinish', first.name, race.time); }
     if (e.type === 'go') { bigText('Via!'); play('via', 'go'); }
-    else if (e.type === 'overtake' || e.type === 'lead') { if (human) { play(e.type === 'lead' ? 'primo' : 'sorpasso'); const foe = !race.limit && !sides && who.pid && race.karts.find((k) => k.place === who.place + 1); if (foe?.pid && rivalOf(duels, who.pid, [foe.pid])) say('rivale', who.name, race.time, '', foe.name); else if (!race.limit) say('sorpasso', who.name, race.time); } }
+    else if (e.type === 'overtake' || e.type === 'lead') { if (human) { play(e.type === 'lead' ? 'primo' : 'sorpasso'); const foe = !race.limit && !sides && who.pid && race.karts.find((k) => k.place === who.place + 1); if (foe?.pid && rivalOf(duels, who.pid, [foe.pid])) say('rivale', who.name, race.time, '', foe.name); else if (!race.limit) say('sorpasso', who.name, race.time); } else if (race.karts.some((k) => k.human && !k.auto && k.done === null && k.place === who.place + 1)) quip(who, 'sorpasso'); }
     else if (e.type === 'zap') { play('zap'); const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
     else if (['crown', 'crownlost', 'star', 'starlost', 'blown', 'robbed', 'spud', 'spudpass', 'spudboom', 'cut', 'cutmiss'].includes(e.type)) { /* già suonati qui sopra */ }
-    else if (human || e.type === 'boom') play(...(e.type === 'bump' && e.other !== undefined ? ['tamponamento', 'bump'] : e.type === 'finish' ? ['traguardo', 'finish'] : e.type === 'use' ? [e.item === 'turbo' ? 'boost' : e.item, 'use'] : [e.type]));
-    if (e.type === 'bump' && e.other !== undefined) { const o = race.karts[e.other]; scene.clash((who.x + o.x) / 2, (who.z + o.z) / 2, 5 + Math.round((e.force ?? 0) * 12)); for (const k of [who, o]) if (k.human) fx(k.slot, 'bump'); }
+    else if (human || e.type === 'boom') play(...(e.type === 'bump' && e.other !== undefined ? [e.force > 0.55 ? 'sportellatona' : 'tamponamento', 'bump'] : e.type === 'finish' ? ['traguardo', 'finish'] : e.type === 'use' ? [e.item === 'turbo' ? 'boost' : e.item, 'use'] : [e.type]));
+    if (e.type === 'bump' && e.other !== undefined) { const o = race.karts[e.other]; scene.clash((who.x + o.x) / 2, (who.z + o.z) / 2, 5 + Math.round((e.force ?? 0) * 12)); for (const k of [who, o]) if (k.human) fx(k.slot, 'bump'); if (e.force > 0.35) { if (who.human !== o.human) quip(who.human ? o : who, 'sportellata'); else if (who.human && Math.random() < 0.4) say('sportellata', who.name, race.time, '', o.name); } }
     if (e.type === 'push' && human) { play('spinta', 'boost'); say('spinta', race.karts[e.slot].name, race.time); }
     if (e.type === 'glue' && human) say('colla', race.karts[e.slot].name, race.time);
     if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say(['molla', 'schianto'].includes(e.by) ? e.by : 'colpito', name, race.time); else { play({ palla: 'neve' }[m] ?? m); say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); } }
@@ -636,7 +642,7 @@ $('start').onclick = () => { unlock(); startRace(); };
 function closeSheets() { for (const id of ['cups', 'modes']) $(id).hidden = true; }
 function openSheet(id) { unlock(); closeSheets(); $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('button')).focus({ preventScroll: true }); }
 $('cup').onclick = () => openSheet('cups');
-$('modeList').replaceChildren(...MODE_IDS.map((id) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<img src="${modeImg(id)}" alt=""><b>${MODES[id].name}</b><small>${MODES[id].brief}</small>`; b.onclick = () => { closeSheets(); setMode(id); $('mode').focus({ preventScroll: true }); }; return b; }));
+$('modeList').replaceChildren(...MODE_IDS.map((id) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<img src="${modeImg(id)}" alt=""><b>${MODES[id].name}</b><small>${MODES[id].brief}</small><em>${{ gara: '3 giri', coppie: '2 contro 2', corona: '2 minuti', stelle: '90 secondi', pazza: '3 giri', patata: '2 minuti' }[id]}</em>`; b.onclick = () => { closeSheets(); setMode(id); $('mode').focus({ preventScroll: true }); }; return b; }));
 $('caos').replaceChildren(...CHAOS.map((name, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = name[0].toUpperCase() + name.slice(1); b.onclick = () => { unlock(); setChaos(n); }; return b; }));
 $('level').replaceChildren(...LEVELS.map(({ id }, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = id[0].toUpperCase() + id.slice(1); b.onclick = () => { unlock(); setLevel(n); }; return b; }));
 $('modesClose').onclick = closeSheets;
@@ -701,7 +707,7 @@ async function join(origin, padOrigin, label, firstMs) {
 async function showQr(url) {
   $('qr').innerHTML = await QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#16181d', light: '#ffffff' } });
   $('qr').querySelector('svg').setAttribute('role', 'img'); $('qr').querySelector('svg').setAttribute('aria-label', `Codice QR per collegare un telefono: ${url}`);
-  $('qr').dataset.url = url; const u = new URL(url); $('code').hidden = false; $('code').firstChild.textContent = `oppure apri ${u.host} e scrivi`; $('code').lastChild.innerHTML = [...u.searchParams.get('r')].map((c) => `<i>${c}</i>`).join('');
+  $('qr').dataset.url = url; const u = new URL(url); $('code').hidden = false; $('code').firstChild.textContent = `${u.host}`; $('code').lastChild.innerHTML = [...u.searchParams.get('r')].map((c, i) => `${i === 3 ? '<u></u>' : ''}<i>${c}</i>`).join('');
 }
 async function goOnline() {
   if (!inApp) return join(location.origin, location.origin, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 0);

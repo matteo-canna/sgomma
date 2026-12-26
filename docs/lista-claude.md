@@ -16,12 +16,12 @@ Le idee nuove sono proposte: si toglie, si aggiunge e si riordina con Matteo. Pu
 - [x] **Suoni dal telefono:** colpi, oggetto pronto e clacson escono anche dal telefono, visto che l'iPhone non vibra. Si possono spegnere.
 - [x] **Scorciatoie** su altre tre piste: Giungla, Spiaggia e Grande Circo.
 - [x] **Rientro più svelto:** se cade la rete o si blocca il telefono, si torna a guidare senza rifare nulla. Misurato: circa 1,5 s dopo aver ricaricato la pagina, 2 s quando torna la rete.
-- [ ] **Unire i contenuti di Gemini:** musiche, suoni, frasi, critica.
+- [x] **Unire i contenuti di Gemini:** nella 1.9.1 musiche, suoni, frasi, battute, tornei, colori e critica. I pezzi per Campionato e Kart-Calcio aspettano in `gemini/risposte-2.0/`.
 
 ## Uscita 2.0: la serata che continua
 - [ ] **Campionato:** punti, vittorie e record restano fra una serata e l'altra, con la classifica degli amici sul Mac.
 - [ ] **Modalità nuova: Kart-Calcio.** Due contro due, un pallone gigante, due porte, tre minuti. Usa le sportellate nuove.
-- [ ] **Torneo dei Tredici Mondi:** una gara su ogni pista, in una serata lunga.
+- [x] **Torneo dei Tredici Mondi** (nella 1.9.1): una gara su ogni pista, in una serata lunga.
 - [ ] **Video dell'arrivo:** il replay si salva e si manda agli amici.
 - [ ] **App Mac nuova da installare**, per chi non l'ha ancora: quella pronta è ferma alla 0.9.2.
 

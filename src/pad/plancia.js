@@ -16,7 +16,7 @@ export function makeShow(stage, $, say = () => {}) {
   const rim = $('rim'), hub = $('hub'), rail = $('rail'), fill = rail.children[0], knob = rail.children[1], slot = $('item');
   const spin = CALM ? null : $('rays').animate([{ transform: 'rotate(0deg) scale(3)' }, { transform: 'rotate(360deg) scale(3)' }], { duration: 22000, iterations: Infinity });
   let gas = false, dazed = false, turbo = 0, lastPos = 0, item, rolling = null, hat = '', locked = 0, reach = 0;
-  const pace = () => spin?.updatePlaybackRate(dazed ? -5 : performance.now() < turbo ? 9 : gas ? 1.8 : 0.25);
+  const pace = () => spin?.updatePlaybackRate(dazed ? -4 : performance.now() < turbo ? 5 : gas ? 0.7 : 0.15);
   const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
   /** Scintille da un punto del telecomando: x e y in frazioni. */
   function burst(svg, x, y, n = 9) {
@@ -48,7 +48,7 @@ export function makeShow(stage, $, say = () => {}) {
       // Mentre gira si vedono passare gli oggetti, come sul Mac.
       if (roll && !rolling) { const all = Object.keys(ITEMS); let i = Math.floor(Math.random() * all.length); show(all[i]); rolling = setInterval(() => show(all[++i % all.length]), 90); item = undefined; }
       if (!roll && rolling) { clearInterval(rolling); rolling = null; }
-      if (!roll && k !== item) { if (k) say('ready'); item = k; show(k); slot.lastElementChild.textContent = k ? 'Usa' : ''; }
+      if (!roll && k !== item) { if (k) say('ready'); item = k; show(k); slot.lastElementChild.textContent = k ? ITEMS[k].name : ''; }
     },
     lights(k) {
       const box = $('lights'); if (k === 'via') { again(box, 'via'); setTimeout(() => { box.hidden = true; }, 1100); return; }

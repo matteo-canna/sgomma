@@ -21,10 +21,10 @@ test('computer: facile è più lento di normale, tosto è più svelto', () => {
   const t = LEVELS.map((_, level) => avg((seed) => race(['volpe', 'orso', 'rana', 'pinguino'], { level, seed }).first)); console.log('tempi', t.map((x) => x.toFixed(1)).join(' / ')); assert.ok(t[0] > t[1] + 2.5, `${t}`); assert.ok(t[2] < t[1] - 1, `${t}`);
 });
 test('computer: i grintosi danno più sportellate dei prudenti', () => {
-  const n = (chars) => avg((seed) => race(chars, { seed }).ev.filter((e) => e.type === 'bump' && e.other !== undefined).length); const hot = n(['orso', 'leone', 'elefante', 'gatto']), calm = n(['panda', 'coniglio', 'pinguino', 'gatto']); console.log('sportellate', hot, calm); assert.ok(hot > calm * 1.4, `${hot} ${calm}`);
+  const n = (chars) => avg((seed) => race(chars, { seed }).ev.filter((e) => e.type === 'bump' && e.other !== undefined).length); const by = (t) => Object.keys(NATURE).filter((c) => NATURE[c] === t), hot = n([...by('grintoso'), 'gatto']), calm = n([...by('prudente'), 'gatto']); console.log('sportellate', hot, calm); assert.ok(hot > calm * 1.4, `${hot} ${calm}`);
 });
 test('computer: i furbi prendono più scorciatoie dei prudenti', () => {
-  const n = (chars) => avg((seed) => race(chars, { seed, track: 'vulcano', laps: 3 }).ev.filter((e) => e.type === 'cut').length); const sly = n(['volpe', 'gatto', 'gufo', 'orso']), calm = n(['panda', 'coniglio', 'pinguino', 'orso']); console.log('scorciatoie', sly, calm); assert.ok(sly > calm * 1.3, `${sly} ${calm}`);
+  const n = (chars) => avg((seed) => race(chars, { seed, track: 'vulcano', laps: 3 }).ev.filter((e) => e.type === 'cut').length); const by = (t) => Object.keys(NATURE).filter((c) => NATURE[c] === t), sly = n([...by('furbo'), 'orso']), calm = n([...by('prudente'), 'orso']); console.log('scorciatoie', sly, calm); assert.ok(sly > calm * 1.3, `${sly} ${calm}`);
 });
 test('computer: con chi è rimasto indietro il facile aspetta, il tosto poco', () => {
   const gap = (level) => { const r = makeRace(T.prato, ['volpe', 'orso', 'rana', 'pinguino'].map((c, i) => ({ char: c, name: c, human: i === 0 })), { rng: rng(9), level, laps: 9 }); for (let i = 0; i < 40 / DT; i++) { step(r, [{ s: 0, g: false, b: false }]); r.events.length = 0; } return Math.max(...r.karts.map((k) => k.dist)); }; const [a, , c] = LEVELS.map((_, i) => gap(i)); assert.ok(a < c * 0.9, `${a} ${c}`);

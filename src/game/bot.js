@@ -6,10 +6,10 @@ export const LEVELS = [
   { id: 'tosto', skill: [0.968, 0.03], wait: 0.6, cut: 1.5, leash: [0.93, 1.08] },
 ];
 /** Il carattere va col pilota: chi gioca impara a riconoscerlo. */
-export const NATURE = { volpe: 'furbo', gatto: 'furbo', gufo: 'furbo', orso: 'grintoso', leone: 'grintoso', elefante: 'grintoso', panda: 'prudente', coniglio: 'prudente', pinguino: 'prudente', maiale: 'pasticcione', rana: 'pasticcione', camaleonte: 'pasticcione' };
+export const NATURE = { volpe: 'furbo', gatto: 'furbo', camaleonte: 'furbo', orso: 'grintoso', leone: 'grintoso', elefante: 'grintoso', pinguino: 'prudente', panda: 'prudente', gufo: 'prudente', rana: 'pasticcione', maiale: 'pasticcione', coniglio: 'pasticcione' };
 
 /** Il carattere costa o rende qualcosa: qui si rimette in pari, solo per il computer. */
-export const EDGE = { furbo: 0.9965, grintoso: 0.9985, prudente: 1.005, pasticcione: 1.0015 };
+export const EDGE = { furbo: 0.999, grintoso: 0.9985, prudente: 1.004, pasticcione: 1.0015 };
 /** Dove mettersi in strada secondo il carattere. `near(k)`: gli avversari vicini { o, g, side } con g metri davanti (+) o dietro (-). */
 export function mood(race, k, lat, near) {
   const kind = NATURE[k.char], t = race.time;

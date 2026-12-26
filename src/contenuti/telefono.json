@@ -3,18 +3,18 @@
   {
    "da": 880,
    "a": 1320,
-   "durata": 0.08,
-   "onda": "triangle",
-   "volume": 0.3,
+   "durata": 0.07,
+   "onda": "sine",
+   "volume": 0.31,
    "ritardo": 0
   },
   {
    "da": 1320,
    "a": 1760,
-   "durata": 0.1,
+   "durata": 0.08,
    "onda": "triangle",
-   "volume": 0.3,
-   "ritardo": 0.08
+   "volume": 0.31,
+   "ritardo": 0.06
   }
  ],
  "usa": [
@@ -29,20 +29,20 @@
  ],
  "colpo": [
   {
-   "da": 900,
-   "a": 300,
-   "durata": 0.18,
+   "da": 1100,
+   "a": 540,
+   "durata": 0.09,
    "onda": "square",
-   "volume": 0.22,
+   "volume": 0.26,
    "ritardo": 0
   },
   {
-   "da": 600,
-   "a": 220,
-   "durata": 0.2,
-   "onda": "sawtooth",
-   "volume": 0.16,
-   "ritardo": 0.12
+   "da": 740,
+   "a": 500,
+   "durata": 0.09,
+   "onda": "triangle",
+   "volume": 0.29,
+   "ritardo": 0.07
   }
  ],
  "botto": [
@@ -57,20 +57,20 @@
  ],
  "sorpasso": [
   {
-   "da": 780,
-   "a": 1180,
-   "durata": 0.09,
-   "onda": "sine",
-   "volume": 0.32,
+   "da": 720,
+   "a": 1440,
+   "durata": 0.08,
+   "onda": "triangle",
+   "volume": 0.31,
    "ritardo": 0
   },
   {
    "da": 1180,
-   "a": 1560,
-   "durata": 0.12,
+   "a": 2100,
+   "durata": 0.08,
    "onda": "sine",
-   "volume": 0.32,
-   "ritardo": 0.09
+   "volume": 0.29,
+   "ritardo": 0.06
   }
  ],
  "turbo": [
@@ -144,6 +144,32 @@
    "durata": 0.18,
    "onda": "triangle",
    "volume": 0.3,
+   "ritardo": 0.16
+  }
+ ],
+ "codice": [
+  {
+   "da": 440,
+   "a": 440,
+   "durata": 0.08,
+   "onda": "triangle",
+   "volume": 0.29,
+   "ritardo": 0
+  },
+  {
+   "da": 554,
+   "a": 554,
+   "durata": 0.08,
+   "onda": "triangle",
+   "volume": 0.29,
+   "ritardo": 0.08
+  },
+  {
+   "da": 659,
+   "a": 880,
+   "durata": 0.16,
+   "onda": "sine",
+   "volume": 0.33,
    "ritardo": 0.16
   }
  ]

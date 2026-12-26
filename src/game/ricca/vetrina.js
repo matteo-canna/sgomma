@@ -18,7 +18,7 @@ export function makeShowroom(canvas, { keep = false } = {}) {
   const sun = new THREE.DirectionalLight('#fff1d6', 2.7), rim = new THREE.DirectionalLight('#a9d4ff', 1.5); sun.position.set(5, 9, 7); rim.position.set(-6, 5, -7);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 2, far: 24 });
   stage.add(new THREE.HemisphereLight('#dcefff', '#8a7a68', 1.15), sun, rim);
-  let kart = null, turn = 0;
+  let kart = null, turn = 0, seen = 0;
   const build = (char, look) => {
     const k = new THREE.Group(); Object.assign(k, { shadow: softShadow(), body: new THREE.Group(), wheels: [], sparks: [] }); k.add(k.shadow, k.body); dress(k, char, look); k.shadow.material.opacity = 1; return k;
   };
@@ -27,7 +27,7 @@ export function makeShowroom(canvas, { keep = false } = {}) {
     /** Mostra un kart vestito; se nel frattempo ne è stato chiesto un altro, vince l'ultimo. */
     async show(char, look = {}) {
       const mine = ++turn; await dressReady([{ char, look }]); if (mine !== turn) return false;
-      if (kart) stage.remove(kart); kart = build(char, look); stage.add(kart); return true;
+      if (kart) stage.remove(kart); kart = build(char, look); for (let i = 0; i < 12; i++) kart.feel?.('calmo', 0.1); stage.add(kart); return true;
     },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
     /** `yaw` gira la pedana; `near` avvicina la telecamera. */
@@ -35,7 +35,7 @@ export function makeShowroom(canvas, { keep = false } = {}) {
       if (!kart) return; kart.rotation.y = yaw;
       const wide = Math.max(1, 1.35 / cam.aspect), far = (9.6 * wide) / near; cam.position.set(0, 1.35 + far * 0.27, far); cam.lookAt(0, 1.3, 0);
       kart.head.rotation.y = Math.sin(t * 0.7) * 0.12; kart.head.position.y = 1.86 + Math.sin(t * 3) * 0.012; if (kart.prop) kart.prop.rotation.y = t * 4;
-      if (kart.tail) kart.tail.rotation.y = -0.75 + Math.sin(t * 2.2) * 0.16; kart.scarf?.forEach((g, i) => { g.rotation.x = 0.95 + Math.sin(t * 2 + i) * 0.06; }); kart.roll?.();
+      if (kart.tail) kart.tail.rotation.y = -0.75 + Math.sin(t * 2.2) * 0.16; kart.scarf?.forEach((g, i) => { g.rotation.x = 0.95 + Math.sin(t * 2 + i) * 0.06; }); kart.roll?.(); kart.feel?.('calmo', Math.min(0.1, Math.max(0, t - seen))); seen = t; // occhi aperti, e ogni tanto battono
       renderer.render(stage, cam);
     },
     close() { turn++; renderer.dispose(); renderer.forceContextLoss(); },

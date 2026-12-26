@@ -1,0 +1,439 @@
+{
+  "telecronaca": {
+    "sportellata": [
+      "Bum! {nome} sposta {altro} con stile!",
+      "Che spallata di {nome} su {altro}!",
+      "{nome} fa spazio e spinge via {altro}!",
+      "Fianco a fianco: {nome} sposta {altro}!",
+      "Toc-toc! {nome} saluta {altro} di lato!",
+      "{nome} allarga i gomiti contro {altro}!",
+      "Sbam! {nome} manda {altro} largo!",
+      "Ruota a ruota: {nome} spinge {altro}!",
+      "{nome} chiede strada a {altro} col botto!",
+      "Colpo di fianco di {nome} su {altro}!",
+      "{nome} fa rimbalzare {altro} di lato!",
+      "Che sportellata tra {nome} e {altro}!"
+    ],
+    "gol": [
+      "Gooool! {nome} la spedisce in rete!",
+      "Rete strepitosa di {nome}!",
+      "{nome} fa esplodere tutto il divano!",
+      "Palla in porta: punto d'oro per {nome}!",
+      "Che botta di {nome}, palla in fondo!",
+      "{nome} spinge il pallone dritto in gol!",
+      "Esulta la tribuna: ha segnato {nome}!",
+      "Zampata vincente di {nome} sotto porta!",
+      "Gol lampo di {nome}, che colpo!",
+      "{nome} gonfia la rete senza freni!",
+      "Tiro preciso col muso: gol di {nome}!",
+      "Sgommata e rete: firma di {nome}!"
+    ],
+    "parata": [
+      "Che muro! {nome} salva sulla linea!",
+      "{nome} chiude la porta a doppia mandata!",
+      "Salvataggio da applausi di {nome}!",
+      "Niente gol: ci pensa {nome}!",
+      "{nome} spazza via il pallone al volo!",
+      "Tuffo col kart: {nome} blocca tutto!",
+      "Porta blindata grazie a {nome}!",
+      "{nome} dice no proprio all'ultimo!",
+      "Che riflessi di {nome} davanti al palo!",
+      "Sbarra la strada {nome}: palla fuori!",
+      "{nome} mura il tiro col paraurti!",
+      "Miracolo sulla linea di {nome}!"
+    ],
+    "autogol": [
+      "Ops! {nome} sbaglia porta per un pelo!",
+      "Che pasticcio: {nome} segna di qua!",
+      "Risate sul divano: autogol di {nome}!",
+      "{nome} fa un regalo agli avversari!",
+      "Ahi! {nome} spinge il pallone dietro!",
+      "Porta sbagliata, {nome}! Si ride lo stesso!",
+      "Svirgola {nome} e la palla entra qui!",
+      "Colpo di scena: {nome} aiuta gli altri!",
+      "Ops, {nome} confonde il lato del campo!",
+      "Che rimbalzo buffo sulla porta di {nome}!",
+      "{nome} fa gol... ma nella porta di casa!",
+      "Tocco sfortunato di {nome}, capita a tutti!"
+    ],
+    "campionato": [
+      "{nome} vola in testa al campionato!",
+      "Punti pesanti in classifica per {nome}!",
+      "{nome} mette il turbo verso la coppa!",
+      "Che scalata di {nome} nel campionato!",
+      "{nome} prende il comando della stagione!",
+      "La bacheca chiama: {nome} sale ancora!",
+      "Gran serata per {nome} in classifica!",
+      "{nome} allunga il passo sul podio!",
+      "Occhio a {nome}: che rimonta in tabella!",
+      "{nome} piazza un colpo da manuale!",
+      "Tutti all'inseguimento di {nome}!",
+      "{nome} brilla in cima al campionato!"
+    ]
+  },
+  "carattere": {
+    "volpe": {
+      "tipo": "furbo",
+      "sorpasso": [
+        "La mia coda l'hai vista solo adesso!",
+        "Fiuto da volpe: varco trovato!",
+        "Zitta zitta, passo davanti io!",
+        "Un trucco da tana e ti supero!"
+      ],
+      "sportellata": [
+        "Ehi, non rovinarmi la coda rossa!",
+        "Sposta il muso, questa curva è mia!",
+        "Furba sì, ma so anche spingere!",
+        "Tocco leggero di fiancata, ciao!"
+      ],
+      "ultimo": [
+        "Calma, sto preparando una furbata!",
+        "Dal fondo si studiano meglio le curve!",
+        "Aspetto il momento giusto per scattare!",
+        "Le volpi colpiscono all'ultimo giro!"
+      ]
+    },
+    "gatto": {
+      "tipo": "furbo",
+      "sorpasso": [
+        "Passo in silenzio con zampe di velluto!",
+        "Miao, ci vediamo al traguardo!",
+        "Scivolo via come un gatto sui tetti!",
+        "Due fusa e sono davanti a te!"
+      ],
+      "sportellata": [
+        "Occhio ai baffi, sono delicati!",
+        "Una zampata di lato e passo io!",
+        "Niente panico, atterro sempre in piedi!",
+        "Ssss! Giù le ruote dal mio pelo!"
+      ],
+      "ultimo": [
+        "Faccio un mini pisolino, poi rimonto!",
+        "Vi lascio illudere, poi tiro l'artiglio!",
+        "Sto solo scegliendo il raggio di sole!",
+        "Un gatto non arriva mai tardi!"
+      ]
+    },
+    "camaleonte": {
+      "tipo": "furbo",
+      "sorpasso": [
+        "Cambio colore e non mi vedi passare!",
+        "Un occhio avanti, uno su di te!",
+        "Sparisco allo specchietto, eccomi su!",
+        "Mimetismo turbo: sorpasso invisibile!"
+      ],
+      "sportellata": [
+        "Ehi, mi fai diventare a pois!",
+        "Sbam! Cambio tinta ma non corsia!",
+        "Con gli occhi a 360 ti avevo visto!",
+        "Spinta a sorpresa in technicolor!"
+      ],
+      "ultimo": [
+        "Mi mimetizzo dietro e poi sbuco fuori!",
+        "Nessuno mi nota finché non passo primo!",
+        "Sto abbinando il mio colore all'asfalto!",
+        "Resto nell'ombra, arrivo tra poco!"
+      ]
+    },
+    "orso": {
+      "tipo": "grintoso",
+      "sorpasso": [
+        "Strada libera, passa un vaso di miele!",
+        "Con queste zampe non mi ferma nessuno!",
+        "Grrr! Il letargo aspetta, oggi corro!",
+        "Senti che rombo, sto passando!"
+      ],
+      "sportellata": [
+        "Ops, la mia stazza si fa sentire!",
+        "Un abbraccio d'orso... col paraurti!",
+        "Più forte spingi, meno mi muovo!",
+        "Spostati un po', sono bello largo!"
+      ],
+      "ultimo": [
+        "Chi mi ha svegliato? Ora accelero!",
+        "Un cucchiaio di miele e vi riprendo!",
+        "Parto piano, poi arrivo come una frana!",
+        "Grrr! La rimonta dell'orso comincia ora!"
+      ]
+    },
+    "leone": {
+      "tipo": "grintoso",
+      "sorpasso": [
+        "Roaar! Criniera al vento, passo avanti!",
+        "Largo al re della savana su ruote!",
+        "Un ruggito e ti lascio nella polvere!",
+        "Questa pista è il mio regno!"
+      ],
+      "sportellata": [
+        "Ehi, non spettinarmi la criniera!",
+        "Colpo regale di fiancata: bam!",
+        "Sfidare un leone? Scelta coraggiosa!",
+        "Ruggisco col motore e ti sposto!"
+      ],
+      "ultimo": [
+        "Anche nella savana si parte da dietro!",
+        "Adesso tiro fuori il ruggito vero!",
+        "La criniera freme: inizia la caccia!",
+        "Da ultimo a primo, parola di leone!"
+      ]
+    },
+    "elefante": {
+      "tipo": "grintoso",
+      "sorpasso": [
+        "Pruuu! Suono la proboscide e passo!",
+        "Arriva il peso massimo della pista!",
+        "Orecchie spiegate: decollo davanti!",
+        "Non dimentico mai una curva perfetta!"
+      ],
+      "sportellata": [
+        "Scusa, peso qualche tonnellata!",
+        "Toccare un elefante fa rimbalzare!",
+        "Bum! Sembra di colpire una montagna!",
+        "Faccio strada con un barrito!"
+      ],
+      "ultimo": [
+        "Passo pesante, ma non mollo mai!",
+        "Ho memoria lunga: vi supero tra poco!",
+        "Quando prendo velocità non freno più!",
+        "Barrito di carica: sto arrivando!"
+      ]
+    },
+    "pinguino": {
+      "tipo": "prudente",
+      "sorpasso": [
+        "Scivolo via pulito come sul ghiaccio!",
+        "Eleganza in frac: permesso, passo!",
+        "Curva precisa, zero sbavature!",
+        "Pancia a terra e via davanti!"
+      ],
+      "sportellata": [
+        "Piano, mi stropicci il papillon!",
+        "Preferisco le curve pulite agli urti!",
+        "Resto composto anche con una botta!",
+        "Ehi, niente spintoni sul ghiaccio!"
+      ],
+      "ultimo": [
+        "Sangue freddo, la gara è ancora lunga!",
+        "Resto calmo e cerco la linea migliore!",
+        "Un passo dopo l'altro, senza fretta!",
+        "Freddezza polare: ora si recupera!"
+      ]
+    },
+    "panda": {
+      "tipo": "prudente",
+      "sorpasso": [
+        "Con calma zen ti passo accanto!",
+        "Un morso di bambù e sono avanti!",
+        "Senza correre troppo, ma davanti!",
+        "Rotolo morbido verso il primo posto!"
+      ],
+      "sportellata": [
+        "Ehi, mi fai cadere il bambù!",
+        "Sono soffice, rimbalzi via tu!",
+        "Pace e curva stretta, niente fretta!",
+        "Urca, che spinta... resto zen!"
+      ],
+      "ultimo": [
+        "Nessuna fretta, qui dietro si sta bene!",
+        "Respiro profondo, poi riparto forte!",
+        "Finisco la merenda e arrivo subito!",
+        "La pazienza del panda vince sempre!"
+      ]
+    },
+    "gufo": {
+      "tipo": "prudente",
+      "sorpasso": [
+        "Uhu! Avevo previsto questa curva!",
+        "Volo basso e passo senza rumore!",
+        "Con questi occhi vedo ogni scorciatoia!",
+        "Traiettoria calcolata: avanti io!"
+      ],
+      "sportellata": [
+        "Ehi, mi fai girare la testa di 180!",
+        "Uhu! Contatto non previsto nei calcoli!",
+        "Mantengo le piume in ordine e tiro via!",
+        "Sposto l'ala e continuo pulito!"
+      ],
+      "ultimo": [
+        "Osservo tutto dal fondo, poi colpisco!",
+        "La saggezza dice: mai arrendersi!",
+        "Uhu! Ho trovato il piano di rimonta!",
+        "Di notte i gufi vedono il sorpasso!"
+      ]
+    },
+    "rana": {
+      "tipo": "pasticcione",
+      "sorpasso": [
+        "Cra-cra! Ti salto sopra la testa!",
+        "Un balzo dallo stagno e sono lì!",
+        "Boing! Chi ha visto passare una rana?",
+        "Salto lungo, frenata... vediamo dopo!"
+      ],
+      "sportellata": [
+        "Cra! Sono scivolosa, non mi prendi!",
+        "Boing! Ci siamo dati un cinque di lato!",
+        "Ops, ho sterzato rincorrendo una mosca!",
+        "Rimbalzo meglio di una pallina!"
+      ],
+      "ultimo": [
+        "Ops, stavo guardando una ninfea!",
+        "Cra-cra! Adesso faccio tre salti enormi!",
+        "Ho preso una pozzanghera troppo bella!",
+        "Da qui dietro i salti vengono meglio!"
+      ]
+    },
+    "maiale": {
+      "tipo": "pasticcione",
+      "sorpasso": [
+        "Oink! Ho sentito profumo di merenda!",
+        "Codino a ricciolo e gas a tavoletta!",
+        "Passo io, c'è torta al traguardo!",
+        "Oink-oink! Scusa il polverone!"
+      ],
+      "sportellata": [
+        "Ops, ho sbandato cercando il fango!",
+        "Oink! Che botta allegra di fianco!",
+        "Scusa, guidavo con un panino in zampa!",
+        "Bum! Facciamo un altro giro?"
+      ],
+      "ultimo": [
+        "Ehi, mi ero fermata a fare uno spuntino!",
+        "Oink! Il fango qui dietro era stupendo!",
+        "Finisco l'ultimo biscotto e vi prendo!",
+        "Corro forte appena sento la campana!"
+      ]
+    },
+    "coniglio": {
+      "tipo": "pasticcione",
+      "sorpasso": [
+        "Zuum! Orecchie indietro, turbo carota!",
+        "Salto, giro, passo: troppa fretta!",
+        "Scusa, sono già in ritardo per cena!",
+        "Boing-boing! Non mi acchiappi!"
+      ],
+      "sportellata": [
+        "Ahi, mi si sono incrociate le orecchie!",
+        "Ops, ho sterzato troppo presto!",
+        "Rimbalzo come un coniglio su una molla!",
+        "Scusa, andavo a mille all'ora!"
+      ],
+      "ultimo": [
+        "Ho perso la carota al primo giro!",
+        "Aspettatemi, ho le zampe velocissime!",
+        "Ehi, chi ha spostato la curva?!",
+        "Tre balzi e torno subito in gruppo!"
+      ]
+    }
+  },
+  "regole": {
+    "calcio": "Due squadre da due, un pallone gigante e due porte: spingilo in rete col kart. Vince chi segna più gol in tre minuti!",
+    "campionato": "Punti e vittorie restano da una serata all'altra: corri con gli amici, scala la classifica generale e sblocca i dodici titoli!"
+  },
+  "titoli": [
+    {
+      "nome": "Vetta di Stagione",
+      "testo": "Taglia il traguardo al primo posto 10 volte in campionato.",
+      "misura": "vittorie",
+      "quanto": 10
+    },
+    {
+      "nome": "Sempre sul Divano",
+      "testo": "Completa 25 gare in campionato tra serate e rivincite.",
+      "misura": "gare",
+      "quanto": 25
+    },
+    {
+      "nome": "Stelle del Podio",
+      "testo": "Sali sul podio 15 volte nel corso del campionato.",
+      "misura": "podi",
+      "quanto": 15
+    },
+    {
+      "nome": "Giro dei 13 Mondi",
+      "testo": "Corri almeno una volta su tutte e 13 le piste del gioco.",
+      "misura": "piste",
+      "quanto": 13
+    },
+    {
+      "nome": "Banda al Completo",
+      "testo": "Scendi in pista provando tutti e 12 gli animali.",
+      "misura": "personaggi",
+      "quanto": 12
+    },
+    {
+      "nome": "Scia di Sorpassi",
+      "testo": "Supera gli avversari 60 volte durante il campionato.",
+      "misura": "sorpassi",
+      "quanto": 60
+    },
+    {
+      "nome": "Furia Sportellata",
+      "testo": "Metti a segno 40 urti e sportellate ruota a ruota.",
+      "misura": "tamponi",
+      "quanto": 40
+    },
+    {
+      "nome": "Strada Segreta",
+      "testo": "Prendi 15 scorciatoie fra Prato, Deserto e Vulcano.",
+      "misura": "scorciatoie",
+      "quanto": 15
+    },
+    {
+      "nome": "Fumo di Gomme",
+      "testo": "Disegna 80 derapate pulite fra le curve del campionato.",
+      "misura": "derapate",
+      "quanto": 80
+    },
+    {
+      "nome": "Scorta di Trucchi",
+      "testo": "Usa 100 oggetti in gara fra turbo, scudi, molle e razzi.",
+      "misura": "oggetti",
+      "quanto": 100
+    },
+    {
+      "nome": "Ali sul Circuito",
+      "testo": "Resta in volo per 30 secondi totali fra rampe e formaggio.",
+      "misura": "volo",
+      "quanto": 30
+    },
+    {
+      "nome": "Rimonta da Brivido",
+      "testo": "Recupera 25 posizioni nelle tue gare di campionato.",
+      "misura": "rimonta",
+      "quanto": 25
+    }
+  ],
+  "consigli": [
+    "Scegli fra 14 colori di kart: ognuno ha il suo in gara!",
+    "Nella Sfida a Coppie i compagni condividono il colore.",
+    "Niente fotocamera? Entra scrivendo il codice della stanza.",
+    "Le sportellate spostano i kart senza farti rallentare!",
+    "Toccando un kart di fianco non vai mai in testacoda.",
+    "Cerca le scorciatoie segrete su Prato, Deserto e Vulcano!",
+    "Su Luna di Formaggio la gravità leggera allunga ogni salto.",
+    "In Kart-Calcio si gioca due contro due per tre minuti.",
+    "I punti del Campionato restano anche la serata prossima!",
+    "Alza il volume del telefono per sentire colpi e sorpassi.",
+    "Il computer ha tre livelli: facile, normale e tosto.",
+    "Fino a 8 amici possono darsi il cambio sullo stesso Mac!",
+    "Puoi rivedere le azioni migliori grazie al replay finale.",
+    "Passa nel garage per decorare il tuo kart prima del via.",
+    "Ogni animale del computer guida con un carattere tutto suo."
+  ],
+  "premi": {
+    "gol": {
+      "titolo": "Scarpa di Gomma",
+      "motivi": [
+        "{nome} ha mandato il pallone in rete ben {n} volte!",
+        "Che mira col paraurti: {n} gol firmati da {nome}!"
+      ]
+    },
+    "autogol": {
+      "titolo": "Bussola Impazzita",
+      "motivi": [
+        "{nome} ha fatto {n} gol nella porta sbagliata: che ridere!",
+        "Altruismo puro: {nome} ha regalato {n} autogol agli altri!"
+      ]
+    }
+  }
+}

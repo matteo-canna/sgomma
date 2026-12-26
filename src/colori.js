@@ -3,7 +3,7 @@ import { CHARS, charById } from './game/characters.js';
 
 const NAMES = { volpe: 'Arancione', orso: 'Rosso', rana: 'Verde', pinguino: 'Blu', leone: 'Giallo', maiale: 'Rosa', gatto: 'Viola', coniglio: 'Turchese', elefante: 'Azzurro', panda: 'Argento', gufo: 'Bronzo', camaleonte: 'Lime' };
 /** Dodici sono quelli dei piloti (stesso id), gli altri in più. */
-export const COLORS = [...CHARS.map((c) => ({ id: c.id, nome: NAMES[c.id], color: c.color, dark: c.dark })), { id: 'nero', nome: 'Nero', color: '#3f4658', dark: '#1d2130' }, { id: 'bianco', nome: 'Bianco', color: '#f4f1e8', dark: '#a39c8a' }];
+export const COLORS = [...CHARS.map((c) => ({ id: c.id, nome: NAMES[c.id], color: c.color, dark: c.dark })), { id: 'nero', nome: 'Nero', color: '#1c2231', dark: '#4a5470' }, { id: 'bianco', nome: 'Bianco', color: '#fbfaf0', dark: '#aaa694' }];
 export const isColor = (id) => COLORS.some((c) => c.id === id);
 /** Il colore da mostrare: quello scelto, o quello del pilota. */
 export const hue = (char, id) => COLORS.find((c) => c.id === id) ?? COLORS.find((c) => c.id === char) ?? charById(char) ?? COLORS[0];

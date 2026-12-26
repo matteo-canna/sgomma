@@ -33,6 +33,7 @@
         <fieldset>
           <legend>Chi guida?</legend>
           <div id="chars" class="tiles"></div>
+          <p id="later">Colore, kart e cappello si cambiano dopo.</p>
         </fieldset>
       </div>
       <div class="foot"><button class="go" id="enter">Entra in gara</button></div>
@@ -58,12 +59,13 @@
         <div id="play" hidden><h3>Che cosa giochiamo?</h3><div id="modes"></div></div>
         <div id="chaos" hidden><h3>Quanto caos?</h3><div id="caos" class="seg"></div><h3>Quanto è bravo il computer?</h3><div id="level" class="seg"></div></div>
         <div id="squads" hidden><h3>La tua squadra</h3><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
-        <div id="vote" hidden><h3>Vota la pista</h3><div id="tracks"></div></div>
+        <div id="vote" hidden><h3>Vota la pista<small>13 piste, scorri</small></h3><div id="tracks"></div></div>
         <p id="quote" hidden></p>
         <p id="tip" hidden></p>
         <div id="extra"><button class="slab" id="school" hidden>Allenamento</button><button class="slab" id="mix" hidden>Mescola le squadre</button><button class="slab" id="prizes" hidden>Premi della serata</button><button class="slab" id="card" hidden>Cartolina</button><button class="slab" id="skip" hidden>Salta il replay</button></div>
       </section>
       <section id="garage" hidden>
+        <button type="button" class="slab" id="dice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="#fff6e2" stroke="#16181d" stroke-width="2"/><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></svg>Kart a caso</button>
         <div id="kinds" class="seg" role="group" aria-label="Che cosa cambi"></div>
         <p id="dabs" hidden></p>
         <div id="parts" class="tiles"></div>

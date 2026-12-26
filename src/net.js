@@ -44,5 +44,6 @@ export function connect(url, { onmessage, onstate, maxFirstMs = 0, slowMs = 6000
   };
 }
 
-const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const randomCode = (n = 6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => ABC[b % 32]).join('');
+// Senza lettere che a voce o da lontano si confondono: I, O, Q, Z e le cifre 0, 1, 2.
+const ABC = 'ABCDEFGHJKLMNPRSTUVWXY3456789';
+export const randomCode = (n = 6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => ABC[b % ABC.length]).join('');
