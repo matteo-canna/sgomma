@@ -1,40 +1,40 @@
 // Superfici dei mondi: terreni, fondi stradali, acqua e simili, particelle nell'aria.
 import * as THREE from 'three';
-import { CLOCK, colorMap, layers, normalMap, seeded } from './base.js';
+import { CLOCK, colorMap$, layers$, normalMap$, seeded } from './base.js';
 
 export const CLIP = (v) => Math.min(1, Math.max(0, v));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rgb = (hex) => { const c = Number.parseInt(hex.slice(1), 16); return [c >> 16, (c >> 8) & 255, c & 255]; };
 const three = (c) => { const k = new THREE.Color(c); return `vec3(${k.r.toFixed(3)},${k.g.toFixed(3)},${k.b.toFixed(3)})`; };
 
 /** Terreno: tre tinte più un rilievo. `extra` è codice in più per il colore. */
-export function soilLook({ kind, c }) {
+export function* soilLook({ kind, c }) {
   const N = 512, [a, b, d] = c.map(rgb), tone = (v) => (v < 0.5 ? mix(a, b, Math.max(0, v * 2)) : mix(b, d, Math.min(1, (v - 0.5) * 1.6))), T = Math.PI * 2;
   if (kind === 'piastrelle') { // quattro piastrelle per lato, con la fuga
-    const h = new Float32Array(N * N), n = layers(N, [[8, 0.4], [32, 0.2]], 5), pick = seeded(6), own = Array.from({ length: 16 }, () => pick() * 0.9), map = colorMap(N, (x, y, i) => { const u = x % 128, v = y % 128, e = Math.min(u, v, 128 - u, 128 - v); h[i] = CLIP((e - 3) / 5) * 0.9; return e < 4 ? [236, 252, 250] : tone(own[((y >> 7) << 2) | (x >> 7)] + n[i] * 0.25); });
-    return { map, normal: normalMap(N, h, 2.4), bump: 0.7, extra: '' };
+    const h = new Float32Array(N * N), n = yield* layers$(N, [[8, 0.4], [32, 0.2]], 5), pick = seeded(6), own = Array.from({ length: 16 }, () => pick() * 0.9), map = yield* colorMap$(N, (x, y, i) => { const u = x % 128, v = y % 128, e = Math.min(u, v, 128 - u, 128 - v); h[i] = CLIP((e - 3) / 5) * 0.9; return e < 4 ? [236, 252, 250] : tone(own[((y >> 7) << 2) | (x >> 7)] + n[i] * 0.25); });
+    return { map, normal: yield* normalMap$(N, h, 2.4), bump: 0.7, extra: '' };
   }
-  if (kind === 'sabbia') { const n = layers(N, [[4, 0.8], [8, 0.4]], 15), f = layers(N, [[48, 0.3], [160, 0.5]], 25), h = Float32Array.from(n, (v, i) => 0.5 * Math.sin((((i / N) | 0) / N * 11 + v * 1.3) * T) + f[i] * 0.7); return { map: colorMap(N, (x, y, i) => tone(0.5 + h[i] * 0.3 + f[i] * 0.4)), normal: normalMap(N, h, 3.2), bump: 0.55, extra: '' }; }
-  if (kind === 'neve') { const h = layers(N, [[5, 1.2], [12, 0.6], [90, 0.25]], 35); return { map: colorMap(N, (x, y, i) => tone(0.55 + h[i] * 0.5)), normal: normalMap(N, h, 5), bump: 0.5, extra: 'vec2 gr=floor(vW.xz*26.); float gl=step(.9975,h2(gr))*step(.86,fract(h2(gr+3.)*9.+dot(normalize(cameraPosition-vW),vec3(3.1,1.7,2.3)))); totalEmissiveRadiance+=vec3(1.6,1.8,2.2)*gl*smoothstep(45.,8.,distance(vW,cameraPosition));' }; }
-  if (kind === 'roccia') { const n = layers(N, [[7, 1], [18, 0.6], [60, 0.4], [150, 0.4]], 45), h = Float32Array.from(n, (v) => 0.5 - Math.abs(v) * 1.8); return { map: colorMap(N, (x, y, i) => tone(0.45 - h[i] * 0.3 + n[i] * 0.6)), normal: normalMap(N, h, 3.4), bump: 0.8, extra: '' }; }
-  const h = layers(N, [[8, 0.5], [32, 0.5], [96, 0.7], [200, 0.6]], 5); return { map: colorMap(N, (x, y, i) => tone(0.5 + h[i] * 0.75)), normal: normalMap(N, h, 2.2), bump: 0.5, extra: '' };
+  if (kind === 'sabbia') { const n = yield* layers$(N, [[4, 0.8], [8, 0.4]], 15), f = yield* layers$(N, [[48, 0.3], [160, 0.5]], 25), h = Float32Array.from(n, (v, i) => 0.5 * Math.sin((((i / N) | 0) / N * 11 + v * 1.3) * T) + f[i] * 0.7); return { map: yield* colorMap$(N, (x, y, i) => tone(0.5 + h[i] * 0.3 + f[i] * 0.4)), normal: yield* normalMap$(N, h, 3.2), bump: 0.55, extra: '' }; }
+  if (kind === 'neve') { const h = yield* layers$(N, [[5, 1.2], [12, 0.6], [90, 0.25]], 35); return { map: yield* colorMap$(N, (x, y, i) => tone(0.55 + h[i] * 0.5)), normal: yield* normalMap$(N, h, 5), bump: 0.5, extra: 'vec2 gr=floor(vW.xz*26.); float gl=step(.9975,h2(gr))*step(.86,fract(h2(gr+3.)*9.+dot(normalize(cameraPosition-vW),vec3(3.1,1.7,2.3)))); totalEmissiveRadiance+=vec3(1.6,1.8,2.2)*gl*smoothstep(45.,8.,distance(vW,cameraPosition));' }; }
+  if (kind === 'roccia') { const n = yield* layers$(N, [[7, 1], [18, 0.6], [60, 0.4], [150, 0.4]], 45), h = Float32Array.from(n, (v) => 0.5 - Math.abs(v) * 1.8); return { map: yield* colorMap$(N, (x, y, i) => tone(0.45 - h[i] * 0.3 + n[i] * 0.6)), normal: yield* normalMap$(N, h, 3.4), bump: 0.8, extra: '' }; }
+  const h = yield* layers$(N, [[8, 0.5], [32, 0.5], [96, 0.7], [200, 0.6]], 5); return { map: yield* colorMap$(N, (x, y, i) => tone(0.5 + h[i] * 0.75)), normal: yield* normalMap$(N, h, 2.2), bump: 0.5, extra: '' };
 }
 
 /** Fondo stradale largo 18 metri e lungo 16, con le sue righe. */
-export function roadLook({ kind, c, line, joint }) {
-  const M = 1024, coarse = layers(M, [[4, 0.5], [16, 0.35]], 21), grit = seeded(9), [tar, worn] = c.map(rgb), H = kind === 'asfalto' ? null : new Float32Array(M * M), gap = joint ? rgb(joint) : [30, 30, 34]; let paint;
+export function* roadLook({ kind, c, line, joint }) {
+  const M = 1024, coarse = yield* layers$(M, [[4, 0.5], [16, 0.35]], 21), grit = seeded(9), [tar, worn] = c.map(rgb), H = kind === 'asfalto' ? null : new Float32Array(M * M), gap = joint ? rgb(joint) : [30, 30, 34]; let paint;
   const rut = (x) => { const u = x / M; return Math.exp(-(((u - 0.29) / 0.09) ** 2)) + Math.exp(-(((u - 0.71) / 0.09) ** 2)); };
   if (kind === 'ghiaccio') paint = (x, y, i) => { const v = coarse[i]; H[i] = v * 0.6; return mix(tar, worn, CLIP(0.5 + v * 1.3)).map((q) => q * (0.97 + grit() * 0.05) * (1 + rut(x) * 0.05)); };
-  else if (kind === 'assi') { const fib = layers(M, [[6, 0.4], [40, 0.4], [180, 0.4]], 71), r = seeded(17), own = Array.from({ length: 16 }, () => r()); paint = (x, y, i) => { const v = y % 64, row = y >> 6, e = Math.min(v, 64 - v), g = fib[(((y * 7) % M) * M) + (((x >> 4) + row * 97) % M)]; H[i] = CLIP(e / 4) + g * 0.25; const nail = (Math.abs(x - 90) < 5 || Math.abs(x - 934) < 5 || Math.abs(x - 512) < 5) && Math.abs(v - 32) < 5; return mix(tar, worn, CLIP(own[row] * 0.7 + 0.15 + g)).map((q) => q * (e < 2.5 ? 0.42 : nail ? 0.5 : 1) * (1 - rut(x) * 0.08)); }; }
+  else if (kind === 'assi') { const fib = yield* layers$(M, [[6, 0.4], [40, 0.4], [180, 0.4]], 71), r = seeded(17), own = Array.from({ length: 16 }, () => r()); paint = (x, y, i) => { const v = y % 64, row = y >> 6, e = Math.min(v, 64 - v), g = fib[(((y * 7) % M) * M) + (((x >> 4) + row * 97) % M)]; H[i] = CLIP(e / 4) + g * 0.25; const nail = (Math.abs(x - 90) < 5 || Math.abs(x - 934) < 5 || Math.abs(x - 512) < 5) && Math.abs(v - 32) < 5; return mix(tar, worn, CLIP(own[row] * 0.7 + 0.15 + g)).map((q) => q * (e < 2.5 ? 0.42 : nail ? 0.5 : 1) * (1 - rut(x) * 0.08)); }; }
   else if (kind === 'lastre' || kind === 'mosaico') {
-    const big = kind === 'lastre', R = big ? 128 : 64, r = seeded(27), own = Array.from({ length: 1024 }, () => r()), n = layers(M, [[12, 0.6], [50, 0.4], [150, 0.3]], 81);
+    const big = kind === 'lastre', R = big ? 128 : 64, r = seeded(27), own = Array.from({ length: 1024 }, () => r()), n = yield* layers$(M, [[12, 0.6], [50, 0.4], [150, 0.3]], 81);
     paint = (x, y, i) => { const row = Math.floor(y / R), w = big ? 171 : 64, q = x + (big ? (row % 2) * 85 + 20 * Math.sin(row * 2.1) : 0) + (big ? n[i] * 16 : 0), yy = y + (big ? n[(i + 511) % n.length] * 14 : 0), rr = big ? Math.floor(yy / R) : row, u = ((q % w) + w) % w, v = ((yy % R) + R) % R, e = Math.min(u, w - u, v, R - v), k = own[(((rr + 8) % (M / R)) * 37 + (Math.floor(q / w) + 9) * 11) % 1024]; H[i] = CLIP((e - 2) / (big ? 9 : 4)) + n[i] * (big ? 0.35 : 0.05); return e < (big ? 6 : 3) ? gap : mix(tar, worn, CLIP(k * 0.8 + 0.1 + n[i] * (big ? 0.5 : 0.1))).map((z) => z * (1 - rut(x) * 0.06)); };
   } else paint = (x, y, i) => { const k = 1 - rut(x) * 0.2 + (grit() - 0.5) * 0.17; return mix(tar, worn, 0.45 + coarse[i]).map((v) => v * k); };
-  const map = colorMap(M, paint), x = map.ctx, r = seeded(3);
+  const map = yield* colorMap$(M, paint), x = map.ctx, r = seeded(3);
   if (kind === 'asfalto') { x.globalAlpha = 0.06; x.fillStyle = '#23252c'; for (const [a, b, w, h] of [[150, 120, 190, 130], [640, 610, 230, 90], [420, 850, 120, 110]]) x.fillRect(a, b, w, h); }
   if (kind === 'asfalto' || kind === 'ghiaccio') { const ice = kind === 'ghiaccio'; x.globalAlpha = ice ? 0.75 : 0.35; x.strokeStyle = ice ? '#f2fbff' : '#24262d'; x.lineWidth = ice ? 3 : 2.5; for (let i = 0; i < (ice ? 26 : 7); i++) { let a = r() * M, b = r() * M; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 6; k++) { a += (r() - 0.5) * (ice ? 120 : 70); b += r() * (ice ? 60 : 40); x.lineTo(a, b); } x.stroke(); } }
   x.globalAlpha = 0.95; x.fillStyle = line; x.fillRect(26, 0, 22, M); x.fillRect(M - 48, 0, 22, M); x.fillRect(M / 2 - 11, 130, 22, 420); x.globalAlpha = 0.3; x.fillStyle = c[0]; for (let i = 0; i < 700; i++) { const a = [26, M - 48, M / 2 - 11][i % 3] + r() * 22; x.fillRect(a, r() * M, 2 + r() * 5, 2 + r() * 5); } x.globalAlpha = 1;
-  if (H) return { map, normal: normalMap(M, H, kind === 'ghiaccio' ? 6 : 3), bump: { ghiaccio: 0.25, assi: 0.7, lastre: 0.9, mosaico: 0.7 }[kind] };
-  const normal = normalMap(256, layers(256, [[64, 0.6], [120, 1]], 31), 1.5); normal.repeat.set(9, 8); return { map, normal, bump: 0.45 };
+  if (H) return { map, normal: yield* normalMap$(M, H, kind === 'ghiaccio' ? 6 : 3), bump: { ghiaccio: 0.25, assi: 0.7, lastre: 0.9, mosaico: 0.7 }[kind] };
+  const normal = yield* normalMap$(256, yield* layers$(256, [[64, 0.6], [120, 1]], 31), 1.5); normal.repeat.set(9, 8); return { map, normal, bump: 0.45 };
 }
 
 /** Quanto si è dentro (`I`) e quanto è profondo; poi colore e superficie. */

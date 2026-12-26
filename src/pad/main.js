@@ -136,8 +136,16 @@ $('retry').onclick = () => location.reload();
 
 // ---- Stato mandato dal gioco
 let was = null;
+/** La Tribuna: tre eventi da votare mentre si guarda la gara. */
+let standAt = 0;
+function paintStand() {
+  const s = st?.stand, box = $('stand'); box.hidden = !s; if (!s) { standAt = 0; return; }
+  box.querySelector('h3').textContent = s.c ? `Tribuna: vota! ${s.left}` : 'Tribuna: fra poco si vota'; const list = box.lastElementChild, key = s.c ? s.c.map((c) => c.n + c.who).join() : '';
+  if (list.dataset.k !== key) { list.dataset.k = key; list.replaceChildren(...(s.c ?? []).map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = c.k; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = c.n; b.lastChild.textContent = `${{ regalo: 'Regalo per', dispetto: 'Dispetto a', tutti: 'Vale' }[c.k]} ${c.who}`; b.onclick = () => { link.send({ t: 'stand', k: i }); buzz(15); }; return b; })); if (s.c) { buzz([30, 40, 30]); if (!standAt) box.scrollIntoView({ block: 'nearest' }); standAt = 1; } }
+  [...list.children].forEach((b, i) => b.setAttribute('aria-pressed', s.mine === i));
+}
 function render() {
-  paintChars();
+  paintChars(); paintStand();
   if (!hostOn && st) { $('net').textContent = 'Il gioco sul Mac non risponde. Aspetto…'; $('net').hidden = false; }
   if (!entered) return show('join');
   if (!st?.you) {
@@ -155,8 +163,8 @@ function render() {
     stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n} ${you.mate.pos}º` : '';
     if ($('gas').textContent !== (aid.gas ? 'Auto' : 'Gas')) $('gas').textContent = aid.gas ? 'Auto' : 'Gas';
     $('pos').textContent = phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : `${you.pos}º`;
-    $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
-    $('stage').classList.toggle('king', !!you.crown);
+    $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
+    $('stage').classList.toggle('king', !!you.crown); $('stage').classList.toggle('hot', !!you.spud);
     $('item').className = `btn${you.item ? ' full' : ''}${you.roll ? ' roll' : you.item ? ' ready' : ''}${$('item').classList.contains('on') ? ' on' : ''}`;
     if ($('item').dataset.k !== `${you.item}`) { $('item').dataset.k = `${you.item}`; $('item').firstElementChild.innerHTML = ITEMS[you.item]?.svg ?? ''; }
     return;
@@ -347,6 +355,13 @@ let beat = 0;
 setInterval(() => { if (!document.hidden && (direct.alive() || ++beat % 4 === 0)) push(true); }, 100);
 setInterval(() => { if (!document.hidden && entered) { direct.send({ t: 'ping', n: performance.now() }); direct.check(); } }, 400);
 const buzz = (ms) => navigator.vibrate?.(ms);
+/** Safari su iPhone non fa vibrare: ogni fatto importante si vede anche come lampo colorato e scossone del tasto giusto. */
+const JOLTS = { hit: 'bad', shrink: 'bad', dizzy: 'bad', paint: 'bad', glue: 'bad', crownlost: 'bad', starlost: 'bad', robbed: 'bad', blown: 'bad', dispetto: 'bad', spud: 'bad', alert: 'warn', mini: 'warn', boost: 'good', land: 'good', push: 'good', crown: 'good', star: 'good', steal: 'good', regalo: 'good', block: 'good', tow: 'good' };
+function jolt(k) {
+  const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
+  if (k === 'pickup' || k === 'use') return again($('item'), 'pop'); if (!JOLTS[k]) return;
+  $('jolt').className = ''; again($('jolt'), JOLTS[k]); if (JOLTS[k] === 'bad') again($('wheel'), 'shake'); if (k === 'boost' || k === 'land' || k === 'push') again($('gas'), 'pop');
+}
 
 let lock = null;
 async function keepAwake() { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* non disponibile */ } }
@@ -372,7 +387,7 @@ else {
       if (d.t === 'st') { st = d; collect(); $('net').hidden = hostOn; render(); }
       else if (d.t === 'pong') { if (!direct.alive()) showMs(d.n); }
       else if (d.t === 'rtc') direct.signal(d);
-      else if (d.t === 'fx') buzz({ hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] }[d.k] ?? 35);
+      else if (d.t === 'fx') { jolt(d.k); buzz({ regalo: [30, 30, 30], dispetto: [120, 40, 60], spud: [60, 30, 60, 30, 60], use: 20, hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] }[d.k] ?? 35); }
     },
   });
   setInterval(() => {

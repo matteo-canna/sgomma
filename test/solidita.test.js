@@ -29,6 +29,11 @@ test('fluidità: a Mac caldo cala prima degli scatti, e torna nitido quando si r
   }
   assert.equal(lost, 0); assert.ok(Math.min(...seen) < 1.5, 'doveva alleggerire'); assert.equal(q, 1.5); assert.ok(moves < 14, `troppi cambi: ${moves}`);
 });
+test('fluidità: se è il processore a perdere fotogrammi, si disegnano meno oggetti; se non serve si torna indietro', () => {
+  const go = (fpsAt, sec = 40) => { let crowd = 1; const t = makeTuner((q, c) => { crowd = c; }); for (let s = 0; s < sec;) { const f = fpsAt(crowd); t.frame(1 / f, 5); s += 1 / f; } return { crowd, level: t.level }; };
+  assert.equal(go((c) => (c < 1 ? 60 : 44)).crowd, 0.8); assert.equal(go((c) => (c < 0.7 ? 60 : c < 1 ? 50 : 42)).crowd, 0.62);
+  assert.deepEqual(go(() => 30), { crowd: 1, level: 0 }); assert.equal(go(() => 60).crowd, 1);
+});
 test('fluidità: se calare non aiuta, torna nitido', () => { assert.equal(play(() => 30).q, LEVELS[0]); });
 
 test('inclinazione: verso giusto nei due orientamenti, anche a telefono sdraiato', () => {

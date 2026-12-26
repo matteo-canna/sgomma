@@ -1,7 +1,7 @@
 // Gli oggetti che volano, rotolano e brillano in gara: un disegno solo per ciascuno, più la fiamma.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { put, tint } from './base.js';
+import { put, std, tint } from './base.js';
 import { load, painted, piece } from './modelli.js';
 
 const paint = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.12, ...o });
@@ -65,3 +65,14 @@ export function peel() {
   return cast(new THREE.Mesh(peelGeo, peelMat));
 }
 export const glueMats = [new THREE.MeshBasicMaterial({ color: '#c22a72' }), paint('#ff4f9e', { roughness: 0.12, emissive: '#5a0f35' }), new THREE.MeshBasicMaterial({ color: '#ffe3f0' })];
+
+/** Patata bollente: bitorzoluta, con gli occhi scuri. `skin` è il materiale da scaldare. */
+let tuber = null;
+export function spud() {
+  if (!tuber) {
+    tuber = new THREE.SphereGeometry(0.62, 26, 20); const p = tuber.attributes.position, v = new THREE.Vector3(), eyes = [[0.5, 0.5, 0.7], [-0.8, 0.2, 0.4], [0.2, -0.4, -0.9], [0.9, -0.1, -0.2], [-0.4, 0.7, -0.5], [-0.3, -0.3, 0.9]].map((e) => new THREE.Vector3(...e).normalize()), c = new Float32Array(p.count * 3), k = new THREE.Color();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = v.clone().normalize(), near = Math.max(...eyes.map((e) => e.dot(n))); v.multiplyScalar(1 + 0.07 * Math.sin(n.x * 5 + 1) * Math.cos(n.y * 4) + 0.05 * Math.sin(n.z * 7) - 0.1 * Math.max(0, (near - 0.95) / 0.05)); p.setXYZ(i, v.x * 0.86, v.y * 0.8, v.z * 1.22); k.set(near > 0.965 ? '#6b4423' : '#d09a55').offsetHSL(0, 0, 0.03 * Math.sin(n.x * 17 + n.y * 13)); k.toArray(c, i * 3); }
+    tuber.setAttribute('color', new THREE.BufferAttribute(c, 3)); tuber.computeVertexNormals();
+  }
+  const skin = std('#ffffff', { vertexColors: true, roughness: 0.8, emissive: '#ff4a12', emissiveIntensity: 0.3 }), g = new THREE.Group(), m = new THREE.Mesh(tuber, skin); m.castShadow = true; g.add(m); g.skin = skin; return g;
+}

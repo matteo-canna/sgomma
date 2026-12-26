@@ -6,10 +6,10 @@ import { LUME, RIM, hook, makeFinish, std } from './ricca/base.js';
 import { LEVELS, makeStopwatch, pixelRatio } from './quality.js';
 import { dress, dressReady, ghost, torch, wardrobe } from './ricca/kart.js';
 import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
-import { bomb as bombProto, crown as crownProto, glueMats, peel as peelProto, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
+import { spud as spudProto, bomb as bombProto, crown as crownProto, glueMats, peel as peelProto, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeEffects } from './ricca/effetti.js';
-import { buildWorld, makeSky } from './ricca/mondo.js';
+import { worldSteps, makeSky } from './ricca/mondo.js';
 import { atlasesOf } from './ricca/ricette.js';
 
 const mat = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
@@ -98,7 +98,7 @@ function glueProto() {
 export function makeScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' }); // i contorni li liscia `finish`: qui arriva l'immagine pronta
   let detail = 1.5;
-  const setQuality = (q) => { detail = q; }, clock = makeStopwatch(renderer.getContext());
+  let share = 1; const setQuality = (q, l = 1) => { detail = q; share = l; }, clock = makeStopwatch(renderer.getContext());
   const stage = new THREE.Scene(), haze = new THREE.Color(), finish = makeFinish(renderer), effects = makeEffects(), sky = makeSky();
   stage.matrixWorldAutoUpdate = false; stage.background = haze; stage.fog = new THREE.Fog(haze, 150, 760);
   const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); stage.add(hemi, sun, sun.target, sky, effects.group);
@@ -107,8 +107,21 @@ export function makeScene(canvas) {
 
   // Ogni pista si costruisce la prima volta che serve; se ne tengono due, così la memoria della scheda grafica non cresce per tutta la serata.
   const worlds = new Map(), airs = new Map(), rim = new THREE.Color(0); let world = null; for (const id of ['kart', 'natura', 'folla']) load(id);
+  const pending = new Map(); // mondi a metà: { steps }
+  function finishWorld(track) { const p = pending.get(track.id) ?? worldSteps(track); pending.delete(track.id); for (;;) { const s = p.next(); if (s.done) return s.value; } }
+  const breath = () => new Promise((ok) => requestAnimationFrame(ok));
+  /** Prepara il mondo di una pista un pezzetto per fotogramma, così musica, telefoni e tendina non si fermano mai. */
+  async function ready(track, budget = 9) {
+    if (!worlds.has(track.id)) {
+      if (!pending.has(track.id)) pending.set(track.id, worldSteps(track)); const steps = pending.get(track.id);
+      for (;;) { const from = performance.now(); let s; do { if (pending.get(track.id) !== steps) return; s = steps.next(); } while (!s.done && performance.now() - from < budget); if (s.done) { pending.delete(track.id); worlds.set(track.id, s.value); break; } await breath(); }
+    }
+    const w = worlds.get(track.id); await Promise.race([w.arrived, new Promise((ok) => setTimeout(ok, 4000))]); await breath();
+    // I programmi della scheda grafica si preparano in parallelo, dove il browser lo permette.
+    if (renderer.extensions.has('KHR_parallel_shader_compile') && worlds.get(track.id) === w) await Promise.race([renderer.compileAsync(w.group, cams[0], stage), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {});
+  }
   function setTrack(track) {
-    let next = worlds.get(track.id); worlds.delete(track.id); next ??= buildWorld(track); worlds.set(track.id, next);
+    let next = worlds.get(track.id); worlds.delete(track.id); next ??= finishWorld(track); worlds.set(track.id, next);
     if (next !== world) { if (world) stage.remove(world.group); stage.add(next.group); world = next; }
     for (const [id, w] of worlds) if (worlds.size > 2 && w !== world) { w.drop(); worlds.delete(id); }
     const W = world.W, L = W.light, key = W.id + !!W.night; rim.set(W.luce.rim[0]).multiplyScalar(W.luce.rim[1]); sky.set(W); effects.reset(W.dust, W.luce.smoke);
@@ -209,7 +222,7 @@ export function makeScene(canvas) {
    */
   let untried = false, props = null, turn = 0; const fast = [], own = [];
   function rehearse() {
-    props ??= new THREE.Group().add(rocketProto(), bombProto(), starMesh({ punti: 1, x: 0, z: 0 }), starMesh({ punti: 3, x: 0, z: 0 }), peelProto(), glueProto(), mesh(ropeGeo, ropeMat), mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true })));
+    props ??= new THREE.Group().add(rocketProto(), bombProto(), starMesh({ punti: 1, x: 0, z: 0 }), starMesh({ punti: 3, x: 0, z: 0 }), peelProto(), glueProto(), spudProto(), mesh(ropeGeo, ropeMat), mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true })));
     stage.add(props); world.around(0, cams[0], sun.target.position, true, 1); const was = []; // gli oggetti ripetuti nascono al primo sguardo
     stage.traverse((o) => { if (o.isLight) return; was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     stage.updateMatrixWorld(); finish.view(0, 0, 8, 8); renderer.render(stage, cams[0]);
@@ -221,7 +234,7 @@ export function makeScene(canvas) {
   function sync(alpha, dt, t) {
     race.karts.forEach((k, i) => {
       const m = karts[i]; m.position.set(k.ox + (k.x - k.ox) * alpha, k.oy + (k.y - k.oy) * alpha, k.oz + (k.z - k.oz) * alpha);
-      m.scale.setScalar(m.scale.x + ((k.small > 0 ? 0.5 : 1) * race.fx.scala - m.scale.x) * 0.18);
+      m.scale.setScalar(m.scale.x + ((k.small > 0 ? 0.5 : 1) * race.fx.scala * (k.own?.scala ?? 1) - m.scale.x) * 0.18);
       m.shadow.position.y = 0.07 - m.position.y / m.scale.x;
       m.body.rotation.x += ((k.y > 0 ? -k.vy * 0.03 : 0) - m.body.rotation.x) * 0.25;
       m.bubble.visible = k.shield > 1.5 || (k.shield > 0 && Math.sin(t * 25) > 0); m.bubble.scale.setScalar(1 + Math.sin(t * 5) * 0.03);
@@ -260,6 +273,11 @@ export function makeScene(canvas) {
       if (k.prey === null || k.pull <= 0) return; const id = `traino${i}`; seen.add(id); if (!live.has(id)) { const m = mesh(ropeGeo, ropeMat); stage.add(m); live.set(id, m); }
       const a = karts[i].position, b = karts[k.prey].position, m = live.get(id); m.position.set((a.x + b.x) / 2, 1 + (a.y + b.y) / 2, (a.z + b.z) / 2); m.lookAt(b.x, 1 + b.y, b.z); m.scale.set(1 + Math.sin(t * 40) * 0.5, 1 + Math.sin(t * 40) * 0.5, Math.max(0.1, a.distanceTo(b)));
     });
+    // La patata bollente sta sopra la testa di chi l'ha: più la miccia è corta, più pulsa.
+    for (const s of race.spuds ?? []) {
+      if (s.holder === null) continue; const id = `patata${s.id}`, k = karts[s.holder]; seen.add(id); if (!live.has(id)) { const m = spudProto(); stage.add(m); live.set(id, m); }
+      const m = live.get(id), hurry = Math.max(0, 1 - s.fuse / 7), beat = Math.sin(t * (6 + hurry * 26)); m.position.set(k.position.x, k.position.y + 3.15 * k.scale.x + Math.abs(Math.sin(t * 7)) * 0.16, k.position.z); m.rotation.set(Math.sin(t * 5) * 0.16, t * 2, Math.cos(t * 4) * 0.16); m.scale.setScalar(1 + beat * 0.05 + hurry * (0.25 + beat * 0.13)); m.skin.emissiveIntensity = 0.02 + hurry ** 2 * (0.5 + beat * 0.45); effects.steam(m.position.x, m.position.y + 0.75, m.position.z, dt, hurry);
+    }
     for (const o of race.peels) { seen.add(o.id); if (!live.has(o.id)) { const m = peelProto(); m.position.set(o.x, 0.04, o.z); m.rotation.y = o.id * 2.4; stage.add(m); live.set(o.id, m); } live.get(o.id).scale.setScalar(Math.min(1.12, 0.3 + (45 - o.life) * 4, o.life * 2)); }
     for (const o of race.glues) { seen.add(o.id); if (!live.has(o.id)) { const m = glueProto(); m.position.set(o.x, 0.06, o.z); m.rotation.y = o.id; stage.add(m); live.set(o.id, m); } live.get(o.id).scale.setScalar(Math.min(1, o.life / 0.6, (14 - o.life) / 0.25 + 0.15)); }
     for (const r of race.rockets) { seen.add(r.id); if (!live.has(r.id)) { const m = rocketProto(); stage.add(m); live.set(r.id, m); } const m = live.get(r.id); m.position.set(r.x, 0.95, r.z); m.rotation.y = r.h; }
@@ -268,6 +286,7 @@ export function makeScene(canvas) {
     for (const [id, m] of live) if (!seen.has(id)) { stage.remove(m); live.delete(id); }
     for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.life -= dt; b.scale.setScalar(1 + (0.45 - b.life) * b.grow); b.material.opacity = Math.max(0, b.life / 0.45); if (b.life <= 0) { stage.remove(b); booms.splice(i, 1); } }
   }
+  const confetti = (x, y, z, n) => effects.confetti(x, y, z, n);
   function boom(x, z, big) { effects.burst(x, z, big); shake = big ? 0.5 : 0.25; const b = mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffb21a', transparent: true }), x, 0.4, z); b.life = 0.45; b.grow = big ? 27 : 13; booms.push(b); stage.add(b); }
 
   /** Onda d'aria del Soffio. */
@@ -308,12 +327,12 @@ export function makeScene(canvas) {
       sky.position.copy(cam.position); sky.updateMatrixWorld();
       // Chi segue da vicino non deve coprire la visuale: in gara si vede in trasparenza, nelle panoramiche non si disegna.
       const shown = karts.map((m) => m.visible), veiled = []; karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && m.visible) { if (v.slot === null) { if (far < 5.5) { m.visible = false; hidden.push(m); } } else if (far < 10) veiled.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
-      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434); VIEW.tiny = 2.8 - detail; VIEW.dark = detail > 0.7; const fresh = aimShadow(cam, views.length > 2, i > 0); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh ? sun.target.position : null, detail > 0.9, metre, views.length > 2 && (i + turn) % 2 === 0 && v.slot !== null && fast[i] === v.slot && own[i] === fresh); fast[i] = v.slot; own[i] = fresh; effects.lens(metre);
+      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434) * share; VIEW.tiny = (2.8 - detail) / share ** 2; VIEW.dark = detail > 0.7; const fresh = aimShadow(cam, views.length > 2, i > 0); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh ? sun.target.position : null, detail > 0.9, metre, views.length > 2 && (i + turn) % 2 === 0 && v.slot !== null && fast[i] === v.slot && own[i] === fresh); fast[i] = v.slot; own[i] = fresh; effects.lens(metre);
       finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); for (const [n, m] of veiled.entries()) veiled[n] = ghost(m); renderer.render(stage, cam); for (const f of veiled) f();
       karts.forEach((m, j) => { m.visible = shown[j]; }); hidden.length = 0;
     });
     renderer.shadowMap.autoUpdate = true;
     RIM.value.set(0); finish.show(views.length, q / sharp); clock.stop(); // ritratti e garage restano con la loro luce
   }
-  return { setRace, setQuality, prepare, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, renderer, stage, sun };
+  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, confetti, renderer, stage, sun };
 }

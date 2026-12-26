@@ -21,14 +21,15 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
   };
   return {
     /** Mette in posa una gara che non parte. */
-    lineUp(r) { race = r; r.time = -9; r.events.length = 0; r.karts.forEach(place); },
+    lineUp(r) { race = r; moves.fill(null); r.time = -9; r.events.length = 0; r.karts.forEach(place); },
     /** Il kart `i` arriva dall'alto (`join`) o fa una giravolta perché ha cambiato vestito. */
     move(i, join) { moves[i] = { join, at: performance.now(), down: false }; },
     tick(now) {
       race.karts.forEach((k, i) => {
         const m = moves[i], t = now / 1000; k.steer = 0.5 * Math.sin(t * 0.55 + i * 1.9) ** 3; if (calm.matches) { moves[i] = null; k.steer = 0; return; }
         if (!m) return; const s = (now - m.at) / 1000; let y = 0, turn = 0;
-        if (m.join) { const f = s / 0.5; y = f < 1 ? 7 * (1 - f * f) : 0.55 * Math.max(0, Math.sin((f - 1) * 5.4)) * (f < 1.6 ? 1 : 0); if (f >= 1 && !m.down) { m.down = true; land(k); } if (f > 1.7) moves[i] = null; }
+        if (m.party) { const f = (s % 1.5) / 1.5; y = Math.abs(Math.sin(s * 5.2)) * 0.9 * (s < 6 ? 1 : 0.4); turn = f < 0.5 && s < 6 ? (1 - (1 - f * 2) ** 3) * Math.PI * 2 : 0; if (!m.down) { m.down = true; land(k); } }
+        else if (m.join) { const f = s / 0.5; y = f < 1 ? 7 * (1 - f * f) : 0.55 * Math.max(0, Math.sin((f - 1) * 5.4)) * (f < 1.6 ? 1 : 0); if (f >= 1 && !m.down) { m.down = true; land(k); } if (f > 1.7) moves[i] = null; }
         else { const f = Math.min(1, s / 0.75); y = 1.1 * Math.sin(f * Math.PI); turn = (1 - (1 - f) ** 3) * Math.PI * 2; if (f === 1) moves[i] = null; }
         k.y = k.oy = moves[i] ? y : 0; k.h = k.oh = k.home + (moves[i] ? turn : 0);
       });
@@ -41,6 +42,16 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
       // Le ruote davanti cadono appena sopra la targhetta, qualunque sia la forma della finestra.
       const base = cam.position.clone().set(p.x + fx * 2.2, 0, p.z + fz * 2.2).project(cam), foot = ((1 - base.y) / 2) * h;
       cam.setViewOffset(w, h, -free.left / 2, foot - (h - free.bottom), w, h); cam.updateProjectionMatrix();
+    },
+    /** Il pilota `i` esulta: saltelli e giravolte finché non cambia premio. */
+    cheer(i) { moves[i] = { party: true, at: performance.now(), down: false }; },
+    /** Premiazione: si va incontro al kart `i`, con lo spazio in basso per la targa. */
+    stage(i, plate) {
+      let near = 1; // `plate()`: frazione di schermo coperta in basso dalla targa
+      return (cam, t, w, h) => {
+        const k = race.karts[i], a = k.home + (calm.matches ? 0.25 : Math.sin(t * 0.4) * 0.3), free = 1 - plate(), wide = Math.max(4.4 / (w / h), 4.1 / free); near += (0 - near) * (calm.matches ? 1 : 0.045);
+        cam.fov = (Math.atan(wide / 2 / (8.5 + near * 5)) * 360) / Math.PI * (1 + near * 0.25); const d = 8.5 + near * 5; cam.position.set(k.x + Math.sin(a) * d, 2.4 + near * 1.6, k.z + Math.cos(a) * d); cam.lookAt(k.x, 1.75, k.z); cam.setViewOffset(w, h, 0, (h * plate()) / 2, w, h); cam.updateProjectionMatrix();
+      };
     },
     /** Chi ha vinto, visto di faccia mentre continua a girare. */
     hero(i) {

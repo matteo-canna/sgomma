@@ -246,6 +246,70 @@
    "Troppa fretta in curva: {nome} si ribalta!",
    "{nome} fa il giro della morte in curva!",
    "Botta e capriola: {nome} riparte subito!"
+  ],
+  "patata": [
+   "{nome} rifila la patata a un altro!",
+   "Patata al volo: {nome} se ne libera!",
+   "{nome} passa la patata e saluta!",
+   "Consegna a domicilio di {nome}!",
+   "{nome} regala una patata fumante!",
+   "Via la patata! {nome} respira di nuovo!"
+  ],
+  "scoppio": [
+   "Boom! Purè per {nome}!",
+   "La patata scoppia in mano a {nome}!",
+   "{nome} serve patate al forno!",
+   "Che botto per {nome}! Patatine per tutti!",
+   "{nome} e la patata: finale col botto!",
+   "Fumo nero sul kart di {nome}!"
+  ],
+  "regalo": [
+   "La tribuna fa un regalo a {nome}!",
+   "Dagli spalti arriva aiuto per {nome}!",
+   "Il pubblico tifa per {nome}!",
+   "Un pensierino dalla tribuna per {nome}!",
+   "Gli spalti spingono {nome}!"
+  ],
+  "dispetto": [
+   "La tribuna fa uno scherzo a {nome}!",
+   "Dispetto in arrivo per {nome}!",
+   "Il pubblico si diverte con {nome}!",
+   "Dagli spalti ridono: guai per {nome}!",
+   "Sorpresa dalla tribuna per {nome}!"
+  ],
+  "rivale": [
+   "{nome} si prende la rivincita su {altro}!",
+   "Che soddisfazione: {nome} passa {altro}!",
+   "{altro}, attenzione: è tornato il kart di {nome}!",
+   "{nome} aspettava questo sorpasso su {altro}!"
+  ],
+  "scorciatoia": [
+   "{nome} trova la strada segreta!",
+   "Che taglio perfetto di {nome}!",
+   "{nome} conosce ogni sentiero!",
+   "Scorciatoia presa: vola {nome}!"
+  ],
+  "sbaglia": [
+   "{nome} cercava la scorciatoia...",
+   "Strada sbagliata per {nome}!",
+   "{nome} fa un giro turistico!",
+   "Scorciatoia mancata da {nome}!"
+  ],
+  "record": [
+   "Nuovo record della pista per {nome}!",
+   "Mai così veloce: record di {nome}!",
+   "{nome} riscrive il tempo migliore!"
+  ],
+  "replay": [
+   "Rivediamolo: che arrivo di {nome}!",
+   "Al rallentatore è ancora più bello, {nome}!",
+   "Fermi tutti, si rivede {nome}!",
+   "Ecco il momento di {nome}!"
+  ],
+  "rivalita": [
+   "{nome} batte {altro} da {cosa} gare di fila: oggi cambia?",
+   "{altro} cerca la rivincita su {nome}!",
+   "Occhi su {altro}: {nome} vince da {cosa} gare!"
   ]
  },
  "squadre": [

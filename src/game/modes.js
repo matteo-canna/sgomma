@@ -5,6 +5,7 @@ export const MODES = {
   corona: { name: 'Acchiappa Corona', brief: 'Un punto al secondo a chi ha la corona. Tocca il kart per rubarla!', limit: 120, unit: 's di corona' },
   stelle: { name: 'Caccia alle Stelle', brief: 'Raccogli stelle per 90 secondi. Se ti colpiscono ne perdi due!', limit: 90, unit: 'punti' },
   pazza: { name: 'Gara Pazza', brief: 'Tre giri, e ogni 15 secondi una regola assurda per tutti.' },
+  patata: { name: 'Patata Bollente', brief: 'Chi ha la patata tocca un altro kart per passarla, prima che scoppi!', limit: 120, unit: 'punti' },
 };
 export const MODE_IDS = Object.keys(MODES);
 export const CHAOS = ['calmo', 'normale', 'scatenato'];
@@ -123,4 +124,63 @@ export function pickMini(all, last, avoid, used, rng = Math.random) {
   used.add(m.id); return m;
 }
 
-export const RULES = { corona, stelle, pazza };
+// ---- Patata Bollente: chi ce l'ha insegue, gli altri scappano e fanno punti.
+/** Per ogni caos: secondi di miccia, punti persi allo scoppio, punti al secondo per chi scappa, velocità di chi ce l'ha, tregua dopo un passaggio, quante patate. */
+const SPUDS = [
+  { miccia: [15, 21], perde: 3, guadagno: 0.4, velocita: 1.09, tregua: 1.6, quante: 1 },
+  { miccia: [11, 17], perde: 4, guadagno: 0.5, velocita: 1.11, tregua: 1.3, quante: 1 },
+  { miccia: [8, 13], perde: 4, guadagno: 0.6, velocita: 1.14, tregua: 1, quante: 2 },
+];
+const holds = (race, k) => race.spuds.some((s) => s.holder === k.slot);
+/** La patata nuova va a chi ha più punti, così chi è in testa non dorme mai. */
+function serve(race, s) {
+  const free = race.karts.filter((k) => k.done === null && !holds(race, k)); if (!free.length) return;
+  const best = Math.max(...free.map((k) => Math.floor(k.pts))), top = free.filter((k) => Math.floor(k.pts) === best), k = top[Math.floor(race.rng() * top.length)], [a, b] = race.spud.miccia;
+  Object.assign(s, { holder: k.slot, fuse: a + race.rng() * (b - a), lock: 2, wait: 0 }); say(race, 'spud', k, { from: null });
+}
+function pass(race, s, to, from) {
+  s.holder = to.slot; s.lock = race.spud.tregua; from.stat.passaggi = (from.stat.passaggi ?? 0) + 1; from.safe = Math.max(from.safe, 0.5);
+  say(race, 'spudpass', from, { to: to.slot }); say(race, 'spud', to, { from: from.slot });
+}
+const patata = {
+  init(race) { race.spud = race.spudRules?.[race.caos] ?? SPUDS[race.caos]; race.spuds = Array.from({ length: race.spud.quante }, (_, i) => ({ id: i, holder: null, fuse: 0, lock: 0, wait: 3 + i * 4 })); },
+  tick(race, dt) {
+    for (const s of race.spuds) {
+      if (s.holder === null) { s.wait -= dt; if (s.wait <= 0 && left(race) > 6) serve(race, s); continue; }
+      s.lock = Math.max(0, s.lock - dt); s.fuse -= dt; const k = race.karts[s.holder];
+      if (s.fuse > 0) continue;
+      const n = Math.min(race.spud.perde, Math.floor(k.pts)); k.pts -= n; k.stat.scoppi = (k.stat.scoppi ?? 0) + 1; k.safe = 0; k.shield = 0; k.leap = 0;
+      Object.assign(s, { holder: null, wait: 2.6 }); say(race, 'spudboom', k, { n }); race.events.push({ type: 'boom', slot: k.slot, x: k.x, z: k.z, big: true }); race.hurt(k, 'patata');
+    }
+    for (const k of race.karts) if (k.done === null && !holds(race, k)) k.pts += dt * race.spud.guadagno;
+  },
+  /** Chi ha la patata corre un po' di più; chi è lontanissimo davanti rallenta, chi è rimasto dietro recupera. */
+  speed(race, k) {
+    const L = race.track.length; if (holds(race, k)) { const near = Math.min(...race.karts.filter((o) => o !== k && !holds(race, o)).map((o) => { const g = gap(L, o.dist, k.dist); return g < -4 ? 400 : Math.abs(g); })); return race.spud.velocita * (1 + clamp((near - 25) / 200, 0, 0.3)); }
+    const s = race.spuds.find((x) => x.holder !== null); if (!s) return 1;
+    const g = gap(L, race.karts[s.holder].dist, k.dist); return g < -45 ? 0.88 : g > 25 ? 1 + clamp((g - 25) / 260, 0, 0.3) : 1;
+  },
+  touch(race, a, b, guard) {
+    for (const s of race.spuds) {
+      if (s.holder === null || s.lock > 0) continue;
+      const from = [a, b].find((k) => k.slot === s.holder), to = from === a ? b : a;
+      if (!from || to.done !== null || to.spin > 0 || holds(race, to)) continue;
+      if (guard(to)) { s.lock = 0.8; continue; } // lo scudo la respinge una volta
+      pass(race, s, to, from);
+    }
+  },
+  /** Colpire qualcuno con un oggetto gli spedisce la patata. */
+  struck(race, k, from) { const s = from && race.spuds.find((x) => x.holder === from.slot); if (s && k !== from && k.done === null && !holds(race, k)) pass(race, s, k, from); },
+  /** Computer: chi ha la patata punta il kart più vicino, gli altri si spostano. */
+  steer(race, k, lat) {
+    const L = race.track.length; k.ease = 1;
+    if (holds(race, k)) {
+      let best = null, bd = 60; for (const o of race.karts) if (o !== k && o.done === null && !holds(race, o)) { const g = gap(L, o.dist, k.dist), d = g < 0 ? -g * 1.6 : g; if (d < bd) { bd = d; best = o; } }
+      if (!best) return lat; if (gap(L, best.dist, k.dist) < -3) k.ease = 0.7; return best.lat;
+    }
+    for (const s of race.spuds) { if (s.holder === null) continue; const h = race.karts[s.holder], g = gap(L, h.dist, k.dist); if (Math.abs(g) < 13 && Math.abs(h.lat - k.lat) < 4.5) return clamp(k.lat + (k.lat >= h.lat ? 4 : -4), -6.5, 6.5); }
+    return lat;
+  },
+};
+
+export const RULES = { corona, stelle, pazza, patata };

@@ -1,0 +1,229 @@
+[
+ {
+  "id": "ventoinpoppa",
+  "nome": "Vento in Poppa",
+  "avviso": "Il vento aiuta l'ultimo!",
+  "tipo": "regalo",
+  "bersaglio": "ultimo",
+  "secondi": 7,
+  "effetti": {
+   "velocita": 1.25
+  }
+ },
+ {
+  "id": "turbinotasca",
+  "nome": "Turbo in Tasca",
+  "avviso": "Un turbo per l'ultimo!",
+  "tipo": "regalo",
+  "bersaglio": "ultimo",
+  "secondi": 6,
+  "effetti": {
+   "oggetto": "turbo"
+  }
+ },
+ {
+  "id": "gommenuove",
+  "nome": "Gomme Nuove",
+  "avviso": "Gomme nuove e via!",
+  "tipo": "regalo",
+  "bersaglio": "scelto",
+  "secondi": 9,
+  "effetti": {
+   "sterzo": 1.25,
+   "velocita": 1.12
+  }
+ },
+ {
+  "id": "scudodalcielo",
+  "nome": "Scudo dal Cielo",
+  "avviso": "Uno scudo dagli spalti!",
+  "tipo": "regalo",
+  "bersaglio": "scelto",
+  "secondi": 6,
+  "effetti": {
+   "oggetto": "scudo"
+  }
+ },
+ {
+  "id": "formatogigante",
+  "nome": "Formato Gigante",
+  "avviso": "Arriva il gigante!",
+  "tipo": "regalo",
+  "bersaglio": "ultimo",
+  "secondi": 9,
+  "effetti": {
+   "scala": 1.5,
+   "rimbalzo": 2.5
+  }
+ },
+ {
+  "id": "ruotealate",
+  "nome": "Ruote Alate",
+  "avviso": "Si vola!",
+  "tipo": "regalo",
+  "bersaglio": "scelto",
+  "secondi": 9,
+  "effetti": {
+   "gravita": 0.45,
+   "oggetto": "molla"
+  }
+ },
+ {
+  "id": "calamitasegreta",
+  "nome": "Calamita Segreta",
+  "avviso": "Una calamita all'ultimo!",
+  "tipo": "regalo",
+  "bersaglio": "ultimo",
+  "secondi": 6,
+  "effetti": {
+   "oggetto": "calamita"
+  }
+ },
+ {
+  "id": "razzoregalo",
+  "nome": "Razzo in Regalo",
+  "avviso": "Un razzo per l'ultimo!",
+  "tipo": "regalo",
+  "bersaglio": "ultimo",
+  "secondi": 6,
+  "effetti": {
+   "oggetto": "razzo"
+  }
+ },
+ {
+  "id": "budinonelmotore",
+  "nome": "Budino nel Motore",
+  "avviso": "Budino nel motore!",
+  "tipo": "dispetto",
+  "bersaglio": "primo",
+  "secondi": 6,
+  "effetti": {
+   "velocita": 0.78
+  }
+ },
+ {
+  "id": "saponesotto",
+  "nome": "Sapone sulle Ruote",
+  "avviso": "Attenti, si scivola!",
+  "tipo": "dispetto",
+  "bersaglio": "primo",
+  "secondi": 7,
+  "effetti": {
+   "aderenza": 0.45
+  }
+ },
+ {
+  "id": "volantepazzo",
+  "nome": "Volante Pazzo",
+  "avviso": "Sterzo al contrario!",
+  "tipo": "dispetto",
+  "bersaglio": "primo",
+  "secondi": 4,
+  "effetti": {
+   "specchio": true
+  }
+ },
+ {
+  "id": "formica",
+  "nome": "Taglia Formica",
+  "avviso": "Kart formato formica!",
+  "tipo": "dispetto",
+  "bersaglio": "primo",
+  "secondi": 8,
+  "effetti": {
+   "scala": 0.5,
+   "velocita": 0.93
+  }
+ },
+ {
+  "id": "bucatoalvento",
+  "nome": "Bucato al Vento",
+  "avviso": "Lenzuola in faccia!",
+  "tipo": "dispetto",
+  "bersaglio": "scelto",
+  "secondi": 6,
+  "effetti": {
+   "velocita": 0.86,
+   "sterzo": 0.8
+  }
+ },
+ {
+  "id": "sterzoduro",
+  "nome": "Sterzo Arrugginito",
+  "avviso": "Lo sterzo è arrugginito!",
+  "tipo": "dispetto",
+  "bersaglio": "primo",
+  "secondi": 6,
+  "effetti": {
+   "sterzo": 0.65
+  }
+ },
+ {
+  "id": "scambiodimani",
+  "nome": "Scambio di Mani",
+  "avviso": "Destra o sinistra?",
+  "tipo": "dispetto",
+  "bersaglio": "scelto",
+  "secondi": 4,
+  "effetti": {
+   "specchio": true
+  }
+ },
+ {
+  "id": "flippervivente",
+  "nome": "Flipper Vivente",
+  "avviso": "Occhio ai rimbalzi!",
+  "tipo": "dispetto",
+  "bersaglio": "scelto",
+  "secondi": 9,
+  "effetti": {
+   "rimbalzo": 3,
+   "scala": 0.8
+  }
+ },
+ {
+  "id": "gelatopertutti",
+  "nome": "Pista Gelata",
+  "avviso": "Pista gelata per tutti!",
+  "tipo": "tutti",
+  "bersaglio": "tutti",
+  "secondi": 7,
+  "effetti": {
+   "aderenza": 0.5
+  }
+ },
+ {
+  "id": "bombepertutti",
+  "nome": "Bombe a Volontà",
+  "avviso": "Una bomba a testa!",
+  "tipo": "tutti",
+  "bersaglio": "tutti",
+  "secondi": 5,
+  "effetti": {
+   "oggetto": "bomba"
+  }
+ },
+ {
+  "id": "lunapark",
+  "nome": "Luna Park",
+  "avviso": "Gravità da luna park!",
+  "tipo": "tutti",
+  "bersaglio": "tutti",
+  "secondi": 9,
+  "effetti": {
+   "gravita": 0.45,
+   "oggetto": "molla"
+  }
+ },
+ {
+  "id": "corsamatta",
+  "nome": "Corsa Matta",
+  "avviso": "Tutti a tavoletta!",
+  "tipo": "tutti",
+  "bersaglio": "tutti",
+  "secondi": 8,
+  "effetti": {
+   "velocita": 1.3
+  }
+ }
+]

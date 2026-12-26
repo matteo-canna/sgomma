@@ -68,7 +68,8 @@
     </div>
   </section>
 
-  <section id="awards" class="sheet" role="dialog" aria-label="Premi della serata" hidden><h2>I premi della serata</h2><ol id="awardList"></ol><button id="awardsClose" class="slab">Chiudi i premi</button></section>
+  <section id="awards" class="sheet live" role="dialog" aria-label="Premi della serata" aria-live="polite" hidden><div id="prize"><small id="prizeStep"></small><h2 id="prizeName"></h2><strong id="prizeWho"></strong><p id="prizeWhy"></p></div><div class="row"><button id="awardsNext" class="slab">Avanti</button><button id="awardsClose" class="slab">Chiudi i premi</button></div></section>
+  <div id="notice" role="status"><b></b><span></span></div>
   <section id="cups" class="sheet" role="dialog" aria-label="Scegli il torneo" hidden><h2>Che torneo facciamo?</h2><div id="cupList"></div><button id="cupsClose" class="slab">Indietro</button></section>
   <section id="modes" class="sheet" role="dialog" aria-label="Scegli la modalità" hidden><h2>Che cosa giochiamo?</h2><div id="modeList"></div><button id="modesClose" class="slab">Indietro</button></section>
 

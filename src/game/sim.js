@@ -42,9 +42,9 @@ export const IDLE = Object.freeze({ s: 0, g: false, b: false });
  * mode: una delle MODES; caos 0-2; intro = secondi in più prima del via, per leggere le regole.
  * Contenuti: schemes per le Stelle, minis e avoid (coppie vietate) per la Gara Pazza.
  */
-export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode = 'gara', caos = 1, intro = 0, schemes = [], minis = [], avoid = [] } = {}) {
+export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode = 'gara', caos = 1, intro = 0, schemes = [], minis = [], avoid = [], spudRules = null } = {}) {
   const limit = MODES[mode].limit ?? null;
-  const race = { mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], peels: [], glues: [], rockets: [], bombs: [], movers: [], zap: 0, events: [], over: false, firstDone: null, nextId: 1 };
+  const race = { mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, spudRules, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], peels: [], glues: [], rockets: [], bombs: [], movers: [], zap: 0, events: [], over: false, firstDone: null, nextId: 1 };
   entries.forEach((e, i) => {
     const d = -(7 + i * 5.5), lat = i % 2 ? 3.6 : -3.6, p = track.at(d, lat);
     race.karts.push({
@@ -52,7 +52,7 @@ export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode 
       x: p.x, z: p.z, h: p.h, dir: p.h, v: 0, px: 0, pz: 0, ox: p.x, oz: p.z, oh: p.h,
       idx: track.locate(p.x, p.z, track.N - Math.round(-d / track.step)), dist: d, lat, lap: 1, place: i + 1,
       y: 0, oy: 0, vy: 0, air: 0, shield: 0, small: 0, paint: 0, dizzy: 0, pad: 0, glued: 0, leap: 0, tow: 0, towed: false, wake: null, slid: 0, let: 0,
-      boost: 0, drift: 0, charge: 0, spin: 0, safe: 0, pull: 0, prey: null, gust: 0, pts: 0, ease: 1, worst: 0, stat: {}, item: null, roll: 0, off: false, wrong: 0, stuck: 0,
+      boost: 0, drift: 0, charge: 0, spin: 0, safe: 0, pull: 0, prey: null, gust: 0, pts: 0, ease: 1, own: null, ownFor: 0, worst: 0, stat: {}, item: null, roll: 0, off: false, wrong: 0, stuck: 0,
       done: null, steer: 0, aiLat: (rng() - 0.5) * 8, aiItem: 0, skill: 0.92 + rng() * 0.045,
     });
   });
@@ -60,6 +60,7 @@ export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode 
     const d = f * track.length, p = track.at(d, lat);
     race.boxes.push({ x: p.x, z: p.z, d, lat, off: 0 });
   }
+  race.hurt = (k, by) => hit(race, k, by);
   moveMovers(race);
   race.rule.init?.(race);
   return race;
@@ -225,8 +226,22 @@ function drive(race, k) {
 }
 const HALF_AI = 5.5;
 
-/** Sterzo al contrario: capogiro o mini-regola. Tutti e due insieme si annullano. */
-const mirror = (race, k) => (k.auto || k.done !== null ? 1 : (k.dizzy > 0 ? -1 : 1) * (race.fx.specchio ? -1 : 1));
+/** Regalo o dispetto della Tribuna a un solo kart (`k` null = a tutti): vale `secondi`, sopra alle regole della gara. */
+export function bestow(race, k, { effetti, secondi }) {
+  for (const o of k ? [k] : race.karts) {
+    if (o.done !== null) continue; const { oggetto = null, ...own } = effetti;
+    if (oggetto) { o.item = oggetto; o.roll = 0.5; o.aiItem = 0.6 + race.rng() * 2; }
+    if (Object.keys(own).length) { o.own = own; o.ownFor = secondi; }
+  }
+}
+/** Le regole che valgono adesso per questo kart. */
+const rulesFor = (race, k) => {
+  if (!k.own) return race.fx; const out = { ...race.fx };
+  for (const [what, v] of Object.entries(k.own)) out[what] = what === 'specchio' ? out.specchio !== v : out[what] * v;
+  return out;
+};
+/** Sterzo al contrario: capogiro o regola. Due insieme si annullano. */
+const mirror = (race, k) => (k.auto || k.done !== null ? 1 : (k.dizzy > 0 ? -1 : 1) * (rulesFor(race, k).specchio ? -1 : 1));
 
 /** Aiuti facoltativi: gas automatico e sterzo che segue la strada. Chi guida resta padrone della traiettoria. */
 function aided(race, k, input) {
@@ -278,7 +293,8 @@ function moveKart(race, k, input) {
   k.ox = k.x; k.oz = k.z; k.oh = k.h; k.oy = k.y;
   for (const t of ['boost', 'safe', 'roll', 'shield', 'small', 'paint', 'dizzy', 'pad', 'glued', 'push', 'pull', 'gust', 'slid']) k[t] = Math.max(0, k[t] - DT);
 
-  const flip = mirror(race, k), { fx } = race, grab = Math.min(track.grip, fx.aderenza), flying = k.y > 0.05;
+  if (k.own && (k.ownFor -= DT) <= 0) k.own = null;
+  const flip = mirror(race, k), fx = rulesFor(race, k), grab = Math.min(track.grip, fx.aderenza), flying = k.y > 0.05;
   const s = racing ? clamp(input.s, -STEER_MAX, STEER_MAX) * flip : 0;
   k.steer += (clamp(input.s, -1, 1) * flip - k.steer) * 0.25;
   if (k.prey !== null) pulling(race, k);
@@ -367,7 +383,7 @@ function jump(race, k) {
   const rising = k.leap > 0 && k.vy > 0;
   if (ground > 0 && k.y <= ground + 0.05 && !rising) { k.y = ground; k.vy = clamp(k.v * 0.3, 0, 10.5); k.air = 0; k.leap = 0; }
   else if (k.y > 0 || k.vy > 0) {
-    k.vy -= GRAVITY * race.fx.gravita * DT; k.y += k.vy * DT; k.air += DT; lasts(k, 'air');
+    k.vy -= GRAVITY * rulesFor(race, k).gravita * DT; k.y += k.vy * DT; k.air += DT; lasts(k, 'air');
     if (k.y <= 0) {
       // Un salto vero regala una spinta all'atterraggio.
       if (k.air > 0.45 && k.spin <= 0) { k.boost = Math.max(k.boost, k.leap === 2 ? 1 : 0.55); emit(race, 'land', k); }
@@ -416,7 +432,7 @@ function collide(race) {
     race.rule.touch?.(race, A, B, (k) => blocked(race, k));
     // Chi va addosso a un altro derapando finisce a capriole; chi viene tamponato no.
     if (closing > CRASH) { const at = (k, f) => (Math.sin(k.dir) * nx + Math.cos(k.dir) * nz) * k.v * f, [who, other] = at(A, 1) > at(B, -1) ? [A, B] : [B, A]; if (sliding(who)) hit(race, who, 'schianto', other); }
-    const kick = (2.5 + Math.max(0, closing) * 0.55) * race.fx.rimbalzo;
+    const kick = (2.5 + Math.max(0, closing) * 0.55) * race.fx.rimbalzo * Math.max(A.own?.rimbalzo ?? 1, B.own?.rimbalzo ?? 1);
     A.px -= nx * kick * wa; A.pz -= nz * kick * wa; B.px += nx * kick * wb; B.pz += nz * kick * wb;
     if (closing > 4) emit(race, 'bump', A, { other: B.slot });
   }

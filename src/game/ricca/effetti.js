@@ -64,6 +64,10 @@ export function makeEffects() {
     /** `dust`: polvere e zolle nel colore del mondo; `smoke`: fumo delle gomme. */
     reset(dust, smoke) { ground = dust ?? ground; puff = smoke ?? '#eef0f2'; lit = smoke ? 1.7 : 1; marks.wipe(); was.length = 0; },
     lens(px) { smoke.px.value = light.px.value = px; },
+    /** Vapore della patata: poco all'inizio, tanto quando sta per scoppiare. */
+    steam(x, y, z, dt, hurry) { if (Math.random() < dt * (5 + hurry * 14)) smoke.add(x + R() * 0.5, y, z + R() * 0.5, R(), 1.6 + Math.random(), R(), { color: hurry > 0.6 ? '#8a6a5a' : '#f4f4f4', life: 0.6, from: 0.16, to: 0.7, alpha: 0.4 }); },
+    /** Coriandoli: cadono piano nei colori della festa. */
+    confetti(x, y, z, n = 40) { const tones = ['#ffd21f', '#ff4d5a', '#3d8bff', '#4cc46a', '#ff8fc0', '#ffffff']; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 7; smoke.add(x + R(), y, z + R(), Math.cos(a) * v, 5 + Math.random() * 7, Math.sin(a) * v, { color: tones[i % 6], life: 1.8 + Math.random() * 1.4, from: 0.2, to: 0.17, alpha: 3, fall: 7, drag: 1.1, hot: 1.3 }); } },
     burst(x, z, big) {
       for (let i = 0; i < (big ? 46 : 22); i++) { const a = Math.random() * 6.28, v = (big ? 15 : 8) * (0.4 + Math.random()); light.add(x, 1, z, Math.cos(a) * v, 3 + Math.random() * 9, Math.sin(a) * v, { color: i % 3 ? '#ff8a1f' : '#ffe27a', life: 0.55 + Math.random() * 0.4, from: 0.7, to: 0.1, alpha: 1, fall: 22, hot: 3 }); }
       for (let i = 0; i < (big ? 26 : 12); i++) smoke.add(x + R() * 3, 0.8, z + R() * 3, R() * 9, 2 + Math.random() * 3, R() * 9, { color: i % 2 ? '#6b625c' : '#a59a90', life: 1.1 + Math.random() * 0.7, from: 1.4, to: big ? 5.5 : 3.4, alpha: 0.6 });

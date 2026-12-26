@@ -9,6 +9,8 @@ export const pixelRatio = (detail, w, h, views, screen) => Math.min(screen, deta
 
 /** Millisecondi di scheda grafica per fotogramma: oltre `BUSY` si alleggerisce, sotto `EASY` si prova a tornare su. */
 const BUSY = 10.5, EASY = 8.8;
+/** Quanti oggetti lontani si disegnano, quando il processore non ce la fa. */
+export const CROWDS = [1, 0.8, 0.62];
 const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1];
 
 /**
@@ -19,8 +21,9 @@ const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1];
  * I tre fotogrammi peggiori non contano: un intoppo isolato non dipende dal dettaglio.
  */
 export function makeTuner(apply, { every = 2, low = 55 } = {}) {
+  let crowd = 0, slow = 0, smooth = 0, tried = null, stuck = false; // quanti oggetti disegnare: serve quando a perdere fotogrammi è il processore
   let level = 0, time = 0, frames = 0, worst = [0, 0, 0], took = [], before = null, settled = false, rest = 0, wait = 10, blind = true;
-  const clear = () => { time = frames = 0; worst = [0, 0, 0]; took = []; }, go = (to) => { level = to; apply(LEVELS[level]); };
+  const clear = () => { time = frames = 0; worst = [0, 0, 0]; took = []; }, go = (to, c = crowd) => { level = to; crowd = c; apply(LEVELS[level], CROWDS[crowd]); };
   /** Quanto costerebbe un altro livello: circa in proporzione ai pixel per riga. */
   const cost = (ms, to) => (ms * LEVELS[to]) / LEVELS[level];
   function byClock(ms) {
@@ -28,23 +31,30 @@ export function makeTuner(apply, { every = 2, low = 55 } = {}) {
       go(Math.min(LEVELS.length - 1, level + (cost(ms, level + 1) > BUSY ? 2 : 1))); rest = wait; wait = Math.min(90, wait * 1.6); // dopo ogni discesa si aspetta un po' di più prima di riprovare
     } else if (level && rest <= 0 && ms < EASY) { go(level - 1); rest = 6; } // una scheda poco impegnata va piano apposta: il margine si scopre solo provando
   }
+  /** La scheda grafica è libera ma i fotogrammi si perdono lo stesso: si disegnano meno oggetti lontani. Se non cambia nulla si torna indietro. */
+  function byLoss(fps, ms) {
+    if (ms > BUSY || stuck) return;
+    if (tried !== null) { if (fps < tried * 1.05 && fps < low) { stuck = true; go(level, crowd - 1); } tried = null; slow = 0; return; }
+    slow = fps < low ? slow + 1 : 0; smooth = fps > 58.5 ? smooth + 1 : 0;
+    if (slow >= 3 && crowd < CROWDS.length - 1) { tried = fps; slow = smooth = 0; go(level, crowd + 1); } else if (crowd && smooth > 25) { smooth = 0; go(level, crowd - 1); }
+  }
   function byEye(fps) {
     if (fps < low && level < LEVELS.length - 1) { before ??= { fps, level }; go(level + 1); return; }
     if (before && Math.abs(fps - before.fps) < before.fps * 0.06) { go(before.level); settled = true; }
     before = null;
   }
   return {
-    get level() { return level; },
+    get level() { return level; }, get crowd() { return crowd; },
     /** `gpu`: millisecondi misurati dalla scheda grafica, se disponibili. */
     frame(dt, gpu = null) {
       if (settled || dt > 0.5) return;
       time += dt; frames++; if (gpu !== null) { took.push(gpu); blind = false; } if (dt > worst[0]) { worst[0] = dt; worst.sort((a, b) => a - b); }
       if (time < (took.length > 30 ? 1 : every)) return;
       rest -= time; const fps = (frames - 3) / (time - worst[0] - worst[1] - worst[2]), ms = took.length > 15 ? middle(took) : null; clear();
-      if (ms === null) byEye(fps); else byClock(ms);
+      if (ms === null) byEye(fps); else { byClock(ms); byLoss(fps, ms); }
     },
     /** Nuova gara: chi va a occhio riprova un gradino più su, perché le condizioni possono essere cambiate. */
-    restart() { clear(); before = null; settled = false; if (level && blind) go(level - 1); },
+    restart() { clear(); before = tried = null; settled = stuck = false; slow = smooth = 0; if (level && blind) go(level - 1); },
   };
 }
 
