@@ -1,30 +1,31 @@
 // Modelli fatti in Blender (sorgenti in modelli/*.py): caricamento, versione da lontano, vernice.
 import * as THREE from 'three';
 import { put, rimmed } from './base.js';
+import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { insist } from './insisti.js';
+import { unpack } from './stretto.js';
 
 const files = import.meta.glob('./modelli/*.{json,webp}', { query: '?url', import: 'default', eager: true }), url = (name) => files[`./modelli/${name}`];
 const asked = new Map(), ready = new Map(), images = new THREE.TextureLoader();
 export const model = (id) => ready.get(id) ?? null;
-export const exists = (id) => !!url(`${id}.json`);
+export const exists = (id) => !!url(`${id}.gz.json`);
 /** Carica una volta sola; finché non ha finito, si corre con il modello semplice. */
 export function load(id) {
   if (!asked.has(id)) asked.set(id, read(id).then((m) => { ready.set(id, m); return m; }).catch((e) => { asked.delete(id); console.warn('Modello non caricato:', id, e); return null; }));
   return asked.get(id);
 }
 
-/** Vertici compressi in interi e scritti in base64: vedi `deliver` in modelli/attrezzi.py. `cut` = da qui in poi gli indici sono quelli da lontano. */
-function unpack({ size, l, p, n, u, i }) {
-  const ints = (text, Kind) => new Kind(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer), g = new THREE.BufferGeometry();
-  for (const [name, a, k, items] of [['position', ints(p, Int16Array), size / 32767, 3], ['normal', ints(n, Int8Array), 1 / 127, 3], ['uv', ints(u, Uint16Array), 1 / 65535, 2]]) g.setAttribute(name, new THREE.BufferAttribute(Float32Array.from(a, (x) => x * k), items));
-  g.setIndex(new THREE.BufferAttribute(ints(i, Uint16Array), 1)); g.cut = l; return g;
+/** `cut` = da qui in poi gli indici sono quelli da lontano. */
+function shape({ size, l, p, n, u, i }) {
+  const g = new THREE.BufferGeometry(); for (const [name, a, k, items] of [['position', p, size / 32767, 3], ['normal', n, 1 / 127, 3], ['uv', u, 1 / 65535, 2]]) g.setAttribute(name, new THREE.BufferAttribute(Float32Array.from(a, (x) => x * k), items));
+  g.setIndex(new THREE.BufferAttribute(i, 1)); g.cut = l; return g;
 }
 async function read(id) {
   const tex = async (kind, srgb) => { const t = await insist(() => images.loadAsync(url(`${id}-${kind}.webp`))); t.flipY = false; t.anisotropy = 8; t.userData.atlas = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const [g, map, stuff, normalMap] = await Promise.all([insist(() => fetch(url(`${id}.json`)).then((r) => { if (!r.ok) throw new Error(`risposta ${r.status}`); return r.json(); })), tex('colore', true), tex('materia'), tex('rilievo')]);
+  const [g, map, stuff, normalMap] = await Promise.all([insist(() => fetch(url(`${id}.gz.json`)).then((r) => { if (!r.ok) throw new Error(`risposta ${r.status}`); return r.arrayBuffer(); })), tex('colore', true), tex('materia'), tex('rilievo')]);
   // Le coordinate della texture sono capovolte rispetto a quelle di three: il rilievo va girato con loro.
   const skin = { map, roughnessMap: stuff, metalnessMap: stuff, normalMap, normalScale: new THREE.Vector2(1, -1), roughness: 1, metalness: 1 };
-  return { parts: Object.fromEntries(Object.entries(g).map(([name, s]) => [name, unpack(s)])), skin, plain: rimmed(new THREE.MeshStandardMaterial(skin)) };
+  return { parts: Object.fromEntries(Object.entries(unpack(gunzipSync(new Uint8Array(g)))).map(([name, s]) => [name, shape(s)])), skin, plain: rimmed(new THREE.MeshStandardMaterial(skin)) };
 }
 
 /** Più pezzi fermi in uno solo, tenendo separate la versione vicina e quella lontana. */

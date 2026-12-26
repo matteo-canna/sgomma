@@ -175,6 +175,7 @@ def pack(name, names):
     o = merge(name, [bpy.data.objects[n] for n in names if n in bpy.data.objects], 0); o.data.materials.clear(); [o.data.color_attributes.remove(a) for a in list(o.data.color_attributes)]; [o.data.attributes.remove(o.data.attributes[k]) for k in ('flusso', 'acceso') if k in o.data.attributes]; return o
 def deliver(file, final):
     """Scrive i pezzi in un .json: l'aggiornamento automatico delle app installate non accetta i .glb (electron/aggiorna.js).
+    Poi `node scripts/stringi.mjs` li porta nel formato stretto del gioco.
     Ogni pezzo porta in coda anche la sua versione da lontano: `l` è l'indice da cui comincia."""
     mode('nor'); keep = set(o.name for o in final)
     for o in list(S.objects):
