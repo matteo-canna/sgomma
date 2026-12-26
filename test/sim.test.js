@@ -78,9 +78,23 @@ test('derapando contro il muro si fa la capriola e si riparte dritti; senza dera
     if (drift) { assert.ok(k.spin > 0); run(race, 2.6, () => [{ s: 0, g: true, b: false }]); assert.ok(k.spin === 0 && k.v > 8, `v ${k.v}`); }
   }
 });
-test('derapando addosso a un altro: capriola a chi va addosso, non a chi viene preso', () => {
-  const { race, side } = fast(2), [front, rear] = race.karts, p = track.at(front.dist - 3.2); Object.assign(rear, { x: p.x, z: p.z, h: p.h, dir: p.h, idx: front.idx - 3, base: front.base - 3 }); front.v = 18; rear.v = 34; front.drift = rear.drift = side;
-  const ev = run(race, 0.15, () => [{ s: 0.4 * side, g: true, b: false }, { s: 0.4 * side, g: true, b: false }]).filter((e) => e.by === 'schianto'); assert.deepEqual(ev.map((e) => e.slot), [1]);
+/** Due kart sul rettilineo: `gap` metri fra loro lungo la pista, `lat` di lato; le velocità; quanto dura la prova. */
+function clash({ gap = 0, lat = 0, va = 30, vb = 30, aim = 0, drift = 0, sec = 0.6 }) {
+  const race = makeRace(track, grid(2)), [a, b] = race.karts; go(race); race.boxes = []; race.movers = []; race.karts.slice(2).forEach((o) => { const p = track.at(400 + o.slot * 20); Object.assign(o, { x: p.x, z: p.z }); }); b.stats = a.stats = { ...a.stats };
+  const put = (k, d, l, v, turn = 0) => { const p = track.at(d, l); Object.assign(k, { x: p.x, z: p.z, h: p.h - turn, dir: p.h - turn, idx: Math.round(d / track.step), base: Math.round(d / track.step), dist: d, lat: l, v, boost: 0, spin: 0 }); }; put(a, 30, 0, va, aim); put(b, 30 + gap, lat, vb); a.drift = drift;
+  const alone = makeRace(track, grid(1)), c = alone.karts[0]; go(alone); alone.boxes = []; alone.movers = []; alone.karts.slice(1).forEach((o) => { const p = track.at(400 + o.slot * 20); Object.assign(o, { x: p.x, z: p.z }); }); c.stats = a.stats; put(c, 30, 0, va, aim); c.drift = drift;
+  const gas = { s: 0, g: true, b: false }, ev = run(race, sec, () => [gas, gas]); run(alone, sec, () => [gas]); return { a, b, c, ev };
+}
+test('sportellata di lato: ci si allarga tutti e due, nessuno gira e nessuno rallenta', () => {
+  const { a, b, c, ev } = clash({ lat: 2.2, aim: 0.2 }); assert.ok(b.lat > 3, `${b.lat}`); assert.ok(ev.some((e) => e.type === 'bump' && e.slot === 0 && e.other === 1)); assert.ok(!ev.some((e) => e.type === 'hit')); assert.ok(a.v > c.v - 0.3, `${a.v} ${c.v}`); assert.equal(a.spin + b.spin, 0);
+});
+test('sportellata derapando: niente capriola, si continua', () => { const { a, b, c, ev } = clash({ lat: 2.3, va: 34, vb: 24, gap: 1.5, aim: 0.3, drift: 1 }); assert.ok(!ev.some((e) => e.type === 'hit')); assert.equal(a.spin + b.spin, 0); assert.ok(a.v > c.v - 0.3); });
+test('tamponamento: chi sta dietro non rallenta e scivola di fianco, chi sta davanti prende una spintina', () => {
+  const { a, b, c, ev } = clash({ gap: 3.4, va: 34, vb: 24, lat: 0.1, sec: 1 }); assert.ok(!ev.some((e) => e.type === 'hit')); assert.ok(a.v > c.v - 0.3, `${a.v} ${c.v}`); assert.ok(c.dist - a.dist < 0.6, `perde ${c.dist - a.dist} m`); assert.ok(Math.abs(b.lat - a.lat) > 1.5, `${b.lat - a.lat}`); assert.ok(a.dist > b.dist);
+});
+test('sportellata leggera: lo spostamento resta piccolo, e chi pesa meno si sposta di più', () => {
+  const race = makeRace(track, grid(2)), [a, b] = race.karts; go(race); race.movers = []; race.karts.slice(2).forEach((o) => { const p = track.at(400 + o.slot * 20); Object.assign(o, { x: p.x, z: p.z }); }); for (const [k, l, mass] of [[a, 0, 1.6], [b, 2.3, 0.8]]) { const p = track.at(30, l); Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, idx: Math.round(30 / track.step), base: Math.round(30 / track.step), v: 30, stats: { ...k.stats, mass } }); }
+  run(race, 0.8, () => [{ s: 0, g: true, b: false }, { s: 0, g: true, b: false }]); const da = -a.lat, db = b.lat - 2.3; assert.ok(db > da * 1.5 && db < 2.5 && da > 0.1, `${da} ${db}`);
 });
 test('scia: chi sta dietro va più forte, chi è di lato o troppo lontano no', () => {
   const top = (gap, lat) => { const race = makeRace(track, grid(2)), [a, b] = race.karts; go(race); race.karts.slice(2).forEach((o) => { o.stats = { ...o.stats, speed: 0.01 }; }); b.stats = a.stats;

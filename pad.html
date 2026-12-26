@@ -40,7 +40,7 @@
   </main>
 
   <main id="wait" class="screen" data-tab="race" hidden>
-    <div class="stage" id="me"><i class="rays"></i><b class="num"></b><img class="kart" alt=""><canvas id="spin" aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div>
+    <div class="stage" id="me"><i class="rays"></i><button type="button" id="dye" hidden><i></i>Colore</button><b class="num"></b><img class="kart" alt=""><canvas id="spin" aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div>
     <div id="body">
       <section id="race">
         <h2 id="waitTitle"></h2>
@@ -65,6 +65,7 @@
       </section>
       <section id="garage" hidden>
         <div id="kinds" class="seg" role="group" aria-label="Che cosa cambi"></div>
+        <p id="dabs" hidden></p>
         <div id="parts" class="tiles"></div>
       </section>
       <section id="album" hidden>

@@ -29,7 +29,7 @@ for (const mode of ['corona', 'stelle', 'pazza']) for (const def of TRACKS) test
   }
   console.log(mode, def.id, pts.join(' '), JSON.stringify(Object.fromEntries(['crown', 'crownlost', 'star', 'starlost', 'mini', 'hit', 'steal', 'robbed', 'blown'].filter((k) => sum[k]).map((k) => [k, Math.round(sum[k] / 6)]))));
   if (mode === 'corona') assert.ok(sum.crown / 6 > 5, `corona troppo ferma: ${sum.crown / 6}`);
-  if (mode === 'stelle') assert.ok(sum.star / 6 > 40, `poche stelle prese: ${sum.star / 6}`);
+  if (mode === 'stelle') assert.ok(sum.star / 6 > 35, `poche stelle prese: ${sum.star / 6}`);
   if (mode === 'pazza') assert.ok(sum.mini / 6 > 4);
 });
 

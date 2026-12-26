@@ -14,6 +14,7 @@ import { TRACKS, trackById } from '../game/tracks.js';
 import { directPad } from '../direct.js';
 import { makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
+import { COLORS, hue } from '../colori.js';
 import { cleanCode, isCode, readQr, scan } from './stanza.js';
 import { connect } from '../net.js';
 import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
@@ -38,13 +39,15 @@ function fail(title, text, retry = true) { $('stopTitle').textContent = title; $
 
 /** Tutto il telefono prende il colore di chi guida, barra di sistema compresa. */
 let tinted = '';
-function tint(c) { if (tinted === c.id) return; tinted = c.id; const r = document.documentElement.style; r.setProperty('--c', c.color); r.setProperty('--dark', c.dark); document.querySelector('meta[name=theme-color]').content = c.color; }
+function tint(c) { if (tinted === c.color) return; tinted = c.color; const r = document.documentElement.style; r.setProperty('--c', c.color); r.setProperty('--dark', c.dark); document.querySelector('meta[name=theme-color]').content = c.color; }
+/** Il pilota con i colori che ha adesso: li assegna il gioco, così due persone non hanno mai lo stesso. */
+const dyed = (id) => { const c = charById(id), h = hue(id, st?.tones?.[id]); return { ...c, color: h.color, dark: h.dark }; };
 /** La pedana: il kart sul colore del pilota, con la stessa targhetta che ha sotto sullo schermo del Mac. */
 function dressStage(box, c, name, note) {
   if ((box.id === 'pick') !== entered) tint(c); // comanda la pedana che si vede
-  const key = c.id + name + note; if (box.dataset.k === key) return; box.dataset.k = key; box.style.setProperty('--c', c.color); box.style.setProperty('--dark', c.dark);
+  const key = c.id + c.color + name + note; if (box.dataset.k === key) return; box.dataset.k = key; box.style.setProperty('--c', c.color); box.style.setProperty('--dark', c.dark);
   const kart = box.querySelector('.kart'); if (box.dataset.c !== c.id) { box.dataset.c = c.id; kart.classList.remove('hop'); void kart.offsetWidth; kart.classList.add('hop'); }
-  const n = CHARS.indexOf(c) + 1, tag = box.querySelector('.tag'); box.querySelector('.num').textContent = n; box.querySelector('.kart').src = img(`pilota-${c.id}`);
+  const n = CHARS.findIndex((x) => x.id === c.id) + 1, tag = box.querySelector('.tag'); box.querySelector('.num').textContent = n; box.querySelector('.kart').src = img(`pilota-${c.id}`);
   tag.querySelector('i').textContent = n; tag.querySelector('b').textContent = name; tag.querySelector('small').textContent = note;
 }
 
@@ -108,9 +111,11 @@ $('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
 $('card').onclick = () => drawCard(st, img('invito'));
 // Garage: solo aspetto. Qui il kart si gira col dito, e sul Mac si vede subito com'è venuto.
 const LEVEL = (n) => LICENCES.findIndex((l) => l.nome === n) + 1;
-const KINDS = [['char', 'Pilota'], ['body', 'Kart'], ['hat', 'Cappello'], ['sticker', 'Adesivo']]; let kind = 'body';
+const KINDS = [['char', 'Pilota'], ['color', 'Colore'], ['body', 'Kart'], ['hat', 'Cappello'], ['sticker', 'Adesivo']]; let kind = 'body';
 const spin = makeSpin($('spin'), $('me'));
-const pic = (k, id) => (k === 'char' ? FACES[id] : k === 'sticker' && id ? stickerSvg(id) : id || k === 'body' ? `<img src="${img(`${k}-${id ?? 'serie'}`)}" alt="">` : '<em></em>');
+/** Il mio colore: quello scelto, se è libero, altrimenti quello che mi ha dato il gioco. */
+const myTone = () => { const id = st?.you?.char ?? char; return look.color && !(st?.busy ?? []).includes(look.color) ? look.color : st?.tones?.[id] ?? id; };
+const pic = (k, id) => (k === 'color' ? `<em class="dab" style="--c:${hue(id).color};--dark:${hue(id).dark}"></em>` : k === 'char' ? FACES[id] : k === 'sticker' && id ? stickerSvg(id) : id || k === 'body' ? `<img src="${img(`${k}-${id ?? 'serie'}`)}" alt="">` : '<em></em>');
 $('kinds').replaceChildren(...KINDS.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = label; b.onclick = () => { kind = k; paintGarage(); $('body').scrollTop = 0; }; return b; }));
 function wear(k, id) {
   if (k === 'char') { char = id; store('sgomma.char', id); hello(); } else { look = { ...look, [k]: id }; store('sgomma.garage', JSON.stringify(look)); link.send({ t: 'look', look }); }
@@ -118,11 +123,12 @@ function wear(k, id) {
 }
 function paintGarage() {
   const mine = st?.you?.char ?? char, taken = new Set(st?.taken ?? []); if (kind === 'char' && charById(char)) taken.delete(char); taken.delete(mine);
-  const list = kind === 'char' ? CHARS.map((c) => ({ id: c.id, nome: c.name })) : [{ id: null, nome: kind === 'body' ? 'Di serie' : 'Niente' }, ...GARAGE[kind]], now = kind === 'char' ? char ?? mine : look[kind] ?? null;
+  const list = kind === 'char' ? CHARS.map((c) => ({ id: c.id, nome: c.name })) : kind === 'color' ? COLORS : [{ id: null, nome: kind === 'body' ? 'Di serie' : 'Niente' }, ...GARAGE[kind]], now = kind === 'char' ? char ?? mine : kind === 'color' ? myTone() : look[kind] ?? null, busy = new Set(st?.busy ?? []);
+  $('dabs').hidden = kind !== 'color'; $('dabs').textContent = st?.mode === 'coppie' ? 'A squadre potete avere anche lo stesso colore.' : 'I colori spenti li ha già un altro.';
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === kind);
   if ($('parts').dataset.k !== kind) { $('parts').dataset.k = kind; $('parts').replaceChildren(...list.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${pic(kind, x.id)}<span>${x.nome}</span>`; b.onclick = () => wear($('parts').dataset.k, x.id); return b; })); }
-  list.forEach((x, i) => { const b = $('parts').children[i]; b.setAttribute('aria-pressed', x.id === now); b.disabled = kind === 'char' && taken.has(x.id); });
-  spin.show(charById(char) ? char : mine, look);
+  list.forEach((x, i) => { const b = $('parts').children[i]; b.setAttribute('aria-pressed', x.id === now); b.disabled = (kind === 'char' && taken.has(x.id)) || (kind === 'color' && busy.has(x.id)); });
+  spin.show(charById(char) ? char : mine, { ...look, color: myTone() });
 }
 // Le schede in basso.
 let tab = 'race';
@@ -132,6 +138,7 @@ function openTab(k) {
   $('body').scrollTop = 0; $('body').classList.remove('in'); void $('body').offsetWidth; $('body').classList.add('in'); if (k === 'garage') paintGarage(); if (k === 'album') paintAlbum(); spin.awake(k === 'garage' && !$('wait').hidden);
 }
 for (const b of $('tabs').children) b.onclick = () => { openTab(b.dataset.k); buzz(10); render(); };
+$('dye').onclick = () => { kind = 'color'; openTab('garage'); buzz(10); render(); };
 let playing = false;
 $('now').onclick = () => { playing = !playing; buzz(10); render(); };
 $('stand').querySelector('img').src = img('tribuna');
@@ -165,7 +172,7 @@ let standAt = 0;
 /** Chi aspetta segue la gara: i musi si scavalcano quando cambia la classifica. */
 function paintLive() {
   const l = st?.live, box = $('live'); box.hidden = !l; if (!l) { box.replaceChildren(); return; }
-  if (box.children.length !== l.length) box.replaceChildren(...l.map(([slot, c]) => { const li = document.createElement('li'); li.dataset.slot = slot; li.style.setProperty('--c', charById(c).color); li.innerHTML = `<b></b>${FACES[c]}<span></span><i></i>`; return li; }));
+  if (box.children.length !== l.length) box.replaceChildren(...l.map(([slot, c]) => { const li = document.createElement('li'); li.dataset.slot = slot; li.style.setProperty('--c', dyed(c).color); li.innerHTML = `<b></b>${FACES[c]}<span></span><i></i>`; return li; }));
   l.forEach(([slot, , name, done], i) => { const li = box.querySelector(`[data-slot="${slot}"]`); if (!li || li.dataset.k === `${i}${done}`) return; if (li.dataset.k && Number(li.dataset.k[0]) > i) { li.classList.remove('up'); void li.offsetWidth; li.classList.add('up'); } li.dataset.k = `${i}${done}`; li.style.transform = `translateY(${i * 54}px)`; li.children[0].textContent = `${i + 1}º`; li.querySelector('span').textContent = name; li.lastChild.textContent = done ? 'Arrivo!' : ''; });
 }
 function paintStand() {
@@ -183,7 +190,7 @@ function render() {
     if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? 'È in corso un torneo: entri appena finisce.' : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 4: entri dopo questa gara.'); } else wait('Entro in gara…', '');
     return;
   }
-  const { you, phase } = st, c = charById(you.char);
+  const { you, phase } = st, c = dyed(you.char);
   document.documentElement.style.setProperty('--me', c.color); stage.style.setProperty('--deep', c.dark);
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
@@ -198,7 +205,9 @@ function render() {
     return;
   }
   if (was !== phase) { if (phase === 'end') openTab('race'); was = phase; }
-  dressStage($('me'), c, you.name, c.name); if (!spin.ready() || spin.shown() !== you.char) spin.hide(tab !== 'garage');
+  dressStage($('me'), c, you.name, c.name); $('dye').hidden = tab !== 'race' || !(phase === 'lobby' || phase === 'end');
+  if (tab !== 'garage' && (spin.ready() || (st.tones?.[you.char] && !$('dye').hidden))) spin.show(you.char, { ...look, color: st.tones?.[you.char] ?? you.char }); // la foto ha il colore di serie: con un altro serve il kart vero
+  if (!spin.ready() || spin.shown() !== you.char) spin.hide(tab !== 'garage');
   if (tab === 'garage') paintGarage();
   if (st.res) wait(st.win ? (st.win.t === you.team ? 'La tua squadra ha vinto!' : `Vince la squadra ${st.win.n}`) : you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : `La prossima la fa partire ${st.boss}.`);
   else if (you.fin !== null) wait(st.film ? 'Guarda il replay!' : st.training ? 'Allenamento finito!' : `${you.pos}º al traguardo!`, st.film ? 'L\'arrivo al rallentatore, sul Mac.' : 'Aspettiamo che arrivino gli altri.');
@@ -217,7 +226,7 @@ function wait(title, text) {
   const boss = !$('start').hidden;
   const now = !!(free && st?.you && st?.mode), may = boss && !locked; if (!may) playing = false; $('now').hidden = !now; $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
   if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<img src="${img(`modo-${st.mode}`)}" alt=""><span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
-  $('grid').hidden = !(st?.phase === 'lobby' && st.you); if (!$('grid').hidden) { const key = st.taken.join(); if ($('grid').dataset.k !== key) { const had = ($('grid').dataset.k ?? '').split(','); $('grid').dataset.k = key; $('grid').firstChild.innerHTML = Array.from({ length: 4 }, (_, i) => { const c = charById(st.taken[i]); return c ? `<i class="${had.includes(c.id) ? '' : 'new'}${c.id === st.you.char ? ' me' : ''}" style="--c:${c.color}">${FACES[c.id]}</i>` : '<i class="free"></i>'; }).join(''); $('grid').lastChild.textContent = st.taken.length > 3 ? 'Griglia al completo!' : `${st.taken.length === 1 ? 'Per ora ci sei tu.' : `Siete in ${st.taken.length}.`} Gli altri li guida il computer.`; } }
+  $('grid').hidden = !(st?.phase === 'lobby' && st.you); if (!$('grid').hidden) { const key = st.taken.map((c) => c + dyed(c).color).join(); if ($('grid').dataset.k !== key) { const had = ($('grid').dataset.k ?? '').split(','); $('grid').dataset.k = key; $('grid').firstChild.innerHTML = Array.from({ length: 4 }, (_, i) => { const c = charById(st.taken[i]) && dyed(st.taken[i]); return c ? `<i class="${had.includes(c.id + c.color) ? '' : 'new'}${c.id === st.you.char ? ' me' : ''}" style="--c:${c.color}">${FACES[c.id]}</i>` : '<i class="free"></i>'; }).join(''); $('grid').lastChild.textContent = st.taken.length > 3 ? 'Griglia al completo!' : `${st.taken.length === 1 ? 'Per ora ci sei tu.' : `Siete in ${st.taken.length}.`} Gli altri li guida il computer.`; } }
   $('play').hidden = !may || !playing; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.id === st?.mode);
   $('chaos').hidden = !boss || (!playing && !locked); for (const b of $('caos').children) b.setAttribute('aria-pressed', b.dataset.k === st?.caos); $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
   $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }
@@ -393,7 +402,7 @@ function jolt(k) {
 }
 
 /** Un fatto di gara dal Mac. Arriva per due strade: il secondo uguale si ignora. */
-const BUZZ = { regalo: [30, 30, 30], dispetto: [120, 40, 60], spud: [60, 30, 60, 30, 60], use: 20, hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] };
+const BUZZ = { bump: [18, 20, 26], regalo: [30, 30, 30], dispetto: [120, 40, 60], spud: [60, 30, 60, 30, 60], use: 20, hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] };
 let heardFx = 0;
 function signal(d) {
   if (d.n && d.n <= heardFx && heardFx - d.n < 500) return; if (d.n) heardFx = d.n;

@@ -73,6 +73,8 @@ export function makeEffects() {
       for (let i = 0; i < (big ? 46 : 22); i++) { const a = Math.random() * 6.28, v = (big ? 15 : 8) * (0.4 + Math.random()); light.add(x, 1, z, Math.cos(a) * v, 3 + Math.random() * 9, Math.sin(a) * v, { color: i % 3 ? '#ff8a1f' : '#ffe27a', life: 0.55 + Math.random() * 0.4, from: 0.7, to: 0.1, alpha: 1, fall: 22, hot: 3 }); }
       for (let i = 0; i < (big ? 26 : 12); i++) smoke.add(x + R() * 3, 0.8, z + R() * 3, R() * 9, 2 + Math.random() * 3, R() * 9, { color: i % 2 ? '#6b625c' : '#a59a90', life: 1.1 + Math.random() * 0.7, from: 1.4, to: big ? 5.5 : 3.4, alpha: 0.6 });
     },
+    /** Sportellata: una manciata di scintille fra i due kart. */
+    clash(x, z, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 6; light.add(x, 0.7, z, Math.cos(a) * v, 2 + Math.random() * 4, Math.sin(a) * v, { color: i % 2 ? '#ffd86a' : '#ffffff', life: 0.22 + Math.random() * 0.24, from: 0.34, to: 0.05, alpha: 1, fall: 14, hot: 3 }); } },
     tick(dt, race, karts, W) {
       const n = dt * 60;
       race.karts.forEach((k, i) => {

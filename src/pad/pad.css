@@ -68,3 +68,4 @@ html,body { height:100%; overflow:hidden; background:var(--asphalt); color:var(-
 .btn.pop { animation:pop .36s cubic-bezier(.2,1.4,.4,1); } @keyframes pop { from { scale:1.35; } }
 #bits { position:absolute; inset:0; overflow:hidden; pointer-events:none; } #bits svg { position:absolute; width:34px; height:34px; margin:-17px; } #bits .splat { width:min(44vmin,190px); height:min(44vmin,190px); margin:max(-22vmin,-95px); }
 @media (prefers-reduced-motion:reduce) { #stage *,#stage.hot #jolt { animation:none !important; } #item.ready { box-shadow:0 0 0 7px var(--cream),0 0 0 12px var(--ink); } #lights.via { opacity:0; } .hot #jolt { opacity:1; } }
+#hub.knock { animation:knock .3s ease-out; } @keyframes knock { 25% { translate:-9% 2%; rotate:-9deg; } 60% { translate:7% 0; rotate:6deg; } }

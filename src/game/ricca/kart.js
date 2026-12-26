@@ -6,6 +6,7 @@ import { CLOCK, enrich, put, std, tint } from './base.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { stickerSvg } from '../../garage.js';
 import { DARK, fuse, lighten, load, model, painted, piece } from './modelli.js';
+import { hue } from '../../colori.js';
 
 /** Gli atlanti che servono a vestire questi kart: { char, look }. */
 export const wardrobe = (karts) => [...new Set(['kart', ...karts.flatMap(({ char, look }) => [char, look?.body, look?.hat && 'cappelli'])].filter(Boolean))];
@@ -117,10 +118,10 @@ export function dress(k, id, look = {}) {
   k.shadow.material.opacity = 0.55;
   const driver = model(id); if (!model('kart') || !driver) return enrich(k);
   const suit = look.body ? model(look.body) : null, hats = look.hat ? model('cappelli') : null, garage = suit?.parts.Scocca;
-  const c = CHARS.find((x) => x.id === id), metal = painted(c.color), { parts, plain: fur } = driver, own = model('kart').parts;
+  const c = hue(id, look.color), metal = painted(c.color), { parts, plain: fur } = driver, own = model('kart').parts;
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
-  k.body.add(add(piece(garage ? own.Motore : chassis(), metal, NEAR), true), add(piece(parts.Corpo, fur, NEAR), true), lamps(garage), add(put(plaque, plate(CHARS.indexOf(c) + 1), 0, 0.68, -1.912, [0, Math.PI, 0])));
+  k.body.add(add(piece(garage ? own.Motore : chassis(), metal, NEAR), true), add(piece(parts.Corpo, fur, NEAR), true), lamps(garage), add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, 0.68, -1.912, [0, Math.PI, 0])));
   if (garage) k.body.add(add(piece(garage, painted(c.color, false, look.body), NEAR), true));
   if (look.sticker) for (const g of [...fender, nose(garage ? look.body : '', garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
   k.sw = new THREE.Group(); k.sw.position.set(0, 1.05, 0.5); k.sw.rotation.x = -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));

@@ -4,6 +4,7 @@ import { fonts } from './caratteri.js';
 import './main.css';
 import './sala.css';
 import './vivo.css';
+import { assign, hue } from './colori.js';
 import { countUp, kick } from './vivo.js';
 import QRCode from 'qrcode';
 import { ITEMS, SPLATS } from './art.js';
@@ -84,6 +85,15 @@ const cupOn = () => !!cup && !cupDone(cup);
 const votes = () => seated().filter((p) => p.on).map((p) => p.vote);
 const tally = () => Object.fromEntries(TRACK_IDS.map((id) => [id, votes().filter((v) => v === id).length]));
 
+/** Il colore di ogni pilota adesso: prima le persone, da chi c'è da più tempo, poi il computer con quelli rimasti. */
+let tones = new Map(); const shade = (char) => hue(char, tones.get(char));
+function dye() {
+  const ps = seated().sort((a, b) => a.since - b.since), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id)).map((c) => ({ char: c.id })), used = new Set(), same = modeNow() === 'coppie';
+  const list = [...ps.map((p) => ({ char: p.char, want: p.look?.color })), ...rest], ids = assign(list, same, used); tones = new Map(list.map((x, i) => [x.char, ids[i]]));
+}
+/** Un colore già di un altro non si può prendere, tranne a squadre: si tiene quello di prima. */
+const okLook = (p, l) => { const look = cleanLook(l); if (look.color && modeNow() !== 'coppie' && seated().some((q) => q !== p && tones.get(q.char) === look.color)) look.color = p.look?.color ?? null; return look; };
+const worn = (char, look) => ({ ...look, color: tones.get(char) ?? null });
 function freeChar(want) {
   const taken = new Set(seated().map((p) => p.char));
   return (charById(want) && !taken.has(want) ? charById(want) : CHARS.find((c) => !taken.has(c.id))).id;
@@ -130,7 +140,7 @@ function onPad(pid, d, reply = (o) => link.send({ to: pid, d: o })) {
   if (d?.t === 'hello') {
     const name = String(d.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 12) || 'Pilota', want = String(d.char);
     if (!p) { p = { pid, slot: null, on: true, left: 0, since: Date.now(), seen: Date.now(), input: { s: 0, g: false, b: false }, last: '' }; players.set(pid, p); }
-    Object.assign(p, { name, want, on: true, last: '', seq: 0, uses: Number(d.u) || 0, horns: Number(d.h) || 0, look: cleanLook(d.look) }); setAid(p, d.aid);
+    Object.assign(p, { name, want, on: true, last: '', seq: 0, uses: Number(d.u) || 0, horns: Number(d.h) || 0, look: okLook(p, d.look) }); setAid(p, d.aid);
     if (p.slot === null) seat(p);
     else if (phase === 'lobby' || phase === 'end') { const mine = p.char; p.char = null; p.char = freeChar(charById(want) ? want : mine); }
     const k = kartOf(p); if (k) k.auto = false;
@@ -156,7 +166,7 @@ function onPad(pid, d, reply = (o) => link.send({ to: pid, d: o })) {
   else if (d?.t === 'caos' && p === captain()) setChaos(CHAOS[d.k] ? d.k : chaos + 1);
   else if (d?.t === 'prizes' && p === captain()) showPrizes();
   else if (d?.t === 'aid') { setAid(p, d.aid); refresh(); }
-  else if (d?.t === 'look') { p.look = cleanLook(d.look); refresh(); }
+  else if (d?.t === 'look') { p.look = okLook(p, d.look); refresh(); }
   else if (d?.t === 'side' && (d.k === 0 || d.k === 1) && free() && !cupOn()) { p.side = d.k; play('votato', 'use'); refresh(); }
   else if (d?.t === 'mode' && p === captain()) setMode(d.k);
   else if (d?.t === 'mix' && p === captain()) shuffle();
@@ -189,11 +199,12 @@ function tellPads() {
   const side = (p) => (now ? now.get(p.pid) : race.karts.find((k) => k.pid === p.pid)?.team) ?? null;
   const squads = pairs() ? names.map((n, t) => ({ n, who: seated().filter((p) => p.on && side(p) === t).map((p) => p.name) })) : null;
   const seats = new Set(crowd()), cards = stand?.open;
+  const dyed = Object.fromEntries([...new Set([...taken, ...race.karts.map((k) => k.char)])].map((c) => [c, tones.get(c)]).filter(([c, t]) => t && t !== c)), others = (p) => seated().filter((q) => q !== p).map((q) => tones.get(q.char));
   for (const p of players.values()) {
     if (!p.on) continue;
     const k = kartOf(p) ?? ((phase === 'end' || phase === 'replay') && !p.wait ? race.karts.find((x) => x.pid === p.pid) : null);
     const msg = JSON.stringify({
-      t: 'st', phase: phase === 'replay' ? 'race' : phase, film: phase === 'replay', live: seats.has(p) && phase === 'race' && !school ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0]) : null, stand: seats.has(p) ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: laps(), cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], next: next && { k: next.pista, m: next.modo }, left: clockLeft, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, vol: VOLUMES[vol][0], turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next ? count : null, vote: p.vote ?? null,
+      t: 'st', phase: phase === 'replay' ? 'race' : phase, film: phase === 'replay', live: seats.has(p) && phase === 'race' && !school ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0]) : null, stand: seats.has(p) ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: laps(), cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: modeNow() === 'coppie' ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], next: next && { k: next.pista, m: next.modo }, left: clockLeft, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, vol: VOLUMES[vol][0], turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next ? count : null, vote: p.vote ?? null,
       you: p.slot === null ? null : { slot: k?.slot ?? -1, char: p.char, name: p.name, wait: p.wait && !k, team: pairs() ? side(p) : null, mate: k ? mateInfo(race.karts.find((o) => mates(o, k))) ?? null : null, pos: k?.place ?? 0, lap: k?.lap ?? 1, pts: race.limit && k ? Math.floor(k.pts) : null, crown: !!k && race.crown?.holder === k.slot, spud: !!k && !!race.spuds?.some((s) => s.holder === k.slot), item: k?.item ?? null, roll: (k?.roll ?? 0) > 0, dizzy: (k?.dizzy ?? 0) > 0, fin: k?.done ?? null },
     });
     if (msg !== p.last && link.send({ to: p.pid, d: JSON.parse(msg) })) p.last = msg;
@@ -242,7 +253,7 @@ function gather() { race = makeRace(track, CHARS.slice(0, 4).map((c) => ({ char:
 let lined = [];
 /** In griglia ci sono i kart di chi si è collegato, già decorati; negli altri posti quelli del computer. */
 function parade() {
-  const ps = seated(), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id)), cast = [0, 1, 2, 3].map((i) => (ps[i] ? { char: ps[i].char, look: ps[i].look } : { char: rest[i - ps.length].id })), key = JSON.stringify(cast);
+  const ps = seated(), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id)), cast = [0, 1, 2, 3].map((i) => (ps[i] ? { char: ps[i].char, look: worn(ps[i].char, ps[i].look) } : { char: rest[i - ps.length].id, look: worn(rest[i - ps.length].id) })), key = JSON.stringify(cast);
   if (key === shown) return; const first = !shown; shown = key; race.karts.forEach((k, i) => Object.assign(k, { look: undefined }, cast[i])); scene.setRace(race);
   const now = [0, 1, 2, 3].map((i) => ({ pid: ps[i]?.pid ?? null, dress: JSON.stringify(cast[i]) }));
   if (!first) now.forEach((n, i) => { if (n.pid && n.pid !== lined[i]?.pid) hall.move(i, true); else if (n.pid && n.dress !== lined[i]?.dress) hall.move(i, false); }); lined = now;
@@ -268,7 +279,7 @@ function goSchool() {
   closeSheets(); given = penalty = null; dares.clear(); sides = null; results = null; evening = null; winner = null; cup = null;
   track = trackOf('prato');
   race = makeRace(track, ps.map((p) => ({ char: p.char, name: p.name, human: true, aid: p.aid })), { laps: Infinity, caos: 1 });
-  race.karts.forEach((k, i) => { k.pid = ps[i].pid; k.look = ps[i].look; });
+  race.karts.forEach((k, i) => { k.pid = ps[i].pid; k.look = worn(k.char, ps[i].look); });
   setSolo(null); tape = null; endCeremony(); stand = null; feud = null; school = makeSchool(race); phase = 'count'; lastCount = 4; hush(); music('attesa'); scene.setRace(race); setViews(); refresh(); wakeUi();
 }
 
@@ -296,10 +307,10 @@ async function launch(asCup, plan) {
   for (const p of players.values()) p.vote = null;
   const rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id));
   // Il computer parte davanti, le persone dietro: più sorpassi fin da subito.
-  const grid = [...rest.slice(0, 4 - ps.length).map((c) => ({ char: c.id, name: c.name, human: false, team: line?.free.shift() })), ...ps.map((p) => ({ char: p.char, name: p.name, human: true, pid: p.pid, team: line?.teams.get(p.pid), aid: p.aid }))];
+  dye(); const grid = [...rest.slice(0, 4 - ps.length).map((c) => ({ char: c.id, name: c.name, human: false, team: line?.free.shift() })), ...ps.map((p) => ({ char: p.char, name: p.name, human: true, pid: p.pid, team: line?.teams.get(p.pid), aid: p.aid }))];
   const fresh = now !== 'gara' && now !== shownRule; shownRule = now;
   race = makeRace(track, grid, { laps: laps(), mode: now, caos: chaos, intro: fresh ? 3 : 0, ...modeData });
-  race.karts.forEach((k, i) => { k.pid = grid[i].pid ?? null; k.look = players.get(k.pid)?.look ?? randomLook(); });
+  race.karts.forEach((k, i) => { k.pid = grid[i].pid ?? null; k.look = worn(k.char, players.get(k.pid)?.look ?? randomLook()); });
   school = null; raceId = randomCode(12); stood = new Map(); tape = makeReplay(race); stand = makeStand(standEvents, bestow); feud = line ? null : hottest(duels, ps.map((p) => p.pid));
   const table = ranking(series).map((r) => r.pid).filter((id) => ps.some((p) => p.pid === id)), level = (id) => (table.length < 2 || !table.includes(id) ? 0.5 : 1 - table.indexOf(id) / (table.length - 1));
   dares = pickDares({ people: ps.map((p) => ({ pid: p.pid, char: p.char, level: level(p.pid) })), teams: line ? [0, 1].map((t) => ps.filter((p) => line.teams.get(p.pid) === t).map((p) => p.pid)).filter((t) => t.length === 2) : [], lists, night, used: dared, track, mode: now });
@@ -357,8 +368,8 @@ function endRace() {
   if (won) podium(total ? board.map((r) => ({ ...r, team: teamOf(r) })) : board, total);
   star = won ? race.karts.find((k) => (board[0].pid ? k.pid === board[0].pid : k.char === board[0].char))?.slot ?? 0 : rows[0].slot;
   music('arrivo', 'attesa');
-  $('table').replaceChildren(...results.map((r, i) => { const li = document.createElement('li'); li.style.cssText = `--n:${i};--c:${charById(r.char).color}`; li.innerHTML = `<b>${i + 1}º</b>${FACES[r.char]}${r.team === null ? '' : badge(r.team)}<span></span>${r.cpu ? '<u class="cpu">CPU</u>' : ''}<span></span><em>${r.pts ? `+${r.pts}` : ''}${r.dare ? '<small>+1 sfida</small>' : ''}</em>`; const [a, b] = li.querySelectorAll('span'); a.textContent = r.name; b.textContent = r.time; return li; }));
-  $('rank').replaceChildren(...evening.map((r, i) => { const li = document.createElement('li'); li.style.cssText = `--n:${i + 2};--c:${charById(r.char).color}`; li.innerHTML = `<b>${i + 1}º</b>${FACES[r.char]}<span></span><em>${r.pts}</em>`; li.querySelector('span').textContent = r.name; return li; }));
+  $('table').replaceChildren(...results.map((r, i) => { const li = document.createElement('li'); li.style.cssText = `--n:${i};--c:${shade(r.char).color}`; li.innerHTML = `<b>${i + 1}º</b>${FACES[r.char]}${r.team === null ? '' : badge(r.team)}<span></span>${r.cpu ? '<u class="cpu">CPU</u>' : ''}<span></span><em>${r.pts ? `+${r.pts}` : ''}${r.dare ? '<small>+1 sfida</small>' : ''}</em>`; const [a, b] = li.querySelectorAll('span'); a.textContent = r.name; b.textContent = r.time; return li; }));
+  $('rank').replaceChildren(...evening.map((r, i) => { const li = document.createElement('li'); li.style.cssText = `--n:${i + 2};--c:${shade(r.char).color}`; li.innerHTML = `<b>${i + 1}º</b>${FACES[r.char]}<span></span><em>${r.pts}</em>`; li.querySelector('span').textContent = r.name; return li; }));
   kick($('end'), 'in'); countUp($('rank').querySelectorAll('em')); for (const ms of [500, 1300, 2300]) setTimeout(() => { if (phase === 'end' && !ceremony) { const k = race.karts[star]; scene.confetti(k.x, 3.4, k.z, 60); } }, ms);
   for (const p of players.values()) p.wait = p.wait && !race.karts.some((k) => k.pid === p.pid);
   if (duel && (!cup || won)) newNames();
@@ -376,7 +387,7 @@ function showPrizes() {
   ceremony = { at: -1, group: -1, race: null, timers: [] }; $('awards').hidden = false; $('awards').className = 'sheet live'; document.body.classList.add('ceremony'); music(songs.cerimonia ? 'cerimonia' : 'premi', 'premi'); nextPrize();
 }
 function stageFor(g) {
-  const who = given.slice(g * 4, g * 4 + 4), rest = CHARS.filter((c) => !who.some((a) => a.char === c.id)), cast = [0, 1, 2, 3].map((i) => (who[i] ? { char: who[i].char, look: players.get(who[i].pid)?.look } : { char: rest[i].id }));
+  const who = given.slice(g * 4, g * 4 + 4), rest = CHARS.filter((c) => !who.some((a) => a.char === c.id)), cast = [0, 1, 2, 3].map((i) => (who[i] ? { char: who[i].char, look: worn(who[i].char, players.get(who[i].pid)?.look) } : { char: rest[i].id, look: worn(rest[i].id) }));
   ceremony.race ??= race; race = makeRace(track, cast.map((c) => ({ char: c.char, name: '', human: false })), { laps: 999 }); race.karts.forEach((k, i) => { k.look = cast[i].look; }); hall.lineUp(race); ceremony.group = g; scene.setRace(race);
 }
 function nextPrize() {
@@ -418,8 +429,8 @@ function setViews() {
   for (const v of views) {
     if (v.slot === null) continue;
     const k = race.karts[v.slot], el = document.createElement('div'); el.className = `hud${v.w < 1 ? ' split' : ''}${v.x > 0 ? ' r' : ''}${k.team === null ? '' : ` t${k.team}`}`;
-    el.style.cssText = `left:${v.x * 100}%;top:${v.y * 100}%;width:${v.w * 100}%;height:${v.h * 100}%;--c:${k.team === null ? charById(k.char).color : TEAM_COLORS[k.team]};border-width:${v.y > 0 ? 3 : 0}px ${v.x === 0 && v.w < 1 ? 3 : 0}px ${v.y === 0 && v.h < 1 ? 3 : 0}px ${v.x > 0 ? 3 : 0}px`;
-    el.style.setProperty('--p', charById(k.char).color); el.innerHTML = `<div class="paint" hidden>${SPLATS}</div><div class="who">${FACES[k.char]}<span></span></div><div class="slot" hidden></div><div class="lap"><span></span><u></u></div><div class="gap"></div><div class="pos"></div><div class="alert" hidden></div><div class="msg"></div><div class="task" hidden></div>`;
+    el.style.cssText = `left:${v.x * 100}%;top:${v.y * 100}%;width:${v.w * 100}%;height:${v.h * 100}%;--c:${k.team === null ? shade(k.char).color : TEAM_COLORS[k.team]};border-width:${v.y > 0 ? 3 : 0}px ${v.x === 0 && v.w < 1 ? 3 : 0}px ${v.y === 0 && v.h < 1 ? 3 : 0}px ${v.x > 0 ? 3 : 0}px`;
+    el.style.setProperty('--p', shade(k.char).color); el.innerHTML = `<div class="paint" hidden>${SPLATS}</div><div class="who">${FACES[k.char]}<span></span></div><div class="slot" hidden></div><div class="lap"><span></span><u></u></div><div class="gap"></div><div class="pos"></div><div class="alert" hidden></div><div class="msg"></div><div class="task" hidden></div>`;
     if (k.team !== null) el.querySelector('.who').insertAdjacentHTML('beforeend', badge(k.team));
     el.querySelector('.who span').textContent = k.name; $('huds').append(el);
     huds.push({ k, el, gap: el.querySelector('.gap'), alert: el.querySelector('.alert'), slot: el.querySelector('.slot'), lap: el.querySelector('.lap'), pos: el.querySelector('.pos'), msg: el.querySelector('.msg'), task: el.querySelector('.task'), paint: el.querySelector('.paint'), seen: {} });
@@ -504,7 +515,7 @@ function drawMap() {
     x.beginPath();
     if (k.team === 1) { const q = R * 1.3; x.moveTo(cx, cy - q); x.lineTo(cx + q, cy); x.lineTo(cx, cy + q); x.lineTo(cx - q, cy); x.closePath(); } else x.arc(cx, cy, R, 0, 7);
     x.lineJoin = 'round'; x.strokeStyle = '#16181d'; x.lineWidth = px * (k.human ? 0.045 : 0.02); x.stroke(); if (k.human) { x.strokeStyle = k.team === null ? '#ffffff' : TEAM_COLORS[k.team]; x.lineWidth = px * 0.022; x.stroke(); }
-    x.fillStyle = charById(k.char).color; x.fill();
+    x.fillStyle = shade(k.char).color; x.fill();
     if (k.human) { x.font = `${Math.round(R * 1.5)}px 'Lilita One'`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = R * 0.42; x.strokeStyle = '#16181d'; x.strokeText(k.name[0].toUpperCase(), cx, cy + R * 0.08); x.fillStyle = '#fff'; x.fillText(k.name[0].toUpperCase(), cx, cy + R * 0.08); }
   }
 }
@@ -568,6 +579,7 @@ function events() {
     else if (e.type === 'zap') { play('zap'); const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
     else if (['crown', 'crownlost', 'star', 'starlost', 'blown', 'robbed', 'spud', 'spudpass', 'spudboom', 'cut', 'cutmiss'].includes(e.type)) { /* già suonati qui sopra */ }
     else if (human || e.type === 'boom') play(...(e.type === 'bump' && e.other !== undefined ? ['tamponamento', 'bump'] : e.type === 'finish' ? ['traguardo', 'finish'] : e.type === 'use' ? [e.item === 'turbo' ? 'boost' : e.item, 'use'] : [e.type]));
+    if (e.type === 'bump' && e.other !== undefined) { const o = race.karts[e.other]; scene.clash((who.x + o.x) / 2, (who.z + o.z) / 2, 5 + Math.round((e.force ?? 0) * 12)); for (const k of [who, o]) if (k.human) fx(k.slot, 'bump'); }
     if (e.type === 'push' && human) { play('spinta', 'boost'); say('spinta', race.karts[e.slot].name, race.time); }
     if (e.type === 'glue' && human) say('colla', race.karts[e.slot].name, race.time);
     if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say(['molla', 'schianto'].includes(e.by) ? e.by : 'colpito', name, race.time); else { play({ palla: 'neve' }[m] ?? m); say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); } }
@@ -580,14 +592,15 @@ function events() {
 // ---------------------------------------------------------------- schermate
 let where = 'Mi collego…';
 function refresh() {
+  if (free()) dye();
   document.body.classList.toggle('racing', phase === 'race' || phase === 'count');
   $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('dash').hidden = !free(); $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count'; $('tools').hidden = phase === 'replay';
   const squad = pairs() ? teamsNow() : null, spare = [...(squad?.free ?? [])];
   const ps = seated(), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id));
   plates.forEach((li, i) => {
-    const p = ps[i], c = p ? charById(p.char) : rest[i - ps.length], t = squad ? (p ? squad.teams.get(p.pid) : spare.shift()) : null, key = JSON.stringify([p?.name, p?.on, c.id, t, p === captain()]);
+    const p = ps[i], c = p ? charById(p.char) : rest[i - ps.length], t = squad ? (p ? squad.teams.get(p.pid) : spare.shift()) : null, key = JSON.stringify([p?.name, p?.on, c.id, t, p === captain(), tones.get(c.id)]);
     if (li.dataset.k === key) return; li.dataset.k = key; li.className = p ? (p.on ? '' : 'gone') : 'cpu'; if (t !== null && t !== undefined) li.classList.add(`s${t}`);
-    li.innerHTML = `<i>${CHARS.indexOf(c) + 1}</i><span><b></b><small></small></span>${t === null || t === undefined ? '' : badge(t)}`; li.firstChild.style.background = c.color; li.style.setProperty('--c', c.color); kick(li, 'new');
+    li.innerHTML = `<i>${CHARS.indexOf(c) + 1}</i><span><b></b><small></small></span>${t === null || t === undefined ? '' : badge(t)}`; li.firstChild.style.background = shade(c.id).color; li.style.setProperty('--c', shade(c.id).color); kick(li, 'new');
     li.querySelector('b').textContent = p ? p.name : 'Posto libero'; li.querySelector('small').textContent = p ? (p.on ? (p === captain() ? `${c.name}, dà il via` : c.name) : 'scollegato') : `guida ${c.name}, computer`;
   });
   const count = tally();

@@ -11,6 +11,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { makeEffects } from './ricca/effetti.js';
 import { worldSteps, makeSky } from './ricca/mondo.js';
 import { atlasesOf } from './ricca/ricette.js';
+import { hue } from '../colori.js';
 
 const mat = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
 const mesh = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
@@ -54,7 +55,7 @@ let blob;
 export /** Le stesse forme servono a tutti i kart, gara dopo gara: si creano una volta sola. */
 const shapes = new Map(), once = (key, make) => shapes.get(key) ?? shapes.set(key, make()).get(key);
 function makeKart(id, look = {}) {
-  const c = CHARS.find((x) => x.id === id), root = new THREE.Group(), body = new THREE.Group(), paint = mat(c.color), dark = mat('#22252d'), trim = mat(c.dark);
+  const c = hue(id, look.color), root = new THREE.Group(), body = new THREE.Group(), paint = mat(c.color), dark = mat('#22252d'), trim = mat(c.dark);
   const nose = mesh(new THREE.CylinderGeometry(0.45, 0.78, 1.5, 4, 1), paint, 0, 0.5, 1.25); nose.rotation.set(Math.PI / 2, Math.PI / 4, 0, 'YXZ'); nose.rotation.set(Math.PI / 2, 0, 0); nose.geometry.rotateY(Math.PI / 4); nose.scale.z = 0.5;
   body.add(mesh(new THREE.BoxGeometry(1.35, 0.34, 2.7), paint, 0, 0.42, 0), nose, mesh(new THREE.BoxGeometry(2.0, 0.2, 0.42), trim, 0, 0.34, 1.95), mesh(new THREE.BoxGeometry(1.95, 0.32, 0.95), trim, 0, 0.45, 0.05));
   body.add(
@@ -263,7 +264,7 @@ export function makeScene(canvas) {
       // Colpito: una capriola in avanti e un giro su sé stesso, attorno al centro del kart e non alle ruote.
       const roll = k.spin > 0 ? 1 - k.spin / SPIN : 0, flip = roll * roll * (3 - 2 * roll) * Math.PI * 2, mid = 0.95 * m.scale.x; m.rotation.set(flip, head - m.slide + flip, 0, 'YXZ'); m.home.copy(m.position); m.shadow.visible = !flip;
       if (flip) { const f = Math.sin(flip) * mid; m.position.x -= Math.sin(m.rotation.y) * f; m.position.z -= Math.cos(m.rotation.y) * f; m.position.y += mid * (1 - Math.cos(flip)) + Math.sin(roll * Math.PI) * 1.5; }
-      m.body.rotation.z += (k.steer * 0.1 * Math.min(1, k.v / 20) - m.body.rotation.z) * 0.2;
+      m.body.rotation.z += (k.steer * 0.1 * Math.min(1, k.v / 20) - (k.nudge ?? 0) * 0.3 - m.body.rotation.z) * 0.2;
       m.body.position.y = Math.abs(k.v) > 1 ? Math.sin(t * 38 + i) * (k.off ? 0.09 : 0.018) : Math.sin(t * 24 + i) * 0.012;
       for (const w of m.wheels) { w.spin.rotation.x += (k.v / 0.43) * dt; if (w.front) w.rotation.y = -k.steer * 0.42; }
       m.sw.rotation.z = -k.steer * 1.4; m.head.rotation.y = -k.steer * 0.4;
@@ -303,6 +304,7 @@ export function makeScene(canvas) {
     for (const [id, m] of live) if (!seen.has(id)) { stage.remove(m); live.delete(id); }
     for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.life -= dt; b.scale.setScalar(1 + (0.45 - b.life) * b.grow); b.material.opacity = Math.max(0, b.life / 0.45); if (b.life <= 0) { stage.remove(b); booms.splice(i, 1); } }
   }
+  const clash = (x, z, n) => effects.clash(x, z, n);
   const confetti = (x, y, z, n) => effects.confetti(x, y, z, n);
   function boom(x, z, big) { effects.burst(x, z, big); shake = big ? 0.5 : 0.25; const b = mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffb21a', transparent: true }), x, 0.4, z); b.life = 0.45; b.grow = big ? 27 : 13; booms.push(b); stage.add(b); }
 
@@ -351,5 +353,5 @@ export function makeScene(canvas) {
     renderer.shadowMap.autoUpdate = true;
     RIM.value.set(0); finish.show(views.length, q / sharp); clock.stop(); // ritratti e garage restano con la loro luce
   }
-  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, confetti, setPhantom, movePhantom, renderer, stage, sun };
+  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, confetti, clash, setPhantom, movePhantom, renderer, stage, sun };
 }

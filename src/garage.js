@@ -1,9 +1,10 @@
 // Il garage: carrozzeria, cappello e adesivo. Cambiano solo l'aspetto del kart.
 import parts from './contenuti/garage.json' with { type: 'json' };
+import { isColor } from './colori.js';
 
 export const GARAGE = { body: parts.carrozzerie, hat: parts.cappelli, sticker: parts.adesivi };
 /** Tiene solo scelte che esistono davvero: arriva dal telefono. */
-export const cleanLook = (l) => Object.fromEntries(Object.entries(GARAGE).map(([k, list]) => [k, list.some((x) => x.id === l?.[k]) ? l[k] : null]));
+export const cleanLook = (l) => ({ ...Object.fromEntries(Object.entries(GARAGE).map(([k, list]) => [k, list.some((x) => x.id === l?.[k]) ? l[k] : null])), color: isColor(l?.color) ? l.color : null });
 /** Adesivo fustellato: ombra, bordo bianco lungo la sagoma, disegno. */
 export function stickerSvg(id, size = 128) {
   const s = GARAGE.sticker.find((x) => x.id === id); if (!s) return '';

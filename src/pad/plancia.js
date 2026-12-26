@@ -60,6 +60,7 @@ export function makeShow(stage, $) {
       if (BAD.has(k)) { hub.classList.remove('yay'); again(hub, 'ouch'); burst(PUFF, heart(), 0.5, 7); }
       if (GOOD.has(k)) { hub.classList.remove('ouch'); again(hub, 'yay'); }
       if (['star', 'crown', 'steal', 'regalo', 'boost'].includes(k)) burst(STAR, heart(), 0.5);
+      if (k === 'bump') { again(hub, 'knock'); burst(STAR, heart(), 0.5, 4); }
       if (k === 'shrink') again(hub, 'tiny');
       if (k === 'glue') { stage.classList.add('glued'); setTimeout(() => stage.classList.remove('glued'), 1800); }
       if (k === 'paint') for (const [x, y, z] of [[0.12, 0.3, 1], [0.38, 0.22, 0.8], [0.3, 0.8, 1.15]]) { const box = document.createElement('div'); box.innerHTML = SPLAT; const el = box.firstChild; el.style.left = `${(heart() > 0.5 ? 1 - x : x) * 100}%`; el.style.top = `${y * 100}%`; $('bits').append(el); const end = () => el.remove(); if (CALM) setTimeout(end, 1200); else el.animate([{ transform: 'scale(0)', opacity: 1 }, { transform: `scale(${z * 1.2})`, opacity: 1, offset: 0.06 }, { transform: `scale(${z})`, opacity: 1, offset: 0.6 }, { transform: `scale(${z}) translateY(14%)`, opacity: 0 }], { duration: 2400, easing: 'ease-out' }).onfinish = end; }

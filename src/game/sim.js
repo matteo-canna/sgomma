@@ -22,7 +22,7 @@ export const GLUE = 4.5;         // raggio della colla
 const GLUE_SPEED = 19, GLUE_TIME = 1.6, LEAP_SPEED = 38;
 /** Derapata automatica: quanto vicino alla velocità massima, quanto sterzo e quanto deve curvare la strada. */
 export const SLIDE = { speed: 0.86, steer: 0.28, bend: 0.0085, out: 0.004, late: 0.35, small: 0.8, big: 2 };
-const CRASH = 6;               // botta che, derapando, fa fare la capriola, m/s
+const CRASH = 6;               // botta contro la barriera che, derapando, fa fare la capriola, m/s
 /** Scia: distanza utile dietro a un altro kart, scarto laterale, spinta in più, secondi per prenderla. */
 export const WAKE = { near: 3, far: 17, wide: 1.9, push: 0.15, time: 0.7 };
 /** Lo sterzo può superare 1: è la sensibilità scelta sul telefono. */
@@ -45,7 +45,7 @@ export const IDLE = Object.freeze({ s: 0, g: false, b: false });
  */
 export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode = 'gara', caos = 1, intro = 0, schemes = [], minis = [], avoid = [], spudRules = null } = {}) {
   const limit = MODES[mode].limit ?? null;
-  const race = { mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, spudRules, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], peels: [], glues: [], rockets: [], bombs: [], movers: [], zap: 0, events: [], over: false, firstDone: null, nextId: 1 };
+  const race = { rubs: new Map(), mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, spudRules, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], peels: [], glues: [], rockets: [], bombs: [], movers: [], zap: 0, events: [], over: false, firstDone: null, nextId: 1 };
   entries.forEach((e, i) => {
     const d = -(7 + i * 5.5), lat = i % 2 ? 3.6 : -3.6, p = track.at(d, lat);
     race.karts.push({
@@ -353,7 +353,7 @@ function moveKart(race, k, input) {
 
   k.x += (Math.sin(k.dir) * k.v + k.px) * DT;
   k.z += (Math.cos(k.dir) * k.v + k.pz) * DT;
-  k.px -= k.px * 5 * DT; k.pz -= k.pz * 5 * DT;
+  k.px -= k.px * 5 * DT; k.pz -= k.pz * 5 * DT; k.nudge = (k.nudge ?? 0) * 0.9;
   place(race, k); enterCut(race, k);
 
   if (k.cut !== null) follow(race, k);
@@ -462,21 +462,27 @@ function collide(race) {
     }
     // Chi è rimpicciolito viene travolto da chi non lo è.
     if ((A.small > 0) !== (B.small > 0) && !mates(A, B)) hit(race, A.small > 0 ? A : B, undefined, A.small > 0 ? B : A);
-    const nx = dx / d, nz = dz / d, m = A.stats.mass + B.stats.mass, wa = B.stats.mass / m, wb = A.stats.mass / m, over = reach - d;
-    A.x -= nx * over * wa; A.z -= nz * over * wa; B.x += nx * over * wb; B.z += nz * over * wb;
+    // Sportellata: ci si allarga di lato, il più leggero di più. Nessuno gira su sé stesso e nessuno perde velocità; chi viene tamponato prende una spintina.
+    const nx = dx / d, nz = dz / d, m = A.stats.mass + B.stats.mass, wa = B.stats.mass / m, wb = A.stats.mass / m, over = reach - d, tx = track.tx[A.idx], tz = track.tz[A.idx];
+    const across = nx * -tz + nz * tx, along = nx * tx + nz * tz, side = Math.abs(across) > 0.12 ? Math.sign(across) : -Math.sign(A.lat + B.lat) || 1, wide = Math.max(Math.abs(across), 0.55) * side;
     const closing = (Math.sin(A.dir) * A.v - Math.sin(B.dir) * B.v) * nx + (Math.cos(A.dir) * A.v - Math.cos(B.dir) * B.v) * nz;
+    const slip = (k, n) => { k.x += -tz * n; k.z += tx * n; }, [front, fw] = along > 0 ? [B, 1] : [A, -1]; // `fw`: verso in cui sta chi è davanti
+    slip(A, -wide * over * wa); slip(B, wide * over * wb); const ahead = over * Math.abs(along) * 0.5; if (front.v > -1) { front.x += tx * ahead; front.z += tz * ahead; }
     if (mates(A, B)) {
       // Spinta amica: chi tampona da dietro il compagno lo lancia avanti.
-      const [rear, front, f] = A.dist < B.dist ? [A, B, 1] : [B, A, -1], head = (Math.sin(rear.dir) * nx + Math.cos(rear.dir) * nz) * f;
-      if (closing > 1.5 && head > 0.6 && front.push <= 0 && front.spin <= 0 && front.done === null) { front.boost = Math.max(front.boost, 0.9); front.push = 4; emit(race, 'push', front, { by: rear.slot }); }
+      const [rear, first, f] = A.dist < B.dist ? [A, B, 1] : [B, A, -1], head = (Math.sin(rear.dir) * nx + Math.cos(rear.dir) * nz) * f;
+      if (closing > 1.5 && head > 0.6 && first.push <= 0 && first.spin <= 0 && first.done === null) { first.boost = Math.max(first.boost, 0.9); first.push = 4; emit(race, 'push', first, { by: rear.slot }); }
       continue;
     }
     race.rule.touch?.(race, A, B, (k) => blocked(race, k));
-    // Chi va addosso a un altro derapando finisce a capriole; chi viene tamponato no.
-    if (closing > CRASH) { const at = (k, f) => (Math.sin(k.dir) * nx + Math.cos(k.dir) * nz) * k.v * f, [who, other] = at(A, 1) > at(B, -1) ? [A, B] : [B, A]; if (sliding(who)) hit(race, who, 'schianto', other); }
-    const kick = (2.5 + Math.max(0, closing) * 0.55) * race.fx.rimbalzo * Math.max(A.own?.rimbalzo ?? 1, B.own?.rimbalzo ?? 1);
-    A.px -= nx * kick * wa; A.pz -= nz * kick * wa; B.px += nx * kick * wb; B.pz += nz * kick * wb;
-    if (closing > 4) emit(race, 'bump', A, { other: B.slot });
+    const kick = (3 + clamp(closing, 0, 14) * 0.3) * race.fx.rimbalzo * Math.max(A.own?.rimbalzo ?? 1, B.own?.rimbalzo ?? 1);
+    /** Porta la spinta di lato di `k` almeno a `want`, senza sommarla a ogni passo del contatto. */
+    const shove = (k, dir, want) => { const has = (k.px * -tz + k.pz * tx) * dir, add = Math.max(0, want - has) * dir; k.px += -tz * add; k.pz += tx * add; k.nudge = dir; };
+    shove(A, -side, kick * 2 * wa); shove(B, side, kick * 2 * wb);
+    if (closing > 2 && Math.abs(along) > 0.6) { const has = front.px * tx + front.pz * tz, add = Math.max(0, Math.min(closing, 10) * 0.35 - has); front.px += tx * add; front.pz += tz * add; }
+    // Il botto si sente e si conta una volta per contatto, a chi è andato addosso.
+    const pair = a * 8 + b, last = race.rubs.get(pair) ?? -9; race.rubs.set(pair, race.time);
+    if (closing > 2.5 && race.time - last > 0.4) { const at = (k, f) => (Math.sin(k.dir) * nx + Math.cos(k.dir) * nz) * k.v * f, [who, other] = at(A, 1) > at(B, -1) ? [A, B] : [B, A]; emit(race, 'bump', who, { other: other.slot, force: Math.min(1, closing / 14) }); }
   }
 }
 
