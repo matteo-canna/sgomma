@@ -25,6 +25,8 @@ jobs:
           app=$(find release -maxdepth 2 -name 'Sgomma.app' | head -1)
           codesign --verify --deep --strict "$app"
           lipo -archs "$app/Contents/MacOS/Sgomma" | grep x86_64 | grep arm64
+          # Dentro ci deve essere il gioco, non un archivio vuoto.
+          npx --no-install asar list "$app/Contents/Resources/app.asar" > dentro.txt; for f in /package.json /electron/main.js /server/local.js /shared/room.js /app-web/index.html /node_modules/ws/package.json; do grep -qx "$f" dentro.txt || { echo "Manca $f"; exit 1; }; done
           cp release/Sgomma-*-mac-universale.dmg Sgomma-mac.dmg
       - name: Installa e apre l'app come farebbe una persona
         run: |
