@@ -1,0 +1,127 @@
+{
+  "tribuna": [
+    {"id": "spintatifo", "nome": "Spinta del Tifo", "avviso": "LA TRIBUNA SPINGE L'ULTIMO!", "tipo": "regalo", "bersaglio": "ultimo", "secondi": 6, "effetti": {"velocita": 1.25, "oggetto": "turbo"}},
+    {"id": "bollamica", "nome": "Scudo Regalo", "avviso": "SCUDO GRATIS DALLA TRIBUNA!", "tipo": "regalo", "bersaglio": "scelto", "secondi": 6, "effetti": {"oggetto": "scudo", "rimbalzo": 1.8}},
+    {"id": "mollalancio", "nome": "Molla a Sorpresa", "avviso": "SALTO REGALO PER RIMONTARE!", "tipo": "regalo", "bersaglio": "ultimo", "secondi": 7, "effetti": {"oggetto": "molla", "gravita": 0.6}},
+    {"id": "trainoamico", "nome": "Calamita Tifo", "avviso": "CALAMITA DALLA TRIBUNA!", "tipo": "regalo", "bersaglio": "ultimo", "secondi": 6, "effetti": {"oggetto": "calamita", "velocita": 1.15}},
+    {"id": "ruoteoro", "nome": "Gomme d'Oro", "avviso": "CURVE MAGICHE IN REGALO!", "tipo": "regalo", "bersaglio": "scelto", "secondi": 8, "effetti": {"sterzo": 1.35, "velocita": 1.15}},
+    {"id": "razzoaiuto", "nome": "Razzo del Pubblico", "avviso": "UN RAZZO PER CHI INSEGUE!", "tipo": "regalo", "bersaglio": "ultimo", "secondi": 5, "effetti": {"oggetto": "razzo"}},
+    {"id": "giganteamico", "nome": "Super Kart", "avviso": "KART GIGANTE DALLA TRIBUNA!", "tipo": "regalo", "bersaglio": "scelto", "secondi": 7, "effetti": {"scala": 1.45, "rimbalzo": 2.4}},
+    {"id": "soffiomagico", "nome": "Vento a Favore", "avviso": "SOFFIO REGALO DAL DIVANO!", "tipo": "regalo", "bersaglio": "scelto", "secondi": 6, "effetti": {"oggetto": "soffio", "velocita": 1.18}},
+    {"id": "frenocapo", "nome": "Freno al Capo", "avviso": "LA TRIBUNA RALLENTA IL CAPO!", "tipo": "dispetto", "bersaglio": "primo", "secondi": 5, "effetti": {"velocita": 0.8}},
+    {"id": "saponetta", "nome": "Gomme Insaponate", "avviso": "SCIVOLONE SUL PRIMO POSTO!", "tipo": "dispetto", "bersaglio": "primo", "secondi": 6, "effetti": {"aderenza": 0.45}},
+    {"id": "minikart", "nome": "Kart Tascabile", "avviso": "KART RIMPICCIOLITO DAL TIFO!", "tipo": "dispetto", "bersaglio": "primo", "secondi": 7, "effetti": {"scala": 0.55, "rimbalzo": 2.2}},
+    {"id": "specchiouno", "nome": "Volante Matto", "avviso": "STERZO INVERTITO AL PRIMO!", "tipo": "dispetto", "bersaglio": "primo", "secondi": 5, "effetti": {"specchio": true, "velocita": 0.9}},
+    {"id": "piomboscherzo", "nome": "Zavorra Buffa", "avviso": "KART DI PIOMBO DALLA CURVA!", "tipo": "dispetto", "bersaglio": "scelto", "secondi": 6, "effetti": {"gravita": 1.45, "sterzo": 0.72}},
+    {"id": "rimbalzello", "nome": "Palla Matta", "avviso": "RIMBALZO PAZZO DALLA FOLLA!", "tipo": "dispetto", "bersaglio": "scelto", "secondi": 7, "effetti": {"rimbalzo": 2.8, "aderenza": 0.6}},
+    {"id": "frenoluna", "nome": "Rallenty sul Capo", "avviso": "IL PRIMO VOLA AL RALLENTY!", "tipo": "dispetto", "bersaglio": "primo", "secondi": 6, "effetti": {"velocita": 0.78, "gravita": 0.5}},
+    {"id": "girascherzo", "nome": "Giravolta", "avviso": "STERZO IPERSENSIBILE!", "tipo": "dispetto", "bersaglio": "scelto", "secondi": 6, "effetti": {"sterzo": 1.5, "aderenza": 0.55}},
+    {"id": "ondaalta", "nome": "Salti per Tutti", "avviso": "GRAVITÀ LEGGERA PER TUTTI!", "tipo": "tutti", "bersaglio": "tutti", "secondi": 8, "effetti": {"gravita": 0.45, "rimbalzo": 2.0}},
+    {"id": "bananaparty", "nome": "Pioggia di Banane", "avviso": "BANANE IN REGALO A TUTTI!", "tipo": "tutti", "bersaglio": "tutti", "secondi": 7, "effetti": {"oggetto": "banana", "velocita": 1.15}},
+    {"id": "autoscontro", "nome": "Tutti Giganti", "avviso": "KART GIGANTI E RIMBALZONI!", "tipo": "tutti", "bersaglio": "tutti", "secondi": 8, "effetti": {"scala": 1.5, "rimbalzo": 2.6}},
+    {"id": "caosspecchio", "nome": "Specchio Generale", "avviso": "TUTTI ALLO SPECCHIO!", "tipo": "tutti", "bersaglio": "tutti", "secondi": 5, "effetti": {"specchio": true, "velocita": 0.85}}
+  ],
+  "pazza": [
+    {"id": "pioggiacalamite", "nome": "Tiro alla Fune", "avviso": "CALAMITE PER TUTTI!", "secondi": 12, "effetti": {"oggetto": "calamita", "velocita": 1.12}},
+    {"id": "ventopazzo", "nome": "Tempesta di Soffi", "avviso": "SOFFI A RAFFICA!", "secondi": 11, "effetti": {"oggetto": "soffio", "rimbalzo": 2.2}},
+    {"id": "uragano", "nome": "Vento Lunare", "avviso": "SOFFI E SALTI ALTI!", "secondi": 12, "effetti": {"oggetto": "soffio", "gravita": 0.5}},
+    {"id": "aggancio", "nome": "Calamite Giganti", "avviso": "GIGANTI CON CALAMITA!", "secondi": 10, "effetti": {"oggetto": "calamita", "scala": 1.45}},
+    {"id": "festabanane", "nome": "Sagra della Banana", "avviso": "BUCCE OVUNQUE!", "secondi": 12, "effetti": {"oggetto": "banana", "aderenza": 0.65}},
+    {"id": "arcobalenomatto", "nome": "Pioggia di Vernice", "avviso": "VERNICE PER TUTTI!", "secondi": 10, "effetti": {"oggetto": "vernice", "velocita": 1.15}},
+    {"id": "temporale", "nome": "Cielo Elettrico", "avviso": "FULMINI IN LIBERTÀ!", "secondi": 9, "effetti": {"oggetto": "fulmine", "sterzo": 1.25}},
+    {"id": "trottole", "nome": "Valzer Pazzerello", "avviso": "CAPOGIRO A TUTTI!", "secondi": 10, "effetti": {"oggetto": "capogiro", "velocita": 0.88}},
+    {"id": "miniflipper", "nome": "Biglie Impazzite", "avviso": "MINI KART A FLIPPER!", "secondi": 12, "effetti": {"scala": 0.55, "rimbalzo": 2.9, "velocita": 1.15}},
+    {"id": "sumoghiaccio", "nome": "Sumo sul Ghiaccio", "avviso": "GIGANTI SU SAPONE!", "secondi": 11, "effetti": {"scala": 1.55, "aderenza": 0.45, "rimbalzo": 2.3}},
+    {"id": "piuma", "nome": "Kart Piuma", "avviso": "LEGGERI E VELOCISSIMI!", "secondi": 13, "effetti": {"gravita": 0.42, "velocita": 1.28, "sterzo": 1.25}},
+    {"id": "serpentone", "nome": "Sterzo a Molla", "avviso": "CURVE IPERSENSIBILI!", "secondi": 10, "effetti": {"sterzo": 1.5, "velocita": 1.1, "rimbalzo": 1.7}}
+  ],
+  "patata": {
+    "calmo": {"miccia": [15, 22], "perde": 2, "guadagno": 0.4, "velocita": 1.07, "tregua": 2.0, "quante": 1},
+    "normale": {"miccia": [11, 18], "perde": 3, "guadagno": 0.5, "velocita": 1.12, "tregua": 1.4, "quante": 1},
+    "scatenato": {"miccia": [8, 14], "perde": 4, "guadagno": 0.6, "velocita": 1.16, "tregua": 0.9, "quante": 2}
+  },
+  "tornei": [
+    {
+      "nome": "Festa di Primavera", "descrizione": "Piste luminose e facili con prima sfida alla Patata.",
+      "gare": [{"pista": "ciliegi", "modo": "gara"}, {"pista": "prato", "modo": "stelle"}, {"pista": "spiaggia", "modo": "patata"}, {"pista": "ciliegi", "modo": "corona"}]
+    },
+    {
+      "nome": "Patata Rovente", "descrizione": "Tre piste calde e una fresca, tutte all'inseguimento.",
+      "gare": [{"pista": "deserto", "modo": "patata"}, {"pista": "vulcano", "modo": "patata"}, {"pista": "sapone", "modo": "pazza"}, {"pista": "autunno", "modo": "patata"}]
+    },
+    {
+      "nome": "Coppa delle Bolle", "descrizione": "Scivolate, stelle e salti tra schiuma e neve.",
+      "gare": [{"pista": "sapone", "modo": "gara"}, {"pista": "ghiaccio", "modo": "stelle"}, {"pista": "sapone", "modo": "corona"}, {"pista": "autunno", "modo": "pazza"}]
+    },
+    {
+      "nome": "Sfida nella Giungla", "descrizione": "Curve tecniche e lavoro di squadra tra palme e stelle.",
+      "gare": [{"pista": "giungla", "modo": "gara"}, {"pista": "notte", "modo": "coppie"}, {"pista": "giungla", "modo": "patata"}, {"pista": "vulcano", "modo": "coppie"}]
+    },
+    {
+      "nome": "Voli d'Autunno", "descrizione": "Salti giganti sulle rampe e colpi di scena continui.",
+      "gare": [{"pista": "autunno", "modo": "gara"}, {"pista": "prato", "modo": "pazza"}, {"pista": "autunno", "modo": "stelle"}, {"pista": "deserto", "modo": "corona"}]
+    },
+    {
+      "nome": "Notte delle Risate", "descrizione": "Solo modalità da festa per serate rumorose sul divano.",
+      "gare": [{"pista": "notte", "modo": "patata"}, {"pista": "spiaggia", "modo": "pazza"}, {"pista": "ghiaccio", "modo": "corona"}, {"pista": "ciliegi", "modo": "stelle"}]
+    },
+    {
+      "nome": "Duo Perfetto", "descrizione": "Due gare a coppie e due sfide pazze per affiatarsi.",
+      "gare": [{"pista": "prato", "modo": "coppie"}, {"pista": "giungla", "modo": "coppie"}, {"pista": "sapone", "modo": "patata"}, {"pista": "notte", "modo": "pazza"}]
+    },
+    {
+      "nome": "Gran Giro 1.0", "descrizione": "Il meglio di Sgomma: ogni gara cambia mondo e regole.",
+      "gare": [{"pista": "ciliegi", "modo": "stelle"}, {"pista": "giungla", "modo": "corona"}, {"pista": "autunno", "modo": "patata"}, {"pista": "vulcano", "modo": "gara"}]
+    }
+  ],
+  "scalette": [
+    {
+      "minuti": 30,
+      "blocchi": [
+        {"minuti": 4, "cosa": "Scansione QR, scelta animale e prova volante.", "amici": 4},
+        {"minuti": 7, "cosa": "Riscaldamento: due gare classiche su Ciliegi e Prato.", "amici": 4},
+        {"minuti": 8, "cosa": "Due giri di Patata Bollente con Tribuna attiva.", "amici": 6},
+        {"minuti": 8, "cosa": "Doppio turno di Gara Pazza e Caccia alle Stelle.", "amici": 6},
+        {"minuti": 3, "cosa": "Premi buffi sul divano e rivincita lampo.", "amici": 6}
+      ]
+    },
+    {
+      "minuti": 60,
+      "blocchi": [
+        {"minuti": 5, "cosa": "Ingresso con QR, garage veloce e due parole sulle regole.", "amici": 6},
+        {"minuti": 10, "cosa": "Torneo Festa di Primavera con cambi turno e Tribuna.", "amici": 6},
+        {"minuti": 10, "cosa": "Sfida a Coppie due contro due con tifo dal divano.", "amici": 6},
+        {"minuti": 5, "cosa": "Pausa bibite e foto delle facce nel garage.", "amici": 6},
+        {"minuti": 12, "cosa": "Patata Bollente (normale poi scatenato) a rotazione.", "amici": 6},
+        {"minuti": 12, "cosa": "Gran Giro 1.0 finale con i quattro più in forma.", "amici": 6},
+        {"minuti": 6, "cosa": "Cerimonia premi buffi e cartolina della serata.", "amici": 6}
+      ]
+    },
+    {
+      "minuti": 120,
+      "blocchi": [
+        {"minuti": 8, "cosa": "Arrivo amici, QR sui telefoni e personalizzazione garage.", "amici": 8},
+        {"minuti": 16, "cosa": "Girone A e Girone B: due gare classiche a testa + Tribuna.", "amici": 8},
+        {"minuti": 16, "cosa": "Torneo Sfida nella Giungla a squadre 2 contro 2.", "amici": 8},
+        {"minuti": 10, "cosa": "Pausa spuntino e sfida amichevole sul record singolo.", "amici": 8},
+        {"minuti": 18, "cosa": "Maratona Patata Bollente: tutti giocano, gli altri votano.", "amici": 8},
+        {"minuti": 16, "cosa": "Notte delle Risate: Corona, Stelle e Gara Pazza a turni.", "amici": 8},
+        {"minuti": 10, "cosa": "Pausa veloce e scelta della variante a voce del divano.", "amici": 8},
+        {"minuti": 18, "cosa": "Finalissima Gran Giro 1.0 con Tribuna scatenata.", "amici": 8},
+        {"minuti": 8, "cosa": "Cerimonia dei premi buffi, album e cartolina ricordo.", "amici": 8}
+      ]
+    }
+  ],
+  "varianti": [
+    "Chi guida deve dire il nome del proprio animale ad ogni salto!",
+    "In Tribuna si vota solo a maggioranza gridata prima di toccare.",
+    "Vietato usare il tasto turbo per tutto il primo giro di gara.",
+    "Chi riceve la Patata Bollente fa 'Scottaaaa!' finché non la passa.",
+    "Chi guarda dal divano fa l'effetto sonoro di ogni rampa presa.",
+    "Prima di partire tutti scelgono lo stesso cappello nel garage.",
+    "Quando scatta un evento della Tribuna tutti battono due volte le mani.",
+    "Gara silenziosa: chi ride prima degli altri fa un verso d'animale!",
+    "Chi vince la gara inventa una regola a voce per la successiva.",
+    "A ogni sorpasso la persona superata deve dire 'Buon viaggio!'."
+  ]
+}

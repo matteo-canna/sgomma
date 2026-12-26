@@ -115,6 +115,9 @@ function openTab(k) {
   $('body').scrollTop = 0; if (k === 'garage') paintGarage(); if (k === 'album') paintAlbum(); spin.awake(k === 'garage' && !$('wait').hidden);
 }
 for (const b of $('tabs').children) b.onclick = () => { openTab(b.dataset.k); buzz(10); render(); };
+$('now').onclick = () => { $('play').scrollIntoView({ behavior: 'smooth', block: 'start' }); buzz(10); };
+$('stand').querySelector('img').src = img('tribuna');
+openTab('race');
 $('school').onclick = () => { link.send({ t: 'school' }); keepAwake(); };
 // Album: si riempie da solo a fine gara.
 const album = loadAlbum(store(KEEP_AS)); let found = [];
@@ -127,6 +130,7 @@ function paintAlbum() {
   const l = licence(album), games = album.tot.gare ?? 0, c = charById(st?.you?.char ?? char) ?? CHARS[0]; $('passFace').innerHTML = FACES[c.id]; $('passName').textContent = `Patente di ${st?.you?.name ?? $('name').value}, livello ${LEVEL(l.nome)}`;
   $('licence').textContent = l.nome; $('pass').querySelector('u').style.width = `${l.next ? (games / (games + l.next.left)) * 100 : 100}%`;
   $('licenceNext').textContent = l.next ? `${l.next.left === 1 ? 'Manca una gara' : `Mancano ${l.next.left} gare`} a «${l.next.nome}».` : 'Hai la patente più alta che c\'è!';
+  $('tally').querySelector('img').src = img('album'); $('tally').querySelector('b').textContent = `${CARDS.filter((c) => album.got.includes(c.id)).length} figurine su ${CARDS.length}`;
   $('cards').replaceChildren(...CARDS.map((c) => { const d = document.createElement('div'), n = progress(album, c), got = album.got.includes(c.id); d.className = `${c.rarita}${got ? ' got' : ''}`; d.innerHTML = `${cardArt(c)}<b></b><small></small><i><u style="width:${(n / c.quanto) * 100}%"></u></i>`; d.children[1].textContent = c.nome; d.children[2].textContent = got ? c.testo : `${c.testo} ${n}/${c.quanto}`; return d; }));
 }
 $('audio').lastElementChild.replaceChildren(...['pieno', 'basso', 'spento'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'vol', k }); buzz(15); }; return b; }));
@@ -167,7 +171,7 @@ function render() {
     $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
     $('stage').classList.toggle('king', !!you.crown); $('stage').classList.toggle('hot', !!you.spud);
     $('item').className = `btn${you.item ? ' full' : ''}${you.roll ? ' roll' : you.item ? ' ready' : ''}${$('item').classList.contains('on') ? ' on' : ''}`;
-    if ($('item').dataset.k !== `${you.item}`) { $('item').dataset.k = `${you.item}`; $('item').firstElementChild.innerHTML = ITEMS[you.item]?.svg ?? ''; }
+    if ($('item').dataset.k !== `${you.item}`) { $('item').dataset.k = `${you.item}`; $('item').firstElementChild.innerHTML = ITEMS[you.item]?.svg ?? ''; $('item').lastElementChild.textContent = you.item ? 'Usa' : ''; }
     return;
   }
   if (was !== phase) { if (phase === 'end') openTab('race'); was = phase; }
@@ -189,6 +193,7 @@ function wait(title, text) {
   $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); $('autogas').setAttribute('aria-checked', aid.gas); $('assist').setAttribute('aria-checked', aid.steer);
   const boss = !$('start').hidden;
   $('play').hidden = !boss || locked; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.id === st?.mode);
+  $('now').hidden = $('play').hidden; $('now').textContent = st?.mode ? `Si gioca: ${MODES[st.mode].name}. Cambia` : '';
   $('chaos').hidden = !boss; for (const b of $('caos').children) b.setAttribute('aria-pressed', b.dataset.k === st?.caos); $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
   $('next').hidden = !(free && st?.you && ($('play').hidden || st.next)); $('next').textContent = free && st?.mode ? `Si gioca: ${MODES[st.mode].name}${st.next ? `, ${trackById(st.next.k).name}` : ''}. ${MODES[st.mode].brief}` : '';
   $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }

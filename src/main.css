@@ -66,3 +66,9 @@ button:focus-visible { outline:3px solid #2f7de1; outline-offset:3px; }
 
 /* Il replay: due bande nere come al cinema, tutto lo schermo salta al tocco. */
 #film { position:fixed; inset:0; z-index:2; border:0; background:none; color:var(--cream); cursor:pointer; font:inherit; box-shadow:inset 0 11vh 0 #0d0e12,inset 0 -11vh 0 #0d0e12; } #film b { position:absolute; left:4vw; top:2.2vh; font:400 6vh/1.1 'Lilita One',sans-serif; color:var(--sun); animation:beatin .7s ease-in-out infinite alternate; } #film span { position:absolute; right:4vw; bottom:3.4vh; font-size:2.6vh; } @keyframes beatin { to { opacity:.55; } } .film #cast { bottom:2vh; z-index:3; left:4vw; transform:none; } @media (prefers-reduced-motion:reduce) { #film b { animation:none; } }
+
+/* Dalla critica di Gemini: a tre metri si deve capire tutto. */
+#rule u { display:block; height:8px; background:var(--sun); transform-origin:0 50%; animation:drain 3.2s linear both; } #rule span { font-size:clamp(21px,2.9vh,28px); } #rule img { aspect-ratio:16/7; }
+.split.t0::after,.split.t1::after { border-width:8px; }
+.slot small { position:absolute; left:50%; top:100%; transform:translate(-50%,-6px); background:var(--ink); color:var(--cream); border-radius:99px; padding:1px 10px 2px; font:800 clamp(12px,1.7vh,16px)/1.25 'Nunito Variable',sans-serif; white-space:nowrap; } .slot.roll small { display:none; }
+#teamHud.pazza strong { font-weight:400; } #teamHud.pazza:not(.warn) em { min-width:2.1em; text-align:right; }

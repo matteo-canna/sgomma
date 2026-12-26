@@ -1,6 +1,6 @@
 # Lista di lavoro di Claude: dalla 1.0 alla 1.2
 
-**Fatta** il 26 dicembre 2026, tutta insieme nella 1.2.0. Le consegne di Gemini del giro 1.0 non sono ancora arrivate: musiche, testi, eventi e piste nuove sono provvisori, scritti da Claude.
+**Fatta** il 26 dicembre 2026, tutta insieme nella 1.2.0. Le consegne di Gemini sono state unite nella 1.2.1: musiche, suoni, testi, sfide, figurine, tribuna, mini-regole, tornei e tre immagini. Restano fuori: Grande Circo (pista da modellare), Monte Formaggio (doppione della Luna di Formaggio), le sue scorciatoie (ci sono già quelle misurate), i quattro animali che esultano (ne mancano otto) e il palco (i premi sono già in scena).
 
 Scritta il 25 dicembre 2026, partendo dalla 0.9.3 pubblicata. La lista precedente è in `docs/lista-0.5-0.8.md`.
 Obiettivo: serate con amici. Partite immediate, più caos, nessuno che si annoia mentre aspetta.
@@ -29,7 +29,7 @@ Il pacchetto pesa 26,07 MB e il limite di Cloudflare è 26,21: restano 147 KB. S
 - [x] **Volti che cambiano:** occhi e testa del pilota reagiscono a colpi, sorpassi e vittoria.
 - [x] **Cartolina della serata** con titoli nuovi e il momento più buffo.
 - [x] 20 sfide lampo, 15 figurine e 4 premi buffi nuovi.
-- [ ] Le correzioni più gravi della critica di Gemini. Aspettano la sua consegna.
+- [x] Le correzioni più gravi della critica di Gemini. Fatte nella 1.2.1: bordi di squadra, mini-regola spiegata coi secondi, scelta della modalità in vista, nome dell'oggetto, trombetta, mappa senza pallini coperti, decimi a pari merito, CPU sul podio, album più chiaro. Non fatte: distacchi nascosti in quattro, sfondo scuro del telecomando, anteprima ferma del kart per risparmiare batteria.
 
 **Da Gemini:** testi e figurine (2), immagini (3).
 

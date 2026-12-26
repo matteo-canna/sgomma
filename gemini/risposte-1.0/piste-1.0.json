@@ -1,0 +1,48 @@
+[
+  {
+    "pista": {
+      "id": "formaggio", "name": "Monte Formaggio", "theme": "formaggio", "grip": 1, "mover": "cacio",
+      "points": [[0, -80], [0, 0], [0, 80], [-18, 146], [-72, 186], [-142, 188], [-204, 156], [-246, 98], [-262, 28], [-262, -44], [-238, -112], [-186, -162], [-120, -182], [-56, -164], [-18, -134]],
+      "pads": [{"f": 0.085, "lat": 0}, {"f": 0.36, "lat": -3}, {"f": 0.62, "lat": 3}, {"f": 0.85, "lat": 0}],
+      "ramps": [{"f": 0.095, "lat": 0, "w": 10}, {"f": 0.52, "lat": 0, "w": 10}],
+      "movers": [{"f": 0.24, "amp": 8, "speed": 0.75}, {"f": 0.48, "amp": 8, "speed": 0.8}, {"f": 0.74, "amp": 7, "speed": 0.7}]
+    },
+    "aspetto": {
+      "cielo": ["#fff0b8", "#8ad8ff", "#3e9bff"], "suolo": ["#fce38a", "#f5d673", "#ffecaa"], "strada": "#6c7ea3", "linea": "#fffdf2",
+      "cordoli": ["#e63946", "#fff6e2"], "sole": "#ffe07a",
+      "cartelloni": [["#e63946", "#fff6e2", "TUTTO CACIO"], ["#ffd21f", "#16181d", "BUCHI DOC!"], ["#38c2ff", "#ffffff", "FONDUTA VIP"], ["#ff7a1f", "#fff6e2", "SGOMMA!"]]
+    },
+    "arredi": [
+      {"nome": "fetta", "descrizione": "Grande spicchio triangolare di formaggio giallo oro con tre buchi tondi scavati sui lati e crosta arancione morbida.", "altezza": 6, "posto": "bosco"},
+      {"nome": "grattugia", "descrizione": "Torre metallica grigio chiaro a piramide arrotondata con manico rosso in cima e fori scuri ben visibili.", "altezza": 8, "posto": "bordo"},
+      {"nome": "pane", "descrizione": "Pagnotta tonda marrone dorato con tagli chiari sulla crosta, soffice e buffa ai margini della pista.", "altezza": 3.5, "posto": "bordo"},
+      {"nome": "topolino", "descrizione": "Statua giocattolo di un topolino grigio perla con grandi orecchie rosa che tiene sopra la testa un cubo di formaggio.", "altezza": 5, "posto": "bordo"},
+      {"nome": "montagna", "descrizione": "Enorme cima gialla di groviera con crateri rotondi color ambra, profilo ondulato e luce calda sul fondo.", "altezza": 48, "posto": "orizzonte"},
+      {"nome": "pentola", "descrizione": "Gigantesca pentola rossa da fonduta piena di crema gialla fumante con un forchettone gigante conficcato dentro.", "altezza": 26, "posto": "simbolo"}
+    ],
+    "ostacolo": {"id": "cacio", "nome": "una forma di cacio", "descrizione": "Enorme ruota di formaggio giallo vivo alta 2,4 metri con crosta rossa brillante, buchi tondi color ambra e due occhietti buffi che rotola di traverso sulla pista."}
+  },
+  {
+    "pista": {
+      "id": "circo", "name": "Grande Circo", "theme": "circo", "grip": 1, "mover": "birillo",
+      "points": [[0, -80], [0, 0], [0, 80], [24, 148], [86, 176], [148, 152], [192, 102], [236, 52], [298, 28], [346, -16], [344, -84], [296, -134], [228, -148], [160, -162], [92, -176], [28, -150]],
+      "pads": [{"f": 0.085, "lat": 0}, {"f": 0.34, "lat": -3}, {"f": 0.62, "lat": 3}, {"f": 0.78, "lat": -4}, {"f": 0.78, "lat": 4}],
+      "ramps": [{"f": 0.095, "lat": 0, "w": 10}, {"f": 0.355, "lat": 2, "w": 9}, {"f": 0.73, "lat": 0, "w": 10}, {"f": 0.8, "lat": -2, "w": 9}],
+      "movers": [{"f": 0.24, "amp": 8, "speed": 0.9}, {"f": 0.49, "amp": 9, "speed": 1.0}, {"f": 0.65, "amp": 8, "speed": 0.95}, {"f": 0.9, "amp": 8, "speed": 0.85}]
+    },
+    "aspetto": {
+      "cielo": ["#ffe8c2", "#78cfff", "#3394ff"], "suolo": ["#8ee0a4", "#7bd493", "#a3ebb6"], "strada": "#7c809e", "linea": "#fff8e0",
+      "cordoli": ["#e63946", "#ffd21f"], "sole": "#ffea94",
+      "cartelloni": [["#e63946", "#ffd21f", "GRAN CIRCO!"], ["#934dff", "#fff6e2", "POPCORN 100"], ["#ffd21f", "#16181d", "SALTA SU!"], ["#2f7de1", "#ffffff", "APPLAUSI!"]]
+    },
+    "arredi": [
+      {"nome": "palloni", "descrizione": "Mazzo di tre grandi palloncini tondi rosso, giallo e azzurro legati a un paletto di legno a strisce bianche.", "altezza": 7, "posto": "bosco"},
+      {"nome": "popcorn", "descrizione": "Carretto rosso e bianco a strisce con tettuccio giallo e una montagna tonda di popcorn color crema sopra.", "altezza": 4.5, "posto": "bordo"},
+      {"nome": "cannone", "descrizione": "Buffo cannone giocattolo blu lucido con stelle gialle su ruote rosse, puntato verso il cielo con una nuvoletta bianca.", "altezza": 5, "posto": "bordo"},
+      {"nome": "trampolino", "descrizione": "Grande tamburo tondo rosso e blu con tela gialla tesa in cima e molle laterali color argento.", "altezza": 3, "posto": "bordo"},
+      {"nome": "ruota", "descrizione": "Gigantesca ruota panoramica azzurra con cabine tonde multicolore che domina l'orizzonte sopra gli alberi.", "altezza": 44, "posto": "orizzonte"},
+      {"nome": "tendone", "descrizione": "Enorme tendone da circo con tetto conico a spicchi rossi e crema, bandierina gialla in punta e ghirlande luminose.", "altezza": 30, "posto": "simbolo"}
+    ],
+    "ostacolo": {"id": "birillo", "nome": "un birillo gigante", "descrizione": "Birillo da giocoliere alto 2,5 metri, pancia tonda bianca con due fasce rosso acceso, collare giallo e pomello blu in cima che saltella attraversando la strada."}
+  }
+]

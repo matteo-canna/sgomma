@@ -341,7 +341,7 @@ function endRace() {
   if (won && total) board.sort((a, b) => (teamOf(b) === total.win) - (teamOf(a) === total.win) || b.pts - a.pts);
   winner = duel ? ((won && total) || duel).win : null;
   if (won) { const last = board.filter((r) => players.has(r.pid)); if (last.length > 1) penalty = { pid: last.at(-1).pid, name: last.at(-1).name, text: waiting.penitenze[Math.floor(Math.random() * waiting.penitenze.length)] }; }
-  const scored = (k) => { const n = Math.floor(race.karts[k.slot].pts); return race.mode === 'corona' ? `${n} s di corona` : `${n} ${n === 1 ? 'punto' : 'punti'}`; };
+  const scored = (k) => { const { pts } = race.karts[k.slot], n = Math.floor(pts), even = race.karts.some((o) => o.slot !== k.slot && Math.floor(o.pts) === n && Math.floor(o.pts * 10) !== Math.floor(pts * 10)); if (even && ['corona', 'patata'].includes(race.mode)) return `${(Math.floor(pts * 10) / 10).toFixed(1).replace('.', ',')} ${race.mode === 'corona' ? 's di corona' : 'punti'}`; return race.mode === 'corona' ? `${n} s di corona` : `${n} ${n === 1 ? 'punto' : 'punti'}`; };
   order = (won ? board : rows).map((r) => r.pid).filter((id) => players.has(id));
   evening = board.slice(0, 8).map(({ name, char, pts, wins }) => ({ name, char, pts, wins }));
   results = rows.map((k) => ({ dare: !!dares.get(k.pid)?.done, slot: k.slot, char: k.char, name: k.name, cpu: !k.human, team: race.karts[k.slot].team, pts: duel && !k.human ? POINTS[rows.indexOf(k)] : k.pts, time: race.limit ? scored(k) : k.done === null ? (k.human ? 'Non arrivato' : '') : clock(k.done) }));
@@ -394,7 +394,7 @@ const teamLine = (pts, label = '') => `${label ? `<small>${label}</small>` : ''}
 function podium(board, teams) {
   $('podium').replaceChildren(...(teams ? [2, 0, 1, 3] : [1, 0, 2, 3]).filter((i) => board[i]).map((n) => {
     const r = board[n], i = teams ? Number(n > 1) : n, li = document.createElement('li'); li.className = `p${i + 1}`;
-    li.innerHTML = `<q></q>${FACES[r.char]}<strong></strong><div><b>${i + 1}º</b><small>${teams ? sides[r.team] : `${r.pts} punti`}</small></div>`;
+    li.innerHTML = `<q></q>${FACES[r.char]}<strong></strong><div><b>${i + 1}º</b><small>${teams ? sides[r.team] : `${r.pts} punti`}</small></div>`; if (!r.pid) li.querySelector('strong').insertAdjacentHTML('afterend', '<u class="cpu">CPU</u>');
     li.querySelector('strong').textContent = r.name; li.querySelector('q').textContent = i ? '' : quote(r.char, 'vittoria'); return li;
   }));
 }
@@ -413,8 +413,8 @@ function setViews() {
   $('huds').replaceChildren();
   for (const v of views) {
     if (v.slot === null) continue;
-    const k = race.karts[v.slot], el = document.createElement('div'); el.className = `hud${v.w < 1 ? ' split' : ''}${v.x > 0 ? ' r' : ''}`;
-    el.style.cssText = `left:${v.x * 100}%;top:${v.y * 100}%;width:${v.w * 100}%;height:${v.h * 100}%;--c:${charById(k.char).color};border-width:${v.y > 0 ? 3 : 0}px ${v.x === 0 && v.w < 1 ? 3 : 0}px ${v.y === 0 && v.h < 1 ? 3 : 0}px ${v.x > 0 ? 3 : 0}px`;
+    const k = race.karts[v.slot], el = document.createElement('div'); el.className = `hud${v.w < 1 ? ' split' : ''}${v.x > 0 ? ' r' : ''}${k.team === null ? '' : ` t${k.team}`}`;
+    el.style.cssText = `left:${v.x * 100}%;top:${v.y * 100}%;width:${v.w * 100}%;height:${v.h * 100}%;--c:${k.team === null ? charById(k.char).color : TEAM_COLORS[k.team]};border-width:${v.y > 0 ? 3 : 0}px ${v.x === 0 && v.w < 1 ? 3 : 0}px ${v.y === 0 && v.h < 1 ? 3 : 0}px ${v.x > 0 ? 3 : 0}px`;
     el.innerHTML = `<div class="paint" hidden>${SPLATS}</div><div class="who">${FACES[k.char]}<span></span></div><div class="slot" hidden></div><div class="lap"></div><div class="gap"></div><div class="pos"></div><div class="alert" hidden></div><div class="msg"></div><div class="task" hidden></div>`;
     if (k.team !== null) el.querySelector('.who').insertAdjacentHTML('beforeend', badge(k.team));
     el.querySelector('.who span').textContent = k.name; $('huds').append(el);
@@ -435,7 +435,8 @@ function topLine(line) {
   const m = race.mini ?? race.nextMini, wait = race.mini ? 0 : Math.ceil(race.miniAt - race.time);
   if (!m) return ['', ''];
   if (race.nextMini && race.mini) return [`${m.id}!`, `<span>${m.nome}</span>`];
-  return race.mini ? [m.id, `<span>${m.nome}</span><u style="animation-duration:${m.secondi}s"></u>`] : [`${m.id}${wait}`, `<em>Fra ${wait}</em><strong>${m.avviso}</strong>`];
+  if (race.mini) { const left = Math.max(1, Math.ceil(race.miniEnd - race.time)); return [`${m.id}:${left}`, `<strong>${m.avviso}</strong><em>${left} s</em><u style="animation-duration:${m.secondi}s;animation-delay:${(left - m.secondi).toFixed(2)}s"></u>`]; }
+  return [`${m.id}${wait}`, `<em>Fra ${wait}</em><strong>${m.avviso}</strong>`];
 }
 const CROWN = '<svg class="crown" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50V20l13 11L32 12l11 19 13-11v30z" fill="#ffd21f" stroke="#16181d" stroke-width="5" stroke-linejoin="round"/></svg>';
 const SPUD = '<svg class="crown" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 34C10 20 24 9 38 12s18 16 14 28-16 16-26 13S16 42 14 34z" fill="#d09a55" stroke="#16181d" stroke-width="5"/><path d="M26 28h1M40 24h1M36 40h1" stroke="#6b4423" stroke-width="7" stroke-linecap="round"/></svg>';
@@ -461,7 +462,7 @@ function drawHud() {
     const { k } = h, now = performance.now();
     setText(h, 'pos', k.place, (v) => { h.pos.innerHTML = `${v}<small>º</small>`; });
     setText(h, 'lap', school ? `Passo ${lesson(k.slot).n}/${STEPS.length}` : race.limit ? `${Math.floor(k.pts)} ${race.mode === 'corona' ? 's' : Math.floor(k.pts) === 1 ? 'punto' : 'punti'}` : `Giro ${k.lap}/${race.laps}`, (v) => { h.lap.textContent = v; });
-    setText(h, 'item', k.item, (v) => { if (v) h.slot.innerHTML = ITEMS[v].svg; h.slot.hidden = !v; });
+    setText(h, 'item', k.item, (v) => { if (v) h.slot.innerHTML = `${ITEMS[v].svg}<small>${ITEMS[v].name}</small>`; h.slot.hidden = !v; });
     setText(h, 'roll', k.roll > 0, (v) => { h.slot.classList.toggle('roll', v); h.slot.classList.toggle('ready', !v && !!k.item); });
     setText(h, 'trouble', k.dizzy > 0 ? 'dizzy' : k.glued > 0 ? 'glued' : '', (v) => { h.el.classList.toggle('dizzy', v === 'dizzy'); h.el.classList.toggle('glued', v === 'glued'); });
     // Distacco da chi precede: si aggiorna con calma, altrimenti i decimi ballano.
@@ -491,8 +492,10 @@ function drawMap() {
   if (race.crown) { const h = race.crown.holder, o = h === null ? race.crown : race.karts[h]; x.beginPath(); x.arc(X(o.x), Y(o.z), px * 0.095, 0, 7); x.fillStyle = 'rgb(255 210 31/.75)'; x.fill(); }
   for (const s of race.spuds ?? []) if (s.holder !== null) { const o = race.karts[s.holder]; x.beginPath(); x.arc(X(o.x), Y(o.z), px * 0.095, 0, 7); x.fillStyle = 'rgb(255 90 30/.85)'; x.fill(); }
   // Persone grandi e con l'iniziale, così si riconoscono anche senza distinguere i colori.
-  for (const k of [...race.karts].sort((a, b) => a.human - b.human || b.place - a.place)) {
-    const R = px * (k.human ? 0.062 : 0.032), cx = X(k.x), cy = Y(k.z); x.beginPath();
+  const dots = race.karts.map((k) => ({ k, x: X(k.x), y: Y(k.z), R: px * (k.human ? 0.062 : 0.032) }));
+  for (let n = 0; n < 4; n++) for (const a of dots) for (const b of dots) if (a.k.slot < b.k.slot && a.k.human && b.k.human) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), gap = (a.R + b.R) * 0.95 - d; if (gap > 0) { const ux = d > 0.5 ? dx / d : Math.cos(b.k.slot * 2.1), uy = d > 0.5 ? dy / d : Math.sin(b.k.slot * 2.1); a.x -= ux * gap / 2; a.y -= uy * gap / 2; b.x += ux * gap / 2; b.y += uy * gap / 2; } }
+  for (const { k, R, x: cx, y: cy } of dots.sort((a, b) => a.k.human - b.k.human || b.k.place - a.k.place)) {
+    x.beginPath();
     if (k.team === 1) { const q = R * 1.3; x.moveTo(cx, cy - q); x.lineTo(cx + q, cy); x.lineTo(cx, cy + q); x.lineTo(cx - q, cy); x.closePath(); } else x.arc(cx, cy, R, 0, 7);
     x.lineJoin = 'round'; x.strokeStyle = '#16181d'; x.lineWidth = px * (k.human ? 0.045 : 0.02); x.stroke(); if (k.human) { x.strokeStyle = k.team === null ? '#ffffff' : TEAM_COLORS[k.team]; x.lineWidth = px * 0.022; x.stroke(); }
     x.fillStyle = charById(k.char).color; x.fill();
@@ -579,7 +582,7 @@ function refresh() {
     const p = ps[i], c = p ? charById(p.char) : rest[i - ps.length], t = squad ? (p ? squad.teams.get(p.pid) : spare.shift()) : null, key = JSON.stringify([p?.name, p?.on, c.id, t, p === captain()]);
     if (li.dataset.k === key) return; li.dataset.k = key; li.className = p ? (p.on ? '' : 'gone') : 'cpu'; if (t !== null && t !== undefined) li.classList.add(`s${t}`);
     li.innerHTML = `<i>${CHARS.indexOf(c) + 1}</i><span><b></b><small></small></span>${t === null || t === undefined ? '' : badge(t)}`; li.firstChild.style.background = c.color;
-    li.querySelector('b').textContent = p ? p.name : 'Posto libero'; li.querySelector('small').textContent = p ? (p.on ? (p === captain() ? 'dà il via' : c.name) : 'scollegato') : `guida ${c.name}, computer`;
+    li.querySelector('b').textContent = p ? p.name : 'Posto libero'; li.querySelector('small').textContent = p ? (p.on ? (p === captain() ? `${c.name}, dà il via` : c.name) : 'scollegato') : `guida ${c.name}, computer`;
   });
   const count = tally();
   const top = Math.max(...Object.values(count));
@@ -593,7 +596,7 @@ function refresh() {
   $('boss').textContent = ready ? `oppure dal telefono di ${captain().name}` : '';
   $('start').disabled = !ready; $('start').textContent = !over ? 'Inizia la gara' : cupOn() ? 'Prossima gara' : cup ? 'Gara singola' : 'Rivincita';
   $('cup').hidden = cupOn(); $('school').hidden = over; $('prizes').hidden = !over || !hasPrizes(); $('mode').disabled = cupOn();
-  const m = MODES[modeNow()], face = `<img src="${modeImg(modeNow())}" alt=""><span><b>${m.name}</b><small>${modeNow() === 'coppie' ? `${badge(0)}${names[0]} – ${names[1]}${badge(1)}` : m.brief}</small></span>`; if ($('mode').dataset.k !== face) { $('mode').dataset.k = face; $('mode').innerHTML = face; }
+  const m = MODES[modeNow()], face = `<img src="${modeImg(modeNow())}" alt=""><span><b>${m.name}</b><small>${modeNow() === 'coppie' ? `${badge(0)}${names[0]} – ${names[1]}${badge(1)}` : m.brief}</small></span>${cupOn() ? '' : '<i>Cambia</i>'}`; if ($('mode').dataset.k !== face) { $('mode').dataset.k = face; $('mode').innerHTML = face; }
   for (const b of $('caos').children) b.setAttribute('aria-pressed', Number(b.dataset.n) === chaos); for (const b of $('modeList').children) b.setAttribute('aria-pressed', b.dataset.id === mode);
   $('ruleImg').src = modeImg(modeNow()); $('ruleName').textContent = m.name; $('ruleText').textContent = m.brief;
   if (!leaving) $('back').textContent = cupOn() ? 'Abbandona il torneo' : 'Torna al QR'; if (!leaving) $('quit').textContent = cupOn() ? 'Abbandona il torneo' : 'Esci dalla gara'; $('reset').hidden = cupOn();

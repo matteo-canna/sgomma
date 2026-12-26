@@ -44,3 +44,6 @@ html,body { height:100%; overflow:hidden; background:var(--asphalt); color:var(-
 .btn.pop { animation:pop .32s cubic-bezier(.2,1.4,.4,1); } @keyframes pop { from { scale:1.3; } }
 #stage.hot { animation:hot .55s ease-in-out infinite alternate; } @keyframes hot { from { box-shadow:inset 0 0 0 10px #ff5a1f; } to { box-shadow:inset 0 0 0 24px #ff5a1f; } }
 @media (prefers-reduced-motion:reduce) { #wheel.shake,.btn.pop { animation:none; } #stage.hot { animation:none; box-shadow:inset 0 0 0 16px #ff5a1f; } }
+
+#item b { position:absolute; bottom:calc(var(--d)*.02); font:400 calc(var(--d)*.2)/1 'Lilita One',sans-serif; color:var(--ink); } #item.full svg { transform:translateY(-14%); } #item.roll b { display:none; }
+#hint { font-weight:800; font-size:17px; background:rgb(22 24 29/.86); color:var(--cream); border-radius:99px; padding:5px 16px 6px; }
