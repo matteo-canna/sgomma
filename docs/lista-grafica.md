@@ -8,21 +8,22 @@ Sgomma resta un cartone: dal video si prende la luce, non la ruggine. Vincoli: 6
 - [ ] Foto fisse di Deserto, Spiaggia e Notte da usare come "prima".
 
 ## 1. Più resa, poco costo
-- [ ] **Luce di bordo** (Fresnel Rim Light): un filo di luce del sole sul contorno di piloti e kart, così si staccano dallo sfondo. Oggi manca.
-- [ ] **Luce che attraversa** (Subsurface Scattering): bandiere, tendoni, foglie e petali si accendono in controluce. Oggi manca.
-- [ ] **Fiamme del turbo più vere** (Emissive Bloom): il bagliore c'è già; le fiamme sono ancora coni. Nucleo quasi bianco, bordo sfumato, luce sull'asfalto.
-- [ ] **Aria nel Deserto** (Volumetric Fog): polvere bassa e raggi attorno al sole. Oggi c'è solo una foschia che cresce con la distanza. Versione finta e leggera, non nebbia vera.
+- [x] **Luce di bordo** (Fresnel Rim Light): un filo di luce del sole sul contorno di piloti e kart, così si staccano dallo sfondo. Oggi manca.
+- [x] **Luce che attraversa** (Subsurface Scattering): bandiere, tendoni, foglie e petali si accendono in controluce. Oggi manca.
+- [x] **Fiamme del turbo più vere** (Emissive Bloom): il bagliore c'è già; le fiamme sono ancora coni. Nucleo quasi bianco, bordo sfumato, luce sull'asfalto.
+- [x] **Aria nel Deserto** (Volumetric Fog): polvere bassa e raggi attorno al sole. Oggi c'è solo una foschia che cresce con la distanza. Versione finta e leggera, non nebbia vera.
 
 ## 2. Una pista campione: Deserto al tramonto
-Fatto il 25 dicembre 2026, non ancora pubblicato. Tutto dipende dalla voce `tramonto` nella ricetta del Deserto (`src/game/ricca/ricette.js`): toglierla spegne gli effetti, metterla in un'altra ricetta li accende lì. Il Deserto di notte e le altre piste non cambiano. Qui ci sono già anche luce di bordo, stoffa in controluce, fiamme nuove, polvere bassa e raggi del punto 1.
+Fatto e pubblicato con la 0.9.5; dalla 0.9.6 vale per tutte le piste. Ogni ricetta (`src/game/ricca/ricette.js`) ha la voce `luce`: contorni, colore dell'aria, foschia, raggi, grandezza del sole, rilievi. Le versioni di notte ne hanno una comune, al chiaro di luna.
 - [x] Sole basso davanti al rettilineo, ombre lunghe e cielo caldo (Soft Directional Shadows: le ombre ci sono già, cambia l'angolo).
 - [x] Sabbia con increspature e rocce con crepe più profonde (Procedural Noise e Normal Mapping: ci sono già, vanno rinforzati).
 - [x] Confronto prima e dopo.
-- [ ] Misura dei 60 fps in quattro a Mac freddo.
-- [ ] Matteo decide se portarlo sulle altre piste.
+- [x] Deserto fluido sul Mac di Matteo (0.9.5, a occhio).
+- [ ] 60 fps in quattro misurati sulle altre piste (0.9.6).
+- [x] Portato sulle altre piste, ognuna con la sua atmosfera.
 
 ## 3. Acqua
-- [ ] **Riflessi di luce sul fondo** (Water Caustics) nell'acqua bassa di Spiaggia, Giungla e Ciliegi.
+- [x] **Riflessi di luce sul fondo** (Water Caustics) nell'acqua bassa di Spiaggia, Giungla e Ciliegi.
 - [ ] **Riflesso della gara** (Planar Reflection): ridisegna la scena una seconda volta, in quattro riquadri costa troppo. Solo con uno o due giocatori, oppure finto.
 
 ## 4. Rifiniture

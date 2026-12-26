@@ -78,17 +78,23 @@ export function rimmed(m) {
   m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.rimC = RIM; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 rimC;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if(rimC.r>0.) ${EDGE('rimC').trim().replace(/^#if.*\n|\n#endif$/g, '')}`); };
   m.customProgramCacheKey = () => `orlo-${key}`; return m;
 }
-/** Aria del tramonto: polvere bassa sul suolo e foschia che si accende verso il sole e si dirada dalla parte opposta. `sun` e `glow` sono già scritti per lo shader. */
-export const HAZE = (sun, glow) => `\n#ifdef USE_FOG\n { float aF=smoothstep(fogNear,fogFar,vFogDepth),aL=.42*(1.-exp(-max(0.,vFogDepth-28.)*.008))*exp(-max(0.,vW.y)*.11),aD=dot(normalize(vW-cameraPosition),${sun}),aS=max(0.,aD),aT=.5+.5*aD; aS*=aS*aS; gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,${glow},aS*.8),1.-(1.-aF*(.72+.28*aT))*(1.-aL*(.25+1.05*aS))); }\n#endif\n`;
+/** Luce in controluce: `lRim` contorni, `lSun` verso il sole, `lGlow` colore dell'aria accesa, `lMist` quanta foschia bassa. */
+export const LIGHT = 'uniform vec3 lRim,lSun,lGlow; uniform float lMist;';
+/** Stoffa: lascia passare il sole che ha dietro. */
+export const CLOTH = `\n#if NUM_DIR_LIGHTS > 0\n totalEmissiveRadiance+=diffuseColor.rgb*lGlow*(.12+.95*smoothstep(0.,.9,-dot(normal,directionalLights[0].direction)));\n#endif\n`;
+/** Chiome e foglie: si accendono quando si guarda verso il sole. */
+export const LEAVES = `\n#if NUM_DIR_LIGHTS > 0\n { float lB=max(0.,-dot(normalize(vViewPosition),directionalLights[0].direction)); totalEmissiveRadiance+=diffuseColor.rgb*lGlow*lB*lB*lB*.34; }\n#endif\n`;
+/** Foschia bassa sul suolo, che si accende verso il sole e si dirada dalla parte opposta. */
+export const HAZE = `\n#ifdef USE_FOG\n { float aF=smoothstep(fogNear,fogFar,vFogDepth),aL=lMist*(1.-exp(-max(0.,vFogDepth-28.)*.008))*exp(-max(0.,vW.y)*.11),aD=dot(normalize(vW-cameraPosition),lSun),aS=max(0.,aD),aT=.5+.5*aD; aS*=aS*aS; gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,lGlow,aS*.8),1.-(1.-aF*(.72+.28*aT))*(1.-aL*(.25+1.05*aS))); }\n#endif\n`;
 
-/** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. `late`: dopo ruvidità e rilievo, per cambiarli. `haze`: foschia propria (vuole anche `color`). */
+/** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. `late`: dopo ruvidità e rilievo, per cambiarli. `haze`: foschia propria. */
 export function hook(m, { color = '', move = '', late = '', haze = '', key, mask = false, uniforms = {}, head = '' }) {
   m.onBeforeCompile = (s) => {
     s.uniforms.uT = CLOCK; Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 iw = vec3(0.);\n#ifdef USE_INSTANCING\n iw = instanceMatrix[3].xyz;\n#endif\n${move}
       vec4 wq = vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq = instanceMatrix*wq;\n#endif\n vW = (modelMatrix*wq).xyz;`);
-    if (color) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uT; ${head}
+    if (color || late || haze) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uT; ${head}
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>\n${color}`);
     if (late) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${late}`);

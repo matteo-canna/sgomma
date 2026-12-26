@@ -41,12 +41,18 @@ export function roadLook({ kind, c, line, joint }) {
 const SHORE = 'vec2 pu=(vW.xz-poolAt.xy)/poolAt.z+.5; float PP=texture2D(pool,pu).r, wob=(n2(vW.xz*.21)-.5)*.16+(n2(vW.xz*.7+uT*.12)-.5)*.05, S=PP+wob, I=smoothstep(-.012,.012,S), far2=smoothstep(170.,25.,distance(vW,cameraPosition));';
 const RIPPLE = (k) => `if(I>0.){ vec2 q1=vW.xz*.42+uT*vec2(.35,.18),q2=vW.xz*1.1-uT*vec2(.22,.4); float w0=n2(q1)+.45*n2(q2); vec2 dw=vec2(n2(q1+vec2(.2,0.))+.45*n2(q2+vec2(.3,0.))-w0,n2(q1+vec2(0.,.2))+.45*n2(q2+vec2(0.,.3))-w0); vec3 wn=normalize((viewMatrix*vec4(normalize(vec3(-dw.x*${k}*far2,1.,-dw.y*${k}*far2)),0.)).xyz); normal=normalize(mix(normal,wn,I)); }`;
 export const POOLS = {
-  acqua: ({ c, foam = 0.5, glow = 0, petals }) => ({
-    color: `${SHORE} vec3 wc=mix(${three(c[0])},${three(c[1])},smoothstep(.05,1.1,PP)); diffuseColor.rgb*=mix(1.,.7,smoothstep(-.17,-.02,S)*(1.-I));
+  // Vicino a riva si vede il fondo, con i riflessi di luce che ci ballano sopra; al largo il colore pieno e i luccichii del sole.
+  acqua: ({ c, foam = 0.5, glow = 0, petals, clear = 0.45, dance = 1.5 }) => ({
+    color: `${SHORE} vec3 wc=mix(${three(c[0])},${three(c[1])},smoothstep(.05,1.1,PP)); float shoal=smoothstep(.75,0.,PP);
+      if(I>0.){ wc=mix(wc,mix(diffuseColor.rgb,${three(c[0])},.45)*1.15,shoal*shoal*${clear.toFixed(2)});
+        float close=smoothstep(75.,30.,distance(vW,cameraPosition)); if(close>0.){ vec2 cp=mod(vW.xz*1.15+vec2(n2(vW.xz*.3),n2(vW.xz*.3+9.))*.9,6.2832)-250.,ci=cp; float cc=1.; for(int j=0;j<3;j++){ float ct=uT*.55*(1.-3.5/float(j+1)); ci=cp+vec2(cos(ct-ci.x)+sin(ct+ci.y),sin(ct-ci.y)+cos(ct+ci.x)); cc+=1./length(vec2(cp.x*.005/sin(ci.x+ct),cp.y*.005/cos(ci.y+ct))); } cc=1.17-pow(cc/3.,1.4); wc+=(wc+.12)*min(1.6,pow(abs(cc),6.))*close*mix(.18,1.,shoal)*${dance.toFixed(2)}; } } diffuseColor.rgb*=mix(1.,.7,smoothstep(-.17,-.02,S)*(1.-I));
       float tide=.05+.035*sin(uT*.8+n2(vW.xz*.05)*9.), fo=smoothstep(.055,0.,abs(S-tide))*(.55+.6*n2(vW.xz*1.6))+smoothstep(.03,0.,abs(S-tide-.13))*step(.5,n2(vW.xz*.5+3.))*.6; float cap=smoothstep(.80,.86,n2(vW.xz*vec2(.10,.28)+uT*.09))*smoothstep(.35,.9,PP)*far2; wc=mix(wc,vec3(1.),clamp((fo+cap)*${foam.toFixed(2)},0.,1.));
       ${petals ? `vec2 pc=floor(vW.xz*1.7+vec2(uT*.03,0.)); float pt=step(.86,h2(pc))*smoothstep(.36,.26,length((fract(vW.xz*1.7+vec2(uT*.03,0.))-.5)*vec2(1.,1.6)))*far2; wc=mix(wc,${three(petals)},pt);` : ''}
       diffuseColor.rgb=mix(diffuseColor.rgb,wc,I); ${glow ? `totalEmissiveRadiance+=wc*I*${glow.toFixed(2)};` : ''}`,
-    late: `roughnessFactor=mix(roughnessFactor,.08+(1.-far2)*.12,I); ${RIPPLE('1.5')}`,
+    late: `roughnessFactor=mix(roughnessFactor,.08+(1.-far2)*.12,I); ${RIPPLE('1.5')}
+      #if NUM_DIR_LIGHTS > 0
+      if(I>0.){ vec3 gv=normalize(vW-cameraPosition),gn=normalize(vec3((n2(vW.xz*1.9+uT*vec2(.9,.5))-.5)*.5,1.,(n2(vW.xz*1.7-uT*vec2(.4,.8)+5.)-.5)*.5)); float gs=max(0.,dot(reflect(gv,gn),lSun)); totalEmissiveRadiance+=lGlow*I*(pow(gs,90.)*1.5+pow(gs,700.)*4.)*smoothstep(260.,60.,distance(vW,cameraPosition)); }
+      #endif`,
   }),
   gelo: ({ c }) => ({
     color: `${SHORE} vec3 wc=mix(${three(c[0])},${three(c[1])},smoothstep(.05,.9,PP+.35*(n2(vW.xz*.12)-.5))); float k1=smoothstep(.035,.0,abs(n2(vW.xz*.11)-.5))+.6*smoothstep(.03,0.,abs(n2(vW.xz*.31+9.)-.5)); wc=mix(wc,vec3(.95,.99,1.),clamp(k1,0.,1.)*.75*far2+smoothstep(.12,0.,S)*.6); diffuseColor.rgb=mix(diffuseColor.rgb,wc,I);`,

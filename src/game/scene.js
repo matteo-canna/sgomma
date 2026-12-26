@@ -111,7 +111,7 @@ export function makeScene(canvas) {
     let next = worlds.get(track.id); worlds.delete(track.id); next ??= buildWorld(track); worlds.set(track.id, next);
     if (next !== world) { if (world) stage.remove(world.group); stage.add(next.group); world = next; }
     for (const [id, w] of worlds) if (worlds.size > 2 && w !== world) { w.drop(); worlds.delete(id); }
-    const W = world.W, L = W.light, key = W.id + !!W.night; rim.set(W.tramonto?.rim[0] ?? 0).multiplyScalar(W.tramonto?.rim[1] ?? 0); sky.set(W); effects.reset(W.dust, W.tramonto?.smoke);
+    const W = world.W, L = W.light, key = W.id + !!W.night; rim.set(W.luce.rim[0]).multiplyScalar(W.luce.rim[1]); sky.set(W); effects.reset(W.dust, W.luce.smoke);
     if (!airs.has(key)) { // la luce del cielo di questo mondo, riflessa da vernice e acqua
       const little = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), dome = makeSky().set({ ...W, sky: { ...W.sky, stars: 0 } }), floor = new THREE.Mesh(new THREE.CircleGeometry(800, 24).rotateX(-Math.PI / 2).translate(0, -30, 0), new THREE.MeshBasicMaterial({ color: L.floor }));
       little.add(dome, floor); airs.set(key, pm.fromScene(little, 0.02, 1, 1000).texture); pm.dispose(); for (const o of [dome, floor]) { o.geometry.dispose(); o.material.dispose(); }
@@ -189,7 +189,7 @@ export function makeScene(canvas) {
   };
   function buildKarts() {
     for (const o of karts) stage.remove(o);
-    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night) m.add(headlights()); if (world.W.tramonto) torch(m); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); stage.add(m); return m; });
+    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night) m.add(headlights()); torch(m); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); stage.add(m); return m; });
   }
   /** Chi è già in pista cambia vestito appena i modelli sono pronti. */
   function fetchKarts() { const mine = race; if (!wardrobe(race.karts).every(model)) dressReady(race.karts).then(() => { if (race === mine) buildKarts(); }); }

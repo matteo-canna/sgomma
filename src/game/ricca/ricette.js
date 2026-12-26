@@ -8,21 +8,26 @@ const BASE = {
   soil: ['#b98d57', '#dcb67e'], road: { kind: 'asfalto', c: ['#565a66', '#6d717c'], line: '#fbf6ea', rough: 0.78 }, curb: ['#fcf8ee', '#e02a24'], tyres: ['#fbf6ea', '#e5352b'],
   ads: [['#e8372c', '#fff6e2', 'SGOMMA'], ['#ffd21f', '#16181d', 'TURBO!'], ['#2f7de1', '#ffffff', 'DIVANO GP'], ['#fff6e2', '#e8372c', 'PECORA CLUB']],
   gate: { beam: '#2a2e39', trim: '#e0332a', post: '#fff6e2', ball: '#ffcf1f' }, tent: ['#e0332a', '#fff6e2'], flags: ['#ffd21f', '#e0332a', '#3d8bff', '#ffffff'], balloons: WARM, dust: ['#b99a63', '#4f9a35'],
-  wood: { n: 430, of: [] }, edge: [], rings: [], marks: [], clouds: { n: 26, emissive: '#cfdef5', c: null },
+  wood: { n: 430, of: [] }, edge: [], rings: [], marks: [],
+  // `luce`: rim = filo di luce sui contorni (colore, forza), glow = aria accesa verso il sole, mist = foschia bassa, rays = raggi, disc = grandezza del sole, relief/waves = rilievo di arredi e suolo.
+  luce: { rim: ['#fff0c8', 1.2], glow: '#fff2cc', mist: 0.15, rays: 0.4 }, clouds: { n: 26, emissive: '#cfdef5', c: null },
 };
 
 const DAY = {
   prato: {
+    // Mattina presto: sole fresco davanti, un velo di rugiada.
+    sun: [-0.36, 0.29, 0.88], light: { hemi: ['#cfe4ff', '#b3ab80', 1.05], sun: ['#ffe2a4', 3.9], env: 0.6, fog: ['#d8e8e4', 150, 780], floor: '#a39f86' },
+    sky: { low: '#fff0cc', mid: '#7fc6f8', high: '#3f86dd', halo: '#ffe2a0' }, luce: { rim: ['#ffeaa8', 2], glow: '#fff0bc', mist: 0.26, rays: 0.7, disc: 0.0016, waves: 1.25 },
     tufts: { c: ['#8bb85a', '#7aa84c', '#9cc468', '#6e9c46'], flowers: ['#ffffff', '#ffd84a', '#ff8fb8', '#ffffff'] },
     wood: { n: 430, of: [{ p: 'Quercia', a: 'natura', w: 0.72, c: GREENS, odd: ODD }, { p: 'Pioppo', a: 'natura', w: 0.28, c: GREENS, odd: ODD }, { p: 'Pino', a: 'natura', w: 5, grove: 3, c: ['#4fa564', '#439259', '#5fb56b'] }] },
     edge: [{ p: 'Cespuglio', a: 'natura', n: 250, s: [0.55, 0.65], c: GREENS, odd: ODD, wind: true }, { p: 'Sasso', a: 'natura', n: 62, s: [0.45, 0.8] }],
     rings: [{ dome: 2, low: '#8fb070', n: 30, far: [0, 80], s: [62, 50], sy: [26, 26], y: -6, c: ['#82b45c', '#73a653', '#98c26a'], trees: ['Quercia', 'Pino'], tc: ['#5c9e46', '#6bab4a', '#4f9152'] }, { dome: 5, low: '#e2ecf6', n: 22, far: [210, 60], s: [90, 60], sy: [75, 75], y: -8, c: ['#8fb9e6', '#a3c7ee', '#86aee0'] }],
   },
   deserto: {
-    // Tramonto: il sole sta basso in fondo al rettilineo di partenza. `tramonto` accende gli effetti che le altre piste non hanno.
+    // Tramonto: il sole sta basso in fondo al rettilineo di partenza.
     atlas: ['deserto'], sun: [0.13, 0.27, 0.95], light: { hemi: ['#c9c6f0', '#c98f58', 1.0], sun: ['#ffc885', 5.0], env: 0.55, fog: ['#f3b67c', 160, 920], floor: '#b07a52' },
     sky: { low: '#ffc47c', mid: '#b98cae', high: '#4a62b8', halo: '#ffb45a' },
-    tramonto: { rim: ['#ffb05e', 3], glow: '#ffd08a', smoke: '#ffd2a0', relief: 1.5, waves: 1.15 },
+    luce: { rim: ['#ffb05e', 3], glow: '#ffd08a', mist: 0.42, rays: 1, disc: 0.0034, smoke: '#ffd2a0', relief: 1.5, waves: 1.15, dunes: true, ember: true },
     ground: { kind: 'sabbia', c: ['#cf9a5c', '#e2b274', '#f2cf9a'], lo: [0.86, 0.8, 0.74], hi: [1.1, 1.05, 1.0], dry: [1.12, 0.84, 0.7], stripe: 0 }, soil: ['#c07a45', '#dc9a5c'],
     road: { kind: 'asfalto', c: ['#5f5a5e', '#7d7473'], line: '#fff6e0', rough: 0.88 }, curb: ['#ffe9c4', '#c2452d'], tyres: ['#ffe2b0', '#c2452d'],
     ads: [['#c2452d', '#ffe2b0', 'SGOMMA'], ['#ffc13a', '#3a1f16', 'TURBO!'], ['#1f8f8a', '#fff3dc', 'CACTUS COLA'], ['#fff0d8', '#c2452d', 'SETE?']],
@@ -35,8 +40,8 @@ const DAY = {
     air: { kind: 'polvere', n: 260, c: ['#ffd9a0'], size: 0.09, fall: 0.15, wind: [2.4, 0.8], alpha: 0.5 },
   },
   ghiaccio: {
-    atlas: ['ghiaccio'], sun: [-0.5, 0.5, 0.6], light: { hemi: ['#c4d8ff', '#9db4e4', 1.15], sun: ['#fff0dc', 2.7], env: 0.6, fog: ['#93b0e6', 120, 680], floor: '#b9cdee' },
-    sky: { low: '#b2ccf4', mid: '#4668bf', high: '#111a52', halo: '#ffd9c4', stars: 0.8, aurora: 1 }, glow: 2,
+    atlas: ['ghiaccio'], sun: [-0.36, 0.26, 0.9], light: { hemi: ['#c4d8ff', '#9db4e4', 1.15], sun: ['#ffe2d6', 3.5], env: 0.6, fog: ['#a9b2e6', 120, 700], floor: '#b9cdee' },
+    sky: { low: '#f3c6dc', mid: '#5a68c4', high: '#111a52', halo: '#ffd9c4', stars: 0.8, aurora: 1 }, luce: { rim: ['#a8f2ff', 2.2], glow: '#ffd6e6', mist: 0.3, rays: 0.5, disc: 0.0016, relief: 1.3, waves: 1.3 }, glow: 2,
     ground: { kind: 'neve', c: ['#dfe9fb', '#eef4ff', '#ffffff'], lo: [0.84, 0.9, 1.02], hi: [1.02, 1.02, 1.04], dry: [0.86, 0.94, 1.08], stripe: 0 }, soil: ['#b3c9ea', '#d3e2f8'],
     road: { kind: 'ghiaccio', c: ['#5f9cc9', '#9ccbe8'], line: '#ffffff', rough: 0.52 }, curb: ['#ffffff', '#2f4fd0'], tyres: ['#ffffff', '#3a56c8'],
     ads: [['#3a56c8', '#ffffff', 'SGOMMA'], ['#7fe0ff', '#14235c', 'TURBO!'], ['#ff5a6e', '#ffffff', 'IGLOO HOTEL'], ['#ffffff', '#3a56c8', 'FREDDINO']],
@@ -48,13 +53,13 @@ const DAY = {
     air: { kind: 'fiocco', n: 900, c: ['#ffffff'], size: 0.11, fall: 2.2, wind: [1.1, 0.4], flutter: 0.6, alpha: 0.9 },
   },
   spiaggia: {
-    atlas: ['spiaggia'], sun: [-0.5, 0.72, 0.42], light: { hemi: ['#d6f1ff', '#e8cf9a', 1.1], sun: ['#fff0c8', 3.9], env: 0.65, fog: ['#c6efff', 170, 840], floor: '#d9c79a' },
-    sky: { low: '#d9f6ff', mid: '#5ec9f8', high: '#1f83dc', halo: '#fff0c0' },
+    atlas: ['spiaggia'], sun: [-0.4, 0.5, 0.78], light: { hemi: ['#d6f1ff', '#e8cf9a', 1.1], sun: ['#ffeebc', 4.1], env: 0.65, fog: ['#c6efff', 170, 840], floor: '#d9c79a' },
+    sky: { low: '#d9f6ff', mid: '#5ec9f8', high: '#1f83dc', halo: '#fff0c0' }, luce: { rim: ['#fff4cc', 1.8], glow: '#fff3cc', mist: 0.12, rays: 0.6, disc: 0.0016, waves: 1.3 },
     ground: { kind: 'sabbia', c: ['#e3c284', '#f0d59b', '#fbe7b8'], lo: [0.9, 0.86, 0.82], hi: [1.05, 1.03, 1.0], dry: [0.98, 0.94, 0.86], stripe: 0 }, soil: ['#d8b06c', '#eccb8e'],
     road: { kind: 'assi', c: ['#a3764c', '#c99a68'], line: '#fff8e4', rough: 0.72 }, curb: ['#fff8e8', '#18a9b8'], tyres: ['#fff6e2', '#ff6b4a'],
     ads: [['#ff6b4a', '#fff6e2', 'SGOMMA'], ['#ffd21f', '#16313d', 'TURBO!'], ['#12a5b8', '#ffffff', 'GRANCHIO BAR'], ['#fff6e2', '#ff6b4a', 'CREMA 50+']],
     gate: { beam: '#0f6f86', trim: '#ff6b4a', post: '#fff6e2', ball: '#ffcf1f' }, tent: ['#12a5b8', '#fff6e2'], flags: ['#ffd21f', '#ff6b4a', '#12a5b8', '#ffffff'], dust: ['#f0d9a4', '#e2bf7c'],
-    pool: { look: 'acqua', sea: 44, c: ['#4fe0d8', '#0f7fc4'], foam: 1 },
+    pool: { look: 'acqua', sea: 44, c: ['#3fe0d6', '#0b74c0'], foam: 1, clear: 0.6 },
     tufts: { n: 3600, c: ['#9cc06a', '#86b05c', '#b3cf7c', '#8fb866'] },
     wood: { n: 210, spread: 60, of: [{ p: 'Palma', w: 1, c: ['#58c251', '#6fd05a', '#46b05a'], s: [0.85, 0.6], wind: true, lean: true }, { p: 'Ombrellone', w: 0.42, c: ['#ff5a4a', '#ffc72b', '#2f9de8', '#ff8fc0', '#38c08a'], s: [1.3, 0.3] }, { p: 'Scoglio', w: 0.22, s: [0.9, 1.4] }] },
     edge: [{ p: 'Stella', n: 60, s: [0.7, 0.6], c: ['#ff7a4a', '#ffb03b', '#ff6f91'] }, { p: 'Scoglio', n: 34, s: [0.4, 0.5] }, { p: 'Castello', n: 12, s: [0.9, 0.5], c: ['#ff5a4a', '#ffd21f', '#2f9de8'] }, { p: 'Ombrellone', n: 24, s: [1.2, 0.2], c: ['#ff5a4a', '#ffc72b', '#2f9de8', '#ff8fc0'], out: 3 }],
@@ -62,8 +67,8 @@ const DAY = {
     rings: [{ dome: 2, low: '#cfd9a0', n: 11, far: [170, 160], s: [34, 40], sy: [18, 26], y: -7, c: ['#6fc27c', '#82cc86', '#5cb574'], trees: null }], clouds: { n: 24, emissive: '#d8efff', c: null },
   },
   notte: {
-    atlas: ['notte', 'ghiaccio'], night: true, lamps: true, sun: [-0.5, 0.62, 0.45], light: { hemi: ['#a4b0ff', '#5a5898', 1.7], sun: ['#c9d4ff', 2.1], env: 0.55, fog: ['#3a3a80', 90, 560], floor: '#2c3260' },
-    sky: { low: '#5a4a9c', mid: '#26256a', high: '#0a0c2c', halo: '#aab8ff', stars: 1, moon: 1 }, glow: 2.6,
+    atlas: ['notte', 'ghiaccio'], night: true, lamps: true, sun: [-0.34, 0.29, 0.9], light: { hemi: ['#a4b0ff', '#5a5898', 1.7], sun: ['#c9d4ff', 2.1], env: 0.55, fog: ['#3a3a80', 90, 560], floor: '#2c3260' },
+    sky: { low: '#5a4a9c', mid: '#26256a', high: '#0a0c2c', halo: '#aab8ff', stars: 1, moon: 1 }, luce: { rim: ['#a4bcff', 2.4], glow: '#8c96ff', mist: 0.32, waves: 1.2 }, glow: 2.6,
     ground: { kind: 'erba', c: ['#33507a', '#406394', '#5a7fae'], lo: [0.8, 0.86, 0.95], hi: [1.15, 1.05, 1.15], dry: [1.2, 0.86, 1.3], stripe: 0.08 }, soil: ['#4d4a7c', '#655f98'],
     road: { kind: 'asfalto', c: ['#3f4263', '#565a80'], line: '#6df3ff', rough: 0.62, glow: 1.4 }, curb: ['#8ffaff', '#6a3dff'], tyres: ['#7cf5ff', '#ffd21f'],
     ads: [['#6a3dff', '#ffffff', 'SGOMMA'], ['#ffd21f', '#1a1440', 'TURBO!'], ['#00c2d8', '#0c1038', 'FANTASMI SRL'], ['#ff5fae', '#ffffff', 'BUH!']], adGlow: 0.55,
@@ -77,8 +82,8 @@ const DAY = {
     air: { kind: 'lucciola', n: 260, c: ['#fff29a', '#a8ff9a', '#8ff5ff'], size: 0.16, fall: -0.05, wind: [0.2, 0.1], flutter: 1.6, low: true, hot: 2.2 },
   },
   vulcano: {
-    atlas: ['vulcano'], sun: [0.3, 0.5, 0.72], light: { hemi: ['#c4b2ec', '#8a5a5c', 1.45], sun: ['#ffd9b4', 2.9], env: 0.6, fog: ['#8c4a6a', 110, 760], floor: '#4c3038' },
-    sky: { low: '#ff9a62', mid: '#8a3a68', high: '#22123a', halo: '#ffb878' }, glow: 2.4,
+    atlas: ['vulcano'], sun: [-0.3, 0.27, 0.91], light: { hemi: ['#c4b2ec', '#8a5a5c', 1.45], sun: ['#ffb27a', 3.9], env: 0.6, fog: ['#8c4a6a', 110, 760], floor: '#4c3038' },
+    sky: { low: '#ff9a62', mid: '#8a3a68', high: '#22123a', halo: '#ffa85c' }, luce: { rim: ['#ff9040', 3], glow: '#ff9c58', mist: 0.4, rays: 0.8, disc: 0.003, smoke: '#d9b0a0', relief: 1.5, waves: 1.4 }, glow: 2.4,
     ground: { kind: 'roccia', c: ['#443e4c', '#575060', '#746c7a'], lo: [0.8, 0.78, 0.82], hi: [1.12, 1.05, 1.02], dry: [1.35, 0.82, 0.7], stripe: 0 }, soil: ['#5a3a34', '#7a4a3c'],
     road: { kind: 'asfalto', c: ['#5a5868', '#757284'], line: '#ffe680', rough: 0.7 }, curb: ['#ffd98a', '#d9431c'], tyres: ['#ffd21f', '#e8441c'],
     ads: [['#ff5a1a', '#fff3dc', 'SGOMMA'], ['#ffd21f', '#2b1216', 'TURBO!'], ['#8a1f24', '#ffd98a', 'TIZZONE GRILL'], ['#fff3dc', '#d9431c', 'SCOTTA!']], adGlow: 0.15,
@@ -90,8 +95,8 @@ const DAY = {
     air: { kind: 'brace', n: 420, c: ['#ff7a1a', '#ffb23a', '#ff4a10'], size: 0.09, fall: -1.4, wind: [0.9, 0.5], flutter: 0.8, hot: 3 },
   },
   ciliegi: {
-    atlas: ['ciliegi'], sun: [-0.6, 0.55, 0.4], light: { hemi: ['#f0e6ff', '#c9b0a8', 1.1], sun: ['#ffe6cc', 3.6], env: 0.6, fog: ['#f3e2f2', 150, 760], floor: '#bfae9c' },
-    sky: { low: '#ffe9f1', mid: '#b4d6fc', high: '#6ba6ee', halo: '#ffe0d0' },
+    atlas: ['ciliegi'], sun: [-0.4, 0.28, 0.87], light: { hemi: ['#f0e6ff', '#c9b0a8', 1.1], sun: ['#ffd9b8', 3.9], env: 0.6, fog: ['#f6d8e0', 150, 780], floor: '#bfae9c' },
+    sky: { low: '#ffdcd8', mid: '#c3bdf4', high: '#6f96e6', halo: '#ffd0b8' }, luce: { rim: ['#ffd2dc', 2.2], glow: '#ffdccc', mist: 0.28, rays: 0.8, disc: 0.0022, waves: 1.2 },
     ground: { kind: 'erba', c: ['#7aa858', '#98be6c', '#bcd48c'], lo: [0.84, 0.92, 0.82], hi: [1.1, 1.06, 1.0], dry: [1.5, 1.0, 1.35], stripe: 0.09 }, soil: ['#c9a892', '#e2c8b4'],
     road: { kind: 'asfalto', c: ['#6a6a80', '#82829a'], line: '#fffdf7', rough: 0.74 }, curb: ['#fff8fb', '#e63e86'], tyres: ['#fff2f7', '#e63e86'],
     ads: [['#e63e86', '#ffffff', 'SGOMMA'], ['#ffd21f', '#3a1a2c', 'TURBO!'], ['#4a5670', '#ffd9e8', 'TÈ DELLE 5'], ['#fff2f7', '#e63e86', 'OCA CLUB']],
@@ -105,13 +110,13 @@ const DAY = {
     air: { kind: 'petalo', n: 420, c: ['#ffc4dc', '#ffa8ca', '#ffffff'], size: 0.13, fall: 1.0, wind: [1.6, 0.7], flutter: 1.1, alpha: 0.95 },
   },
   giungla: {
-    atlas: ['giungla', 'spiaggia'], sun: [0.5, 0.74, -0.35], light: { hemi: ['#d8ffe6', '#7fa860', 1.1], sun: ['#ffeaa8', 3.9], env: 0.55, fog: ['#c4ead2', 130, 700], floor: '#6f8a50' },
-    sky: { low: '#e4f8dc', mid: '#7cd6dc', high: '#2f92cc', halo: '#fff0a8' },
+    atlas: ['giungla', 'spiaggia'], sun: [0.4, 0.46, 0.8], light: { hemi: ['#d8ffe6', '#7fa860', 1.1], sun: ['#ffeaa8', 3.6], env: 0.55, fog: ['#c4ead2', 130, 700], floor: '#6f8a50' },
+    sky: { low: '#e4f8dc', mid: '#7cd6dc', high: '#2f92cc', halo: '#fff0a8' }, luce: { rim: ['#f6ffa0', 1.9], glow: '#f6f4b0', mist: 0.4, rays: 1, disc: 0.0016, relief: 1.2, waves: 1.2 },
     ground: { kind: 'erba', c: ['#3f7a3c', '#5a9a48', '#84b85c'], lo: [0.72, 0.88, 0.72], hi: [1.12, 1.1, 0.86], dry: [1.25, 1.05, 0.6], stripe: 0 }, soil: ['#8a6a42', '#a98a58'],
     road: { kind: 'lastre', c: ['#b3a078', '#d9c89c'], joint: '#6f8a48', line: '#fff6da', rough: 0.86 }, curb: ['#fff2cc', '#e8931a'], tyres: ['#fff2cc', '#e8931a'],
     ads: [['#e8931a', '#ffffff', 'SGOMMA'], ['#ffd21f', '#173a24', 'TURBO!'], ['#1f8f6a', '#fff2cc', 'LIANA AIR'], ['#fff2cc', '#c0561a', 'TOTEM TOUR']],
     gate: { beam: '#4a3420', trim: '#e8931a', post: '#d9c89c', ball: '#ffcf1f' }, tent: ['#1f8f6a', '#fff2cc'], flags: ['#ffd21f', '#e8931a', '#1f8f6a', '#ff4a5e'], balloons: null, dust: ['#b39a6a', '#4f9a35'],
-    pool: { look: 'acqua', n: 0.6, scale: 0.014, away: 9, c: ['#5fd6b8', '#1f7f86'], foam: 0.25 },
+    pool: { look: 'acqua', n: 0.6, scale: 0.014, away: 9, c: ['#4fd2b0', '#17747c'], foam: 0.25 },
     tufts: { n: 21000, c: ['#6cb04e', '#5a9c42', '#84c05c', '#4f8f3e'], flowers: ['#ff5f8a', '#ffd84a', '#ff8a3a', '#ffffff'] },
     wood: { n: 400, of: [{ p: 'Gigante', w: 1, c: ['#5fb048', '#4fa04a', '#7cc254'], wind: true, out: 3 }, { p: 'Palma', a: 'spiaggia', w: 0.5, c: ['#58b84a', '#46a84e'], wind: true, lean: true }, { p: 'Foglione', w: 0.5, c: ['#4fae4a', '#6cc04a'], s: [1, 1.2] }] },
     edge: [{ p: 'Felce', n: 260, s: [0.6, 0.7], c: ['#6cc04a', '#58ac44', '#86d05a'], wind: true }, { p: 'Foglione', n: 170, s: [0.55, 0.7], c: ['#4fae4a', '#6cc04a', '#3f9c50'], wind: true }, { p: 'Rovina', n: 16, s: [0.8, 0.5], out: 2 }],
@@ -120,8 +125,8 @@ const DAY = {
     air: { kind: 'lucciola', n: 150, c: ['#fff6b0'], size: 0.07, fall: -0.05, wind: [0.4, 0.2], flutter: 1.2, hot: 1.2 },
   },
   sapone: {
-    atlas: ['sapone'], sun: [-0.45, 0.74, 0.4], light: { hemi: ['#d8f2ff', '#8cc4d0', 0.85], sun: ['#fff2da', 3.0], env: 0.55, fog: ['#c4f0f4', 210, 1000], floor: '#8fc8d0' },
-    sky: { low: '#d4f8f6', mid: '#7ccdfb', high: '#4a86ea', halo: '#fff2f8' },
+    atlas: ['sapone'], sun: [-0.38, 0.52, 0.77], light: { hemi: ['#d8f2ff', '#8cc4d0', 0.85], sun: ['#fff2da', 3.0], env: 0.55, fog: ['#c4f0f4', 210, 1000], floor: '#8fc8d0' },
+    sky: { low: '#d4f8f6', mid: '#7ccdfb', high: '#4a86ea', halo: '#fff2f8' }, luce: { rim: ['#ffd4f4', 1.9], glow: '#ffeaf8', mist: 0.16, rays: 0.6, disc: 0.0016 },
     ground: { kind: 'piastrelle', c: ['#58c4b8', '#74d6c8', '#a4eadc'], lo: [0.86, 0.94, 1.0], hi: [1.06, 1.02, 1.0], dry: [1.35, 0.85, 1.12], stripe: 0, rough: 0.34 }, soil: ['#9fdcdc', '#c8f4f0'],
     road: { kind: 'mosaico', c: ['#4a68d0', '#6a8ae8'], joint: '#a4bcfa', line: '#ffffff', rough: 0.36 }, curb: ['#ffffff', '#ff9e1b'], tyres: ['#ffffff', '#ff8fc0'],
     ads: [['#ff8fc0', '#ffffff', 'SGOMMA'], ['#ffd21f', '#1d3a6b', 'TURBO!'], ['#4a86e8', '#ffffff', 'PAPERA SPA'], ['#ffffff', '#ff6fae', 'SPLASH!']],
@@ -133,8 +138,8 @@ const DAY = {
     rings: [{ p: 'Schiuma', n: 30, far: [0, 80], s: [22, 14], sy: [18, 14], y: -6 }, { dome: 5, low: '#c4ecf4', n: 20, far: [190, 60], s: [90, 50], sy: [70, 60], y: -8, c: ['#a8dcf0', '#c0c8f8', '#b0ece4'] }], clouds: { n: 24, emissive: '#e4f8ff', c: null },
   },
   autunno: {
-    atlas: ['autunno'], sun: [-0.7, 0.44, -0.36], light: { hemi: ['#ffeed6', '#b8894a', 1.05], sun: ['#ffcf8e', 4.0], env: 0.6, fog: ['#f2dfc0', 130, 700], floor: '#b08a50' },
-    sky: { low: '#fff0d2', mid: '#a4cdf0', high: '#4c86d4', halo: '#ffd08a' },
+    atlas: ['autunno'], sun: [-0.38, 0.25, 0.89], light: { hemi: ['#ffeed6', '#b8894a', 1.05], sun: ['#ffc478', 4.5], env: 0.6, fog: ['#f2dfc0', 130, 700], floor: '#b08a50' },
+    sky: { low: '#ffe0a8', mid: '#bcc0dc', high: '#5a84cc', halo: '#ffc468' }, luce: { rim: ['#ffb858', 2.7], glow: '#ffd994', mist: 0.4, rays: 1, disc: 0.003, smoke: '#ffe0b8', waves: 1.3 },
     ground: { kind: 'erba', c: ['#a8883e', '#c4a24e', '#dcc06c'], lo: [0.84, 0.82, 0.7], hi: [1.12, 1.04, 0.92], dry: [1.2, 0.8, 0.55], stripe: 0.07 }, soil: ['#9a6a3c', '#bd8a52'],
     road: { kind: 'asfalto', c: ['#5e6470', '#767c88'], line: '#fff9e6', rough: 0.78 }, curb: ['#fff6e0', '#d93d2b'], tyres: ['#fff2cc', '#d9601f'],
     ads: [['#d93d2b', '#fff2cc', 'SGOMMA'], ['#ffc12b', '#2b1a10', 'TURBO!'], ['#3f6f3a', '#fff2cc', 'CALDARROSTE'], ['#fff2cc', '#d9601f', 'ZUCCA BAR']],
@@ -150,7 +155,7 @@ const DAY = {
 
 /** Di notte: la stessa pista al chiaro di luna, con i lampioni accesi. */
 const nightly = (r) => ({
-  ...r, night: true, tramonto: null, lamps: true, sun: [-0.45, 0.62, 0.5], glow: Math.max(2.6, r.glow), adGlow: 0.5, balloons: null, atlas: [...new Set([...(r.atlas ?? []), 'notte'])],
+  ...r, night: true, lamps: true, luce: { rim: ['#9db6ff', 1.8], glow: '#7f8fe0', mist: 0.3 }, sun: [-0.45, 0.62, 0.5], glow: Math.max(2.6, r.glow), adGlow: 0.5, balloons: null, atlas: [...new Set([...(r.atlas ?? []), 'notte'])],
   light: { hemi: ['#93a8ee', '#474c78', 1.2], sun: ['#b9caff', 1.75], env: 0.5, fog: ['#2f3d74', 90, 560], floor: '#2a3050' }, sky: { low: '#4a5a9c', mid: '#1f2a62', high: '#080c28', halo: '#a8b8ff', stars: 1, moon: 1 },
   road: { ...r.road, glow: 0.7 }, clouds: r.clouds && { n: 12, emissive: '#3f4a80', c: ['#9aa6e0'] }, air: r.air?.hot ? r.air : { kind: 'lucciola', n: 200, c: ['#fff29a', '#c8ff9a'], size: 0.14, fall: -0.05, wind: [0.2, 0.1], flutter: 1.6, low: true, hot: 2 }, float: { p: 'Lanterna', a: 'notte', n: 40, y: [16, 50], s: [0.8, 0.8] },
 });
