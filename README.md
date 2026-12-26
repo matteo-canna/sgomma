@@ -21,7 +21,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Tornei:** quello libero di 4 gare o gli otto già pronti, con piste e modalità miste. Chi arriva ultimo ha una penitenza.
 - **Caos:** calmo, normale o scatenato cambia quante scatole ci sono e cosa esce.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
-- **Dodici piste**, con scorciatoie rischiose su Prato, Deserto e Vulcano.
+- **Tredici piste**, con scorciatoie rischiose su Prato, Deserto e Vulcano.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo al rallentatore: un tocco lo salta.
 - **Garage, album, patente:** sul telefono di ognuno. Le decorazioni cambiano solo l'aspetto.
@@ -40,7 +40,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 | `npm run dist:mac` | Crea il DMG |
 
 ## Pubblicare un aggiornamento
-1. `npm version 1.2.2 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
+1. `npm version 1.3.1 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
 2. `npm test`, poi `npm run deploy`: pubblica insieme il sito e il pacchetto per le app Mac. Il pacchetto deve restare sotto 25 MiB (limite di Cloudflare per file): oltre, la compilazione si ferma prima di pubblicare.
 3. Alla prossima apertura ogni app scarica la versione nuova e riparte. Se è senza rete, o il file è rovinato, parte con quella che ha.
 

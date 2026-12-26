@@ -1,6 +1,6 @@
 # Lista di lavoro di Claude: dalla 1.0 alla 1.2
 
-**Fatta** il 26 dicembre 2026, tutta insieme nella 1.2.0. Le consegne di Gemini sono state unite nella 1.2.1: musiche, suoni, testi, sfide, figurine, tribuna, mini-regole, tornei e tre immagini. Restano fuori: Grande Circo (pista da modellare), Monte Formaggio (doppione della Luna di Formaggio), le sue scorciatoie (ci sono già quelle misurate), i quattro animali che esultano (ne mancano otto) e il palco (i premi sono già in scena).
+**Fatta** il 26 dicembre 2026, tutta insieme nella 1.2.0. Le consegne di Gemini sono state unite nella 1.2.1: musiche, suoni, testi, sfide, figurine, tribuna, mini-regole, tornei e tre immagini. Grande Circo, la tredicesima pista, è nella 1.3.0. Restano fuori: Monte Formaggio (doppione della Luna di Formaggio), le sue scorciatoie (ci sono già quelle misurate), i quattro animali che esultano (ne mancano otto) e il palco (i premi sono già in scena).
 
 Scritta il 25 dicembre 2026, partendo dalla 0.9.3 pubblicata. La lista precedente è in `docs/lista-0.5-0.8.md`.
 Obiettivo: serate con amici. Partite immediate, più caos, nessuno che si annoia mentre aspetta.

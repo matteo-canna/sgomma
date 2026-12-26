@@ -180,6 +180,20 @@ const DAY = {
     rings: [{ p: 'Montagna', n: 18, far: [40, 90], s: [0.7, 0.6], sy: [0.6, 0.6], y: -5 }, { p: 'Montagna', n: 14, far: [230, 60], s: [1.2, 0.7], sy: [1.1, 0.7], y: -7 }], clouds: null,
     air: { kind: 'polvere', n: 160, c: ['#ffe8b0'], size: 0.06, fall: -0.1, wind: [0.3, 0.2], alpha: 0.6 },
   },
+  circo: {
+    // Il Grande Circo: idea, tracciato e colori di Gemini. Tendoni, ruota panoramica e prato di menta.
+    atlas: ['circo'], sun: [-0.5, 0.5, 0.7], light: { hemi: ['#eaf4ff', '#a8d89a', 1.05], sun: ['#ffea94', 3.6], env: 0.6, fog: ['#e4ecff', 180, 880], floor: '#9ad4a0' },
+    sky: { low: '#fff0d8', mid: '#78cfff', high: '#3394ff', halo: '#fff0b8' }, luce: { rim: ['#fff0c0', 1.6], glow: '#fff0cc', mist: 0.12, rays: 0.6, disc: 0.0016 },
+    ground: { kind: 'erba', c: ['#4fb06a', '#7bd493', '#a3ebb6'], lo: [0.94, 0.96, 0.92], hi: [1.04, 1.03, 1.0], dry: [1.06, 1.0, 0.86], stripe: 0.12, rough: 0.95 }, soil: ['#d8b070', '#efd59c'],
+    road: { kind: 'asfalto', c: ['#686c8c', '#8488a8'], line: '#fff8e0', rough: 0.8 }, curb: ['#e63946', '#ffd21f'], tyres: ['#e63946', '#fff6e2'],
+    ads: [['#e63946', '#ffd21f', 'GRAN CIRCO!'], ['#934dff', '#fff6e2', 'POPCORN 100'], ['#ffd21f', '#16181d', 'SALTA SU!'], ['#2f7de1', '#ffffff', 'APPLAUSI!']],
+    gate: { beam: '#e63946', trim: '#ffd21f', post: '#fff6e2', ball: '#2f7de1' }, tent: ['#e63946', '#fff6e2'], flags: ['#ffd21f', '#e63946', '#38c2ff', '#ffffff'], dust: ['#e8d09a', '#ffffff'],
+    wood: { n: 240, of: [{ p: 'Palloni', w: 1, s: [0.8, 0.7] }, { p: 'Tendina', w: 0.5, s: [0.8, 0.9], c: ['#e63946', '#2f7de1', '#934dff', '#ff8f2a', '#3fc48a'] }, { p: 'Popcorn', w: 0.4, s: [0.9, 0.5] }, { p: 'Cannone', w: 0.22, s: [0.9, 0.5] }, { p: 'Tamburo', w: 0.35, s: [0.8, 0.7] }] },
+    edge: [{ p: 'Palla', n: 64, s: [0.55, 0.5], c: ['#e63946', '#ff8f2a', '#934dff', '#3fc48a'] }, { p: 'Tamburo', n: 40, s: [0.4, 0.3] }, { p: 'Popcorn', n: 22, s: [0.7, 0.3], face: true }],
+    arches: { p: 'Arco', n: 2, s: 17.6 }, marks: [{ p: 'Tendone', n: 1, s: 1.6, r: 28 }, { p: 'Cannone', n: 2, s: 2.6, r: 10 }, { p: 'Tendina', n: 3, s: 2.4, r: 10, c: ['#2f7de1', '#934dff', '#ff8f2a'] }],
+    rings: [{ p: 'Collina', n: 17, far: [60, 90], s: [0.8, 0.5], sy: [0.6, 0.4], y: -4, c: ['#8fdca4', '#a8e6b4', '#7ccf96'] }, { p: 'Ruota', n: 5, far: [70, 50], s: [1, 0.3], sy: [1, 0.3], y: -1 }, { p: 'Collina', n: 14, far: [230, 70], s: [1.5, 0.7], sy: [1.2, 0.6], y: -8, c: ['#b4e4dc', '#c4ecd8'] }], clouds: { n: 24, emissive: '#eaf2ff', c: null },
+    air: { kind: 'polvere', n: 160, c: ['#ffffff'], size: 0.07, fall: 0.4, wind: [0.6, 0.3], alpha: 0.6 },
+  },
 };
 
 /** Di notte: la stessa pista al chiaro di luna, con i lampioni accesi. */
