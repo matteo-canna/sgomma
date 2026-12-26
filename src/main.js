@@ -473,6 +473,7 @@ function drawMap() {
   const x = c.getContext('2d'), f = (px * 0.77) / mapBounds.s, X = (v) => px / 2 - (v - mapBounds.cx) * f, Y = (v) => px / 2 - (v - mapBounds.cz) * f;
   x.clearRect(0, 0, px, px); x.beginPath(); for (let i = 0; i <= track.N; i += 6) { const j = i % track.N; i ? x.lineTo(X(track.x[j]), Y(track.z[j])) : x.moveTo(X(track.x[j]), Y(track.z[j])); } x.closePath();
   x.lineJoin = 'round'; x.strokeStyle = '#16181d'; x.lineWidth = px * 0.075; x.stroke(); x.strokeStyle = '#fff6e2'; x.lineWidth = px * 0.04; x.stroke();
+  x.setLineDash([px * 0.03, px * 0.025]); x.strokeStyle = '#7ddc8a'; x.lineWidth = px * 0.022; for (const c of track.cuts) { x.beginPath(); x.moveTo(X(c.x), Y(c.z)); x.lineTo(X(c.x + c.fx * c.len), Y(c.z + c.fz * c.len)); x.stroke(); } x.setLineDash([]);
   for (const s of race.stars ?? []) if (s.off <= 0) { x.beginPath(); x.arc(X(s.x), Y(s.z), px * (s.punti === 3 ? 0.02 : 0.012), 0, 7); x.fillStyle = s.punti === 3 ? '#ff7a1f' : '#e0a800'; x.fill(); }
   if (race.crown) { const h = race.crown.holder, o = h === null ? race.crown : race.karts[h]; x.beginPath(); x.arc(X(o.x), Y(o.z), px * 0.095, 0, 7); x.fillStyle = 'rgb(255 210 31/.75)'; x.fill(); }
   for (const s of race.spuds ?? []) if (s.holder !== null) { const o = race.karts[s.holder]; x.beginPath(); x.arc(X(o.x), Y(o.z), px * 0.095, 0, 7); x.fillStyle = 'rgb(255 90 30/.85)'; x.fill(); }
@@ -531,6 +532,8 @@ function events() {
     if (e.type === 'steal' && e.item) note(who, `Rubato: ${ITEMS[e.item].name}!`);
     if (e.type === 'robbed') { note(who, 'Oggetto rubato!'); if (human) play('coronapersa', 'hit'); }
     if (e.type === 'tow') note(who, 'In scia!', 0.9);
+    if (e.type === 'cut') { note(who, 'Scorciatoia!', 1.2); if (human) { play('scorciatoia', 'boost'); fx(e.slot, 'boost'); } say('scorciatoia', who.name, race.time); }
+    if (e.type === 'cutmiss' && human) say('sbaglia', who.name, race.time);
     if (e.type === 'spud') { note(who, 'Patata! Passala!', 1.4); if (human) { play('patata', 'pickup'); fx(e.slot, 'spud'); } }
     if (e.type === 'spudpass') { note(who, 'Passata!', 1); if (human) say('patata', who.name, race.time); }
     if (e.type === 'spudboom') { play('scoppio', 'boom'); note(who, e.n ? `Boom! -${e.n}` : 'Boom!', 1.6); say('scoppio', who.name, race.time); if (human) fx(e.slot, 'hit'); }
@@ -540,7 +543,7 @@ function events() {
     if (e.type === 'go') { bigText('Via!'); play('via', 'go'); }
     else if (e.type === 'overtake' || e.type === 'lead') { if (human) { play(e.type === 'lead' ? 'primo' : 'sorpasso'); const foe = !race.limit && !sides && who.pid && race.karts.find((k) => k.place === who.place + 1); if (foe?.pid && rivalOf(duels, who.pid, [foe.pid])) say('rivale', who.name, race.time, '', foe.name); else if (!race.limit) say('sorpasso', who.name, race.time); } }
     else if (e.type === 'zap') { play('zap'); const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-    else if (['crown', 'crownlost', 'star', 'starlost', 'blown', 'robbed', 'spud', 'spudpass', 'spudboom'].includes(e.type)) { /* già suonati qui sopra */ }
+    else if (['crown', 'crownlost', 'star', 'starlost', 'blown', 'robbed', 'spud', 'spudpass', 'spudboom', 'cut', 'cutmiss'].includes(e.type)) { /* già suonati qui sopra */ }
     else if (human || e.type === 'boom') play(...(e.type === 'bump' && e.other !== undefined ? ['tamponamento', 'bump'] : e.type === 'finish' ? ['traguardo', 'finish'] : e.type === 'use' ? [e.item === 'turbo' ? 'boost' : e.item, 'use'] : [e.type]));
     if (e.type === 'push' && human) { play('spinta', 'boost'); say('spinta', race.karts[e.slot].name, race.time); }
     if (e.type === 'glue' && human) say('colla', race.karts[e.slot].name, race.time);

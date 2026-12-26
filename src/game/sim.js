@@ -1,5 +1,6 @@
 import { CHARS } from './characters.js';
 import { LAST, MODES, NORMAL, RULES } from './modes.js';
+import { CUT } from './track.js';
 
 export const DT = 1 / 60;
 export const LAPS = 3;
@@ -52,7 +53,7 @@ export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode 
       x: p.x, z: p.z, h: p.h, dir: p.h, v: 0, px: 0, pz: 0, ox: p.x, oz: p.z, oh: p.h,
       idx: track.locate(p.x, p.z, track.N - Math.round(-d / track.step)), dist: d, lat, lap: 1, place: i + 1,
       y: 0, oy: 0, vy: 0, air: 0, shield: 0, small: 0, paint: 0, dizzy: 0, pad: 0, glued: 0, leap: 0, tow: 0, towed: false, wake: null, slid: 0, let: 0,
-      boost: 0, drift: 0, charge: 0, spin: 0, safe: 0, pull: 0, prey: null, gust: 0, pts: 0, ease: 1, own: null, ownFor: 0, worst: 0, stat: {}, item: null, roll: 0, off: false, wrong: 0, stuck: 0,
+      boost: 0, drift: 0, charge: 0, spin: 0, safe: 0, pull: 0, prey: null, gust: 0, pts: 0, ease: 1, own: null, ownFor: 0, cut: null, want: null, tried: -1, worst: 0, stat: {}, item: null, roll: 0, off: false, wrong: 0, stuck: 0,
       done: null, steer: 0, aiLat: (rng() - 0.5) * 8, aiItem: 0, skill: 0.92 + rng() * 0.045,
     });
   });
@@ -207,7 +208,7 @@ function drive(race, k) {
     const g = gap(track, m.d, k.dist);
     if (g > 0 && g < 34) { const at = moverLat(m, race.time + g / Math.max(8, k.v)); if (Math.abs(at - lat) < 3.6) lat = at > 0 ? at - 5 : at + 5; }
   }
-  const p = track.at(k.dist + look, lat);
+  const way = shortcut(race, k, look), p = way ?? track.at(k.dist + look, lat);
   const err = wrap(Math.atan2(p.x - k.x, p.z - k.z) - k.h);
   if (k.item && k.roll <= 0) {
     k.aiItem -= DT;
@@ -225,6 +226,18 @@ function drive(race, k) {
   return { s: k.dizzy > 0 ? clamp(s * 0.6 + Math.sin(race.time * 6) * 0.5, -1, 1) : s, g: !(Math.abs(err) > 0.75 && k.v > 18), b: false };
 }
 const HALF_AI = 5.5;
+/** Il computer prova la scorciatoia ogni tanto, più spesso se è indietro. Restituisce il punto da seguire, o null. */
+function shortcut(race, k, look) {
+  const { track } = race; if (!track.cuts.length || k.done !== null) return null;
+  const ahead = (c, m) => ({ x: c.x + c.fx * m, z: c.z + c.fz * m });
+  if (k.cut !== null) { const c = track.cuts[k.cut]; return ahead(c, track.along(c, k.x, k.z)[0] + Math.min(look, 14)); }
+  for (const [i, c] of track.cuts.entries()) {
+    const g = gap(track, c.d0, k.dist); if (g > 70 || g < -14) { if (k.want === i) k.want = null; continue; }
+    if (k.want === null && k.tried !== k.lap && g > 40) { k.tried = k.lap; if (!race.limit && k.leap <= 0 && race.rng() < [0.06, 0.14, 0.24, 0.4][k.place - 1]) k.want = i; }
+    if (k.want === i) { const m = track.along(c, k.x, k.z)[0]; return m < -46 ? track.at(k.dist + look, -c.side * 4) : ahead(c, m + 13); } // da lontano ci si allarga, poi si segue la sua linea
+  }
+  return null;
+}
 
 /** Regalo o dispetto della Tribuna a un solo kart (`k` null = a tutti): vale `secondi`, sopra alle regole della gara. */
 export function bestow(race, k, { effetti, secondi }) {
@@ -248,10 +261,10 @@ function aided(race, k, input) {
   if (!k.aid || (!k.aid.gas && !k.aid.steer)) return input;
   const out = { s: input.s, g: input.g || (!!k.aid.gas && !input.b), b: input.b };
   if (k.aid.steer && k.spin <= 0) {
-    const { track } = race, p = track.at(k.dist + 9 + k.v * 0.42, clamp(k.lat, -6, 6));
+    const { track } = race, c = k.cut === null ? null : track.cuts[k.cut], m = c && track.along(c, k.x, k.z)[0] + 12, p = c ? { x: c.x + c.fx * m, z: c.z + c.fz * m } : track.at(k.dist + 9 + k.v * 0.42, clamp(k.lat, -6, 6));
     const road = clamp(-wrap(Math.atan2(p.x - k.x, p.z - k.z) - k.h) * 2.4, -1, 1) * mirror(race, k);
     // Mani ferme: guida la strada. Vicino al bordo l'aiuto cresce.
-    const w = Math.abs(input.s) < 0.1 ? 0.85 : 0.3 + 0.45 * clamp((Math.abs(k.lat) - 5) / 4, 0, 1);
+    const w = Math.abs(input.s) < 0.1 ? 0.85 : 0.3 + 0.45 * (c ? 0.3 : clamp((Math.abs(k.lat) - 5) / 4, 0, 1));
     out.s = input.s * (1 - w) + road * w;
     out.calm = Math.abs(input.s) < 0.2; // a mani ferme non si derapa
   }
@@ -314,7 +327,7 @@ function moveKart(race, k, input) {
     k.v -= k.v * 2.6 * DT;
   } else if (racing) {
     // Derapata: parte da sola entrando in curva a tutta velocità. Finisce raddrizzando, frenando o quando la curva è finita.
-    const bend = track.curv[(k.idx + Math.round((4 + k.v * 0.2) / track.step)) % track.N], side = Math.sign(s);
+    const bend = k.cut !== null ? 0 : track.curv[(k.idx + Math.round((4 + k.v * 0.2) / track.step)) % track.N], side = Math.sign(s);
     if (!k.drift && !flying && !k.off && k.glued <= 0 && !input.b && input.g && !input.calm && Math.abs(s) > SLIDE.steer && bend * side > SLIDE.bend && k.v > full * SLIDE.speed && !(k.auto && blockedAhead(race, k))) { k.drift = side; k.charge = 0; k.let = 0; emit(race, 'drift', k); }
     if (k.drift) {
       k.let = s * k.drift < 0.1 || (bend * k.drift < SLIDE.out && track.curv[k.idx] * k.drift < SLIDE.out) ? k.let + DT : 0;
@@ -341,9 +354,10 @@ function moveKart(race, k, input) {
   k.x += (Math.sin(k.dir) * k.v + k.px) * DT;
   k.z += (Math.cos(k.dir) * k.v + k.pz) * DT;
   k.px -= k.px * 5 * DT; k.pz -= k.pz * 5 * DT;
-  place(race, k);
+  place(race, k); enterCut(race, k);
 
-  if (Math.abs(k.lat) > track.wall - 1.2) {
+  if (k.cut !== null) follow(race, k);
+  else if (Math.abs(k.lat) > track.wall - 1.2) {
     const side = Math.sign(k.lat), over = Math.abs(k.lat) - (track.wall - 1.2), i = k.idx;
     k.x += track.tz[i] * side * over; k.z -= track.tx[i] * side * over;
     const th = Math.atan2(track.tx[i], track.tz[i]), rel = wrap(k.dir - th);
@@ -351,6 +365,7 @@ function moveKart(race, k, input) {
     if (into > CRASH && sliding(k) && hit(race, k, 'schianto')) k.dir = k.h = th; // riparte già dritto
     else if (into > 0) {
       if (into > 9) emit(race, 'bump', k);
+      const lost = track.cuts.some((c) => { const [m] = track.along(c, k.x, k.z); return side === c.side && m > -12 && m < 26; }); if (lost && into > 7 && k.missed !== k.lap) { k.missed = k.lap; k.want = null; emit(race, 'cutmiss', k); }
       k.v *= 1 - Math.min(0.5, into * 0.012);
       k.dir = wrap(th + (Math.abs(rel) > Math.PI / 2 ? Math.PI : 0));
       k.h = wrap(k.h + wrap(k.dir - k.h) * 0.12);
@@ -358,15 +373,15 @@ function moveKart(race, k, input) {
     place(race, k);
   }
   jump(race, k);
-  k.off = Math.abs(k.lat) > track.half + 0.4 && k.y <= 0;
+  k.off = k.y <= 0 && (k.cut !== null ? k.rough : Math.abs(k.lat) > track.half + 0.4);
   if (k.off && racing) lasts(k, 'grass');
 
   if (!racing) return;
-  const facing = Math.cos(wrap(k.h - Math.atan2(track.tx[k.idx], track.tz[k.idx])));
+  const facing = Math.cos(wrap(k.h - (k.cut !== null ? track.cuts[k.cut].h : Math.atan2(track.tx[k.idx], track.tz[k.idx]))));
   k.wrong = facing < -0.35 && k.v > 4 ? k.wrong + DT : 0;
   k.stuck = input.g && k.spin <= 0 && Math.abs(k.v) < 2.5 && race.time > 2 ? k.stuck + DT : 0;
   if (k.stuck > 2) {
-    const p = track.at(k.dist, 0);
+    k.cut = k.want = null; const p = track.at(k.dist, 0);
     Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, ox: p.x, oz: p.z, oh: p.h, y: 0, oy: 0, vy: 0, leap: 0, v: 6, stuck: 0, safe: 1.5 });
     place(race, k);
   }
@@ -394,7 +409,34 @@ function jump(race, k) {
   for (const p of track.pads) if (Math.abs(gap(track, k.dist, p.d)) < 3 && Math.abs(k.lat - p.lat) < 2.8) { k.boost = Math.max(k.boost, 0.9); k.pad = 1; emit(race, 'boost', k); }
 }
 
+/** Mezza larghezza a `s` metri dall'inizio: l'ingresso è a imbuto, così basta puntarla bene. */
+const mouth = (s) => CUT.half + 2.6 * clamp((14 - s) / 14, 0, 1);
+/** Si imbocca uscendo dalla strada nel punto giusto, con il muso nella direzione giusta. */
+function enterCut(race, k) {
+  if (k.cut !== null || k.spin > 0) return; const { track } = race;
+  for (const [i, c] of track.cuts.entries()) {
+    if (k.lat * c.side < track.half - 1 || k.v < 6) continue; const [s, n] = track.along(c, k.x, k.z), turn = Math.abs(wrap(k.dir - c.h));
+    if (s > -3 && s < 22 && Math.abs(n) < mouth(s) + 0.4 && turn < 0.7 && turn < Math.abs(wrap(k.dir - Math.atan2(track.tx[k.idx], track.tz[k.idx])))) { k.cut = i; k.cutAt = race.time; k.scrapes = 0; k.drift = 0; k.charge = 0; return; }
+  }
+}
+/** Dentro la scorciatoia: la distanza percorsa scorre più in fretta di quella sull'asfalto. Fuori dalla fascia centrale si rallenta come sull'erba. */
+function follow(race, k) {
+  const { track } = race, c = track.cuts[k.cut]; let [s, n] = track.along(c, k.x, k.z);
+  const edge = mouth(s) - 0.9;
+  if (Math.abs(n) > edge && Math.abs(k.lat) > track.half + 1.5) {
+    const side = Math.sign(n), over = Math.abs(n) - edge; k.x -= -c.fz * side * over; k.z -= c.fx * side * over; n -= side * over;
+    const rel = wrap(k.dir - c.h), into = -Math.sin(rel) * side * k.v;
+    if (into > 0) { if (into > 7) { emit(race, 'bump', k); k.scrapes++; } k.v *= 1 - Math.min(0.4, into * 0.02); k.dir = wrap(c.h + (Math.abs(rel) > Math.PI / 2 ? Math.PI : 0)); k.h = wrap(k.h + wrap(k.dir - k.h) * 0.15); }
+  }
+  k.rough = Math.abs(n) > CUT.clean && Math.abs(k.lat) > track.half + 0.4;
+  if (c.pads.some((f) => Math.abs(s - c.len * f) < 3) && Math.abs(n) < CUT.padWide && k.pad <= 0 && k.y < 0.3) { k.boost = Math.max(k.boost, 1.1); k.pad = 1; emit(race, 'boost', k); }
+  const at = clamp(s / c.len, 0, 1) * (c.d1 - c.d0) + c.d0, i = Math.round(at / track.step) % track.N; let di = i - k.idx; if (di > track.N / 2) di -= track.N; else if (di < -track.N / 2) di += track.N;
+  k.base += di; k.idx = i; k.dist = k.base * track.step; k.lat = (k.x - track.x[i]) * -track.tz[i] + (k.z - track.z[i]) * track.tx[i];
+  if (s > c.len - 1) { k.cut = k.want = null; place(race, k); if (k.scrapes < 3) emit(race, 'cut', k, { sec: race.time - k.cutAt }); } else if (s < -6) { k.cut = k.want = null; place(race, k); }
+}
+
 function place(race, k) {
+  if (k.cut !== null) return;
   const { track } = race, old = k.idx, i = track.locate(k.x, k.z, old);
   const dx = k.x - track.x[i], dz = k.z - track.z[i];
   let di = i - old;

@@ -1,5 +1,7 @@
 import { newMoverNames, newTracks } from '../contenuti/index.js';
 
+// Scorciatoie: tagliano l'interno di una curva fra due punti del giro (`from`, `to`), dal lato `side` (1 = destra). `pads`: strisce turbo, in frazioni del corridoio.
+const CUTS = { vulcano: [{ from: 0.323, to: 0.489, side: 1 }] };
 // Le piste: punti della curva, tema e sorprese. `f` = frazione di giro, `lat` = metri a destra del centro.
 export const TRACKS = [
   {
@@ -9,6 +11,7 @@ export const TRACKS = [
       [172, -58], [226, -46], [262, -88], [244, -146], [186, -168], [130, -140], [82, -152], [44, -180], [10, -146],
     ],
     pads: [{ f: 0.27, lat: 4 }, { f: 0.77, lat: -3 }], ramps: [{ f: 0.525, lat: 0, w: 9 }], movers: [{ f: 0.3, amp: 6, speed: 0.7 }, { f: 0.68, amp: 7, speed: 0.6 }],
+    cuts: [{ from: 0.744, to: 0.877, side: 1, pads: [0.26, 0.5, 0.74] }],
   },
   {
     id: 'deserto', name: 'Deserto', theme: 'deserto', grip: 1, mover: 'rotolacampo',
@@ -17,6 +20,7 @@ export const TRACKS = [
       [338, 36], [344, -30], [306, -84], [240, -98], [180, -122], [120, -118], [70, -150], [16, -136],
     ],
     pads: [{ f: 0.1, lat: 0 }, { f: 0.455, lat: 5 }, { f: 0.455, lat: -5 }, { f: 0.72, lat: 0 }], ramps: [{ f: 0.31, lat: 3, w: 8 }, { f: 0.745, lat: 0, w: 10 }], movers: [{ f: 0.24, amp: 9, speed: 0.9 }, { f: 0.55, amp: 9, speed: 1.1 }, { f: 0.9, amp: 8, speed: 1 }],
+    cuts: [{ from: 0.0885, to: 0.186, side: -1 }],
   },
   {
     id: 'ghiaccio', name: 'Ghiaccio', theme: 'ghiaccio', grip: 0.4, mover: 'palla',
@@ -26,7 +30,7 @@ export const TRACKS = [
     ],
     pads: [{ f: 0.1, lat: 5 }, { f: 0.1, lat: -5 }, { f: 0.485, lat: 0 }], ramps: [{ f: 0.795, lat: 0, w: 10 }], movers: [{ f: 0.22, amp: 8, speed: 0.8 }, { f: 0.43, amp: 8, speed: 0.9 }, { f: 0.66, amp: 9, speed: 1 }, { f: 0.9, amp: 7, speed: 0.7 }],
   },
-  ...newTracks,
+  ...newTracks.map((t) => (CUTS[t.id] ? { ...t, cuts: CUTS[t.id] } : t)),
 ];
 /** Come la telecronaca chiama gli ostacoli. */
 export const MOVER_NAMES = { pecora: 'una pecora', rotolacampo: 'un rotolacampo', palla: 'una palla di neve', granchio: 'un granchio gigante', fantasma: 'un fantasmino', tizzone: 'un tizzone ardente', ...newMoverNames };
@@ -35,7 +39,7 @@ export function variant(def, twist = '') {
   if (!twist) return def;
   const out = { ...def, base: def.id, id: def.id + twist };
   if (twist === '~notte') return def.id === 'notte' || def.id === 'ghiaccio' ? variant(def, '~specchio') : { ...out, name: `${def.name} di notte`, night: true };
-  const flip = (l) => l.map((o) => ({ ...o, lat: -(o.lat ?? 0) }));
-  return { ...out, name: `${def.name} allo specchio`, points: def.points.map(([x, z]) => [-x, z]), pads: flip(def.pads), ramps: flip(def.ramps), movers: flip(def.movers) };
+  const flip = (l) => l.map((o) => ({ ...o, lat: -(o.lat ?? 0) })), cuts = def.cuts?.map((c) => ({ ...c, side: -c.side }));
+  return { ...out, name: `${def.name} allo specchio`, points: def.points.map(([x, z]) => [-x, z]), pads: flip(def.pads), ramps: flip(def.ramps), movers: flip(def.movers), ...(cuts ? { cuts } : {}) };
 }
 export const trackById = (id) => TRACKS.find((t) => t.id === id);

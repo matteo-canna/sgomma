@@ -5,6 +5,7 @@ import { TRACKS } from './tracks.js';
 
 export const HALF = 9;        // mezza larghezza dell'asfalto
 export const WALL = HALF + 7; // barriera, oltre il bordo d'erba
+export const CUT = { lat: 9, half: 3.7, clean: 2.4, padWide: 1.5 }; // scorciatoie: da dove partono, mezza larghezza, fascia centrale dove si corre a piena velocità, quanto è larga da ogni lato la striscia turbo
 
 
 export function makeTrack(def = TRACKS[0]) {
@@ -57,6 +58,12 @@ export function makeTrack(def = TRACKS[0]) {
     const hx = tx[i] + (tx[j] - tx[i]) * f, hz = tz[i] + (tz[j] - tz[i]) * f;
     return { x: x[i] + (x[j] - x[i]) * f - hz * lat, z: z[i] + (z[j] - z[i]) * f + hx * lat, h: Math.atan2(hx, hz) };
   };
+
+  /** Scorciatoie: un corridoio dritto da un bordo interno all'altro. `len` è più corta di `d1 - d0`: lì sta il guadagno. */
+  track.cuts = (def.cuts ?? []).map(({ from, to, side, pads = [0.34] }) => { const d0 = from * length, d1 = to * length, p = track.at(d0, side * CUT.lat), q = track.at(d1, side * CUT.lat), len = Math.hypot(q.x - p.x, q.z - p.z), fx = (q.x - p.x) / len, fz = (q.z - p.z) / len; return { d0, d1, side, pads, x: p.x, z: p.z, fx, fz, len, h: Math.atan2(fx, fz) }; });
+  /** Dove si è rispetto a una scorciatoia: [metri percorsi, metri dal centro]. */
+  track.along = (c, x, z) => [(x - c.x) * c.fx + (z - c.z) * c.fz, (x - c.x) * -c.fz + (z - c.z) * c.fx];
+  track.inCut = (x, z, more = 0) => track.cuts.some((c) => { const [s, n] = track.along(c, x, z); return s > -7 - more && s < c.len + 7 + more && Math.abs(n) < CUT.half + more; });
 
   /** Campione più vicino a (px, pz), cercando solo attorno a `from`. */
   track.locate = (px, pz, from, win = 14) => {
