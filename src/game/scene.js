@@ -4,7 +4,7 @@ import { newHeads } from '../contenuti/index.js';
 import { GLUE, SLIDE, SPIN } from './sim.js';
 import { LUME, RIM, hook, makeFinish, std } from './ricca/base.js';
 import { LEVELS, makeStopwatch, pixelRatio } from './quality.js';
-import { dress, dressReady, ghost, torch, wardrobe } from './ricca/kart.js';
+import { dress, dressReady, ghost, spirit, torch, wardrobe } from './ricca/kart.js';
 import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
 import { spud as spudProto, bomb as bombProto, crown as crownProto, glueMats, peel as peelProto, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -204,6 +204,10 @@ export function makeScene(canvas) {
     for (const o of karts) stage.remove(o);
     karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night) m.add(headlights()); torch(m); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); stage.add(m); return m; });
   }
+  /** Il kart trasparente del record: `who` = { char, look }, o null per toglierlo. */
+  let phantom = null, phantomFor = 0;
+  function setPhantom(who) { const mine = ++phantomFor; if (phantom) stage.remove(phantom); phantom = null; if (!who) return; dressReady([who]).then(() => { if (mine !== phantomFor) return; phantom = spirit(makeKart(who.char, who.look)); phantom.visible = false; stage.add(phantom); }); }
+  function movePhantom(p) { if (!phantom) return; phantom.visible = !!p && !karts.some((m) => (m.position.x - p.x) ** 2 + (m.position.z - p.z) ** 2 < 4); if (p) { phantom.position.set(p.x, p.y, p.z); phantom.rotation.y = p.h; for (const w of phantom.wheels) w.spin.rotation.x += 0.4; phantom.roll?.(); } }
   /** Chi è già in pista cambia vestito appena i modelli sono pronti. */
   function fetchKarts() { const mine = race; if (!wardrobe(race.karts).every(model)) dressReady(race.karts).then(() => { if (race === mine) buildKarts(); }); }
   function setRace(r) {
@@ -345,5 +349,5 @@ export function makeScene(canvas) {
     renderer.shadowMap.autoUpdate = true;
     RIM.value.set(0); finish.show(views.length, q / sharp); clock.stop(); // ritratti e garage restano con la loro luce
   }
-  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, confetti, renderer, stage, sun };
+  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, confetti, setPhantom, movePhantom, renderer, stage, sun };
 }
