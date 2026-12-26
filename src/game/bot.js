@@ -1,0 +1,36 @@
+// Come guida il computer: tre livelli di bravura e quattro caratteri.
+/** `skill`: velocità di punta; `wait`: calma nell'usare gli oggetti; `cut`: voglia di scorciatoie; `leash`: quanto aspetta o insegue le persone. */
+export const LEVELS = [
+  { id: 'facile', skill: [0.85, 0.035], wait: 1.7, cut: 0.4, leash: [0.74, 1.01] },
+  { id: 'normale', skill: [0.92, 0.045], wait: 1, cut: 1, leash: [0.84, 1.05] },
+  { id: 'tosto', skill: [0.968, 0.03], wait: 0.6, cut: 1.5, leash: [0.93, 1.08] },
+];
+/** Il carattere va col pilota: chi gioca impara a riconoscerlo. */
+export const NATURE = { volpe: 'furbo', gatto: 'furbo', gufo: 'furbo', orso: 'grintoso', leone: 'grintoso', elefante: 'grintoso', panda: 'prudente', coniglio: 'prudente', pinguino: 'prudente', maiale: 'pasticcione', rana: 'pasticcione', camaleonte: 'pasticcione' };
+
+/** Il carattere costa o rende qualcosa: qui si rimette in pari, solo per il computer. */
+export const EDGE = { furbo: 0.9965, grintoso: 0.9985, prudente: 1.005, pasticcione: 1.0015 };
+/** Dove mettersi in strada secondo il carattere. `near(k)`: gli avversari vicini { o, g, side } con g metri davanti (+) o dietro (-). */
+export function mood(race, k, lat, near) {
+  const kind = NATURE[k.char], t = race.time;
+  if (kind === 'pasticcione') return lat + Math.sin(t * 0.8 + k.slot * 2.1) * 1.9;
+  if (t < 3.5) return lat;
+  if (kind === 'prudente') { for (const { g, side } of near) if (g > -5 && g < 13 && Math.abs(side) < 3.6) lat -= (Math.sign(side) || 1) * 2.6; return lat; }
+  if (kind === 'grintoso') { // ogni tanto punta chi ha di fianco e gli dà una sportellata
+    if (k.ram > 0) { k.ram -= 1 / 60; const prey = near.find((x) => x.o.slot === k.ramAt); if (prey && Math.abs(prey.g) < 7) return prey.o.lat; k.ram = 0; }
+    k.calmFor = Math.max(0, (k.calmFor ?? 2) - 1 / 60);
+    if (!k.calmFor) { const prey = near.find(({ g, side }) => Math.abs(g) < 4 && Math.abs(side) > 2.4 && Math.abs(side) < 7); if (prey) { k.ram = 0.9; k.ramAt = prey.o.slot; k.calmFor = 5 + race.rng() * 4; } }
+  }
+  return lat;
+}
+/** Il pasticcione non vede un pericolo su tre; gli altri li schivano tutti. */
+export const sees = (k, id) => NATURE[k.char] !== 'pasticcione' || (k.slot * 7 + Math.floor(id)) % 3 !== 0;
+/** L'oggetto si usa adesso? null = non cambia nulla rispetto al solito. `danger`: metri dal razzo in arrivo. */
+export function patience(race, k, danger) {
+  const kind = NATURE[k.char], old = k.aiItem;
+  if (k.item === 'scudo' && (kind === 'prudente' || kind === 'furbo')) return danger < 22 || old < -9;
+  if (k.item === 'razzo' && kind === 'furbo') return k.place > 1 || old < -9;
+  if (k.item === 'banana' && kind === 'furbo') return race.karts.some((o) => o !== k && o.done === null && k.dist - o.dist > 4 && k.dist - o.dist < 26) || old < -9;
+  return null;
+}
+export const greed = (k) => ({ furbo: 1.7, prudente: 0.4 }[NATURE[k.char]] ?? 1);

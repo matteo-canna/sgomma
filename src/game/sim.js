@@ -1,6 +1,7 @@
 import { CHARS } from './characters.js';
 import { LAST, MODES, NORMAL, RULES } from './modes.js';
 import { CUT } from './track.js';
+import { EDGE, LEVELS, NATURE, greed, mood, patience, sees } from './bot.js';
 
 export const DT = 1 / 60;
 export const LAPS = 3;
@@ -43,9 +44,9 @@ export const IDLE = Object.freeze({ s: 0, g: false, b: false });
  * mode: una delle MODES; caos 0-2; intro = secondi in più prima del via, per leggere le regole.
  * Contenuti: schemes per le Stelle, minis e avoid (coppie vietate) per la Gara Pazza.
  */
-export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode = 'gara', caos = 1, intro = 0, schemes = [], minis = [], avoid = [], spudRules = null } = {}) {
+export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode = 'gara', caos = 1, intro = 0, schemes = [], minis = [], avoid = [], spudRules = null, level = 1 } = {}) {
   const limit = MODES[mode].limit ?? null;
-  const race = { rubs: new Map(), mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, spudRules, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], peels: [], glues: [], rockets: [], bombs: [], movers: [], zap: 0, events: [], over: false, firstDone: null, nextId: 1 };
+  const lv = LEVELS[level] ?? LEVELS[1], race = { lv, rubs: new Map(), mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, spudRules, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], peels: [], glues: [], rockets: [], bombs: [], movers: [], zap: 0, events: [], over: false, firstDone: null, nextId: 1 };
   entries.forEach((e, i) => {
     const d = -(7 + i * 5.5), lat = i % 2 ? 3.6 : -3.6, p = track.at(d, lat);
     race.karts.push({
@@ -54,7 +55,7 @@ export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode 
       idx: track.locate(p.x, p.z, track.N - Math.round(-d / track.step)), dist: d, lat, lap: 1, place: i + 1,
       y: 0, oy: 0, vy: 0, air: 0, shield: 0, small: 0, paint: 0, dizzy: 0, pad: 0, glued: 0, leap: 0, tow: 0, towed: false, wake: null, slid: 0, let: 0,
       boost: 0, drift: 0, charge: 0, spin: 0, safe: 0, pull: 0, prey: null, gust: 0, pts: 0, ease: 1, own: null, ownFor: 0, cut: null, want: null, tried: -1, worst: 0, stat: {}, item: null, roll: 0, off: false, wrong: 0, stuck: 0,
-      done: null, steer: 0, aiLat: (rng() - 0.5) * 8, aiItem: 0, skill: 0.92 + rng() * 0.045,
+      done: null, steer: 0, aiLat: (rng() - 0.5) * 8, aiItem: 0, skill: (lv.skill[0] + rng() * lv.skill[1]) * (EDGE[NATURE[e.char]] ?? 1),
     });
   });
   for (const f of CAOS[caos].at) for (const lat of BOX_LAT) {
@@ -194,15 +195,16 @@ function drive(race, k) {
   const look = 9 + k.v * 0.42, bend = track.curv[(k.idx + Math.round(look)) % track.N];
   let lat = clamp(k.aiLat + bend * 110, -HALF_AI, HALF_AI);
   if (race.rule.steer) lat = race.rule.steer(race, k, lat);
+  else if (k.done === null) lat = clamp(mood(race, k, lat, race.karts.filter((o) => o !== k && o.done === null && o.spin <= 0 && !mates(k, o)).map((o) => ({ o, g: gap(track, o.dist, k.dist), side: o.lat - k.lat })).filter((x) => Math.abs(x.g) < 14)), -HALF_AI - 1, HALF_AI + 1);
   for (const o of race.peels) {
     if (mates(k, race.karts[o.owner])) continue;
     const g = gap(track, o.d, k.dist);
-    if (g > 0 && g < 24 && Math.abs(o.lat - lat) < 3) lat = o.lat > 0 ? o.lat - 4.5 : o.lat + 4.5;
+    if (g > 0 && g < 24 && Math.abs(o.lat - lat) < 3 && sees(k, o.id)) lat = o.lat > 0 ? o.lat - 4.5 : o.lat + 4.5;
   }
   for (const o of race.glues) {
     if (mates(k, race.karts[o.owner])) continue;
     const g = gap(track, o.d, k.dist);
-    if (g > -2 && g < 32 && Math.abs(o.lat - lat) < 6) lat = o.lat > 0 ? o.lat - 6.5 : o.lat + 6.5;
+    if (g > -2 && g < 32 && Math.abs(o.lat - lat) < 6 && sees(k, o.id)) lat = o.lat > 0 ? o.lat - 6.5 : o.lat + 6.5;
   }
   for (const m of race.movers) {
     const g = gap(track, m.d, k.dist);
@@ -217,8 +219,8 @@ function drive(race, k) {
       // Il salto va in linea retta: serve strada dritta fino all'atterraggio (o si è aspettato troppo).
       const clear = [12, 26, 40, 54].every((m) => Math.abs(track.curv[(k.idx + Math.round(m / track.step)) % track.N]) < 0.014);
       const near = race.karts.some((o) => o !== k && !mates(k, o) && (o.x - k.x) ** 2 + (o.z - k.z) ** 2 < 70) || (threat(race, k)?.d ?? 99) < 14;
-      const ok = { molla: (clear && straight) || k.aiItem < -7, turbo: straight, calamita: !!preyOf(race, k) || k.aiItem < -8, soffio: near || k.aiItem < -12 }[k.item] ?? true;
-      if (ok) { useItem(race, k); k.aiItem = (1 + race.rng() * 4) * CAOS[race.caos].wait; }
+      const ok = { molla: (clear && straight) || k.aiItem < -7, turbo: straight, calamita: !!preyOf(race, k) || k.aiItem < -8, soffio: near || k.aiItem < -12 }[k.item] ?? patience(race, k, threat(race, k)?.d ?? 99) ?? true;
+      if (ok) { useItem(race, k); k.aiItem = (1 + race.rng() * 4) * CAOS[race.caos].wait * race.lv.wait; }
     }
   }
   // Con il capogiro il computer sbanda, senza finire per forza contro la barriera.
@@ -233,7 +235,7 @@ function shortcut(race, k, look) {
   if (k.cut !== null) { const c = track.cuts[k.cut]; return ahead(c, track.along(c, k.x, k.z)[0] + Math.min(look, 14)); }
   for (const [i, c] of track.cuts.entries()) {
     const g = gap(track, c.d0, k.dist); if (g > 70 || g < -14) { if (k.want === i) k.want = null; continue; }
-    if (k.want === null && k.tried !== k.lap && g > 40) { k.tried = k.lap; if (!race.limit && k.leap <= 0 && race.rng() < [0.06, 0.14, 0.24, 0.4][k.place - 1]) k.want = i; }
+    if (k.want === null && k.tried !== k.lap && g > 40) { k.tried = k.lap; if (!race.limit && k.leap <= 0 && race.rng() < [0.06, 0.14, 0.24, 0.4][k.place - 1] * race.lv.cut * greed(k)) k.want = i; }
     if (k.want === i) { const m = track.along(c, k.x, k.z)[0]; return m < -46 ? track.at(k.dist + look, -c.side * 4) : ahead(c, m + 13); } // da lontano ci si allarga, poi si segue la sua linea
   }
   return null;
@@ -496,7 +498,7 @@ export function step(race, inputs) {
   const lead = Math.max(...race.karts.filter((k) => k.human && !k.auto).map((k) => k.dist), -Infinity);
   for (const k of race.karts) {
     const auto = k.auto || k.done !== null;
-    if (auto && lead > -Infinity) k.pace = k.skill * clamp(1 + (lead - k.dist) * 0.002, 0.84, 1.05);
+    if (auto && lead > -Infinity) k.pace = k.skill * clamp(1 + (lead - k.dist) * 0.002, ...race.lv.leash);
     moveKart(race, k, auto ? drive(race, k) : aided(race, k, inputs[k.slot] ?? IDLE));
   }
   if (race.time > 0) collide(race);

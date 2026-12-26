@@ -1,0 +1,150 @@
+{
+ "pronto": [
+  {
+   "da": 880,
+   "a": 1320,
+   "durata": 0.08,
+   "onda": "triangle",
+   "volume": 0.3,
+   "ritardo": 0
+  },
+  {
+   "da": 1320,
+   "a": 1760,
+   "durata": 0.1,
+   "onda": "triangle",
+   "volume": 0.3,
+   "ritardo": 0.08
+  }
+ ],
+ "usa": [
+  {
+   "da": 700,
+   "a": 1500,
+   "durata": 0.12,
+   "onda": "square",
+   "volume": 0.14,
+   "ritardo": 0
+  }
+ ],
+ "colpo": [
+  {
+   "da": 900,
+   "a": 300,
+   "durata": 0.18,
+   "onda": "square",
+   "volume": 0.22,
+   "ritardo": 0
+  },
+  {
+   "da": 600,
+   "a": 220,
+   "durata": 0.2,
+   "onda": "sawtooth",
+   "volume": 0.16,
+   "ritardo": 0.12
+  }
+ ],
+ "botto": [
+  {
+   "da": 520,
+   "a": 300,
+   "durata": 0.07,
+   "onda": "square",
+   "volume": 0.2,
+   "ritardo": 0
+  }
+ ],
+ "sorpasso": [
+  {
+   "da": 780,
+   "a": 1180,
+   "durata": 0.09,
+   "onda": "sine",
+   "volume": 0.32,
+   "ritardo": 0
+  },
+  {
+   "da": 1180,
+   "a": 1560,
+   "durata": 0.12,
+   "onda": "sine",
+   "volume": 0.32,
+   "ritardo": 0.09
+  }
+ ],
+ "turbo": [
+  {
+   "da": 500,
+   "a": 2000,
+   "durata": 0.28,
+   "onda": "sawtooth",
+   "volume": 0.14,
+   "ritardo": 0
+  }
+ ],
+ "clacson": [
+  {
+   "da": 620,
+   "a": 600,
+   "durata": 0.16,
+   "onda": "square",
+   "volume": 0.2,
+   "ritardo": 0
+  },
+  {
+   "da": 780,
+   "a": 760,
+   "durata": 0.16,
+   "onda": "square",
+   "volume": 0.16,
+   "ritardo": 0
+  }
+ ],
+ "conto": [
+  {
+   "da": 880,
+   "a": 880,
+   "durata": 0.12,
+   "onda": "triangle",
+   "volume": 0.32,
+   "ritardo": 0
+  }
+ ],
+ "via": [
+  {
+   "da": 1320,
+   "a": 1320,
+   "durata": 0.35,
+   "onda": "triangle",
+   "volume": 0.34,
+   "ritardo": 0
+  }
+ ],
+ "premio": [
+  {
+   "da": 1050,
+   "a": 1050,
+   "durata": 0.08,
+   "onda": "triangle",
+   "volume": 0.3,
+   "ritardo": 0
+  },
+  {
+   "da": 1320,
+   "a": 1320,
+   "durata": 0.08,
+   "onda": "triangle",
+   "volume": 0.3,
+   "ritardo": 0.08
+  },
+  {
+   "da": 1580,
+   "a": 1580,
+   "durata": 0.18,
+   "onda": "triangle",
+   "volume": 0.3,
+   "ritardo": 0.16
+  }
+ ]
+}

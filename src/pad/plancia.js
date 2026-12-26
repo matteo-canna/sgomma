@@ -12,7 +12,7 @@ const HATS = {
 };
 const GOOD = new Set(['pickup', 'boost', 'land', 'push', 'crown', 'star', 'steal', 'regalo', 'block', 'tow']), BAD = new Set(['hit', 'crownlost', 'starlost', 'robbed', 'blown', 'dispetto']);
 
-export function makeShow(stage, $) {
+export function makeShow(stage, $, say = () => {}) {
   const rim = $('rim'), hub = $('hub'), rail = $('rail'), fill = rail.children[0], knob = rail.children[1], slot = $('item');
   const spin = CALM ? null : $('rays').animate([{ transform: 'rotate(0deg) scale(3)' }, { transform: 'rotate(360deg) scale(3)' }], { duration: 22000, iterations: Infinity });
   let gas = false, dazed = false, turbo = 0, lastPos = 0, item, rolling = null, hat = '', locked = 0, reach = 0;
@@ -40,7 +40,7 @@ export function makeShow(stage, $) {
     dizzy(on) { if (on !== dazed) { dazed = on; stage.classList.toggle('dizzy', on); pace(); } },
     place(text, n) {
       const el = $('pos'); if (el.textContent !== text) el.textContent = text; el.classList.toggle('wait', text.length > 4);
-      if (n && lastPos && n !== lastPos) { el.classList.remove('up', 'down'); again(el, n < lastPos ? 'up' : 'down'); if (n === 1) burst(STAR, heart(), 0.2, 7); } lastPos = n;
+      if (n && lastPos && n !== lastPos) { el.classList.remove('up', 'down'); again(el, n < lastPos ? 'up' : 'down'); if (n < lastPos) say('up'); if (n === 1) burst(STAR, heart(), 0.2, 7); } lastPos = n;
     },
     wear(k) { if (k !== hat) { hat = k; $('hat').innerHTML = HATS[k] ?? ''; } },
     item(k, roll) {
@@ -48,7 +48,7 @@ export function makeShow(stage, $) {
       // Mentre gira si vedono passare gli oggetti, come sul Mac.
       if (roll && !rolling) { const all = Object.keys(ITEMS); let i = Math.floor(Math.random() * all.length); show(all[i]); rolling = setInterval(() => show(all[++i % all.length]), 90); item = undefined; }
       if (!roll && rolling) { clearInterval(rolling); rolling = null; }
-      if (!roll && k !== item) { item = k; show(k); slot.lastElementChild.textContent = k ? 'Usa' : ''; }
+      if (!roll && k !== item) { if (k) say('ready'); item = k; show(k); slot.lastElementChild.textContent = k ? 'Usa' : ''; }
     },
     lights(k) {
       const box = $('lights'); if (k === 'via') { again(box, 'via'); setTimeout(() => { box.hidden = true; }, 1100); return; }

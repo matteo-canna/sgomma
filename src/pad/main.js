@@ -21,6 +21,7 @@ import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, prog
 import { drawCard } from './card.js';
 import { makeSpin } from './giostra.js';
 import { makeShow } from './plancia.js';
+import { makeVoice } from './voce.js';
 import { FEEL, feel, makeLead, makeTilt } from './steer.js';
 fonts();
 
@@ -106,6 +107,7 @@ $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const 
 $('cupsClose').onclick = () => { show('wait'); render(); };
 $('modes').replaceChildren(...Object.entries(MODES).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.style.backgroundImage = `url(${img(`modo-${id}`)})`; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
 $('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
+$('level').replaceChildren(...['facile', 'normale', 'tosto'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'level', k }); buzz(15); }; return b; }));
 $('skip').onclick = () => { link.send({ t: 'skip' }); buzz(15); };
 $('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
 $('card').onclick = () => drawCard(st, img('invito'));
@@ -163,6 +165,8 @@ $('audio').lastElementChild.replaceChildren(...['pieno', 'basso', 'spento'].map(
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
 for (const [id, key, slot] of [['autogas', 'gas', 'sgomma.gas'], ['assist', 'steer', 'sgomma.guida']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link.send({ t: 'aid', aid }); buzz(15); render(); };
+const voice = makeVoice(store('sgomma.voce') !== '0'); addEventListener('pointerdown', () => voice.wake(), { passive: true });
+$('voice').onclick = () => { voice.on = !voice.on; store('sgomma.voce', voice.on ? '1' : '0'); voice.wake(); setTimeout(() => voice.play('ready'), 60); buzz(15); render(); };
 $('retry').onclick = () => location.reload();
 
 // ---- Stato mandato dal gioco
@@ -222,12 +226,13 @@ function wait(title, text) {
   $('audio').hidden = $('start').hidden; for (const b of $('audio').lastElementChild.children) b.setAttribute('aria-pressed', b.dataset.k === st?.vol);
   paintCtl();
   const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), pairs = st?.mode === 'coppie';
-  $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); $('autogas').setAttribute('aria-checked', aid.gas); $('assist').setAttribute('aria-checked', aid.steer);
+  $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); $('autogas').setAttribute('aria-checked', aid.gas); $('assist').setAttribute('aria-checked', aid.steer); $('voice').setAttribute('aria-checked', voice.on);
   const boss = !$('start').hidden;
   const now = !!(free && st?.you && st?.mode), may = boss && !locked; if (!may) playing = false; $('now').hidden = !now; $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
   if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<img src="${img(`modo-${st.mode}`)}" alt=""><span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
   $('grid').hidden = !(st?.phase === 'lobby' && st.you); if (!$('grid').hidden) { const key = st.taken.map((c) => c + dyed(c).color).join(); if ($('grid').dataset.k !== key) { const had = ($('grid').dataset.k ?? '').split(','); $('grid').dataset.k = key; $('grid').firstChild.innerHTML = Array.from({ length: 4 }, (_, i) => { const c = charById(st.taken[i]) && dyed(st.taken[i]); return c ? `<i class="${had.includes(c.id + c.color) ? '' : 'new'}${c.id === st.you.char ? ' me' : ''}" style="--c:${c.color}">${FACES[c.id]}</i>` : '<i class="free"></i>'; }).join(''); $('grid').lastChild.textContent = st.taken.length > 3 ? 'Griglia al completo!' : `${st.taken.length === 1 ? 'Per ora ci sei tu.' : `Siete in ${st.taken.length}.`} Gli altri li guida il computer.`; } }
   $('play').hidden = !may || !playing; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.id === st?.mode);
+  for (const b of $('level').children) b.setAttribute('aria-pressed', b.dataset.k === st?.level);
   $('chaos').hidden = !boss || (!playing && !locked); for (const b of $('caos').children) b.setAttribute('aria-pressed', b.dataset.k === st?.caos); $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
   $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }
   $('school').hidden = !boss || locked; $('skip').hidden = !(st?.film && st.you);
@@ -303,7 +308,7 @@ $('gear').onclick = () => { release(); push(true); $('tuneBody').append($('ctl')
 $('tuned').onclick = () => { closeTune(); tilt = makeTilt(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
-const stage = $('stage'), display = makeShow(stage, $), BUTTONS = ['gas', 'brake', 'item', 'horn'], circles = {};
+const stage = $('stage'), display = makeShow(stage, $, (k) => voice.play(k)), BUTTONS = ['gas', 'brake', 'item', 'horn'], circles = {};
 let turned = false, W = 0, H = 0;
 const steerTouch = { id: null, x0: 0 }, rightTouches = new Map();
 const input = { s: 0, g: false, b: false };
@@ -333,8 +338,8 @@ function pressed(p) {
 }
 function refresh() {
   const on = new Set([...rightTouches.values()].flat());
-  if (on.has('horn') && !$('horn').classList.contains('on')) horns++;
-  if (on.has('item') && !$('item').classList.contains('on')) { uses++; buzz(15); }
+  if (on.has('horn') && !$('horn').classList.contains('on')) { horns++; voice.play('horn'); }
+  if (on.has('item') && !$('item').classList.contains('on')) { uses++; buzz(15); if ($('item').classList.contains('ready')) voice.play('use'); }
   for (const k of BUTTONS) if ($(k).classList.contains('on') !== on.has(k)) $(k).classList.toggle('on', on.has(k));
   input.g = on.has('gas'); input.b = on.has('brake');
   push(); display.steer(input.s); display.pedals(input.g || aid.gas, input.b);
@@ -371,7 +376,7 @@ document.addEventListener('visibilitychange', () => {
   // Al rientro chiedo subito una risposta: se non arriva, la connessione è morta e ne apro un'altra.
   const asked = Date.now(); keepAwake(); push(true);
   link.send({ t: 'ping', n: performance.now() });
-  setTimeout(() => { if (lastMsg < asked && !document.hidden) link.reset(); }, 1500);
+  setTimeout(() => { if (lastMsg < asked && !document.hidden) link.reset(); }, 700); if (entered && !direct.alive()) direct.start();
 });
 
 // I tasti partono subito; lo sterzo fino a 120 volte al secondo sulla via diretta, 50 dal ponte, sempre con l'ultimo valore.
@@ -406,8 +411,8 @@ const BUZZ = { bump: [18, 20, 26], regalo: [30, 30, 30], dispetto: [120, 40, 60]
 let heardFx = 0;
 function signal(d) {
   if (d.n && d.n <= heardFx && heardFx - d.n < 500) return; if (d.n) heardFx = d.n;
-  if (/^n\d$|^via$/.test(d.k)) { display.lights(d.k); return buzz(d.k === 'via' ? 120 : 30); }
-  jolt(d.k); display.react(d.k); buzz(BUZZ[d.k] ?? 35);
+  if (/^n\d$|^via$/.test(d.k)) { display.lights(d.k); voice.play(d.k); return buzz(d.k === 'via' ? 120 : 30); }
+  jolt(d.k); display.react(d.k); if (d.k !== 'use') voice.play(d.k); buzz(BUZZ[d.k] ?? 35);
 }
 
 let lock = null;
@@ -437,7 +442,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !$(
 function enter(c) {
   code = c; history.replaceState(null, '', `${location.pathname}?r=${c}`); $('room').blur(); link?.close(); st = null; lastMsg = Date.now();
   if (store('sgomma.name') && charById(char)) { entered = true; $('waitTitle').textContent = 'Entro in partita…'; if (tilting && !hearing) addEventListener('pointerup', () => { if (tilting && !hearing) askTilt(); }, { once: true }); show('wait'); render(); } else { show('join'); paintChars(); }
-  link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}?role=pad&pid=${pid}`, {
+  link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000,
     onstate: ({ on, final, code: c }) => {
       $('net').textContent = 'Mi ricollego…'; $('net').hidden = on || !!final;
       if (on) { lastMsg = Date.now(); last = ''; if (entered) hello(); }
@@ -458,10 +463,11 @@ function enter(c) {
     },
   });
 }
+let ticks = 0;
 setInterval(() => {
-  if (document.hidden || !link) return;
+  const racing = !$('drive').hidden; if (document.hidden || !link || (!racing && ++ticks % 3)) return;
   link.send({ t: 'ping', n: performance.now() });
-  // Risposte sparite: la rete è cambiata sotto i piedi (es. da Wi-Fi a 5G).
-  if (hostOn && !document.hidden && Date.now() - lastMsg > 7000) { lastMsg = Date.now(); link.reset(); }
-}, 2000);
+  // Risposte sparite: la rete è cambiata sotto i piedi (es. da Wi-Fi a 5G). In gara ce ne si accorge prima.
+  if (hostOn && Date.now() - lastMsg > (racing ? 2600 : 7000)) { lastMsg = Date.now(); link.reset(); }
+}, 700);
 if (isCode(code)) enter(code); else door();

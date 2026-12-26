@@ -2,7 +2,7 @@
 // Codici che non hanno senso ritentare: vedi CLOSE in shared/room.js.
 const FINAL = new Set([4000, 4003, 4004, 4005, 4006]);
 
-export function connect(url, { onmessage, onstate, maxFirstMs = 0, slowMs = 6000 }) {
+export function connect(url, { onmessage, onstate, maxFirstMs = 0, slowMs = 6000, patient = 4000 }) {
   let ws, tries = 0, stopped = false, everOpen = false, timer;
   const giveUp = (code) => { stopped = true; clearTimeout(timer); clearInterval(pulse); onstate({ on: false, final: true, code }); };
   // Si conta solo il tempo in cui la pagina era viva: mentre costruisce il mondo le risposte restano in coda, e non è colpa della rete.
@@ -23,7 +23,7 @@ export function connect(url, { onmessage, onstate, maxFirstMs = 0, slowMs = 6000
       if (FINAL.has(e.code)) return giveUp(e.code);
       if (!everOpen && maxFirstMs && alive > maxFirstMs) return giveUp(0);
       onstate({ on: false });
-      timer = setTimeout(open, Math.min(4000, 300 * 2 ** tries++) * (0.7 + Math.random() * 0.6));
+      timer = setTimeout(open, Math.min(tries < 12 ? patient : 4000, 250 * 2 ** tries++) * (0.7 + Math.random() * 0.6));
     };
   }
   // Al ritorno dal blocco schermo la vecchia connessione può essere morta senza dirlo.

@@ -21,6 +21,7 @@
 - `src/direct.js`: canale diretto telefono-Mac (WebRTC); se non si apre, i comandi passano dal ponte.
 - `src/pad/plancia.js`: ciò che si vede sul telecomando in gara (volante col muso, raggi, semaforo, scintille). Solo transform e opacity, per non rubare tempo allo sterzo.
 - `src/vivo.css` e `src/vivo.js`: colori e animazioni del Mac, sopra `main.css` e `sala.css`. Solo transform, scale e opacity.
+- `src/game/bot.js`: livelli e caratteri del computer. `src/pad/voce.js` con `src/contenuti/telefono.json`: suoni del telefono.
 - `src/pad/invio.js`: sceglie la strada. Stesso Wi-Fi: solo la via diretta, fino a 120 invii al secondo. Rete lenta o muta: due copie, vince la prima che arriva. I tasti partono subito e per tutte e due.
 - `electron/`: finestra dell'app Mac. Se il ponte online non risponde entro 7 secondi passa da sola alla rete locale.
 - `src/game/series.js`: punti della serata (10, 7, 5, 3) e voto della pista.

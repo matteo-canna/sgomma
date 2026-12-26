@@ -11,11 +11,11 @@ Le idee nuove sono proposte: si toglie, si aggiunge e si riordina con Matteo. Pu
 - [ ] **Musiche nuove:** volume e gusto.
 
 ## Uscita 1.9: guidare meglio
-- [ ] **Computer con tre livelli:** facile, normale, tosto. Oggi non si può scegliere.
-- [ ] **Computer con carattere:** chi sportella, chi taglia, chi si difende.
-- [ ] **Suoni dal telefono:** colpi, oggetto pronto e clacson escono anche dal telefono, visto che l'iPhone non vibra. Si possono spegnere.
-- [ ] **Scorciatoie** su altre tre piste: Giungla, Spiaggia e Grande Circo.
-- [ ] **Rientro più svelto:** se cade la rete o si blocca il telefono, si torna a guidare senza rifare nulla.
+- [x] **Computer con tre livelli:** facile, normale, tosto. Oggi non si può scegliere.
+- [x] **Computer con carattere:** chi sportella, chi taglia, chi si difende.
+- [x] **Suoni dal telefono:** colpi, oggetto pronto e clacson escono anche dal telefono, visto che l'iPhone non vibra. Si possono spegnere.
+- [x] **Scorciatoie** su altre tre piste: Giungla, Spiaggia e Grande Circo.
+- [x] **Rientro più svelto:** se cade la rete o si blocca il telefono, si torna a guidare senza rifare nulla. Misurato: circa 1,5 s dopo aver ricaricato la pagina, 2 s quando torna la rete.
 - [ ] **Unire i contenuti di Gemini:** musiche, suoni, frasi, critica.
 
 ## Uscita 2.0: la serata che continua

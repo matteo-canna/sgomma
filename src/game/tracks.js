@@ -1,7 +1,7 @@
 import { newMoverNames, newTracks } from '../contenuti/index.js';
 
 // Scorciatoie: tagliano l'interno di una curva fra due punti del giro (`from`, `to`), dal lato `side` (1 = destra). `pads`: strisce turbo, in frazioni del corridoio.
-const CUTS = { vulcano: [{ from: 0.323, to: 0.489, side: 1 }] };
+const CUTS = { giungla: [{ from: 0.354, to: 0.513, side: 1, pads: [0.3, 0.65] }], spiaggia: [{ from: 0.162, to: 0.268, side: -1, pads: [0.3, 0.65] }], circo: [{ from: 0.166, to: 0.256, side: -1 }], vulcano: [{ from: 0.323, to: 0.489, side: 1 }] };
 // Le piste: punti della curva, tema e sorprese. `f` = frazione di giro, `lat` = metri a destra del centro.
 export const TRACKS = [
   {
