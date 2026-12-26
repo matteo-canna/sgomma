@@ -229,8 +229,19 @@ export function makeScene(canvas) {
     const bare = karts.map(ghost); renderer.render(stage, cams[0]); for (const f of bare) f(); // anche i kart velati
     for (const [o, seen, cull] of was) { o.visible = seen; o.frustumCulled = cull; } stage.remove(props);
   }
+  /** Quanto fa festa la tribuna: si alza quando passa il gruppo, esplode all'arrivo. */
+  let joy = 0; function cheerFor(dt) { const L = race.track.length, near = race.karts.filter((k) => { const d = ((k.dist % L) + L) % L; return k.v > 12 && (d > L - 45 || d < 75); }).length, want = race.karts.some((k) => k.done !== null) && race.time > 0 ? 1 : near ? 0.45 + near * 0.12 : 0; joy += (want - joy) * (1 - Math.exp(-dt * 3)); return joy; }
   const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
+  /** Che faccia fa adesso: colpito, impaurito dal razzo o dalla patata, grintoso col turbo, felice all'arrivo. E guarda chi gli passa accanto. */
+  function emote(m, k, i, dt, t) {
+    let beside = 0, near = 40; race.karts.forEach((o, j) => { if (j === i || m.spinning) return; const dx = karts[j].position.x - m.position.x, dz = karts[j].position.z - m.position.z, d = dx * dx + dz * dz; if (d < near && d > 1) { const side = Math.sin(m.rotation.y) * dz - Math.cos(m.rotation.y) * dx, ahead = Math.sin(m.rotation.y) * dx + Math.cos(m.rotation.y) * dz; if (ahead > -2.5) { near = d; beside = Math.max(-1, Math.min(1, -side / 3)) * 0.75; } } });
+    const won = k.done !== null && race.time > 0, hot = race.spuds?.some((s) => s.holder === i), chased = race.rockets.some((r) => r.target === i);
+    const mood = k.spin > 0 || k.cry > t ? 'botta' : won ? (k.place <= 2 ? 'festa' : 'stanco') : hot || chased || k.dizzy > 0 ? 'paura' : k.boost > 0 || k.tow > 0.5 || k.drift ? 'grinta' : 'calmo';
+    m.feel(mood, dt, beside); m.head.rotation.y += m.look;
+    const happy = won && k.place === 1, shaky = mood === 'paura' ? Math.sin(t * 42) * 0.035 : 0; m.head.rotation.x = mood === 'grinta' ? 0.12 : mood === 'botta' ? -0.25 + Math.sin(t * 19) * 0.2 : happy ? Math.sin(t * 11) * 0.22 : won && k.place === race.karts.length ? 0.3 : 0; m.head.rotation.z += shaky;
+    const bounce = happy ? Math.abs(Math.sin(t * 8)) * 0.12 : 0, squash = k.y > 0.5 ? 0.07 : 0; m.head.scale.set(1 - squash * 0.5, 1 + squash + bounce, 1 - squash * 0.5);
+  }
   function sync(alpha, dt, t) {
     race.karts.forEach((k, i) => {
       const m = karts[i]; m.position.set(k.ox + (k.x - k.ox) * alpha, k.oy + (k.y - k.oy) * alpha, k.oz + (k.z - k.oz) * alpha);
@@ -256,7 +267,7 @@ export function makeScene(canvas) {
       if (m.rich) { // sospensioni, coda e sciarpa
         const v = Math.min(1, Math.abs(k.v) / 30); m.shadow.visible = !flip && m.position.y < 7;
         m.wheels.forEach((w, j) => { w.position.y = w.y0 + (k.y > 0.4 ? -0.1 : Math.sin(t * 31 + j * 2.1 + i) * (k.off ? 0.06 : 0.008) * v); });
-        m.head.rotation.z = k.steer * 0.13; if (m.prop) m.prop.rotation.y = t * (3 + v * 40); m.head.position.y = 1.86 + Math.sin(t * 6 + i) * 0.012;
+        m.head.rotation.z = k.steer * 0.13; emote(m, k, i, dt, t); if (m.prop) m.prop.rotation.y = t * (3 + v * 40); m.head.position.y = 1.86 + Math.sin(t * 6 + i) * 0.012 + (k.done !== null && k.place === 1 ? Math.abs(Math.sin(t * 8)) * 0.07 : 0);
         m.roll(); if (m.tail) { m.tail.rotation.y = -0.75 + Math.sin(t * (3 + v * 6)) * 0.16 + k.steer * 0.35; m.tail.rotation.x = Math.sin(t * 4.3) * 0.08 - v * 0.12; } m.scarf.forEach((g, j) => { g.rotation.x = 0.95 + v * 0.5 + Math.sin(t * 15 + j * 1.7) * 0.16 * (0.3 + v); g.rotation.z = Math.sin(t * 9 + j) * 0.15; });
       }
     });
@@ -318,7 +329,7 @@ export function makeScene(canvas) {
     // La tela resta alla misura piena: cambia solo la scena, che poi si ingrandisce.
     if (Math.abs(renderer.getPixelRatio() - sharp) > 0.001) renderer.setPixelRatio(sharp); clock.start();
     if (size.x !== w || size.y !== hh) renderer.setSize(w, hh, false);
-    world.tick(t); effects.tick(dt, race, karts); shake = Math.max(0, shake - dt * 1.4); finish.size(Math.round(w * q), Math.round(hh * q)); finish.glow = detail > 0.7; renderer.setScissorTest(false);
+    world.tick(t, cheerFor(dt)); effects.tick(dt, race, karts, world.W); shake = Math.max(0, shake - dt * 1.4); finish.size(Math.round(w * q), Math.round(hh * q)); finish.glow = detail > 0.7; renderer.setScissorTest(false);
     RIM.value.copy(rim); if (untried) { untried = false; rehearse(); }
     stage.updateMatrixWorld(); turn++; // una volta sola, non per ogni riquadro
     views.forEach((v, i) => {

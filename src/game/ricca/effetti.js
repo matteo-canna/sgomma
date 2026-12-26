@@ -56,6 +56,7 @@ function skids(max) {
   };
 }
 
+const WET = { sapone: '#d8f6ff', ghiaccio: '#ffffff', giungla: '#bfeedd' }, DRY = { deserto: '#f0c48a', autunno: '#e0c090', vulcano: '#a08a88', spiaggia: '#f4dfae' };
 export function makeEffects() {
   const smoke = cloud(900, false), light = cloud(700, true), marks = skids(1400), group = new THREE.Group(), R = () => Math.random() - 0.5, was = []; let ground = ['#b99a63', '#4f9a35'], puff = '#eef0f2', lit = 1;
   group.add(marks.mesh, smoke.mesh, light.mesh);
@@ -72,7 +73,7 @@ export function makeEffects() {
       for (let i = 0; i < (big ? 46 : 22); i++) { const a = Math.random() * 6.28, v = (big ? 15 : 8) * (0.4 + Math.random()); light.add(x, 1, z, Math.cos(a) * v, 3 + Math.random() * 9, Math.sin(a) * v, { color: i % 3 ? '#ff8a1f' : '#ffe27a', life: 0.55 + Math.random() * 0.4, from: 0.7, to: 0.1, alpha: 1, fall: 22, hot: 3 }); }
       for (let i = 0; i < (big ? 26 : 12); i++) smoke.add(x + R() * 3, 0.8, z + R() * 3, R() * 9, 2 + Math.random() * 3, R() * 9, { color: i % 2 ? '#6b625c' : '#a59a90', life: 1.1 + Math.random() * 0.7, from: 1.4, to: big ? 5.5 : 3.4, alpha: 0.6 });
     },
-    tick(dt, race, karts) {
+    tick(dt, race, karts, W) {
       const n = dt * 60;
       race.karts.forEach((k, i) => {
         const m = karts[i], s = m.scale.x, h = m.rotation.y, fx = Math.sin(h), fz = Math.cos(h), rx = -fz, rz = fx, air = m.position.y > 0.4, v = Math.abs(k.v), at = (r, f) => [m.position.x + (rx * r + fx * f) * s, m.position.z + (rz * r + fz * f) * s], old = was[i] ?? {};
@@ -85,6 +86,9 @@ export function makeEffects() {
             if (Math.random() < 0.55 * n) smoke.add(x, 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: puff, life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4, hot: lit });
           }
           if (k.off && !air && v > 6 && Math.random() < 0.6 * n) { smoke.add(x, 0.2, z, R() * 3, 1.2 + Math.random() * 1.5, R() * 3, { color: ground[0], life: 0.7 + Math.random() * 0.4, from: 0.5, to: 2.3, alpha: 0.42 }); if (Math.random() < 0.5) smoke.add(x, 0.2, z, R() * 5 - fx * 4, 3 + Math.random() * 4, R() * 5 - fz * 4, { color: ground[1], life: 0.6, from: 0.22, to: 0.16, alpha: 1.6, fall: 16, drag: 0.4 }); }
+          // Gocce dalle ruote dove è bagnato, un filo di polvere dietro a chi corre dove è secco.
+          if (WET[W?.id] && !air && v > 14 && Math.random() < (k.drift ? 0.9 : 0.28) * n) smoke.add(x, 0.12, z, -fx * v * 0.12 + rx * side * 2 + R() * 3, 2.2 + Math.random() * 2.6, -fz * v * 0.12 + rz * side * 2 + R() * 3, { color: WET[W.id], life: 0.45 + Math.random() * 0.25, from: 0.1, to: 0.07, alpha: 1.8, fall: 13, drag: 0.4, hot: 1.3 });
+          if (DRY[W?.id] && !air && !k.off && !k.drift && v > 22 && Math.random() < 0.2 * n) smoke.add(x, 0.15, z, R(), 0.5 + Math.random() * 0.5, R(), { color: DRY[W.id], life: 0.8, from: 0.3, to: 1.7, alpha: 0.2 });
           if (k.boost > 0) for (let j = 0; j < 2; j++) if (Math.random() < 0.8 * n) { const [ex, ez] = at(0.5 * side, -2.4); light.add(ex, m.position.y + 1.05 * s, ez, -fx * 6 + R() * 2, R() * 2, -fz * 6 + R() * 2, { color: Math.random() > 0.4 ? '#ff7a1a' : '#ffd21f', life: 0.28 + Math.random() * 0.22, from: 0.3, to: 0.05, alpha: 1, hot: 3.2 }); }
         }
         if (old.air && !air) for (let j = 0; j < 14; j++) { const a = (j / 14) * 6.28; smoke.add(m.position.x + Math.cos(a), 0.2, m.position.z + Math.sin(a), Math.cos(a) * 7, 0.8, Math.sin(a) * 7, { color: k.off ? ground[0] : '#e4e0d8', life: 0.6, from: 0.7, to: 2.2, alpha: 0.5 }); }

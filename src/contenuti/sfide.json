@@ -1,1 +1,600 @@
-{"lampo":[{"id":"beepveloce","nome":"Saluto Sonoro","testo":"Suona il clacson 6 volte in una gara.","misura":"clacson","quanto":6,"dove":"gara","difficolta":1},{"id":"primaderapata","nome":"Curva Sgommata","testo":"Fai almeno 4 derapate lunghe in una gara.","misura":"derapate","quanto":4,"dove":"gara","difficolta":1},{"id":"manibucate","nome":"Scatole a Raffica","testo":"Usa 5 oggetti durante una sola gara.","misura":"oggetti","quanto":5,"dove":"gara","difficolta":1},{"id":"piccolosalto","nome":"Salti Felici","testo":"Atterra dopo 3 salti in una gara.","misura":"salti","quanto":3,"dove":"gara","difficolta":1},{"id":"fuoristrada","nome":"Gita nel Prato","testo":"Passa 6 secondi fuori pista in una gara.","misura":"erba","quanto":6,"dove":"gara","difficolta":1},{"id":"toccatina","nome":"Sportellate","testo":"Dai 3 urti agli altri kart in una gara.","misura":"tamponi","quanto":3,"dove":"gara","difficolta":1},{"id":"colpofrenato","nome":"Scudo Pronto","testo":"Ferma 1 colpo con lo scudo in una gara.","misura":"parate","quanto":1,"dove":"gara","difficolta":1},{"id":"traguardook","nome":"Fino in Fondo","testo":"Arriva al traguardo di 2 gare in serata.","misura":"gare","quanto":2,"dove":"serata","difficolta":1},{"id":"muroamico","nome":"Bacio al Muretto","testo":"Tocca le barriere 4 volte in una gara.","misura":"barriere","quanto":4,"dove":"gara","difficolta":1},{"id":"giretto","nome":"Trottola Pazza","testo":"Fai 2 testacoda in una gara e ridici su.","misura":"colpito","quanto":2,"dove":"gara","difficolta":1},{"id":"scarpeincollate","nome":"Piedi Appiccicosi","testo":"Finisci sulla colla 1 volta in una gara.","misura":"colla","quanto":1,"dove":"gara","difficolta":1},{"id":"ostacolobuffo","nome":"Incontro Ravvicinato","testo":"Centra 1 ostacolo mobile in una gara.","misura":"ostacoli","quanto":1,"dove":"gara","difficolta":1},{"id":"passaggio","nome":"Permesso Prego","testo":"Fai 3 sorpassi in una sola gara.","misura":"sorpassi","quanto":3,"dove":"gara","difficolta":1},{"id":"volobreve","nome":"Testa fra le Nuvole","testo":"Resta in aria per 4 secondi in una gara.","misura":"volo","quanto":4,"dove":"gara","difficolta":1},{"id":"cambiomondo","nome":"Turista di Sgomma","testo":"Corri su 3 piste diverse nella serata.","misura":"piste","quanto":3,"dove":"serata","difficolta":1},{"id":"orchestraclacson","nome":"Concerto in Pista","testo":"Suona il clacson 14 volte in una gara.","misura":"clacson","quanto":14,"dove":"gara","difficolta":2},{"id":"fumogomme","nome":"Fumo dalle Gomme","testo":"Completa 6 derapate lunghe in una sola gara.","misura":"derapate","quanto":6,"dove":"gara","difficolta":2},{"id":"zainopieno","nome":"Festa degli Oggetti","testo":"Usa 8 oggetti in una sola gara.","misura":"oggetti","quanto":8,"dove":"gara","difficolta":2},{"id":"canguro","nome":"Kart Canguro","testo":"Fai 6 atterraggi da salto in una gara.","misura":"salti","quanto":6,"dove":"gara","difficolta":2},{"id":"aliaperte","nome":"Volo Lungo","testo":"Resta in aria 8 secondi in una gara.","misura":"volo","quanto":8,"dove":"gara","difficolta":2},{"id":"autoscontro","nome":"Autoscontro Pazzo","testo":"Dai 6 tamponamenti agli altri in una gara.","misura":"tamponi","quanto":6,"dove":"gara","difficolta":2},{"id":"rimontina","nome":"Mai Mollare","testo":"Recupera 2 posizioni in una sola gara.","misura":"rimonta","quanto":2,"dove":"gara","difficolta":2},{"id":"guardiaspalle","nome":"Retroguardia Eroica","testo":"Passa 25 secondi in coda senza arrenderti.","misura":"coda","quanto":25,"dove":"gara","difficolta":2},{"id":"ventoinfaccia","nome":"In Fuga","testo":"Guida in testa per 30 secondi in una gara.","misura":"testa","quanto":30,"dove":"gara","difficolta":2},{"id":"frecce","nome":"Sorpassi a Raffica","testo":"Fai 6 sorpassi in una sola gara.","misura":"sorpassi","quanto":6,"dove":"gara","difficolta":2},{"id":"podiofacile","nome":"Sul Podio","testo":"Arriva tra i primi tre in questa gara.","misura":"podi","quanto":1,"dove":"gara","difficolta":2},{"id":"cambiopilota","nome":"Giro di Squadra","testo":"Usa 3 personaggi diversi nella serata.","misura":"personaggi","quanto":3,"dove":"serata","difficolta":2},{"id":"colladoppia","nome":"Calamita da Colla","testo":"Passa sulla colla 2 volte in una gara.","misura":"colla","quanto":2,"dove":"gara","difficolta":2},{"id":"picnic","nome":"Esplorazione Erba","testo":"Resta 12 secondi sull'erba in una gara.","misura":"erba","quanto":12,"dove":"gara","difficolta":2},{"id":"seratona","nome":"Non si Smette Mai","testo":"Finisci 4 gare nella stessa serata.","misura":"gare","quanto":4,"dove":"serata","difficolta":2},{"id":"derapatone","nome":"Danza sulle Curve","testo":"Esegui 9 derapate lunghe in una sola gara.","misura":"derapate","quanto":9,"dove":"gara","difficolta":3},{"id":"rimontone","nome":"Dal Fondo al Podio","testo":"Recupera 3 posizioni in una sola gara.","misura":"rimonta","quanto":3,"dove":"gara","difficolta":3},{"id":"doppiafrenata","nome":"Muro di Scudi","testo":"Ferma 2 colpi con lo scudo in una gara.","misura":"parate","quanto":2,"dove":"gara","difficolta":3},{"id":"dominatore","nome":"Davanti a Tutti","testo":"Resta in testa 55 secondi in una gara.","misura":"testa","quanto":55,"dove":"gara","difficolta":3},{"id":"primoposto","nome":"Coppa Immediata","testo":"Taglia il traguardo al primo posto.","misura":"vittorie","quanto":1,"dove":"gara","difficolta":3},{"id":"pioggiacolpi","nome":"Sopravvivenza Totale","testo":"Incassa 4 testacoda in una gara e finiscila.","misura":"colpito","quanto":4,"dove":"gara","difficolta":3},{"id":"ostacolidoppi","nome":"Caccia agli Ostacoli","testo":"Centra 3 ostacoli mobili in una gara.","misura":"ostacoli","quanto":3,"dove":"gara","difficolta":3},{"id":"volatore","nome":"Mezzo Aereo","testo":"Resta in aria 12 secondi in una gara.","misura":"volo","quanto":12,"dove":"gara","difficolta":3},{"id":"doppietta","nome":"Doppietta di Serata","testo":"Vinci 2 gare nella stessa serata.","misura":"vittorie","quanto":2,"dove":"serata","difficolta":3},{"id":"tuttomondo","nome":"Giro Completo","testo":"Gioca su 5 piste diverse nella serata.","misura":"piste","quanto":5,"dove":"serata","difficolta":3}],"coppia":[{"id":"coppiaderapa","nome":"Derapata in Duo","testo":"Fate 9 derapate lunghe in due in una gara.","misura":"derapate","quanto":9,"dove":"gara","difficolta":1},{"id":"coppiaclacson","nome":"Banda del Clacson","testo":"Suonate il clacson 24 volte in due in gara.","misura":"clacson","quanto":24,"dove":"gara","difficolta":1},{"id":"coppiaoggetti","nome":"Arsenale Doppio","testo":"Usate 14 oggetti in due in una sola gara.","misura":"oggetti","quanto":14,"dove":"gara","difficolta":1},{"id":"coppiasalti","nome":"Voli Gemelli","testo":"Fate 10 atterraggi da salto in due in gara.","misura":"salti","quanto":10,"dove":"gara","difficolta":2},{"id":"coppiasorpassi","nome":"Doppia Freccia","testo":"Mettete insieme 8 sorpassi in una gara.","misura":"sorpassi","quanto":8,"dove":"gara","difficolta":2},{"id":"coppiavolo","nome":"Squadra Volante","testo":"Sommate 16 secondi in aria in una gara.","misura":"volo","quanto":16,"dove":"gara","difficolta":3}]}
+{
+ "lampo": [
+  {
+   "id": "beepveloce",
+   "nome": "Saluto Sonoro",
+   "testo": "Suona il clacson 6 volte in una gara.",
+   "misura": "clacson",
+   "quanto": 6,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "primaderapata",
+   "nome": "Curva Sgommata",
+   "testo": "Fai almeno 4 derapate lunghe in una gara.",
+   "misura": "derapate",
+   "quanto": 4,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "manibucate",
+   "nome": "Scatole a Raffica",
+   "testo": "Usa 5 oggetti durante una sola gara.",
+   "misura": "oggetti",
+   "quanto": 5,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "piccolosalto",
+   "nome": "Salti Felici",
+   "testo": "Atterra dopo 3 salti in una gara.",
+   "misura": "salti",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "fuoristrada",
+   "nome": "Gita nel Prato",
+   "testo": "Passa 6 secondi fuori pista in una gara.",
+   "misura": "erba",
+   "quanto": 6,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "toccatina",
+   "nome": "Sportellate",
+   "testo": "Dai 3 urti agli altri kart in una gara.",
+   "misura": "tamponi",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "colpofrenato",
+   "nome": "Scudo Pronto",
+   "testo": "Ferma 1 colpo con lo scudo in una gara.",
+   "misura": "parate",
+   "quanto": 1,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "traguardook",
+   "nome": "Fino in Fondo",
+   "testo": "Arriva al traguardo di 2 gare in serata.",
+   "misura": "gare",
+   "quanto": 2,
+   "dove": "serata",
+   "difficolta": 1
+  },
+  {
+   "id": "muroamico",
+   "nome": "Bacio al Muretto",
+   "testo": "Tocca le barriere 4 volte in una gara.",
+   "misura": "barriere",
+   "quanto": 4,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "giretto",
+   "nome": "Trottola Pazza",
+   "testo": "Fai 2 testacoda in una gara e ridici su.",
+   "misura": "colpito",
+   "quanto": 2,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "scarpeincollate",
+   "nome": "Piedi Appiccicosi",
+   "testo": "Finisci sulla colla 1 volta in una gara.",
+   "misura": "colla",
+   "quanto": 1,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "ostacolobuffo",
+   "nome": "Incontro Ravvicinato",
+   "testo": "Centra 1 ostacolo mobile in una gara.",
+   "misura": "ostacoli",
+   "quanto": 1,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "passaggio",
+   "nome": "Permesso Prego",
+   "testo": "Fai 3 sorpassi in una sola gara.",
+   "misura": "sorpassi",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "volobreve",
+   "nome": "Testa fra le Nuvole",
+   "testo": "Resta in aria per 4 secondi in una gara.",
+   "misura": "volo",
+   "quanto": 4,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "cambiomondo",
+   "nome": "Turista di Sgomma",
+   "testo": "Corri su 3 piste diverse nella serata.",
+   "misura": "piste",
+   "quanto": 3,
+   "dove": "serata",
+   "difficolta": 1
+  },
+  {
+   "id": "orchestraclacson",
+   "nome": "Concerto in Pista",
+   "testo": "Suona il clacson 14 volte in una gara.",
+   "misura": "clacson",
+   "quanto": 14,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "fumogomme",
+   "nome": "Fumo dalle Gomme",
+   "testo": "Completa 6 derapate lunghe in una sola gara.",
+   "misura": "derapate",
+   "quanto": 6,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "zainopieno",
+   "nome": "Festa degli Oggetti",
+   "testo": "Usa 8 oggetti in una sola gara.",
+   "misura": "oggetti",
+   "quanto": 8,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "canguro",
+   "nome": "Kart Canguro",
+   "testo": "Fai 6 atterraggi da salto in una gara.",
+   "misura": "salti",
+   "quanto": 6,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "aliaperte",
+   "nome": "Volo Lungo",
+   "testo": "Resta in aria 8 secondi in una gara.",
+   "misura": "volo",
+   "quanto": 8,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "autoscontro",
+   "nome": "Autoscontro Pazzo",
+   "testo": "Dai 6 tamponamenti agli altri in una gara.",
+   "misura": "tamponi",
+   "quanto": 6,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "rimontina",
+   "nome": "Mai Mollare",
+   "testo": "Recupera 2 posizioni in una sola gara.",
+   "misura": "rimonta",
+   "quanto": 2,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "guardiaspalle",
+   "nome": "Retroguardia Eroica",
+   "testo": "Passa 25 secondi in coda senza arrenderti.",
+   "misura": "coda",
+   "quanto": 25,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "ventoinfaccia",
+   "nome": "In Fuga",
+   "testo": "Guida in testa per 30 secondi in una gara.",
+   "misura": "testa",
+   "quanto": 30,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "frecce",
+   "nome": "Sorpassi a Raffica",
+   "testo": "Fai 6 sorpassi in una sola gara.",
+   "misura": "sorpassi",
+   "quanto": 6,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "podiofacile",
+   "nome": "Sul Podio",
+   "testo": "Arriva tra i primi tre in questa gara.",
+   "misura": "podi",
+   "quanto": 1,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "cambiopilota",
+   "nome": "Giro di Squadra",
+   "testo": "Usa 3 personaggi diversi nella serata.",
+   "misura": "personaggi",
+   "quanto": 3,
+   "dove": "serata",
+   "difficolta": 2
+  },
+  {
+   "id": "colladoppia",
+   "nome": "Calamita da Colla",
+   "testo": "Passa sulla colla 2 volte in una gara.",
+   "misura": "colla",
+   "quanto": 2,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "picnic",
+   "nome": "Esplorazione Erba",
+   "testo": "Resta 12 secondi sull'erba in una gara.",
+   "misura": "erba",
+   "quanto": 12,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "seratona",
+   "nome": "Non si Smette Mai",
+   "testo": "Finisci 4 gare nella stessa serata.",
+   "misura": "gare",
+   "quanto": 4,
+   "dove": "serata",
+   "difficolta": 2
+  },
+  {
+   "id": "derapatone",
+   "nome": "Danza sulle Curve",
+   "testo": "Esegui 9 derapate lunghe in una sola gara.",
+   "misura": "derapate",
+   "quanto": 9,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "rimontone",
+   "nome": "Dal Fondo al Podio",
+   "testo": "Recupera 3 posizioni in una sola gara.",
+   "misura": "rimonta",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "doppiafrenata",
+   "nome": "Muro di Scudi",
+   "testo": "Ferma 2 colpi con lo scudo in una gara.",
+   "misura": "parate",
+   "quanto": 2,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "dominatore",
+   "nome": "Davanti a Tutti",
+   "testo": "Resta in testa 55 secondi in una gara.",
+   "misura": "testa",
+   "quanto": 55,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "primoposto",
+   "nome": "Coppa Immediata",
+   "testo": "Taglia il traguardo al primo posto.",
+   "misura": "vittorie",
+   "quanto": 1,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "pioggiacolpi",
+   "nome": "Sopravvivenza Totale",
+   "testo": "Incassa 4 testacoda in una gara e finiscila.",
+   "misura": "colpito",
+   "quanto": 4,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "ostacolidoppi",
+   "nome": "Caccia agli Ostacoli",
+   "testo": "Centra 3 ostacoli mobili in una gara.",
+   "misura": "ostacoli",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "volatore",
+   "nome": "Mezzo Aereo",
+   "testo": "Resta in aria 12 secondi in una gara.",
+   "misura": "volo",
+   "quanto": 12,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "doppietta",
+   "nome": "Doppietta di Serata",
+   "testo": "Vinci 2 gare nella stessa serata.",
+   "misura": "vittorie",
+   "quanto": 2,
+   "dove": "serata",
+   "difficolta": 3
+  },
+  {
+   "id": "tuttomondo",
+   "nome": "Giro Completo",
+   "testo": "Gioca su 5 piste diverse nella serata.",
+   "misura": "piste",
+   "quanto": 5,
+   "dove": "serata",
+   "difficolta": 3
+  },
+  {
+   "id": "postino",
+   "nome": "Postino Rovente",
+   "testo": "Passa 3 patate in una partita.",
+   "misura": "passaggi",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "manilunghe",
+   "nome": "Mani Lunghe",
+   "testo": "Passa 6 patate in una partita.",
+   "misura": "passaggi",
+   "quanto": 6,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "scottadito",
+   "nome": "Scottadito",
+   "testo": "Passa 10 patate in una partita.",
+   "misura": "passaggi",
+   "quanto": 10,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "puresolo",
+   "nome": "Un Solo Purè",
+   "testo": "Fatti scoppiare in mano una patata.",
+   "misura": "scoppi",
+   "quanto": 1,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "sentiero",
+   "nome": "Sentiero Segreto",
+   "testo": "Prendi bene una scorciatoia.",
+   "misura": "scorciatoie",
+   "quanto": 1,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "trataglio",
+   "nome": "Taglio Doppio",
+   "testo": "Prendi bene 2 scorciatoie in una gara.",
+   "misura": "scorciatoie",
+   "quanto": 2,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "fiuto",
+   "nome": "Fiuto da Volpe",
+   "testo": "Prendi bene 3 scorciatoie in una gara.",
+   "misura": "scorciatoie",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "tagliasera",
+   "nome": "Mappa in Tasca",
+   "testo": "Arriva a 5 scorciatoie prese stasera.",
+   "misura": "scorciatoie",
+   "quanto": 5,
+   "dove": "serata",
+   "difficolta": 2
+  },
+  {
+   "id": "pubblicovero",
+   "nome": "Voce dagli Spalti",
+   "testo": "Arriva a 4 voti dalla tribuna stasera.",
+   "misura": "voti",
+   "quanto": 4,
+   "dove": "serata",
+   "difficolta": 1
+  },
+  {
+   "id": "patatesera",
+   "nome": "Friggitoria",
+   "testo": "Arriva a 12 patate passate stasera.",
+   "misura": "passaggi",
+   "quanto": 12,
+   "dove": "serata",
+   "difficolta": 2
+  },
+  {
+   "id": "tamponino",
+   "nome": "Bussa alla Porta",
+   "testo": "Dai 2 spintarelle agli altri kart.",
+   "misura": "tamponi",
+   "quanto": 2,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "spintoni",
+   "nome": "Spintoni e Risate",
+   "testo": "Dai 5 spintarelle agli altri kart.",
+   "misura": "tamponi",
+   "quanto": 5,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "paratutto",
+   "nome": "Paratutto",
+   "testo": "Ferma 3 colpi con lo scudo.",
+   "misura": "parate",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "mercatino",
+   "nome": "Mercatino",
+   "testo": "Usa 5 oggetti in una gara.",
+   "misura": "oggetti",
+   "quanto": 5,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "svuotatasche",
+   "nome": "Svuotatasche",
+   "testo": "Usa 9 oggetti in una gara.",
+   "misura": "oggetti",
+   "quanto": 9,
+   "dove": "gara",
+   "difficolta": 3
+  },
+  {
+   "id": "saltello",
+   "nome": "Saltello",
+   "testo": "Fai 3 atterraggi con la spinta.",
+   "misura": "salti",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "nuvoletta",
+   "nome": "Passeggiata in Cielo",
+   "testo": "Resta in aria 6 secondi in una gara.",
+   "misura": "volo",
+   "quanto": 6,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "gambero",
+   "nome": "Contro Gambero",
+   "testo": "Recupera 2 posizioni prima del traguardo.",
+   "misura": "rimonta",
+   "quanto": 2,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "sorpassino",
+   "nome": "Scusate, Passo Io",
+   "testo": "Fai 3 sorpassi in una gara.",
+   "misura": "sorpassi",
+   "quanto": 3,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "concertino",
+   "nome": "Concertino",
+   "testo": "Suona il clacson 12 volte in una gara.",
+   "misura": "clacson",
+   "quanto": 12,
+   "dove": "gara",
+   "difficolta": 1
+  }
+ ],
+ "coppia": [
+  {
+   "id": "coppiaderapa",
+   "nome": "Derapata in Duo",
+   "testo": "Fate 9 derapate lunghe in due in una gara.",
+   "misura": "derapate",
+   "quanto": 9,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "coppiaclacson",
+   "nome": "Banda del Clacson",
+   "testo": "Suonate il clacson 24 volte in due in gara.",
+   "misura": "clacson",
+   "quanto": 24,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "coppiaoggetti",
+   "nome": "Arsenale Doppio",
+   "testo": "Usate 14 oggetti in due in una sola gara.",
+   "misura": "oggetti",
+   "quanto": 14,
+   "dove": "gara",
+   "difficolta": 1
+  },
+  {
+   "id": "coppiasalti",
+   "nome": "Voli Gemelli",
+   "testo": "Fate 10 atterraggi da salto in due in gara.",
+   "misura": "salti",
+   "quanto": 10,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "coppiasorpassi",
+   "nome": "Doppia Freccia",
+   "testo": "Mettete insieme 8 sorpassi in una gara.",
+   "misura": "sorpassi",
+   "quanto": 8,
+   "dove": "gara",
+   "difficolta": 2
+  },
+  {
+   "id": "coppiavolo",
+   "nome": "Squadra Volante",
+   "testo": "Sommate 16 secondi in aria in una gara.",
+   "misura": "volo",
+   "quanto": 16,
+   "dove": "gara",
+   "difficolta": 3
+  }
+ ]
+}

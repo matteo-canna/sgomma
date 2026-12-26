@@ -38,6 +38,13 @@ export function addVotes(night, pid, name, char, n) {
   const p = night.get(pid) ?? { name, char, stat: { races: 1 } }; night.set(pid, { ...p, name, stat: { ...p.stat, voti: (p.stat.voti ?? 0) + n } }); return night;
 }
 
+/** Il momento più buffo della serata: il conteggio che esce di più dal normale. `lines` = frasi per tipo, con {nome} e {n}. */
+const ODD = { hit: 2.5, mover: 1, wall: 4, glue: 1, horn: 8, scoppi: 2.5, bump: 3, grass: 7 };
+export function funniest(night, lines) {
+  let best = null; for (const p of night.values()) for (const [what, usual] of Object.entries(ODD)) { const n = Math.floor(p.stat[what] ?? 0), score = n / p.stat.races / usual; if (n >= 3 && lines[what] && score > (best?.score ?? 0)) best = { score, text: lines[what].replaceAll('{nome}', p.name).replaceAll('{n}', n) }; }
+  return best?.text ?? null;
+}
+
 /** Un premio diverso a testa, prima gli abbinamenti più netti. Restituisce [{ pid, name, char, id, titolo, motivo }]. */
 export function awards(night, texts, rng = Math.random) {
   const people = [...night], all = [];

@@ -15,6 +15,16 @@ const FIT = { rana: { y: 0.2, z: -0.2, s: 0.78 } };
 const HATS = { coroncina: 'Coroncina', cilindro: 'Cilindro', elica: 'Berretto', cuoco: 'Cuoco', pirata: 'Pirata', mago: 'Mago', casco: 'Casco', fiore: 'Fiore' };
 const NEAR = 30; // metri entro cui un kart si vede a dettaglio pieno, a schermo intero
 
+/** Palpebre: tinta di ogni pilota e posto degli occhi, come in modelli/piloti.py. Una calotta sola per i due occhi, che gira sul loro asse. */
+const LIDS = { volpe: ['#d9600f'], orso: ['#74401f'], rana: ['#2f9f42', 0.31, 0.4, 0.2, 1.05, 0.22], pinguino: ['#26365f', 0.205, 0.115, 0.395], leone: ['#e0a02a'], maiale: ['#f07ba6'], gatto: ['#8450dc', 0.215, 0.115, 0.42, 1.04], coniglio: ['#f0dfc8', 0.205, 0.115, 0.39], panda: ['#2b2f39'], elefante: ['#7f9fc6'], gufo: ['#a8632a', 0.215, 0.115, 0.42, 1.2, 0.22], camaleonte: ['#8fcb1c', 0.44, 0.15, 0.33, 0.8, 0.62] }, lidGeo = new Map();
+function lids(id) {
+  const [tone, x = 0.215, y = 0.115, z = 0.42, k = 1, yaw = 0.3] = LIDS[id];
+  if (!lidGeo.has(id)) lidGeo.set(id, mergeGeometries([1, -1].map((s) => new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.157 * k, 0.188 * k, 0.142 * k).rotateY(yaw * s).translate(x * s, 0, 0))));
+  const o = new THREE.Mesh(lidGeo.get(id), std(tone, { roughness: 0.8 })); o.position.set(0, y, z); return o;
+}
+/** Quanto sono abbassate le palpebre (radianti): 0 = a riposo, sotto le ciglia già scolpite; 1,5 = chiuse. */
+const MOODS = { calmo: 0, grinta: 0.3, botta: 1.5, festa: 1.15, paura: -0.5, stanco: 0.85 };
+
 let frame = null, lights = null;
 const chassis = () => frame ??= fuse([model('kart').parts.Scocca, model('kart').parts.Motore]);
 /** Fari e fanalini in un solo pezzo, più accesi del bianco: fanno scattare il bagliore. */
@@ -111,7 +121,11 @@ export function dress(k, id, look = {}) {
   if (garage) k.body.add(add(piece(garage, painted(c.color, false, look.body), NEAR), true));
   if (look.sticker) for (const g of [...fender, nose(garage ? look.body : '', garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
   k.sw = new THREE.Group(); k.sw.position.set(0, 1.05, 0.5); k.sw.rotation.x = -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));
-  k.head = new THREE.Group(); k.head.position.set(0, 1.86, -0.25); k.head.add(add(piece(parts.Testa, fur, NEAR), true)); 
+  k.head = new THREE.Group(); k.head.position.set(0, 1.86, -0.25); k.head.add(add(piece(parts.Testa, fur, NEAR), true)); k.lids = lids(id); k.head.add(k.lids); k.blink = 1 + Math.random() * 3;
+  k.look = 0; k.mood = 'calmo'; k.feel = (mood, dt, side = 0) => { // occhi che si stringono, si chiudono, si voltano verso chi passa
+    k.blink -= dt; if (k.blink < -0.13) k.blink = 1.6 + Math.random() * 3.4; const to = k.blink < 0 ? 1.5 : MOODS[mood] ?? 0, f = 1 - Math.exp(-dt * (k.blink < 0 || mood === 'botta' ? 38 : 13)); k.lids.rotation.x += (to - 0.55 - k.lids.rotation.x) * f; k.lids.visible = k.lids.rotation.x > -0.5; k.look += (side - k.look) * (1 - Math.exp(-dt * 7)); k.mood = mood;
+  };
+
   k.prop = null; if (hats) {
     const felt = painted(c.color, false, 'cappelli'), worn = new THREE.Group(), fit = FIT[id]; worn.add(add(piece(hats.parts[HATS[look.hat]], felt, NEAR), true));
     if (look.hat === 'elica') { k.prop = piece(hats.parts.Elica, felt, NEAR, 0, 0.95, 0); worn.add(k.prop); }
@@ -127,5 +141,5 @@ export function dress(k, id, look = {}) {
   k.roll = () => { k.wheels.forEach((w, i) => { w.updateMatrix(); w.spin.updateMatrix(); four.setMatrixAt(i, m.multiplyMatrices(w.matrix, w.spin.matrix)); }); four.instanceMatrix.needsUpdate = true; }; k.roll(); k.add(four);
   // Fiamme a due strati, abbastanza accese da far scattare il bagliore.
   k.flames = [1, -1].flatMap((s) => flameGeo.map((g, i) => { const f = put(g, flameMat[i], 0.5 * s, 0.99, -2.08, [-Math.PI / 2 - 0.2, 0, 0]); f.visible = false; k.body.add(f); return f; }));
-  k.trifles = [k.sw, ...k.scarf]; k.rich = true; return k;
+  k.trifles = [k.sw, k.lids, ...k.scarf]; k.rich = true; return k;
 }

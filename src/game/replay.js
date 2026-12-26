@@ -1,0 +1,40 @@
+// Replay dell'arrivo: tiene gli ultimi secondi di gara e li rimette in scena al rallentatore.
+const KART = ['x', 'z', 'y', 'ox', 'oz', 'oy', 'h', 'oh', 'v', 'steer', 'drift', 'charge', 'boost', 'spin', 'safe', 'off', 'vy', 'shield', 'small', 'dizzy', 'glued', 'leap', 'tow', 'wake', 'pull', 'prey', 'own'];
+const LISTS = ['rockets', 'bombs', 'peels', 'glues'];
+export const TAKE = { before: 4.8, after: 1.2 }; // secondi prima e dopo il traguardo
+
+export function makeReplay(race) {
+  let tape = [], cut = null, star = null; const every = 2; let n = 0;
+  const shot = () => ({ t: race.time, karts: race.karts.map((k) => KART.map((f) => k[f])), lists: LISTS.map((l) => race[l].map((o) => ({ ...o }))), boxes: race.boxes.map((b) => b.off), movers: race.movers.map((m) => ({ ...m })) });
+  const put = (s) => { race.time = s.t; s.karts.forEach((vals, i) => KART.forEach((f, j) => { race.karts[i][f] = vals[j]; })); LISTS.forEach((l, i) => { race[l] = s.lists[i].map((o) => ({ ...o })); }); race.boxes.forEach((b, i) => { b.off = s.boxes[i]; }); race.movers.forEach((m, i) => Object.assign(m, s.movers[i])); };
+  return {
+    /** Da chiamare a ogni passo di gara. `star` = il primo al traguardo fra le persone: intorno a lui si taglia il pezzo da rivedere. */
+    record() {
+      if (cut !== null && race.time > cut + TAKE.after) return;
+      if (cut === null) { const k = race.karts.filter((o) => o.human && !o.auto && o.done !== null).sort((a, b) => a.done - b.done)[0]; if (k) { cut = k.done; star = k; } }
+      if (n++ % every) return; tape.push(shot()); while (tape.length && tape[0].t < (cut ?? race.time) - TAKE.before) tape.shift();
+    },
+    /** Chi si rivede, o null se non c'è niente da mostrare. */
+    get star() { return tape.length > 40 ? star : null; },
+    get finishAt() { return cut; },
+    /** Comincia: `play(dt)` avanza e restituisce falso quando è finito; alla fine (o con `stop`) la gara torna com'era. */
+    start() {
+      const end = shot(); let at = tape[0].t, i = 0; const last = tape.at(-1).t;
+      const stop = () => put(end);
+      return { stop, get time() { return at; }, play(dt) {
+        const near = Math.abs(at - cut) < 0.55; at += dt * (near ? 0.28 : 0.62); // proprio sul traguardo quasi si ferma
+        while (i < tape.length - 2 && tape[i + 1].t <= at) i++;
+        if (at >= last) { stop(); return false; }
+        const a = tape[i], b = tape[i + 1], f = Math.max(0, Math.min(1, (at - a.t) / (b.t - a.t || 1))); put(a);
+        // Fra due istanti registrati si passa morbidi: `o…` è da dove, il resto dove.
+        race.karts.forEach((k, j) => { const B = b.karts[j]; k.ox = a.karts[j][0]; k.oz = a.karts[j][1]; k.oy = a.karts[j][2]; k.oh = a.karts[j][6]; k.x = k.ox + (B[0] - k.ox) * f; k.z = k.oz + (B[1] - k.oz) * f; k.y = k.oy + (B[2] - k.oy) * f; k.h = k.oh + Math.atan2(Math.sin(B[6] - k.oh), Math.cos(B[6] - k.oh)) * f; k.ox = k.x; k.oz = k.z; k.oy = k.y; k.oh = k.h; });
+        race.time = at; return true;
+      } };
+    },
+  };
+}
+/** Telecamera a bordo pista, un po' oltre il traguardo: aspetta chi arriva e lo segue. */
+export function finishCam(track, star) {
+  const side = star.lat > 0 ? -1 : 1, p = track.at(7, side * 11.5), q = track.at(1, side * 8);
+  return (cam, t, w, h) => { const d = Math.hypot(star.x - p.x, star.z - p.z); cam.fov = Math.max(13, Math.min(56, 820 / Math.max(13, d))) * (w / h < 1.2 ? 1.2 : 1); cam.position.set(p.x + (q.x - p.x) * 0.2, 1.7, p.z + (q.z - p.z) * 0.2); cam.lookAt(star.x, 1.15 + star.y * 0.6, star.z); cam.updateProjectionMatrix(); };
+}

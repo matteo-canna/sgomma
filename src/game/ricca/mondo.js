@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RAMP } from '../sim.js';
-import { CLOCK, CLOTH, EDGE, HAZE, LEAVES, LIGHT, LUME, bake, colorMap, hook, layers, normalMap, put, seeded, std, tint } from './base.js';
+import { CLOCK, JOY, CLOTH, EDGE, HAZE, LEAVES, LIGHT, LUME, bake, colorMap, hook, layers, normalMap, put, seeded, std, tint } from './base.js';
 import { lighten, load, makeCrowd } from './modelli.js';
 import { atlasesOf, recipeOf } from './ricette.js';
 import { AIR, CLIP, POOLS, roadLook, soilLook } from './suolo.js';
@@ -194,7 +194,7 @@ export function* worldSteps(track) {
     parts.add(put(new RoundedBoxGeometry(B + 0.4, 0.2, 0.35, 2, 0.08), seatW, 0, 1.55, 5.45), put(new THREE.BoxGeometry(B, 1.15, 0.16), oakW, 0, 0.7, 5.35)); for (let i = 0; i < 9; i++) parts.add(put(adBoard(i % 4), adPlain, (i - 4) * 4.4, 0.78, 5.46));
     g.add(bake(parts)); group.add(g);
   }
-  const CHEER = 'transformed.y += abs(sin(uT*5.+iw.x*3.1+iw.z*2.3))*.32*step(.35,fract(iw.x*7.3+iw.z*3.7)); transformed.x += sin(uT*3.+iw.z*5.)*.06*transformed.y;';
+  const CHEER = 'float up=step(fract(iw.x*7.3+iw.z*3.7),.35+.65*uJoy); transformed.y += abs(sin(uT*(5.+3.*uJoy)+iw.x*3.1*(1.-.6*uJoy)+iw.z*2.3*(1.-.6*uJoy)))*(.32+.55*uJoy)*up; transformed.x += sin(uT*3.+iw.z*5.)*(.06+.1*uJoy)*transformed.y;';
   want('folla', 'Gomme', tyres, { reach: 34, max: 420 }); ['Orsetto', 'Coniglietto', 'Micio'].forEach((name, i) => want('folla', name, fans.filter((_, j) => j % 3 === i), { reach: 40, max: 260, cast: false, move: CHEER }));
 
   // Tutto ciò che si ripete arriva dai modelli di Blender, appena caricati. Un materiale per atlante e per movimento.
@@ -237,7 +237,7 @@ export function* worldSteps(track) {
 
   return {
     group, crowd, W, sun: SUN, arrived,
-    tick(t) { CLOCK.value = t; for (const f of beats) f(t); },
+    tick(t, joy = 0) { CLOCK.value = t; JOY.value = joy; for (const f of beats) f(t); },
     /** Erba e fiori si disegnano solo vicino a chi guarda. `px`: quanti punti di schermo fa un metro a un metro. */
     around(view, cam, dark, on, px, lazy = false) { for (const m of near) m.visible = on && m.boundingSphere.center.distanceTo(cam.position) < m.reach; crowd.aim(view, cam, dark, 56, px, lazy); air?.look(cam.position, px); },
     /** Libera la memoria della scheda grafica; gli atlanti dei modelli restano per la prossima volta. */

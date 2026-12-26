@@ -5,6 +5,8 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 /** Orologio unico per vento, tifosi e frecce: lo leggono gli shader. */
 export const CLOCK = { value: 0 };
+/** Quanto fa festa il pubblico, da 0 a 1. */
+export const JOY = { value: 0 };
 export const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o });
 export const put = (geo, m, x = 0, y = 0, z = 0, r) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (r) o.rotation.set(...r); return o; };
@@ -94,8 +96,8 @@ export const HAZE = `\n#ifdef USE_FOG\n { float aF=smoothstep(fogNear,fogFar,vFo
 /** Aggiunge al materiale la posizione nel mondo (vW) e, se serve, un movimento dei vertici. `late`: dopo ruvidità e rilievo, per cambiarli. `haze`: foschia propria. */
 export function hook(m, { color = '', move = '', late = '', haze = '', key, mask = false, uniforms = {}, head = '' }) {
   m.onBeforeCompile = (s) => {
-    s.uniforms.uT = CLOCK; Object.assign(s.uniforms, uniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.uniforms.uT = CLOCK; s.uniforms.uJoy = JOY; Object.assign(s.uniforms, uniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uT,uJoy;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 iw = vec3(0.);\n#ifdef USE_INSTANCING\n iw = instanceMatrix[3].xyz;\n#endif\n${move}
       vec4 wq = vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq = instanceMatrix*wq;\n#endif\n vW = (modelMatrix*wq).xyz;`);
     if (color || late || haze) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform float uT; ${head}

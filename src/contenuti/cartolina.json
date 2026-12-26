@@ -1,0 +1,26 @@
+{
+ "titoli": [
+  "Il divano non dorme mai",
+  "Gomme calde, pizza fredda",
+  "Serata a tutto gas",
+  "Ancora una e poi basta",
+  "Curve, risate e rivincite",
+  "Qui si sgomma sul serio",
+  "Nessun kart è al sicuro",
+  "La notte delle sgommate",
+  "Amici fino alla prima curva",
+  "Tutta colpa della banana",
+  "Chi vince lava i piatti",
+  "Domani si rifà tutto"
+ ],
+ "momenti": {
+  "hit": "{nome}: {n} capriole in una serata sola",
+  "mover": "{nome} ha centrato {n} ostacoli, tutti apposta",
+  "wall": "{nome} ha abbracciato {n} barriere",
+  "glue": "{nome} incollato alla pista {n} volte",
+  "horn": "{nome} e il suo concerto da {n} clacson",
+  "scoppi": "{n} patate esplose in mano a {nome}",
+  "bump": "{nome} ha bussato a {n} paraurti",
+  "grass": "{nome} in gita sull'erba per {n} secondi"
+ }
+}
