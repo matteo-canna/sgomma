@@ -51,11 +51,11 @@ export function makeTrack(def = TRACKS[0]) {
   }
 
   // Saliscendi: `hills` = [frazione di giro, altezza], raccordati morbidi. `bank`: quanto si inclinano le curve. Senza, la pista è piatta.
-  const hy = new Float64Array(N), tilt = new Float64Array(N), rise = new Float64Array(N), half = def.half ?? HALF, wall = def.wall ?? half + 7;
+  const hy = new Float64Array(N), tilt = new Float64Array(N), rise = new Float64Array(N), twist = new Float64Array(N), half = def.half ?? HALF, wall = def.wall ?? half + 7;
   const soften = (a, W, times = 2) => { for (let t = 0; t < times; t++) { const b = a.slice(); for (let i = 0; i < N; i++) { let s = 0; for (let k = -W; k <= W; k++) s += b[(i + k + N) % N]; a[i] = s / (2 * W + 1); } } };
   if (def.hills) {
-    const H = def.hills, last = H.length - 1; for (let i = 0; i < N; i++) { const f = i / N; let k = last; while (k >= 0 && H[k][0] > f) k--; const [fa, a] = k < 0 ? [H[last][0] - 1, H[last][1]] : H[k], [fb, b] = k === last ? [H[0][0] + 1, H[0][1]] : H[k + 1], t = (f - fa) / (fb - fa); hy[i] = a + (b - a) * t * t * (3 - 2 * t); tilt[i] = Math.max(-LEAN, Math.min(LEAN, -curv[i] * (def.bank ?? 0))); }
-    soften(hy, 12); soften(tilt, 14); for (let i = 0; i < N; i++) rise[i] = (hy[(i + 1) % N] - hy[(i - 1 + N) % N]) / (2 * step);
+    const H = def.hills, last = H.length - 1; for (let i = 0; i < N; i++) { const f = i / N; let k = last; while (k >= 0 && H[k][0] > f) k--; const [fa, a] = k < 0 ? [H[last][0] - 1, H[last][1]] : H[k], [fb, b] = k === last ? [H[0][0] + 1, H[0][1]] : H[k + 1], t = (f - fa) / (fb - fa); hy[i] = a + (b - a) * t * t * (3 - 2 * t); tilt[i] = Math.max(-LEAN, Math.min(LEAN, -Math.sign(curv[i]) * Math.max(0, Math.abs(curv[i]) - 0.003) * (def.bank ?? 0))); }
+    soften(hy, 12); soften(tilt, 14); for (let i = 0; i < N; i++) { const a = (i + 1) % N, b = (i - 1 + N) % N; rise[i] = (hy[a] - hy[b]) / (2 * step); twist[i] = (tilt[a] - tilt[b]) / (2 * step); }
   }
 
   const track = { N, step, length, x, z, tx, tz, curv, hy, tilt, rise, flat: !def.hills, half, wall, wide: half / HALF, pace: def.pace ?? 1, id: def.id, base: def.base ?? def.id, name: def.name, theme: def.theme, grip: def.grip, gravity: def.gravity ?? 1, mover: def.mover, night: !!def.night };
@@ -71,7 +71,7 @@ export function makeTrack(def = TRACKS[0]) {
     return { x: x[i] + (x[j] - x[i]) * f - hz * lat, z: z[i] + (z[j] - z[i]) * f + hx * lat, h: Math.atan2(hx, hz), y: hy[i] + (hy[j] - hy[i]) * f + (tilt[i] + (tilt[j] - tilt[i]) * f) * side(lat) };
   };
   /** Quota della strada in (px, pz), sapendo che il campione più vicino è `i`. */
-  track.over = (i, px, pz) => { const dx = px - x[i], dz = pz - z[i]; return hy[i] + (dx * tx[i] + dz * tz[i]) * rise[i] + side(dx * -tz[i] + dz * tx[i]) * tilt[i]; };
+  track.over = (i, px, pz) => { const dx = px - x[i], dz = pz - z[i]; return hy[i] + (dx * tx[i] + dz * tz[i]) * rise[i] + side(dx * -tz[i] + dz * tx[i]) * (tilt[i] + (dx * tx[i] + dz * tz[i]) * twist[i]); };
   /** Come si inclina qualcosa che guarda nel verso `h` sopra il campione `i`: [beccheggio, rollio]. */
   track.lean = (i, h) => { const a = h - Math.atan2(tx[i], tz[i]), c = Math.cos(a), s = Math.sin(a); return [-Math.atan(rise[i] * c - tilt[i] * s), Math.atan(-rise[i] * s - tilt[i] * c)]; };
   /** Il campione più vicino in tutta la pista. */

@@ -359,7 +359,7 @@ function moveKart(race, k, input) {
       k.let = s * k.drift < 0.1 || (bend * k.drift < SLIDE.out && track.curv[k.idx] * k.drift < SLIDE.out) ? k.let + DT : 0;
       if (input.b || k.let > 0.14 || k.v < TOP * 0.45) release(race, k);
     }
-    const slide = hand && k.drift !== 0, gas = input.g || slide, brake = input.b && !slide;
+    const slide = hand && (k.drift !== 0 || (input.b && Math.abs(s) > HAND.steer && k.v > 6)), gas = input.g || slide, brake = input.b && !slide; // chi tiene Derapa e sterza va piano? intanto accelera
     if (hand && brake && quick && k.held < HAND.wait) { /* il dito è appena sceso: si aspetta di vedere se sterza */ }
     else if (gas && !brake) {
       const rate = k.v > max ? (k.glued > 0 ? 5 : 1.9) : k.boost > 0 || k.pull > 0 ? 4.5 : k.tow > 0.3 ? 2.2 : 0.95 * c.accel;

@@ -21,7 +21,7 @@ export const TRACKS = [
       [0, -110], [0, -40], [0, 40], [2, 110], [34, 164], [92, 176], [140, 140], [150, 78], [186, 32], [246, 34], [282, 84], [330, 124],
       [386, 104], [402, 44], [390, -20], [360, -80], [300, -112], [220, -112], [150, -112], [104, -142], [76, -196], [28, -206], [2, -168],
     ],
-    hills: [[0, 0], [0.09, 0], [0.24, 10], [0.33, 5], [0.46, 17], [0.7, 17], [0.86, 0]], bridges: [{ from: 0.572, to: 0.637, deep: 18 }],
+    hills: [[0, 0], [0.09, 0], [0.24, 10], [0.33, 5], [0.46, 17], [0.7, 17], [0.86, 0]], bridges: [{ from: 0.572, to: 0.637, deep: 18, lake: [318, 4, 32] }],
     pads: [{ f: 0.3, lat: 6 }, { f: 0.612, lat: -8 }, { f: 0.612, lat: 8 }], ramps: [{ f: 0.745, lat: 0, w: 16 }], movers: [{ f: 0.12, amp: 12, speed: 0.6 }, { f: 0.835, amp: 12, speed: 0.7 }],
   },
   {
@@ -51,7 +51,7 @@ export function variant(def, twist = '') {
   const out = { ...def, base: def.id, id: def.id + twist };
   if (twist === '~notte') return ['notte', 'ghiaccio', 'formaggio', 'foresta'].includes(def.id) ? variant(def, '~specchio') : { ...out, name: `${def.name} di notte`, night: true };
   const flip = (l) => l.map((o) => ({ ...o, lat: -(o.lat ?? 0) })), cuts = def.cuts?.map((c) => ({ ...c, side: -c.side }));
-  return { ...out, name: `${def.name} allo specchio`, points: def.points.map(([x, z]) => [-x, z]), pads: flip(def.pads), ramps: flip(def.ramps), movers: flip(def.movers), ...(cuts ? { cuts } : {}) };
+  return { ...out, name: `${def.name} allo specchio`, points: def.points.map(([x, z]) => [-x, z]), pads: flip(def.pads), ramps: flip(def.ramps), movers: flip(def.movers), ...(cuts ? { cuts } : {}), ...(def.bridges ? { bridges: def.bridges.map((b) => ({ ...b, lake: [-b.lake[0], b.lake[1], b.lake[2]] })) } : {}) };
 }
 /** Lo stadio del Kart-Calcio. Non è una pista: l'anello serve solo a schierare i kart in sala e sul podio. */
 export const STADIUM = { id: 'campo', name: 'Stadio', theme: 'prato', grip: 1, mover: null, points: [[-15, -20], [-15, 0], [-15, 20], [-11, 32], [0, 37], [11, 32], [15, 20], [15, 0], [15, -20], [11, -32], [0, -37], [-11, -32]], pads: [], ramps: [], movers: [], arena: FIELD };
