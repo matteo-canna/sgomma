@@ -154,3 +154,7 @@ html,body { background:var(--night); }
 #dice { display:flex; align-items:center; justify-content:center; gap:10px; } #dice svg { width:28px; height:28px; } #dice:active svg { animation:pick .4s cubic-bezier(.2,1.7,.4,1); }
 #cards div:not(.got) { position:relative; } #cards :is(.rara,.epica):not(.got)::before { content:''; position:absolute; right:8px; top:9px; width:13px; height:13px; border-radius:50%; background:#58a8ff; border:2px solid var(--ink); } #cards .epica:not(.got)::before { background:var(--sun); }
 #cupList span:has(i:nth-child(5)) { grid-template-columns:repeat(13,1fr); } #cupList span:has(i:nth-child(5)) i { font-size:0; -webkit-text-stroke:0; }
+
+/* 2.0: Campionato e video */
+#season { display:flex; gap:14px; align-items:center; background:var(--sun); color:var(--ink); border:4px solid var(--ink); border-radius:20px; padding:12px 14px; margin-bottom:14px; } #season[hidden],#honor[hidden] { display:none; } #season img { height:84px; } #season b { display:block; font:400 24px/1.1 'Lilita One',sans-serif; } #season small { font-weight:800; } #season span { font-weight:700; font-size:15px; line-height:1.25; display:block; margin-top:3px; }
+#honor { background:var(--sun); color:var(--ink); border:4px solid var(--ink); border-radius:18px; padding:11px 15px; animation:pick .5s cubic-bezier(.2,1.7,.4,1); } #honor small { font-weight:800; display:block; } #honor b { font:400 23px/1.1 'Lilita One',sans-serif; } #clip { font-variant-numeric:tabular-nums; } #clip.ready { background:var(--sun); color:var(--ink); }

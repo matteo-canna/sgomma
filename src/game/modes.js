@@ -6,7 +6,10 @@ export const MODES = {
   stelle: { name: 'Caccia alle Stelle', brief: 'Raccogli stelle per 90 secondi. Se ti colpiscono ne perdi due!', limit: 90, unit: 'punti' },
   pazza: { name: 'Gara Pazza', brief: 'Tre giri, e ogni 15 secondi una regola assurda per tutti.' },
   patata: { name: 'Patata Bollente', brief: 'Chi ha la patata tocca un altro kart per passarla, prima che scoppi!', limit: 120, unit: 'punti' },
+  calcio: { name: 'Kart-Calcio', brief: 'Due contro due: spingete il pallone gigante in porta. Tre minuti!', limit: 180, unit: 'gol', arena: true },
 };
+/** Si gioca a squadre: due contro due. */
+export const TEAMS = new Set(['coppie', 'calcio']);
 export const MODE_IDS = Object.keys(MODES);
 export const CHAOS = ['calmo', 'normale', 'scatenato'];
 

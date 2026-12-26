@@ -67,6 +67,8 @@ export function makeEffects() {
     lens(px) { smoke.px.value = light.px.value = px; },
     /** Vapore della patata: poco all'inizio, tanto quando sta per scoppiare. */
     steam(x, y, z, dt, hurry) { if (Math.random() < dt * (5 + hurry * 14)) smoke.add(x + R() * 0.5, y, z + R() * 0.5, R(), 1.6 + Math.random(), R(), { color: hurry > 0.6 ? '#8a6a5a' : '#f4f4f4', life: 0.6, from: 0.16, to: 0.7, alpha: 0.4 }); },
+    /** Scia luminosa di un tiro forte. */
+    trail(x, y, z, color, dt) { for (let i = 0; i < 2; i++) if (Math.random() < dt * 50) light.add(x + R() * 1.6, y + R() * 1.6, z + R() * 1.6, R() * 2, R() * 2, R() * 2, { color, life: 0.45, from: 1.1, to: 0.1, alpha: 0.7, hot: 2 }); },
     /** Coriandoli: cadono piano nei colori della festa. */
     confetti(x, y, z, n = 40) { const tones = ['#ffd21f', '#ff4d5a', '#3d8bff', '#4cc46a', '#ff8fc0', '#ffffff']; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 7; smoke.add(x + R(), y, z + R(), Math.cos(a) * v, 5 + Math.random() * 7, Math.sin(a) * v, { color: tones[i % 6], life: 1.8 + Math.random() * 1.4, from: 0.2, to: 0.17, alpha: 3, fall: 7, drag: 1.1, hot: 1.3 }); } },
     burst(x, z, big) {

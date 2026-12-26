@@ -11,6 +11,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { makeEffects } from './ricca/effetti.js';
 import { worldSteps, makeSky } from './ricca/mondo.js';
 import { atlasesOf } from './ricca/ricette.js';
+import { makeBall } from './ricca/stadio.js';
 import { hue } from '../colori.js';
 
 const mat = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
@@ -190,7 +191,7 @@ export function makeScene(canvas) {
     wakes.count = n || 1; wakes.visible = n > 0; // mai zero: così la prova generale la disegna davvero
     if (n) wakes.instanceMatrix.needsUpdate = wakePower.needsUpdate = true;
   }
-  let karts = [], movers = [], race = null;
+  let karts = [], movers = [], race = null, ball = null;
   const live = new Map(), booms = [];
   const cams = Array.from({ length: 4 }, () => Object.assign(new THREE.PerspectiveCamera(68, 1, 0.3, 1000), { fresh: true, yaw: 0 }));
 
@@ -218,6 +219,7 @@ export function makeScene(canvas) {
     fetchKarts(); buildKarts();
     if (crates) { stage.remove(crates); crates.dispose(); } stage.add(crates = makeCrates(r.boxes.length));
     movers = r.movers.map(() => { const m = makeMover(r.track.mover); stage.add(m); return m; });
+    if (r.ball) stage.add(ball ??= makeBall()); else if (ball) stage.remove(ball);
     cams.forEach((c) => { c.fresh = true; }); fast.length = 0;
     Promise.all([world.arrived, dressReady(r.karts), prepare(r.track)]).then(() => { if (race === r) untried = true; });
   }
@@ -235,7 +237,7 @@ export function makeScene(canvas) {
     for (const [o, seen, cull] of was) { o.visible = seen; o.frustumCulled = cull; } stage.remove(props);
   }
   /** Quanto fa festa la tribuna: si alza quando passa il gruppo, esplode all'arrivo. */
-  let joy = 0; function cheerFor(dt) { const L = race.track.length, near = race.karts.filter((k) => { const d = ((k.dist % L) + L) % L; return k.v > 12 && (d > L - 45 || d < 75); }).length, want = race.karts.some((k) => k.done !== null) && race.time > 0 ? 1 : near ? 0.45 + near * 0.12 : 0; joy += (want - joy) * (1 - Math.exp(-dt * 3)); return joy; }
+  let joy = 0; function cheerFor(dt) { if (race.ball) { const want = race.play === 'goal' || race.ended !== null ? 1 : Math.abs(race.ball.z) > 30 ? 0.6 : 0.25; joy += (want - joy) * (1 - Math.exp(-dt * 4)); return joy; } const L = race.track.length, near = race.karts.filter((k) => { const d = ((k.dist % L) + L) % L; return k.v > 12 && (d > L - 45 || d < 75); }).length, want = race.karts.some((k) => k.done !== null) && race.time > 0 ? 1 : near ? 0.45 + near * 0.12 : 0; joy += (want - joy) * (1 - Math.exp(-dt * 3)); return joy; }
   const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
   /** Che faccia fa adesso: colpito, impaurito dal razzo o dalla patata, grintoso col turbo, felice all'arrivo. E guarda chi gli passa accanto. */
@@ -285,6 +287,11 @@ export function makeScene(canvas) {
       if (s.off > 0) continue; seen.add(s.id); if (!live.has(s.id)) { const m = starMesh(s); stage.add(m); live.set(s.id, m); }
       const m = live.get(s.id); m.rotation.y = t * 2.4 + s.d; m.position.y = 1.5 + Math.sin(t * 3 + s.d) * 0.16; m.scale.setScalar(m.size * (s.life < 2.5 && Math.sin(t * 22) > 0 ? 0.6 : 1));
     }
+    if (race.ball) { // il pallone rotola nel verso in cui va; il cerchio a terra si accende quando è in volo
+      const b = race.ball; ball.ball.position.set(b.ox + (b.x - b.ox) * now, b.oy + (b.y - b.oy) * now, b.oz + (b.z - b.oz) * now); ball.roll(b.vx, b.vz, dt); const p = ball.ball.position, up = Math.max(0, p.y - 2.1);
+      ball.shade.position.set(p.x, 0.09, p.z); ball.shade.scale.setScalar(1 + up * 0.05); ball.ring.position.set(p.x, 0.1, p.z); ball.ring.material.opacity = Math.min(0.85, up * 0.4); ball.ring.scale.setScalar(1 + Math.sin(t * 9) * 0.05);
+      if (Math.hypot(b.vx, b.vz) > 30) effects.trail(p.x, p.y, p.z, b.from === null ? '#ffffff' : race.karts[b.from].team ? '#5aa2ff' : '#ffd84a', dt);
+    }
     crown.visible = !!race.crown;
     if (race.crown) { const c = race.crown, m = c.holder === null ? null : karts[c.holder]; crown.position.set(m ? m.position.x : c.x, 0, m ? m.position.z : c.z); crown.top.position.y = m ? m.position.y + 2.55 * m.scale.x : 1.1 + Math.sin(t * 3) * 0.2; crown.top.rotation.y = m ? m.rotation.y : t * 2; crown.top.scale.setScalar(m ? 0.62 * m.scale.x : 1.3); crown.beam.position.y = crown.top.position.y + (m ? 1.1 * m.scale.x : 1.9); }
     race.karts.forEach((k, i) => {
@@ -316,16 +323,20 @@ export function makeScene(canvas) {
   function chase(cam, slot, dt, high) {
     const k = race.karts[slot], m = karts[slot], aim = k.drift ? m.head0 - k.drift * 0.12 : m.head0;
     if (cam.fresh) { cam.yaw = aim; cam.fresh = false; }
-    cam.yaw = lerpA(cam.yaw, aim, 1 - Math.exp(-8 * dt));
-    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : 7.6) + k.v * 0.03;
+    // Allo stadio la vista si gira un po' verso il pallone, senza togliere di vista dove si va.
+    let want = aim; if (race.ball && race.ended === null) { const p = ball.ball.position, q = Math.atan2(p.x - m.home.x, p.z - m.home.z) - aim, off = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(off) < 1.9) want = aim + Math.max(-0.42, Math.min(0.42, off * 0.45)); }
+    cam.yaw = lerpA(cam.yaw, want, 1 - Math.exp(-(race.ball ? 6 : 8) * dt));
+    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : 7.6) + k.v * 0.03 + (race.ball ? 2 : 0);
     const at = m.home, lift = at.y * 0.55;
-    cam.position.set(at.x - fx * back, (high ? 5.9 : 4.0) + lift, at.z - fz * back);
+    cam.position.set(at.x - fx * back, (high ? 5.9 : 4.0) + lift + (race.ball ? 0.9 : 0), at.z - fz * back);
     { const j = shake * 0.35 + (k.off && k.v > 10 ? 0.03 : 0); cam.position.x += (Math.random() - 0.5) * j; cam.position.y += (Math.random() - 0.5) * j; }
     cam.lookAt(at.x + fx * 5, 1.5 + lift, at.z + fz * 5);
     const fov = (cam.aspect < 1.2 ? 74 : 64) + (k.boost > 0 ? 11 : k.tow * 5); cam.fov += (fov - cam.fov) * (1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix();
   }
   /** Dove cade sullo schermo il punto `ahead` metri davanti al kart `i`, in frazioni della vista. */
   const aimed = new THREE.Vector3(), spot = (i, y = 0, ahead = 0) => { const o = race.karts[i], q = aimed.set(o.x + Math.sin(o.home ?? o.h) * ahead, y, o.z + Math.cos(o.home ?? o.h) * ahead).project(cams[0]); return [(q.x + 1) / 2, (1 - q.y) / 2]; };
+  /** Regia dello stadio: dalla tribuna, segue il pallone. */
+  function tribune(cam) { const p = ball.ball.position; cam.fov = 46; cam.position.set(44, 27, p.z * 0.45); cam.lookAt(p.x * 0.75, 0.5, p.z * 0.85); cam.updateProjectionMatrix(); }
   function orbit(cam, t, on) {
     const k = karts[on ?? Math.floor(t / 9) % 4], a = t * 0.16; cam.fov = 52;
     cam.position.set(k.position.x + Math.sin(a) * 14, 5.5, k.position.z + Math.cos(a) * 14); cam.lookAt(k.position.x, 1, k.position.z); cam.updateProjectionMatrix();
@@ -342,10 +353,10 @@ export function makeScene(canvas) {
     stage.updateMatrixWorld(); turn++; // una volta sola, non per ogni riquadro
     views.forEach((v, i) => {
       const cam = cams[i], pw = Math.round(v.w * w), ph = Math.round(v.h * hh), px = Math.round(v.x * w), py = Math.round((1 - v.y - v.h) * hh);
-      cam.aspect = pw / ph; if (cam.view?.enabled) cam.clearViewOffset(); if (v.pose) v.pose(cam, t, pw, ph); else if (v.slot === null) orbit(cam, t, v.on); else chase(cam, v.slot, dt, v.h < 1);
+      cam.aspect = pw / ph; if (cam.view?.enabled) cam.clearViewOffset(); if (v.pose) v.pose(cam, t, pw, ph); else if (v.slot === null) (race.ball ? tribune(cam) : orbit(cam, t, v.on)); else chase(cam, v.slot, dt, v.h < 1);
       sky.position.copy(cam.position); sky.updateMatrixWorld();
       // Chi segue da vicino non deve coprire la visuale: in gara si vede in trasparenza, nelle panoramiche non si disegna.
-      const shown = karts.map((m) => m.visible), veiled = []; karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && m.visible) { if (v.slot === null) { if (far < 5.5) { m.visible = false; hidden.push(m); } } else if (far < 10) veiled.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && race.karts[j].team === race.karts[v.slot].team; });
+      const shown = karts.map((m) => m.visible), veiled = []; karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && m.visible) { if (v.slot === null) { if (far < 5.5) { m.visible = false; hidden.push(m); } } else if (far < 10) veiled.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && (!!race.ball || race.karts[j].team === race.karts[v.slot].team); });
       const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434) * share; VIEW.tiny = (2.8 - detail) / share ** 2; VIEW.dark = detail > 0.7; const fresh = aimShadow(cam, views.length > 2, i > 0); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh ? sun.target.position : null, detail > 0.9, metre, views.length > 2 && (i + turn) % 2 === 0 && v.slot !== null && fast[i] === v.slot && own[i] === fresh); fast[i] = v.slot; own[i] = fresh; effects.lens(metre);
       finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); for (const [n, m] of veiled.entries()) veiled[n] = ghost(m); renderer.render(stage, cam); for (const f of veiled) f();
       karts.forEach((m, j) => { m.visible = shown[j]; }); hidden.length = 0;
@@ -353,5 +364,5 @@ export function makeScene(canvas) {
     renderer.shadowMap.autoUpdate = true;
     RIM.value.set(0); finish.show(views.length, q / sharp); clock.stop(); // ritratti e garage restano con la loro luce
   }
-  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, confetti, clash, setPhantom, movePhantom, renderer, stage, sun };
+  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, boom, gust, confetti, clash, setPhantom, movePhantom, cam: (i) => cams[i], renderer, stage, sun };
 }

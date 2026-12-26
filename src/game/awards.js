@@ -5,6 +5,7 @@ const PRIZES = {
   ostacoli: [(s) => s.mover, 1], colpito: [(s) => s.hit, 2.5], colla: [(s) => s.glue, 1], salti: [(s) => s.land, 6], derapate: [(s) => s.slide, 6],
   sorpassi: [(s) => (s.overtake ?? 0) + (s.lead ?? 0), 4], barriere: [(s) => s.wall, 4], erba: [(s) => s.grass, 7], oggetti: [(s) => s.use, 6], rimonta: [(s) => s.rimonta, 1.5],
   testa: [(s) => s.first, 38], coda: [(s) => s.last, 38], parate: [(s) => s.block, 1.2], tamponi: [(s) => s.bump, 3], volo: [(s) => s.air, 9], clacson: [(s) => s.horn, 8],
+  gol: [(s) => s.gol, 2], autogol: [(s) => s.autogol, 0.6], salvate: [(s) => s.salvate, 1],
   passaggi: [(s) => s.passaggi, 4], scoppi: [(s) => s.scoppi, 2.5], scorciatoie: [(s) => s.cut, 2], voti: [(s) => s.voti, 3],
 };
 export const PRIZE_IDS = Object.keys(PRIZES);
@@ -14,10 +15,10 @@ const EXTRA = { vittorie: (s) => s.vittorie, gare: (s) => s.gare, podi: (s) => s
 export const MEASURES = [...PRIZE_IDS, ...Object.keys(EXTRA)];
 export const measure = (stat, what) => (EXTRA[what] ?? PRIZES[what][0])(stat) || 0;
 /** A gara finita aggiunge ai conteggi del kart ciò che si sa solo alla fine. */
-export function closeStats(k, pista) {
+export function closeStats(k, pista, won = k.place === 1, podium = k.place <= 3) {
   const s = k.stat, ok = k.done !== null && !k.auto;
-  s.rimonta = Math.max(0, k.worst - k.place); s[`p:${pista}`] = 1; s[`c:${k.char}`] = 1;
-  if (ok) { s.gare = 1; if (k.place === 1) s.vittorie = 1; if (k.place <= 3) s.podi = 1; }
+  s.rimonta = Math.max(0, k.worst - k.place); if (pista) s[`p:${pista}`] = 1; s[`c:${k.char}`] = 1;
+  if (ok) { s.gare = 1; if (won) s.vittorie = 1; if (podium) s.podi = 1; }
   return s;
 }
 /** Ciò che il telefono somma nel suo album: numeri tondi, più pista e personaggio usati. */

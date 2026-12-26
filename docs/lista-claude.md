@@ -19,10 +19,10 @@ Le idee nuove sono proposte: si toglie, si aggiunge e si riordina con Matteo. Pu
 - [x] **Unire i contenuti di Gemini:** nella 1.9.1 musiche, suoni, frasi, battute, tornei, colori e critica. I pezzi per Campionato e Kart-Calcio aspettano in `gemini/risposte-2.0/`.
 
 ## Uscita 2.0: la serata che continua
-- [ ] **Campionato:** punti, vittorie e record restano fra una serata e l'altra, con la classifica degli amici sul Mac.
-- [ ] **Modalità nuova: Kart-Calcio.** Due contro due, un pallone gigante, due porte, tre minuti. Usa le sportellate nuove.
+- [x] **Campionato:** punti, vittorie e record restano fra una serata e l'altra, con la classifica degli amici sul Mac.
+- [x] **Modalità nuova: Kart-Calcio.** Due contro due, un pallone gigante, due porte, tre minuti. Usa le sportellate nuove.
 - [x] **Torneo dei Tredici Mondi** (nella 1.9.1): una gara su ogni pista, in una serata lunga.
-- [ ] **Video dell'arrivo:** il replay si salva e si manda agli amici.
+- [x] **Video dell'arrivo:** il replay si salva e si manda agli amici.
 - [ ] **App Mac nuova da installare**, per chi non l'ha ancora: quella pronta è ferma alla 0.9.2.
 
 ## Se Matteo vuole

@@ -8,7 +8,9 @@ const lastStep = (d, stat, track, char) => {
   const now = measure(stat, d.misura), more = { gare: 1, vittorie: 1, piste: stat[`p:${track.base}`] ? 0 : 1, personaggi: stat[`c:${char}`] ? 0 : 1 }[d.misura] ?? 0;
   return now < d.quanto && now + more >= d.quanto;
 };
-const fits = (d, track, mode = 'gara') => ['passaggi', 'scoppi'].includes(d.misura) === (mode === 'patata' && ['passaggi', 'scoppi'].includes(d.misura)) && !(d.misura === 'scorciatoie' && !track.cuts?.length) && d.misura !== 'voti' && !((d.misura === 'salti' || d.misura === 'volo') && !track.ramps.length) && !(d.misura === 'ostacoli' && !track.movers.length);
+/** Allo stadio non ci sono sorpassi né curve: solo sfide che lì si possono vincere. */
+const BALLS = ['gol', 'salvate'], PITCH = [...BALLS, 'oggetti', 'tamponi', 'clacson'];
+const fits = (d, track, mode = 'gara') => (mode === 'calcio' ? PITCH.includes(d.misura) && d.dove === 'gara' : !BALLS.includes(d.misura)) && ['passaggi', 'scoppi'].includes(d.misura) === (mode === 'patata' && ['passaggi', 'scoppi'].includes(d.misura)) && !(d.misura === 'scorciatoie' && !track.cuts?.length) && d.misura !== 'voti' && !((d.misura === 'salti' || d.misura === 'volo') && !track.ramps.length) && !(d.misura === 'ostacoli' && !track.movers.length);
 
 /**
  * people: [{ pid, char, level }] con level 0 (ultimo della serata) .. 1 (primo). used: pid -> Set di id già avuti stasera.

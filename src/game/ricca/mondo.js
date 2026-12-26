@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RAMP } from '../sim.js';
 import { CUT } from '../track.js';
+import { buildStadium, rim } from './stadio.js';
 import { CLOCK, JOY, CLOTH, EDGE, HAZE, LEAVES, LIGHT, LUME, bake, colorMap, hook, layers, normalMap, put, seeded, std, tint } from './base.js';
 import { lighten, load, makeCrowd } from './modelli.js';
 import { atlasesOf, recipeOf } from './ricette.js';
@@ -34,17 +35,18 @@ function field2(seed) { const r = seeded(seed), t = Float32Array.from({ length: 
 
 /** Costruisce il mondo a piccoli passi: chi chiama può lasciare respirare il gioco fra un passo e l'altro. Il valore finale è il mondo. */
 export function* worldSteps(track) {
-  const W = recipeOf(track), group = new THREE.Group(), rnd = seeded(77), half = track.half, wall = track.wall, L = track.length, near = [], beats = [], pick = (list) => list[Math.floor(rnd() * list.length)], SUN = new THREE.Vector3(...W.sun).normalize(), v3 = (a) => `vec3(${a.map((v) => v.toFixed(3)).join(',')})`;
+  const A = track.arena, W = recipeOf(track), group = new THREE.Group(), rnd = seeded(77), half = track.half, wall = track.wall, L = track.length, near = [], beats = [], pick = (list) => list[Math.floor(rnd() * list.length)], SUN = new THREE.Vector3(...W.sun).normalize(), v3 = (a) => `vec3(${a.map((v) => v.toFixed(3)).join(',')})`;
   // Luce propria di ogni mondo: contorni accesi, foglie e stoffa in controluce, foschia verso il sole. I colori viaggiano a parte, così i mondi usano gli stessi programmi.
   const T0 = W.luce, waves = T0.waves ?? 1, lamp = { lRim: { value: new THREE.Color(T0.rim[0]).multiplyScalar(T0.rim[1]) }, lSun: { value: SUN }, lGlow: { value: new THREE.Color(T0.glow) }, lMist: { value: T0.mist } };
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < track.N; i++) { x0 = Math.min(x0, track.x[i]); x1 = Math.max(x1, track.x[i]); z0 = Math.min(z0, track.z[i]); z1 = Math.max(z1, track.z[i]); }
+  if (A) { x0 = -A.W - 12; x1 = A.W + 12; z0 = -A.L - 12; z1 = A.L + 12; } // lo stadio è più largo del suo anello
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, reach = Math.max(x1 - x0, z1 - z0), span = reach + 300, land2 = yield* survey(track, cx, cz, span), D = land2.dist, face = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
   yield;
   // ---------------------------------------------------------------- acqua, lava, ghiaccio: una mappa sola, positiva dove si è dentro
   const pool = W.pool, vn = field2(track.name.length + 11); let P = () => -1, wet = null;
   if (pool) {
-    const a = new Float32Array(land2.d.length), n = land2.n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + land2.at(i), z = cz + land2.at(j), d = land2.d[j * n + i], w = vn(x * 0.03, z * 0.03) - 0.5; a[j * n + i] = pool.sea ? (d - pool.sea - w * 26) / 34 : Math.min((vn(x * pool.scale, z * pool.scale) * 0.8 + vn(x * pool.scale * 2.7, z * pool.scale * 2.7) * 0.2 - pool.n) * 4, (d - wall - pool.away) / 14, (span * 0.47 - Math.max(Math.abs(x - cx), Math.abs(z - cz))) / 20, ...track.cuts.map((c) => { const [m, q] = track.along(c, x, z); return m < -14 || m > c.len + 14 ? 9 : (Math.abs(q) - 7) / 10; })); }
+    const a = new Float32Array(land2.d.length), n = land2.n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + land2.at(i), z = cz + land2.at(j), d = land2.d[j * n + i], w = vn(x * 0.03, z * 0.03) - 0.5; a[j * n + i] = pool.sea ? (d - pool.sea - w * 26) / 34 : Math.min((vn(x * pool.scale, z * pool.scale) * 0.8 + vn(x * pool.scale * 2.7, z * pool.scale * 2.7) * 0.2 - pool.n) * 4, (d - wall - pool.away) / 14, (span * 0.47 - Math.max(Math.abs(x - cx), Math.abs(z - cz))) / 20, ...track.cuts.map((c) => { const [m, q] = track.along(c, x, z); return m < -14 || m > c.len + 14 ? 9 : (Math.abs(q) - 7) / 10; }), ...(A ? [Math.max(Math.abs(x) - 62, Math.abs(z) - 74) / 10] : [])); }
     P = land2.read(a); wet = new THREE.DataTexture(Uint16Array.from(a, (v) => THREE.DataUtils.toHalfFloat(Math.max(-4, Math.min(4, v)))), n, n, THREE.RedFormat, THREE.HalfFloatType); wet.magFilter = wet.minFilter = THREE.LinearFilter; wet.needsUpdate = true;
   }
 
@@ -68,16 +70,16 @@ export function* worldSteps(track) {
   // Due soli triangoli da 2600 metri: l'arrotondamento della profondità può portarli sopra la strada. A tasselli non succede.
   const land = put(new THREE.PlaneGeometry(2600, 2600, 16, 16).rotateX(-Math.PI / 2), field, cx, -0.03, cz); land.geometry.attributes.uv.array.forEach((v, i, a) => { a[i] = (v * 2600) / 1800; }); land.receiveShadow = true; group.add(land);
   const verge = hook(std('#ffffff', { map: soil0.map, normalMap: soil0.normal, roughness: G.rough ?? 0.95 }), { color: lawnColor(`${G.stripe ? `diffuseColor.rgb*=mix(${(1.14 - G.stripe).toFixed(2)},${(1.14 + G.stripe).toFixed(2)},smoothstep(-.12,.12,sin((vW.x+vW.z)*.62)));` : 'diffuseColor.rgb*=1.06;'}${soil0.extra}`), head: LIGHT, uniforms: lamp, haze: HAZE, key: `bordo-${W.id}` }); soil0.map.repeat.set(4, 1); soil0.normal.repeat.set(4, 1); verge.normalScale.setScalar(soil0.bump * 0.8 * waves);
-  group.add(loft(track, [[-wall - 1, 0.005], [0, 0.005], [wall + 1, 0.005]], 9, verge));
+  if (!A) group.add(loft(track, [[-wall - 1, 0.005], [0, 0.005], [wall + 1, 0.005]], 9, verge));
 
   yield;
   // ---------------------------------------------------------------- strada
   const way = yield* roadLook(W.road), tarmac = hook(std('#ffffff', { map: way.map, normalMap: way.normal, roughness: W.road.rough }), { color: `diffuseColor.rgb*=.88+.24*n2(vW.xz*.05);${W.road.glow ? `float ln=step(.025,vMapUv.x)*step(vMapUv.x,.047)+step(.953,vMapUv.x)*step(vMapUv.x,.975)+step(.489,vMapUv.x)*step(vMapUv.x,.511)*step(.46,fract(vMapUv.y))*step(fract(vMapUv.y),.873); totalEmissiveRadiance+=diffuseColor.rgb*ln*${W.road.glow.toFixed(2)};` : ''}`, head: LIGHT, uniforms: lamp, haze: HAZE, late: way.late ?? '', key: `strada-${W.road.kind}-${W.road.glow ?? 0}` }); tarmac.normalScale.setScalar(way.bump);
-  group.add(loft(track, [[-half, 0.03], [half, 0.03]], 16, tarmac));
+  if (A) buildStadium(group); else group.add(loft(track, [[-half, 0.03], [half, 0.03]], 16, tarmac));
   const dust = layers(256, [[6, 0.6], [24, 0.6], [70, 0.7]], 63), earth = W.soil.map(rgb), soil = colorMap(256, (x, y, i) => mix(earth[0], earth[1], CLIP(0.5 + dust[i]))), soilM = hook(std('#ffffff', { map: soil, normalMap: normalMap(256, dust, 2.4), roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { color: 'float edge=abs(vMapUv.x-.5)*2.; float ragged=n2(vW.xz*1.6)*.55+n2(vW.xz*5.)*.25; diffuseColor.a*=smoothstep(1.,.62,edge+ragged*.6);', key: 'terra' });
-  for (const s of [-1, 1]) { const m = loft(track, [[(half - 0.2) * s, 0.02], [(half + 1.6) * s, 0.02], [(half + 3.4) * s, 0.02]], 5, soilM); m.renderOrder = -1; group.add(m); }
+  if (!A) for (const s of [-1, 1]) { const m = loft(track, [[(half - 0.2) * s, 0.02], [(half + 1.6) * s, 0.02], [(half + 3.4) * s, 0.02]], 5, soilM); m.renderOrder = -1; group.add(m); }
   const grit = seeded(9), pair = W.curb.map(rgb), stripes = colorMap(128, (x, y) => { const d = Math.min(Math.abs(y - 64), y, 128 - y), k = 0.94 + grit() * 0.06; return pair[y < 64 ? 0 : 1].map((v) => v * k * (d < 1 ? 0.7 : 1)); }), curbM = std('#ffffff', { map: stripes, roughness: 0.6, ...(W.road.glow > 1 ? { emissive: '#ffffff', emissiveMap: stripes, emissiveIntensity: 0.35 } : {}) });
-  for (const s of [-1, 1]) group.add(loft(track, [[half, 0.03], [half + 0.12, 0.1], [half + 0.8, 0.15], [half + 1.3, 0.12], [half + 1.42, 0.0]].map(([a, y]) => [a * s, y]), 4.4, curbM));
+  if (!A) for (const s of [-1, 1]) group.add(loft(track, [[half, 0.03], [half + 0.12, 0.1], [half + 0.8, 0.15], [half + 1.3, 0.12], [half + 1.42, 0.0]].map(([a, y]) => [a * s, y]), 4.4, curbM));
 
   yield;
   // ---------------------------------------------------------------- barriere: gomme nelle curve, pannelli sui rettilinei
@@ -88,7 +90,7 @@ export function* worldSteps(track) {
   const tyres = [], stretch = new Map(), solid = (g, c) => { const n = g.attributes.position.count, k = new THREE.Color(c); for (let i = 0; i < n; i++) g.attributes.uv.setXY(i, 0.5, 0.08); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [k.r, k.g, k.b]).flat(), 3)); return g.index ? g.toNonIndexed() : g; };
   const pipeG = solid(new THREE.CylinderGeometry(0.11, 0.11, 4.06, 8, 1, true).rotateX(Math.PI / 2).translate(0, 1.14, 0), W.gate.post), baseG = solid(new THREE.BoxGeometry(0.3, 0.16, 4.06).translate(0, 0.1, 0), W.gate.beam), postG = solid(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6, 1, true).translate(0, 0.5, -2), W.gate.beam), pose = new THREE.Object3D();
   const boardG = [0, 1, 2, 3].map((q) => { const g = new THREE.BoxGeometry(0.16, 0.86, 4.06), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, i < 8 ? (q + uv.getX(i)) / 4 : (q + 0.02) / 4, i < 8 ? 0.2 + uv.getY(i) * 0.8 : 0.6); g.translate(0, 0.62, 0); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(uv.count * 3).fill(1), 3)); return g.toNonIndexed(); });
-  for (const s of [-1, 1]) {
+  for (const s of A ? [] : [-1, 1]) {
     yield;
     for (let d = 0, i = 0, step = L / Math.round(L / 4); d < L - 1; d += step, i++) if (!bent(d) && !track.inCut(track.at(d + step / 2, s * wall).x, track.at(d + step / 2, s * wall).z, 1.2)) { const a = track.at(d, s * wall), b = track.at(d + step, s * wall); pose.position.set((a.x + b.x) / 2, 0, (a.z + b.z) / 2); pose.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); pose.updateMatrix(); const k = `${s},${Math.floor(d / 120)}`; if (!stretch.has(k)) stretch.set(k, []); stretch.get(k).push(...[boardG[i % 4], pipeG, baseG, postG].map((g) => g.clone().applyMatrix4(pose.matrix))); }
     for (let d = 0, i = 0; d < L; d += 1.02, i++) if (bent(d)) { const p = track.at(d, s * wall); if (!track.inCut(p.x, p.z, 0.4)) tyres.push({ x: p.x, z: p.z, r: rnd() * 6, c: W.tyres[(i >> 2) % 2] }); }
@@ -98,10 +100,10 @@ export function* worldSteps(track) {
   yield;
   // ---------------------------------------------------------------- arredi: chi prende posto per primo tiene lontani gli altri
   const crowd = makeCrowd(group); crowd.slant = { x: SUN.x / SUN.y, z: SUN.z / SUN.y }; const jobs = [], want = (a, p, list, o) => { if (list.length) jobs.push({ a, p, list, o }); }, own = W.atlas?.[0] ?? 'natura', tone = (q) => (q.c ? (q.odd && rnd() > 0.93 ? pick(q.odd) : pick(q.c)) : null);
-  const stands = [[34, 1], [34, -1]].map(([d, s]) => ({ d, s, ...track.at(d, s * (wall + 11)) })), taken = stands.map((q) => ({ x: q.x, z: q.z, r: 23 })), open = (x, z, m) => D(x, z) > m && !track.inCut(x, z, 3.4) && P(x, z) < -0.12 && taken.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > (q.r + 3) ** 2);
+  const stands = A ? [-21, 21].flatMap((z) => [1, -1].map((s) => ({ s, x: -s * (A.W + 11), z, h: 0 }))) : [[34, 1], [34, -1]].map(([d, s]) => ({ d, s, ...track.at(d, s * (wall + 11)) })), taken = A ? [{ x: 0, z: 0, r: 70 }] : stands.map((q) => ({ x: q.x, z: q.z, r: 23 })), open = (x, z, m) => D(x, z) > m && !track.inCut(x, z, 3.4) && P(x, z) < -0.12 && taken.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > (q.r + 3) ** 2);
   const toRoad = (x, z) => { let b = 0, m = 1e9; for (let i = 0; i < track.N; i += 4) { const d = (x - track.x[i]) ** 2 + (z - track.z[i]) ** 2; if (d < m) { m = d; b = i; } } return Math.atan2(track.x[b] - x, track.z[b] - z); };
   // Archi sopra la strada, dove è dritta e nessun altro tratto passa vicino.
-  if (W.arches) for (let i = 0, last = -99, made = 0; i < 200 && made < W.arches.n; i++) { const d = 90 + i * ((L - 120) / 200), a = track.at(d); if (d - last < L / (W.arches.n + 1) || [-16, -8, 0, 8, 16].some((k) => curve(d + k) > 0.006) || track.ramps.some((r) => Math.abs(r.d - d) < 22)) continue; const legs = [1, -1].map((s) => track.at(d, s * (wall + 3))); if (legs.some((q) => D(q.x, q.z) < wall + 2 || P(q.x, q.z) > -0.1)) continue; last = d; made++; taken.push(...legs.map((q) => ({ x: q.x, z: q.z, r: 5 }))); want(own, W.arches.p, [{ x: a.x, z: a.z, r: a.h, s: W.arches.s, sy: W.arches.sy ?? W.arches.s }], { reach: 150 }); }
+  if (W.arches && !A) for (let i = 0, last = -99, made = 0; i < 200 && made < W.arches.n; i++) { const d = 90 + i * ((L - 120) / 200), a = track.at(d); if (d - last < L / (W.arches.n + 1) || [-16, -8, 0, 8, 16].some((k) => curve(d + k) > 0.006) || track.ramps.some((r) => Math.abs(r.d - d) < 22)) continue; const legs = [1, -1].map((s) => track.at(d, s * (wall + 3))); if (legs.some((q) => D(q.x, q.z) < wall + 2 || P(q.x, q.z) > -0.1)) continue; last = d; made++; taken.push(...legs.map((q) => ({ x: q.x, z: q.z, r: 5 }))); want(own, W.arches.p, [{ x: a.x, z: a.z, r: a.h, s: W.arches.s, sy: W.arches.sy ?? W.arches.s }], { reach: 150 }); }
   for (const m of W.marks) for (let q = 0; q < m.n; q++) { // Punti di riferimento: vicini alla pista, uno per zona.
     let best = null; for (let i = 0; i < 260; i++) { const p = track.at(L * ((q + 0.15 + 0.7 * rnd()) / m.n), (rnd() > 0.5 ? 1 : -1) * (wall + m.r + 1 + rnd() * 26)); if (D(p.x, p.z) < wall + m.r || P(p.x, p.z) > -0.1 || taken.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < t.r + m.r + 2)) continue; if (!best || D(p.x, p.z) < best.d) best = { x: p.x, z: p.z, d: D(p.x, p.z) }; }
     if (!best) continue; taken.push({ x: best.x, z: best.z, r: m.r }); const r = toRoad(best.x, best.z), o = { x: best.x, z: best.z, y: -0.05, r, s: m.s, c: m.c ? m.c[q % m.c.length] : null }; want(m.a ?? own, m.p, [o], { reach: 160 }); if (m.spin) want(m.a ?? own, m.spin.p, [o], { spin: m.spin });
@@ -172,7 +174,7 @@ export function* worldSteps(track) {
   fixed.add(put(new RoundedBoxGeometry(width, 3.7, 1.1, 4, 0.3), slate, 0, 8.7, 0), put(new RoundedBoxGeometry(width + 0.5, 0.4, 1.4, 3, 0.18), red, 0, 10.6, 0), put(new RoundedBoxGeometry(width + 0.5, 0.4, 1.4, 3, 0.18), red, 0, 6.8, 0));
   for (const s of [1, -1]) { fixed.add(put(new THREE.PlaneGeometry(width - 0.5, 3.25), sign, 0, 8.7, 0.56 * s, [0, s > 0 ? 0 : Math.PI, 0])); for (const q of [-1, 1]) fixed.add(put(new THREE.CylinderGeometry(0.34, 0.34, 11, 18), chalk, s * (half + 2.6), 5.5, 0.85 * q), put(new THREE.SphereGeometry(0.5, 18, 14), gold, s * (half + 2.6), 11.2, 0.85 * q)); fixed.add(put(new RoundedBoxGeometry(1.7, 1, 3, 4, 0.2), red, s * (half + 2.6), 0.5, 0)); for (let y = 2; y < 6.5; y += 1.4) fixed.add(put(new THREE.CylinderGeometry(0.09, 0.09, 1.9, 8), slate, s * (half + 2.6), y, 0, [Math.PI / 4, 0, 0])); }
   for (let i = 0; i < 15; i++) for (const s of [1, -1]) fixed.add(put(new THREE.SphereGeometry(0.16, 10, 8), bulb, (i / 14 - 0.5) * width, 6.8, 0.74 * s));
-  start.position.set(p0.x, 0, p0.z); start.rotation.y = p0.h; start.add(line, bake(fixed)); group.add(start);
+  start.position.set(p0.x, 0, p0.z); start.rotation.y = p0.h; if (!A) { start.add(line, bake(fixed)); group.add(start); }
 
   // Cartelloni sotto le tribune: un materiale solo, il pezzo d'immagine è scritto nelle coordinate.
   const adPlain = std('#ffffff', { map: adT, roughness: 0.4 }), adBoard = (i) => { const b = new THREE.BoxGeometry(4.2, 0.95, 0.06), uv = b.attributes.uv; for (let n = 0; n < uv.count; n++) uv.setXY(n, (uv.getX(n) + i) / 4, uv.getY(n) * 0.8 + 0.2); return b; };
@@ -209,7 +211,8 @@ export function* worldSteps(track) {
   const arrived = Promise.all(atlasesOf(track).map((a) => load(a).then((m) => place(a, m))));
 
   const cloth = hook(std('#ffffff', { side: THREE.DoubleSide, roughness: 0.7 }), { head: LIGHT, uniforms: lamp, late: CLOTH, move: 'transformed.z += sin(uT*6.+transformed.x*2.6+iw.z)*.16*transformed.x;', key: 'bandiere' }), flags = [], masts = [];
-  for (let d = -48, i = 0; d < 95; d += 11, i++) for (const s of [1, -1]) { const p = track.at(d, s * (wall + 2.2)); masts.push({ x: p.x, z: p.z, y: 3.6 }); flags.push({ x: p.x, z: p.z, y: 6.5, r: 0.6, c: W.flags[i % 4] }); }
+  if (A) rim(11, 3.2).filter((p) => Math.abs(p.x) > A.G + 3 || Math.abs(p.z) < A.L).forEach((p, i) => { masts.push({ x: p.x, z: p.z, y: 3.6 }); flags.push({ x: p.x, z: p.z, y: 6.5, r: 0.6, c: W.flags[i % 4] }); });
+  else for (let d = -48, i = 0; d < 95; d += 11, i++) for (const s of [1, -1]) { const p = track.at(d, s * (wall + 2.2)); masts.push({ x: p.x, z: p.z, y: 3.6 }); flags.push({ x: p.x, z: p.z, y: 6.5, r: 0.6, c: W.flags[i % 4] }); }
   scatter(new THREE.PlaneGeometry(2.6, 1.3, 10, 1).translate(1.3, 0, 0), cloth, flags); scatter(new THREE.CylinderGeometry(0.07, 0.09, 7.4, 8), chalk, masts);
   (W.balloons ? [[-58, 40, -22], [62, 62, 108], [-218, 55, 78], [22, 48, -242], [202, 70, -42]] : []).forEach(([x, y, z], i) => {
     const c = W.balloons[i], g = new THREE.Group(), pr = [[0.02, -9.4], [1.6, -8.4], [4.4, -4.6], [6.6, 0.4], [6.9, 3], [5.6, 6], [3, 7.9], [0.02, 8.6]].map(([r, h]) => new THREE.Vector2(r, h)), skin = tint(new THREE.LatheGeometry(new THREE.SplineCurve(pr).getPoints(22), 32), (q, k) => k.set(Math.floor(((Math.atan2(q.z, q.x) + 3.1416) / 6.2832) * 16 + 0.001) % 2 ? c : '#fff6e2'));
@@ -233,7 +236,7 @@ export function* worldSteps(track) {
 
   // ---------------------------------------------------------------- frecce, strisce turbo, rampe
   const tight = Math.max(0.011, 0.7 * Math.max(...track.curv.map(Math.abs))), bends = [[], []];
-  for (let d = 0; d < L; d += 11) { const c = track.curv[Math.floor(d / track.step) % track.N]; if (Math.abs(c) < tight) continue; const p = track.at(d, -Math.sign(c) * (wall + 1.7)); bends[c > 0 ? 1 : 0].push({ x: p.x, z: p.z, y: 2.7, r: p.h + Math.PI + Math.sign(c) * 0.45 }); }
+  for (let d = A ? L : 0; d < L; d += 11) { const c = track.curv[Math.floor(d / track.step) % track.N]; if (Math.abs(c) < tight) continue; const p = track.at(d, -Math.sign(c) * (wall + 1.7)); bends[c > 0 ? 1 : 0].push({ x: p.x, z: p.z, y: 2.7, r: p.h + Math.PI + Math.sign(c) * 0.45 }); }
   bends.forEach((list, right) => { if (!list.length) return; const tex = face(256, 256, (x) => { x.fillStyle = '#ffd21f'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#16181d'; x.lineWidth = 14; x.strokeRect(10, 10, 236, 236); x.lineWidth = 46; x.lineJoin = 'round'; x.lineCap = 'round'; x.beginPath(); const a = right ? 92 : 164, b = right ? 172 : 84; x.moveTo(a, 58); x.lineTo(b, 128); x.lineTo(a, 198); x.stroke(); });
     scatter(new RoundedBoxGeometry(3.6, 2.9, 0.24, 3, 0.1), slate, list); scatter(new THREE.PlaneGeometry(3.4, 2.7).translate(0, 0, 0.13), std('#ffffff', { map: tex, roughness: 0.4, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: W.night ? 0.8 : 0.25 }), list, { cast: false }); scatter(new THREE.CylinderGeometry(0.13, 0.13, 2.6, 8).translate(0, -2.2, 0), slate, list); });
   const arrows = () => hook2(std('#e8641a', { roughness: 0.65, emissive: '#ffffff' }), W.night ? 1 : 0.55), lay = (d, lat, o) => { const p = track.at(d, lat), g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.h; g.add(...o); for (const m of o) m.receiveShadow = true; group.add(g); };

@@ -1,0 +1,89 @@
+{
+ "regola": "Punti, vittorie e titoli restano da una serata all'altra.",
+ "titoli": [
+  {
+   "nome": "Vetta di Stagione",
+   "testo": "Taglia il traguardo al primo posto 10 volte in campionato.",
+   "misura": "vittorie",
+   "quanto": 10,
+   "id": "vittorie"
+  },
+  {
+   "nome": "Sempre sul Divano",
+   "testo": "Completa 25 gare in campionato tra serate e rivincite.",
+   "misura": "gare",
+   "quanto": 25,
+   "id": "gare"
+  },
+  {
+   "nome": "Stelle del Podio",
+   "testo": "Sali sul podio 15 volte nel corso del campionato.",
+   "misura": "podi",
+   "quanto": 15,
+   "id": "podi"
+  },
+  {
+   "nome": "Giro dei 13 Mondi",
+   "testo": "Corri almeno una volta su tutte e 13 le piste del gioco.",
+   "misura": "piste",
+   "quanto": 13,
+   "id": "piste"
+  },
+  {
+   "nome": "Banda al Completo",
+   "testo": "Scendi in pista provando tutti e 12 gli animali.",
+   "misura": "personaggi",
+   "quanto": 12,
+   "id": "personaggi"
+  },
+  {
+   "nome": "Scia di Sorpassi",
+   "testo": "Supera gli avversari 60 volte durante il campionato.",
+   "misura": "sorpassi",
+   "quanto": 60,
+   "id": "sorpassi"
+  },
+  {
+   "nome": "Furia Sportellata",
+   "testo": "Metti a segno 40 urti e sportellate ruota a ruota.",
+   "misura": "tamponi",
+   "quanto": 40,
+   "id": "tamponi"
+  },
+  {
+   "nome": "Strada Segreta",
+   "testo": "Prendi 15 scorciatoie nel corso del campionato.",
+   "misura": "scorciatoie",
+   "quanto": 15,
+   "id": "scorciatoie"
+  },
+  {
+   "nome": "Fumo di Gomme",
+   "testo": "Disegna 80 derapate pulite fra le curve del campionato.",
+   "misura": "derapate",
+   "quanto": 80,
+   "id": "derapate"
+  },
+  {
+   "nome": "Scorta di Trucchi",
+   "testo": "Usa 100 oggetti in gara fra turbo, scudi, molle e razzi.",
+   "misura": "oggetti",
+   "quanto": 100,
+   "id": "oggetti"
+  },
+  {
+   "nome": "Ali sul Circuito",
+   "testo": "Resta in volo per 30 secondi totali fra rampe e formaggio.",
+   "misura": "volo",
+   "quanto": 30,
+   "id": "volo"
+  },
+  {
+   "nome": "Rimonta da Brivido",
+   "testo": "Recupera 25 posizioni nelle tue gare di campionato.",
+   "misura": "rimonta",
+   "quanto": 25,
+   "id": "rimonta"
+  }
+ ]
+}

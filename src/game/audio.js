@@ -2,7 +2,7 @@
 import { sounds } from '../contenuti/schermo.js';
 import { makePlayer } from './music.js';
 
-let ctx, master, engines = [], noise, volume = 0.5;
+let ear = null, ctx, master, engines = [], noise, volume = 0.5;
 export function unlock() {
   if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); }
   if (ctx.state === 'suspended') ctx.resume();
@@ -18,6 +18,8 @@ function noiseBuffer() {
   if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   return noise;
 }
+/** Il suono del gioco, da mettere nel video. */
+export function tap() { if (ctx?.state !== 'running') return null; ear ??= ctx.createMediaStreamDestination(); master.connect(ear); return ear.stream.clone(); }
 /** Volume generale: 0 = muto, 1 = pieno. */
 export function setVolume(v) { volume = v * 0.5; if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.03); }
 

@@ -50,7 +50,7 @@
       <div class="plate"><h3 id="rankTitle">La serata</h3><ol id="rank" class="board"></ol></div>
     </div>
     <p class="turns" hidden></p>
-    <div class="row"><button id="back" class="slab">Torna al QR</button><button id="reset" class="slab">Azzera la serata</button></div>
+    <div class="row"><button id="back" class="slab">Torna al QR</button><button id="saveClip" class="slab" hidden>Salva il video</button><button id="reset" class="slab">Azzera la serata</button></div>
   </section>
 
   <section id="dash" aria-label="Prossima gara">
@@ -69,6 +69,7 @@
       <button id="start" class="go">Inizia la gara</button>
       <p id="boss"></p>
       <div class="row"><button id="cup" class="slab">Torneo</button><button id="school" class="slab">Allenamento</button><button id="prizes" class="slab" hidden>Premi</button></div>
+      <button id="seasonOpen" class="slab">Campionato</button>
     </div>
   </section>
 
@@ -77,6 +78,13 @@
   <div id="notice" role="status"><b></b><span></span></div>
   <section id="cups" class="sheet" role="dialog" aria-label="Scegli il torneo" hidden><h2>Che torneo facciamo?</h2><div id="cupList"></div><button id="cupsClose" class="slab">Indietro</button></section>
   <section id="modes" class="sheet" role="dialog" aria-label="Scegli la modalità" hidden><h2>Che cosa giochiamo?</h2><div id="modeList"></div><button id="modesClose" class="slab">Indietro</button></section>
+
+  <section id="season" class="sheet" role="dialog" aria-label="Campionato" hidden>
+    <h2>Campionato</h2>
+    <p id="seasonEmpty">La prima gara apre il campionato: punti, vittorie e titoli restano da una serata all'altra.</p>
+    <div id="seasonGrid"><div class="plate"><h3>Classifica di sempre</h3><ol id="seasonTable"></ol></div><div class="plate"><h3>Record delle piste</h3><ol id="seasonTimes"></ol></div><div class="plate"><h3>Titoli</h3><ol id="seasonTitles"></ol></div></div>
+    <div class="row"><button id="seasonClose" class="slab">Indietro</button><button id="seasonNew" class="slab">Ricomincia il campionato</button></div>
+  </section>
 
   <div id="version"></div>
   <div id="tools"><button id="audio" class="chip">Audio: pieno</button><button id="full" class="chip">Schermo intero</button><button id="quit" class="chip" hidden>Esci dalla gara</button></div>

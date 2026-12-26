@@ -74,5 +74,6 @@ export function makeTrack(def = TRACKS[0]) {
     }
     return best;
   };
+  track.arena = def.arena ?? null; if (track.arena) { const { W, L } = track.arena; track.inCut = (x, z, more = 0) => Math.abs(x) < W + 8 + more && Math.abs(z) < L + 12 + more; }
   return track;
 }

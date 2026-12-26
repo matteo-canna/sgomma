@@ -1,6 +1,7 @@
 import { CHARS } from './characters.js';
 import { LAST, MODES, NORMAL, RULES } from './modes.js';
 import { CUT } from './track.js';
+import { MATCH_ITEMS, matchTable, setupMatch, stepMatch, useInMatch } from './calcio.js';
 import { EDGE, LEVELS, NATURE, greed, mood, patience, sees } from './bot.js';
 
 export const DT = 1 / 60;
@@ -63,6 +64,7 @@ export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode 
     race.boxes.push({ x: p.x, z: p.z, d, lat, off: 0 });
   }
   race.hurt = (k, by) => hit(race, k, by);
+  if (MODES[mode].arena) { setupMatch(race); return race; }
   moveMovers(race);
   race.rule.init?.(race);
   return race;
@@ -82,11 +84,11 @@ function moveMovers(race) {
 /** Compagni di squadra: i loro oggetti non si fanno male a vicenda. */
 export const mates = (a, b) => a !== b && a.team !== null && a.team === b.team;
 /** Ogni fatto diventa un evento per lo schermo e un conteggio per i premi della serata. */
-const emit = (race, type, kart, extra) => {
+export const emit = (race, type, kart, extra) => {
   race.events.push({ type, slot: kart?.slot, ...extra });
   if (kart && kart.done === null) { const n = type === 'hit' && extra?.by === 'mover' ? 'mover' : type === 'bump' && extra?.other === undefined ? 'wall' : type; kart.stat[n] = (kart.stat[n] ?? 0) + 1; }
 };
-const lasts = (k, what) => { if (k.done === null) k.stat[what] = (k.stat[what] ?? 0) + DT; };
+export const lasts = (k, what) => { if (k.done === null) k.stat[what] = (k.stat[what] ?? 0) + DT; };
 
 function giveItem(race, k) {
   if (race.fx.oggetto) return race.fx.oggetto;
@@ -99,13 +101,13 @@ function giveItem(race, k) {
 }
 
 /** Lo scudo assorbe un solo colpo, di qualunque tipo. */
-function blocked(race, k) {
+export function blocked(race, k) {
   if (k.shield <= 0) return false;
   k.shield = 0; k.safe = Math.max(k.safe, 0.8); emit(race, 'block', k);
   return true;
 }
 /** `by` = causa speciale (ostacolo, molla), `from` = il kart di chi ha colpito. */
-function hit(race, k, by, from = null) {
+export function hit(race, k, by, from = null) {
   if (k.spin > 0 || k.safe > 0 || blocked(race, k)) return false;
   k.spin = SPIN; k.safe = 2.6; k.boost = 0; k.drift = 0; k.charge = 0; k.slid = 0; k.tow = 0;
   emit(race, 'hit', k, { by });
@@ -117,6 +119,7 @@ function hit(race, k, by, from = null) {
 export function shieldTest(race, k) { hit(race, k); race.events.push({ type: 'boom', slot: k.slot, x: k.x, z: k.z }); }
 
 export function useItem(race, k) {
+  if (race.ball) return useInMatch(race, k);
   if (!k.item || k.roll > 0 || k.spin > 0 || race.time < 0 || k.done !== null) return;
   const item = k.item, rivals = race.karts.filter((o) => o !== k && o.done === null && !mates(k, o));
   k.item = null;
@@ -244,19 +247,19 @@ function shortcut(race, k, look) {
 /** Regalo o dispetto della Tribuna a un solo kart (`k` null = a tutti): vale `secondi`, sopra alle regole della gara. */
 export function bestow(race, k, { effetti, secondi }) {
   for (const o of k ? [k] : race.karts) {
-    if (o.done !== null) continue; const { oggetto = null, ...own } = effetti;
+    if (o.done !== null) continue; const { oggetto: gift = null, ...own } = effetti, oggetto = gift && race.ball && !MATCH_ITEMS.includes(gift) ? 'turbo' : gift;
     if (oggetto) { o.item = oggetto; o.roll = 0.5; o.aiItem = 0.6 + race.rng() * 2; }
     if (Object.keys(own).length) { o.own = own; o.ownFor = secondi; }
   }
 }
 /** Le regole che valgono adesso per questo kart. */
-const rulesFor = (race, k) => {
+export const rulesFor = (race, k) => {
   if (!k.own) return race.fx; const out = { ...race.fx };
   for (const [what, v] of Object.entries(k.own)) out[what] = what === 'specchio' ? out.specchio !== v : out[what] * v;
   return out;
 };
 /** Sterzo al contrario: capogiro o regola. Due insieme si annullano. */
-const mirror = (race, k) => (k.auto || k.done !== null ? 1 : (k.dizzy > 0 ? -1 : 1) * (rulesFor(race, k).specchio ? -1 : 1));
+export const mirror = (race, k) => (k.auto || k.done !== null ? 1 : (k.dizzy > 0 ? -1 : 1) * (rulesFor(race, k).specchio ? -1 : 1));
 
 /** Aiuti facoltativi: gas automatico e sterzo che segue la strada. Chi guida resta padrone della traiettoria. */
 function aided(race, k, input) {
@@ -490,6 +493,7 @@ function collide(race) {
 
 /** Avanza di un passo. `inputs[slot]` = { s, g, b } per chi guida davvero. */
 export function step(race, inputs) {
+  if (race.ball) return stepMatch(race, inputs);
   const { track } = race;
   const before = race.time;
   race.time += DT;
@@ -587,6 +591,7 @@ export function step(race, inputs) {
 }
 
 export function standings(race) {
+  if (race.ball) return matchTable(race);
   // A tempo contano i punti; a pari punti chi ha fatto più strada.
   if (race.limit) return [...race.karts].sort((a, b) => Math.floor(b.pts) - Math.floor(a.pts) || b.dist - a.dist);
   return [...race.karts].sort((a, b) => (a.done ?? Infinity) - (b.done ?? Infinity) || b.dist - a.dist);
