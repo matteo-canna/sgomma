@@ -15,7 +15,7 @@
 <body>
   <main id="join" class="screen">
     <form id="form">
-      <div class="stage" id="pick"><h1>Sgomma</h1><b class="num"></b><img class="kart" alt=""><div class="tag"><i></i><span><b></b><small></small></span></div></div>
+      <div class="stage" id="pick"><i class="rays"></i><h1>Sgomma</h1><b class="num"></b><img class="kart" alt=""><div class="tag"><i></i><span><b></b><small></small></span></div></div>
       <div class="fields">
         <label for="name">Come ti chiami?</label>
         <input id="name" maxlength="12" autocomplete="nickname" enterkeyhint="done" placeholder="Il tuo nome" required>
@@ -29,12 +29,11 @@
   </main>
 
   <main id="wait" class="screen" data-tab="race" hidden>
-    <div class="stage" id="me"><b class="num"></b><img class="kart" alt=""><canvas id="spin" aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div>
+    <div class="stage" id="me"><i class="rays"></i><b class="num"></b><img class="kart" alt=""><canvas id="spin" aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div>
     <div id="body">
       <section id="race">
         <h2 id="waitTitle"></h2>
         <p id="waitText"></p>
-        <button type="button" id="now" hidden></button>
         <div id="stand" hidden><img alt=""><h3></h3><div></div></div>
         <p id="penance" hidden></p>
         <div id="award" hidden></div>
@@ -42,11 +41,12 @@
         <p id="dare" hidden></p>
         <ol id="results" hidden></ol>
         <p id="evening" hidden></p>
-        <p id="next" hidden></p>
-        <div id="squads" hidden><h3>La tua squadra</h3><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
-        <div id="vote" hidden><h3>Vota la pista</h3><div id="tracks"></div></div>
+        <div id="grid" hidden><div></div><p></p></div>
+        <button type="button" id="now" hidden></button>
         <div id="play" hidden><h3>Che cosa giochiamo?</h3><div id="modes"></div></div>
         <div id="chaos" hidden><h3>Quanto caos?</h3><div id="caos" class="seg"></div></div>
+        <div id="squads" hidden><h3>La tua squadra</h3><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
+        <div id="vote" hidden><h3>Vota la pista</h3><div id="tracks"></div></div>
         <p id="quote" hidden></p>
         <p id="tip" hidden></p>
         <div id="extra"><button class="slab" id="school" hidden>Allenamento</button><button class="slab" id="mix" hidden>Mescola le squadre</button><button class="slab" id="prizes" hidden>Premi della serata</button><button class="slab" id="card" hidden>Cartolina</button><button class="slab" id="skip" hidden>Salta il replay</button></div>
