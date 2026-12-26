@@ -56,7 +56,7 @@ function skids(max) {
   };
 }
 
-const WET = { sapone: '#d8f6ff', ghiaccio: '#ffffff', giungla: '#bfeedd' }, DRY = { deserto: '#f0c48a', autunno: '#e0c090', vulcano: '#a08a88', spiaggia: '#f4dfae' };
+const WET = { sapone: '#d8f6ff', ghiaccio: '#ffffff', giungla: '#bfeedd' }, DRY = { deserto: '#f0c48a', autunno: '#e0c090', vulcano: '#a08a88', spiaggia: '#f4dfae', formaggio: '#ffe08a' };
 export function makeEffects() {
   const smoke = cloud(900, false), light = cloud(700, true), marks = skids(1400), group = new THREE.Group(), R = () => Math.random() - 0.5, was = []; let ground = ['#b99a63', '#4f9a35'], puff = '#eef0f2', lit = 1;
   group.add(marks.mesh, smoke.mesh, light.mesh);

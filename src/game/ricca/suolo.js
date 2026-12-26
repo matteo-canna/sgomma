@@ -14,6 +14,15 @@ export function* soilLook({ kind, c }) {
     return { map, normal: yield* normalMap$(N, h, 2.4), bump: 0.7, extra: '' };
   }
   if (kind === 'sabbia') { const n = yield* layers$(N, [[4, 0.8], [8, 0.4]], 15), f = yield* layers$(N, [[48, 0.3], [160, 0.5]], 25), h = Float32Array.from(n, (v, i) => 0.5 * Math.sin((((i / N) | 0) / N * 11 + v * 1.3) * T) + f[i] * 0.7); return { map: yield* colorMap$(N, (x, y, i) => tone(0.5 + h[i] * 0.3 + f[i] * 0.4)), normal: yield* normalMap$(N, h, 3.2), bump: 0.55, extra: '' }; }
+  if (kind === 'tovaglia') { // quadretti da picnic, con la trama della stoffa
+    const n = yield* layers$(N, [[128, 0.5], [256, 0.5]], 55), soft = (v) => { const u = (v % 128) / 128; return Math.min(1, Math.max(0, (Math.abs(u - 0.5) - 0.24) * 60)); }, h = Float32Array.from(n, (v, i) => v * 0.5 + 0.35 * Math.sin((i % N) * 0.785) * Math.sin(((i / N) | 0) * 0.785));
+    return { map: yield* colorMap$(N, (x, y, i) => { const k = (soft(x) + soft(y)) / 2; return (k < 0.5 ? mix(d, b, k * 2) : mix(b, a, k * 2 - 1)).map((v) => v * (0.96 + h[i] * 0.12)); }), normal: yield* normalMap$(N, h, 1.6), bump: 0.4, extra: '' };
+  }
+  if (kind === 'buchi') { // formaggio: buchi tondi e lisci, più grandi e più piccoli
+    const n = yield* layers$(N, [[5, 0.8], [40, 0.25], [130, 0.2]], 65), r = seeded(16), hole = Array.from({ length: 26 }, () => [r() * N, r() * N, 10 + r() * r() * 46]), h = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) { if (y % 32 === 31) yield; for (let x = 0; x < N; x++) { let m = 1; for (const [a0, b0, q] of hole) { const dx = Math.abs(x - a0), dy = Math.abs(y - b0), e = Math.hypot(Math.min(dx, N - dx), Math.min(dy, N - dy)) / q; if (e < 1.12) m = Math.min(m, e < 1 ? e * e * 0.55 : 0.55 + (e - 1) * 3.7); } h[y * N + x] = m + n[y * N + x] * 0.16; } }
+    return { map: yield* colorMap$(N, (x, y, i) => tone(h[i] * 0.86 - 0.02)), normal: yield* normalMap$(N, h, 6), bump: 0.7, extra: '' };
+  }
   if (kind === 'neve') { const h = yield* layers$(N, [[5, 1.2], [12, 0.6], [90, 0.25]], 35); return { map: yield* colorMap$(N, (x, y, i) => tone(0.55 + h[i] * 0.5)), normal: yield* normalMap$(N, h, 5), bump: 0.5, extra: 'vec2 gr=floor(vW.xz*26.); float gl=step(.9975,h2(gr))*step(.86,fract(h2(gr+3.)*9.+dot(normalize(cameraPosition-vW),vec3(3.1,1.7,2.3)))); totalEmissiveRadiance+=vec3(1.6,1.8,2.2)*gl*smoothstep(45.,8.,distance(vW,cameraPosition));' }; }
   if (kind === 'roccia') { const n = yield* layers$(N, [[7, 1], [18, 0.6], [60, 0.4], [150, 0.4]], 45), h = Float32Array.from(n, (v) => 0.5 - Math.abs(v) * 1.8); return { map: yield* colorMap$(N, (x, y, i) => tone(0.45 - h[i] * 0.3 + n[i] * 0.6)), normal: yield* normalMap$(N, h, 3.4), bump: 0.8, extra: '' }; }
   const h = yield* layers$(N, [[8, 0.5], [32, 0.5], [96, 0.7], [200, 0.6]], 5); return { map: yield* colorMap$(N, (x, y, i) => tone(0.5 + h[i] * 0.75)), normal: yield* normalMap$(N, h, 2.2), bump: 0.5, extra: '' };

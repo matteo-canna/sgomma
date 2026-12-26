@@ -349,7 +349,7 @@ function moveKart(race, k, input) {
     }
     k.h = wrap(k.h - turn * (flying ? 0.35 : 1) * DT);
   }
-  k.dir = wrap(k.dir + wrap(k.h - k.dir) * Math.min(1, (k.spin > 0 ? 0 : flying ? (fx.gravita < 1 ? 1.6 : 0) : (k.drift ? 3.4 : 9) * (k.drift ? Math.sqrt(grab) : grab)) * DT));
+  k.dir = wrap(k.dir + wrap(k.h - k.dir) * Math.min(1, (k.spin > 0 ? 0 : flying ? (fx.gravita * track.gravity < 1 ? 1.6 : 0) : (k.drift ? 3.4 : 9) * (k.drift ? Math.sqrt(grab) : grab)) * DT));
 
   k.x += (Math.sin(k.dir) * k.v + k.px) * DT;
   k.z += (Math.cos(k.dir) * k.v + k.pz) * DT;
@@ -398,7 +398,7 @@ function jump(race, k) {
   const rising = k.leap > 0 && k.vy > 0;
   if (ground > 0 && k.y <= ground + 0.05 && !rising) { k.y = ground; k.vy = clamp(k.v * 0.3, 0, 10.5); k.air = 0; k.leap = 0; }
   else if (k.y > 0 || k.vy > 0) {
-    k.vy -= GRAVITY * rulesFor(race, k).gravita * DT; k.y += k.vy * DT; k.air += DT; lasts(k, 'air');
+    k.vy -= GRAVITY * track.gravity * rulesFor(race, k).gravita * DT; k.y += k.vy * DT; k.air += DT; lasts(k, 'air');
     if (k.y <= 0) {
       // Un salto vero regala una spinta all'atterraggio.
       if (k.air > 0.45 && k.spin <= 0) { k.boost = Math.max(k.boost, k.leap === 2 ? 1 : 0.55); emit(race, 'land', k); }

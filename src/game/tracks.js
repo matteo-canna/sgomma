@@ -38,7 +38,7 @@ export const MOVER_NAMES = { pecora: 'una pecora', rotolacampo: 'un rotolacampo'
 export function variant(def, twist = '') {
   if (!twist) return def;
   const out = { ...def, base: def.id, id: def.id + twist };
-  if (twist === '~notte') return def.id === 'notte' || def.id === 'ghiaccio' ? variant(def, '~specchio') : { ...out, name: `${def.name} di notte`, night: true };
+  if (twist === '~notte') return ['notte', 'ghiaccio', 'formaggio'].includes(def.id) ? variant(def, '~specchio') : { ...out, name: `${def.name} di notte`, night: true };
   const flip = (l) => l.map((o) => ({ ...o, lat: -(o.lat ?? 0) })), cuts = def.cuts?.map((c) => ({ ...c, side: -c.side }));
   return { ...out, name: `${def.name} allo specchio`, points: def.points.map(([x, z]) => [-x, z]), pads: flip(def.pads), ramps: flip(def.ramps), movers: flip(def.movers), ...(cuts ? { cuts } : {}) };
 }

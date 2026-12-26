@@ -150,7 +150,7 @@ export function makeScene(canvas) {
   // Oggetti in gara
   const boxTex = canvasTexture(128, 128, (x) => { x.fillStyle = '#ffd21f'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#fff6e2'; x.lineWidth = 12; x.strokeRect(6, 6, 116, 116); x.fillStyle = '#16181d'; x.font = "96px 'Lilita One', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 70); });
   // Chi attraversa la pista: modello, e raggio se rotola.
-  const MOVERS = { pecora: ['folla', 'Pecora'], rotolacampo: ['deserto', 'Rotolacampo', 1.35], palla: ['ghiaccio', 'Palla', 1.5], granchio: ['spiaggia', 'Granchio'], fantasma: ['notte', 'Fantasma'], tizzone: ['vulcano', 'Tizzone'], oca: ['ciliegi', 'Oca'], totem: ['giungla', 'Totem'], papera: ['sapone', 'Papera'], zucca: ['autunno', 'Zucca'] }, coats = new Map();
+  const MOVERS = { pecora: ['folla', 'Pecora'], rotolacampo: ['deserto', 'Rotolacampo', 1.35], palla: ['ghiaccio', 'Palla', 1.5], granchio: ['spiaggia', 'Granchio'], fantasma: ['notte', 'Fantasma'], tizzone: ['vulcano', 'Tizzone'], oca: ['ciliegi', 'Oca'], totem: ['giungla', 'Totem'], papera: ['sapone', 'Papera'], zucca: ['autunno', 'Zucca'], budino: ['merenda', 'Budino'], topo: ['formaggio', 'Topo'] }, coats = new Map();
   function makeMover(id) {
     const [atlas, name, r] = MOVERS[id], g = new THREE.Group(), to = r ? g.roll = new THREE.Group() : g; if (r) { g.roll.position.y = r; g.add(g.roll); }
     load(atlas).then((m) => { if (!m) return; if (!coats.has(atlas)) coats.set(atlas, hook(new THREE.MeshStandardMaterial(m.skin), { color: LUME(2), key: 'ostacolo' })); const o = piece(m.parts[name], coats.get(atlas), 34); o.castShadow = true; to.add(o); });

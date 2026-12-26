@@ -1,7 +1,7 @@
 {
   "name": "sgomma",
   "productName": "Sgomma",
-  "version": "0.9.6",
+  "version": "1.2.0",
   "description": "Gioco di kart multiplayer: il telefono è il telecomando",
   "author": "Sgomma",
   "private": true,

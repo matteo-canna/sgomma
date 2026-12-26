@@ -151,6 +151,35 @@ const DAY = {
     rings: [{ dome: 2, low: '#c49a58', n: 30, far: [0, 80], s: [62, 50], sy: [26, 28], y: -6, c: ['#e0a04a', '#d9843a', '#e8b45c'], trees: ['Quercia', 'Pioppo'], tc: FIRE }, { dome: 5, low: '#e8dccc', n: 20, far: [210, 60], s: [90, 60], sy: [70, 75], y: -8, c: ['#c4a8b0', '#d4b8b4', '#b49cac'] }], clouds: { n: 26, emissive: '#f2e2d0', c: null },
     air: { kind: 'petalo', n: 300, c: FIRE, size: 0.19, fall: 1.3, wind: [1.9, 0.6], flutter: 1.4, alpha: 0.95 },
   },
+  merenda: {
+    // Una tavola imbandita per giganti: tovaglia a quadretti, strada di cioccolato, laghetti di latte.
+    atlas: ['merenda'], sun: [-0.42, 0.44, 0.79], light: { hemi: ['#fff0f4', '#e8b8a0', 1.05], sun: ['#fff0c4', 3.7], env: 0.6, fog: ['#ffe4e4', 170, 860], floor: '#e8a8a0' },
+    sky: { low: '#ffeadc', mid: '#a4d8fa', high: '#5a9cec', halo: '#fff0c0' }, luce: { rim: ['#fff0c8', 1.7], glow: '#fff0d4', mist: 0.14, rays: 0.6, disc: 0.0016 },
+    ground: { kind: 'tovaglia', c: ['#e8505a', '#f4a0a0', '#fff6ee'], lo: [0.95, 0.94, 0.94], hi: [1.03, 1.02, 1.0], dry: [1.02, 0.97, 0.95], stripe: 0, rough: 0.9 }, soil: ['#d8a468', '#efcf98'],
+    road: { kind: 'mosaico', c: ['#6b3d22', '#8a5230'], joint: '#4a2814', line: '#fff6e2', rough: 0.42 }, curb: ['#fff6ee', '#ff6f9c'], tyres: ['#fff0dc', '#ff8fb0'],
+    ads: [['#ff6f9c', '#ffffff', 'SGOMMA'], ['#ffd21f', '#4a2412', 'TURBO!'], ['#38b6c4', '#ffffff', 'TÈ E BISCOTTI'], ['#fff6e2', '#c2452d', 'GNAM!']],
+    gate: { beam: '#6b3d22', trim: '#ff6f9c', post: '#fff6ee', ball: '#e0202f' }, tent: ['#ff6f9c', '#fff6ee'], flags: ['#ffd21f', '#ff6f9c', '#38b6c4', '#ffffff'], dust: ['#e8c890', '#ffffff'],
+    pool: { look: 'acqua', n: 0.66, scale: 0.013, away: 12, c: ['#fffaf0', '#f2e6d2'], foam: 0.1, clear: 0.05, dance: 0.12 },
+    wood: { n: 170, of: [{ p: 'Muffin', w: 1, c: ['#ff8fc0', '#8fe0c4', '#ffd86a', '#b9a4f5', '#7a4a2c'], s: [0.9, 0.7] }, { p: 'Leccalecca', w: 0.7, c: ['#ff4d5e', '#3d9bff', '#3fc48a', '#ff8f2a', '#b45cff'], s: [0.9, 0.7] }, { p: 'Tazza', w: 0.32, c: ['#ff8a7a', '#7cc4ea', '#ffd86a', '#8fd0a0'], s: [0.9, 0.5] }, { p: 'Fragola', w: 0.7, s: [0.8, 0.7] }] },
+    edge: [{ p: 'Biscotto', n: 90, s: [0.6, 0.7] }, { p: 'Zollette', n: 54, s: [0.5, 0.5] }, { p: 'Fragola', n: 60, s: [0.35, 0.35] }],
+    arches: { p: 'Ciambella', n: 2, s: 17.6 }, marks: [{ p: 'Teiera', n: 1, s: 1, r: 19 }, { p: 'Muffin', n: 2, s: 4, r: 9, c: ['#ff8fc0', '#8fe0c4'] }],
+    rings: [{ p: 'Gelato', n: 17, far: [40, 90], s: [0.8, 0.5], sy: [0.8, 0.5], y: -4, c: ['#ffb6d0', '#fff2d8', '#bfe8c8', '#d8b48c'] }, { p: 'Gelato', n: 14, far: [230, 70], s: [1.4, 0.7], sy: [1.4, 0.7], y: -8, c: ['#ffd0e0', '#fff6e6', '#d4f0dc'] }], clouds: { n: 22, emissive: '#fff0ea', c: null },
+    air: { kind: 'polvere', n: 200, c: ['#ffffff'], size: 0.07, fall: 0.4, wind: [0.6, 0.3], alpha: 0.7 },
+  },
+  formaggio: {
+    // La luna è di formaggio: cielo di stelle, sole radente, un pianeta pizza sopra le montagne bucate.
+    atlas: ['formaggio'], sun: [-0.44, 0.34, 0.83], light: { hemi: ['#b0b4f4', '#c98a3a', 1.35], sun: ['#fff0cc', 3.7], env: 0.45, fog: ['#5a4a8c', 170, 900], floor: '#a87a30' },
+    sky: { low: '#7a5aa8', mid: '#2a2264', high: '#080a26', halo: '#ffe6b0', stars: 1 }, glow: 2.2, luce: { rim: ['#ffe0a0', 2.4], glow: '#ffd890', mist: 0.16, rays: 0.5, disc: 0.0024, relief: 1.2 },
+    ground: { kind: 'buchi', c: ['#b86a10', '#eaa82a', '#ffd458'], lo: [0.92, 0.9, 0.84], hi: [1.06, 1.04, 1.0], dry: [1.04, 0.94, 0.8], stripe: 0, rough: 0.7 }, soil: ['#c47a1c', '#e8a83c'],
+    road: { kind: 'asfalto', c: ['#565c80', '#757ca4'], line: '#fff6d8', rough: 0.72, glow: 0.35 }, curb: ['#fff6e2', '#3d6bff'], tyres: ['#fff6e2', '#3d6bff'],
+    ads: [['#3d6bff', '#ffffff', 'SGOMMA'], ['#ffd21f', '#1a1c40', 'TURBO!'], ['#e8352b', '#fff6e2', 'RATTI NELLO SPAZIO'], ['#fff6e2', '#3d6bff', 'GRATTUGIA!']], adGlow: 0.3,
+    gate: { beam: '#2a2e58', trim: '#3d6bff', post: '#e8ecf6', ball: '#ffcf1f' }, tent: ['#3d6bff', '#fff6e2'], flags: ['#ffd21f', '#e8352b', '#3d6bff', '#ffffff'], balloons: null, dust: ['#ffe08a', '#d8901c'],
+    wood: { n: 170, of: [{ p: 'Groviera', w: 1, s: [0.7, 1.3] }, { p: 'Spicchio', w: 0.6, s: [0.8, 0.9] }, { p: 'Cratere', w: 0.8, s: [1, 2.2] }, { p: 'Antenna', w: 0.12, s: [1, 0.4] }, { p: 'Cupola', w: 0.2, s: [0.9, 0.5], c: ['#e8352b', '#3d6bff', '#ffd21f'] }] },
+    edge: [{ p: 'Groviera', n: 80, s: [0.35, 0.5] }, { p: 'Cratere', n: 60, s: [0.5, 0.5] }, { p: 'Stecchino', n: 26, s: [0.8, 0.4], c: ['#e8352b', '#3d6bff', '#3fc46a', '#ffffff'], face: true }],
+    marks: [{ p: 'Razzetto', n: 1, s: 1.1, r: 13 }, { p: 'Spicchio', n: 3, s: 3.4, r: 11 }, { p: 'Cupola', n: 2, s: 2.2, r: 9, c: ['#e8352b', '#3d6bff'] }], horizon: { p: 'Pizza', dir: 0.34, far: 170, s: 1.15, clear: true },
+    rings: [{ p: 'Montagna', n: 18, far: [40, 90], s: [0.7, 0.6], sy: [0.6, 0.6], y: -5 }, { p: 'Montagna', n: 14, far: [230, 60], s: [1.2, 0.7], sy: [1.1, 0.7], y: -7 }], clouds: null,
+    air: { kind: 'polvere', n: 160, c: ['#ffe8b0'], size: 0.06, fall: -0.1, wind: [0.3, 0.2], alpha: 0.6 },
+  },
 };
 
 /** Di notte: la stessa pista al chiaro di luna, con i lampioni accesi. */

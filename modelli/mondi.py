@@ -1,5 +1,5 @@
 # Gli arredi e gli ostacoli delle altre nove piste. Un atlante per mondo.
-#   Blender -b -P modelli/mondi.py -- deserto ghiaccio spiaggia notte vulcano ciliegi giungla sapone autunno
+#   Blender -b -P modelli/mondi.py -- deserto ghiaccio spiaggia notte vulcano ciliegi giungla sapone autunno merenda formaggio
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from attrezzi import *
 R = np.random.default_rng(7); PI = math.pi
@@ -290,6 +290,90 @@ def autunno():
     for i in range(4):
         a = i * PI / 2; ux, uy = math.sin(a), math.cos(a); px, py = uy, -ux; V.append(box(LEGNO, (ux * 0.42, uy * 0.42, 0), (0.035, 0.84, 0.03), 0.008, (0, 0, -a))); P_ = lambda k, w: (ux * k + px * w, uy * k + py * w, -0.012 + 0.05 * w); V.append(shape('vela', [P_(0.16, 0.02), P_(0.82, 0.02), P_(0.82, 0.19), P_(0.16, 0.19)], [(0, 1, 2, 3)], TELO)); V += [box(LEGNO, P_(k, 0.1), (0.2, 0.018, 0.02), 0.004, (0, 0, -a)) for k in (0.18, 0.34, 0.5, 0.66, 0.81)]; V.append(box(LEGNO, P_(0.49, 0.19), (0.018, 0.66, 0.02), 0.004, (0, 0, -a)))
     made('pale', V, A); thing('Pale', ['pale'], 14, 0.7)
+    finish(A, True)
+
+# ================================================================== merenda: una tavola imbandita per giganti
+def merenda():
+    wipe(); A = 'merenda'; CIOC = mat('cioccolata', rough=0.3, attr=True, spots=True)
+    ang = lambda p: np.arctan2(p[0], p[2]); rad = lambda p: np.hypot(p[0], p[2])
+    # Muffin: pirottino a pieghe, glassa che cola e ciliegina. La tinta colora glassa e pirottino.
+    CUP = lambda p: both((rad(p) - (0.36 + 0.16 * p[1]) - 0.018 * np.sin(ang(p) * 26)) * 0.9, np.abs(p[1] - 0.28) - 0.3, 0.02)
+    ICE = lambda p: join(join(ell(p, (0, 0.74, 0), (0.52, 0.2 + 0.0 * p[0], 0.52)), ell(p, (0.03, 0.95, 0.02), (0.36, 0.17, 0.36)), 0.05), ell(p, (0.0, 1.12, 0.0), (0.19, 0.14, 0.19)), 0.05) + 0.03 * np.sin(ang(p) * 5 + p[1] * 9)
+    CH = lambda p: ell(p, (0.02, 1.32, 0), (0.12, 0.12, 0.12)); CK = lambda p: ell(p, (0, 0.6, 0), (0.5, 0.16, 0.5)) - 0.02 * (cells(p, 9, 4) - 0.5)
+    stem = lambda p: horn(p, (0.02, 1.4, 0), (0.12, 1.62, 0.03), 0.018, 0.012)
+    def muffin_color(q): c = base(q, '#ffffff', 1); c = lay(c, near(CUP(q), 0.02) * (0.5 + 0.5 * np.sin(ang(q) * 26)), '#d8cfc8', 1); c = lay(c, near(CK(q), 0.014) * step(0.7, 0.66, q[1]) * step(0.53, 0.56, q[1]), '#c9873f'); sp = step(0.2, 0.14, cells(q, 7.5, 9)) * step(0.8, 0.84, q[1]) * step(1.2, 1.14, q[1]); k = np.floor(cells(q, 3, 2) * 9).astype(int) % 3; c = lay(c, sp * (k == 0), '#ffe14a'); c = lay(c, sp * (k == 1), '#5fd0ff'); c = lay(c, sp * (k == 2), '#ff5f8a'); c = lay(c, near(CH(q), 0.014), '#e0202f'); return lay(c, near(stem(q), 0.012), '#4c7a2a')
+    clay('muffin', lambda p: np.maximum(np.minimum.reduce([join(CUP(p), CK(p), 0.02), ICE(p), CH(p), stem(p)]), -0.03 - p[1]), (-0.62, -0.04, -0.62), (0.62, 1.68, 0.62), 0.0135, CRETA, 1100, muffin_color, A, 0.045); thing('Muffin', ['muffin'], 4.2)
+    # Lecca-lecca a spirale.
+    LL = lambda p: both(ell(p, (0, 1.42, 0), (0.46, 0.46, 0.15)), np.abs(p[2]) - 0.1, 0.05)
+    def lolly_color(q): x, y = q[0], q[1] - 1.42; r = np.hypot(x, y); sp = step(-0.15, 0.15, np.sin(np.arctan2(y, x) + r * 24)); return lay(lay(base(q, '#ffffff'), sp * near(LL(q), 0.02), '#ffffff', 1), step(0.94, 0.92, q[1]), '#fff6e6')
+    clay('lecca', lambda p: np.minimum(LL(p), horn(p, (0, -0.03, 0), (0, 1.1, 0), 0.034, 0.034)), (-0.52, -0.04, -0.2), (0.52, 1.92, 0.2), 0.0115, LUCIDA, 700, lolly_color, A, 0.035); thing('Leccalecca', ['lecca'], 4.6)
+    # Fragola in piedi, con i semini e il ciuffo.
+    ST = lambda p: join(horn(p, (0, 0.2, 0), (0, 0.62, 0), 0.17, 0.36), ell(p, (0, 0.7, 0), (0.38, 0.24, 0.38)), 0.08); TUFT = lambda p: np.maximum(rad(p) - 0.12 - 0.24 * np.abs(np.cos(ang(p) * 2.5)) ** 0.7, np.abs(p[1] - 0.9 + 0.35 * rad(p) ** 2) - 0.026)
+    clay('fragola', lambda p: np.minimum(ST(p) + 0.018 * step(0.24, 0.14, cells(p, 6.5, 8)), np.minimum(TUFT(p), horn(p, (0, 0.88, 0), (0.05, 1.08, 0.02), 0.035, 0.03))), (-0.46, -0.03, -0.46), (0.46, 1.14, 0.46), 0.0105, LUCIDA, 760, lambda q: lay(lay(lay(base(q, '#f0263a'), step(0.35, 0.05, q[1]) * 0.5, '#ff7a6a'), step(0.2, 0.13, cells(q, 6.5, 8)) * near(ST(q), 0.05), '#ffd873'), np.maximum(near(TUFT(q), 0.014), step(0.95, 0.97, q[1])), '#4fae3a'), A, 0.04); thing('Fragola', ['fragola'], 3.0)
+    # Biscotto con le gocce e zollette di zucchero: bassi, lungo la strada.
+    CKB = lambda p: ell(p, (0, 0.13, 0), (0.56, 0.15, 0.56)) + 0.022 * (cells(p, 6, 3) - 0.6); chips = lambda p: balls(p, [(0.42 * math.sin(i * 2.4) * (0.35 + 0.09 * (i % 7)), 0.25 - 0.02 * (i % 7), 0.42 * math.cos(i * 2.4) * (0.35 + 0.09 * (i % 7)), 0.06) for i in range(11)], 0.004)
+    clay('biscotto', lambda p: np.maximum(np.minimum(CKB(p), chips(p)), -0.02 - p[1]), (-0.64, -0.03, -0.64), (0.64, 0.4, 0.64), 0.0105, CRETA, 420, lambda q: lay(lay(shade(base(q, '#e0a557'), 0.8 + 0.3 * cells(q, 6, 3)), step(0.42, 0.58, rad(q)) * 0.55, '#a8682a'), near(chips(q), 0.012), '#4a2412'), A, 0.04); thing('Biscotto', ['biscotto'], 2.2)
+    cube = lambda p, c, a: slab(turn(p, c, 'y', a), (0, 0, 0), (0.2, 0.2, 0.2), 0.035)
+    clay('zollette', lambda p: np.minimum.reduce([cube(p, (-0.24, 0.2, 0.04), 0.2), cube(p, (0.24, 0.2, -0.06), -0.35), cube(p, (0.02, 0.6, 0.0), 0.7)]) + 0.012 * (cells(p, 26, 2) - 0.5), (-0.56, -0.02, -0.4), (0.56, 0.86, 0.4), 0.0105, CRETA, 420, lambda q: shade(base(q, '#ffffff'), 0.86 + 0.2 * cells(q, 26, 2)), A, 0.035); thing('Zollette', ['zollette'], 2.3)
+    # Ciambella che fa da arco: la strada ci passa dentro. Misura vera, come il Torii.
+    TR = lambda p, r: np.hypot(np.hypot(p[0], p[1]) - 1.24, p[2] * 1.15) - r
+    def glaze(p): a = np.arctan2(p[1], p[0]); return np.maximum(TR(p, 0.305), -(np.hypot(p[0], p[1]) - 1.09 - 0.05 * np.sin(a * 11) - 0.03 * np.sin(a * 17 + 1)) * 0.8)
+    def donut_color(q): c = shade(base(q, '#e2a052'), 0.85 + 0.25 * cells(q, 9, 5)); g = near(glaze(q), 0.02); c = lay(c, g, '#ff8fc0'); sp = g * step(0.3, 0.2, cells(q, 6.5, 12)); k = np.floor(cells(q, 2.6, 7) * 11).astype(int) % 4; return lay(lay(lay(lay(c, sp * (k == 0), '#ffe14a'), sp * (k == 1), '#5fd0ff'), sp * (k == 2), '#ffffff'), sp * (k == 3), '#7ddc5a')
+    clay('ciambella', lambda p: np.maximum(np.minimum(TR(p, 0.28), glaze(p)), -0.03 - p[1]), (-1.6, -0.05, -0.36), (1.6, 1.6, 0.36), 0.021, CRETA, 2200, donut_color, A, 0.07); thing('Ciambella', ['ciambella'], 1.0, 0.5)
+    # La teiera, che si vede da tutta la pista.
+    BD = lambda p: ell(p, (0, 0.5, 0), (0.56, 0.46, 0.56)); LD = lambda p: join(ell(p, (0, 0.9, 0), (0.3, 0.1, 0.3)), ell(p, (0, 1.06, 0), (0.09, 0.09, 0.09)), 0.03); SP = lambda p: join(horn(p, (0.4, 0.4, 0), (0.78, 0.66, 0), 0.16, 0.085), horn(p, (0.78, 0.66, 0), (0.96, 0.9, 0), 0.085, 0.07), 0.05)
+    HN = lambda p: np.hypot(np.hypot(p[0] + 0.62, (p[1] - 0.54) * 0.9) - 0.27, p[2]) - 0.065; dots = lambda q: step(0.2, 0.17, cells(q, 3.4, 21))
+    clay('teiera', lambda p: np.maximum(np.minimum.reduce([join(join(BD(p), SP(p), 0.06), np.maximum(HN(p), p[0] + 0.45), 0.04), LD(p), both(rad(p) - 0.4, np.abs(p[1] - 0.06) - 0.07, 0.03)]), -0.04 - p[1]), (-1.02, -0.05, -0.62), (1.08, 1.2, 0.62), 0.0145, LUCIDA, 1900, lambda q: lay(lay(lay(base(q, '#38b6c4'), dots(q) * near(BD(q), 0.03), '#ffffff'), near(LD(q), 0.02), '#ffffff'), np.maximum(step(1.0, 1.02, q[1]) * step(0.12, 0.1, rad(q)), step(0.84, 0.87, q[1]) * step(0.86, 0.9, q[0])), '#ffc83a'), A, 0.05); thing('Teiera', ['teiera'], 17, 0.5)
+    # Tazza fumante col piattino.
+    CP = lambda p: np.maximum(np.maximum(rad(p) - (0.27 + 0.13 * step(0.1, 0.6, p[1])), np.abs(p[1] - 0.36) - 0.28), -(np.maximum(rad(p) - (0.23 + 0.13 * step(0.1, 0.6, p[1])), 0.52 - p[1]))); EAR = lambda p: np.maximum(np.hypot(np.hypot(p[0] - 0.42, p[1] - 0.38) - 0.13, p[2]) - 0.035, 0.36 - p[0])
+    clay('tazza', lambda p: np.minimum.reduce([CP(p), EAR(p), ell(p, (0, 0.05, 0), (0.62, 0.05, 0.62))]), (-0.66, -0.02, -0.66), (0.66, 0.68, 0.66), 0.0115, LUCIDA, 820, lambda q: lay(lay(base(q, '#ffffff', 1), step(0.5, 0.48, np.abs(np.mod(q[1] * 7, 1) - 0.5) * 2) * step(0.12, 0.16, q[1]) * 0.9, '#ffffff'), step(0.36, 0.34, rad(q)) * step(0.5, 0.505, q[1]) * step(0.56, 0.55, q[1]), '#6b3a1c'), A, 0.035); thing('Tazza', ['tazza'], 5.4)
+    # Panna e gelato all'orizzonte: tre palline che prendono la tinta.
+    SC = [(0, 0.16, 0, 0.56), (0.62, 0.04, 0.12, 0.42), (-0.6, 0.02, -0.1, 0.44), (0.08, 0.56, 0.02, 0.36)]; scoop = lambda p: balls(p, SC, 0.03) + 0.05 * (cells(p, 5, 6) - 0.6); drip = lambda p: 0.72 + 0.09 * np.sin(ang(p) * 7) + 0.05 * np.sin(ang(p) * 13 + 2)
+    clay('gelato', lambda p: np.maximum(np.minimum(scoop(p), ell(p, (0.08, 0.94, 0.02), (0.1, 0.1, 0.1))), -0.12 - p[1]), (-1.1, -0.13, -0.66), (1.1, 1.08, 0.66), 0.019, CRETA, 640, lambda q: lay(lay(shade(base(q, '#ffffff', 1), 0.82 + 0.25 * cells(q, 5, 6)), step(-0.02, 0.02, q[1] - drip(q)), '#5a2c14'), step(0.86, 0.88, q[1]), '#e0202f'), A, 0.06); thing('Gelato', ['gelato'], 60, 0.6)
+    # Il budino che attraversa la strada.
+    FL = lambda p: both((rad(p) * (1 + 0.02 * np.cos(ang(p) * 12)) - (0.62 - 0.2 * p[1])) * 0.92, np.abs(p[1] - 0.52) - 0.5, 0.09); top_ = lambda p: 0.8 + 0.1 * np.sin(ang(p) * 6) + 0.05 * np.sin(ang(p) * 11)
+    clay('flan', FL, (-0.76, -0.04, -0.76), (0.76, 1.16, 0.76), 0.0125, LUCIDA, 900, lambda q: lay(lay(base(q, '#ffd873'), step(-0.015, 0.015, q[1] - top_(q)), '#8a3f14'), step(0.03, 0.02, np.abs(np.hypot(q[0] * 1.0, (q[1] - 0.42) + 1.3 * q[0] ** 2 * -1.0))) * step(0.18, 0.16, np.abs(q[0])) * step(0.3, 0.4, q[2]), '#5a2410'), A, 0.04); eyes('occhi', A, 0.18, 0.66, 0.44, 0.12, 0.32); thing('Budino', ['flan', 'occhi'], 2.1, 0.45)
+    finish(A, True)
+
+# ================================================================== formaggio: la luna, che è davvero di formaggio
+def formaggio():
+    wipe(); A = 'formaggio'; YEL = '#ffc93a'; DEEP = '#e08a14'
+    ang = lambda p: np.arctan2(p[0], p[2]); rad = lambda p: np.hypot(p[0], p[2])
+    HO = np.random.default_rng(5); pits = lambda n, lo, hi, r: [(HO.uniform(lo[0], hi[0]), HO.uniform(lo[1], hi[1]), HO.uniform(lo[2], hi[2]), HO.uniform(*r)) for _ in range(n)]
+    def holes(p, list_): return np.minimum.reduce([ell(p, (x, y, z), (r, r, r)) for x, y, z, r in list_])
+    cheese = lambda q, h: lay(shade(base(q, YEL), 0.93 + 0.12 * wave(q[0] + q[1], q[2], 4, 3)), step(0.05, 0.0, h), DEEP)
+    # Spicchio: due facce tagliate, la crosta arancione dietro.
+    WH = [(0.1, 0.42, 0.2, 0.13), (0.18, 0.2, 0.52, 0.09), (0.04, 0.16, -0.1, 0.1), (-0.06, 0.4, 0.55, 0.11), (-0.16, 0.18, 0.3, 0.12), (0.0, 0.62, 0.35, 0.12), (0.12, 0.6, -0.05, 0.08), (-0.18, 0.44, 0.02, 0.1), (0.0, 0.62, 0.74, 0.07), (-0.26, 0.3, 0.7, 0.08), (0.3, 0.44, 0.72, 0.1)]
+    W0 = lambda p: both(both(np.abs(p[0]) - 0.42 * (p[2] + 0.62) / 1.24, np.abs(p[1] - 0.3) - 0.32, 0.03), np.hypot(p[0], p[2] + 0.62) - 1.42, 0.03) * 0.9
+    clay('spicchio', lambda p: cut(W0(p), holes(p, WH), 0.012), (-0.62, -0.04, -0.68), (0.62, 0.68, 0.86), 0.0115, CRETA, 760, lambda q: lay(cheese(q, holes(q, WH)), step(1.375, 1.39, np.hypot(q[0], q[2] + 0.62)), '#d9601f'), A, 0.05); thing('Spicchio', ['spicchio'], 5.4)
+    # Cratere: un anello basso, per il bordo della strada e per i campi.
+    rim = lambda p: np.hypot((rad(p) - 0.5) * 0.75, p[1] + 0.02) - 0.12 - 0.02 * np.sin(ang(p) * 7)
+    clay('cratere', lambda p: np.maximum(np.minimum(rim(p) + 0.02 * (cells(p, 7, 3) - 0.6), both(rad(p) - 0.5, p[1] - 0.012, 0.01)), -0.03 - p[1]), (-0.72, -0.035, -0.72), (0.72, 0.16, 0.72), 0.0125, CRETA, 420, lambda q: lay(lay(base(q, YEL), step(0.42, 0.3, rad(q)), '#c9781a'), step(0.05, 0.12, q[1]) * 0.6, '#ffe37a'), A, 0.04); thing('Cratere', ['cratere'], 4.2)
+    # Groviera: sasso tondo tutto buchi.
+    GH = [(0.42 * math.sin(i * 2.4) * math.sin(0.5 + i * 0.28), 0.34 + 0.4 * math.cos(0.5 + i * 0.28), 0.42 * math.cos(i * 2.4) * math.sin(0.5 + i * 0.28), 0.07 + 0.05 * ((i * 7) % 5) / 4) for i in range(16)]; G0 = lambda p: ell(p, (0, 0.34, 0), (0.52, 0.42, 0.48)) + 0.05 * (wave(p[0] + p[1], p[2] - p[1], 2.4, 6) - 0.5)
+    clay('groviera', lambda p: np.maximum(cut(G0(p), holes(p, GH), 0.02), -0.04 - p[1]), (-0.6, -0.05, -0.56), (0.6, 0.82, 0.56), 0.0115, CRETA, 560, lambda q: cheese(q, holes(q, GH)), A, 0.05); thing('Groviera', ['groviera'], 3.4)
+    # Bandierina su uno stuzzicadenti con l'oliva.
+    made('stecchino', [tube(mat('stecco', '#f0d3a0', 0.8, grain=0.6), (0, 0.72, 0), 0.03, 1.5, n=10), orb(mat('oliva', '#7a9a2a', 0.25), (0, 0.24, 0), (0.17, 0.15, 0.17), n=16, k=10), ring(mat('peperone', '#e0342a', 0.3), (0, 0.385, 0), 0.05, 0.022, n=12, k=6), shape('drappo', [(0.03, 1.42, 0), (0.62, 1.32, 0.05), (0.03, 1.02, 0), (0.03, 1.42, -0.012), (0.62, 1.32, 0.038), (0.03, 1.02, -0.012)], [(0, 1, 2), (5, 4, 3)], TELO)], A); thing('Stecchino', ['stecchino'], 3.6, 0.6)
+    # Cupola degli astronauti, con la luce dentro, e antenna.
+    DM = lambda p: np.maximum(ell(p, (0, 0.1, 0), (0.5, 0.48, 0.5)), 0.08 - p[1]); BS = lambda p: both(rad(p) - 0.56, np.abs(p[1] - 0.05) - 0.08, 0.02); DR = lambda p: join(np.maximum(np.hypot(p[0], p[1] - 0.16) - 0.17, np.abs(p[2] - 0.5) - 0.16), slab(p, (0, 0.06, 0.5), (0.17, 0.1, 0.16), 0.02), 0.01)
+    lat_ = lambda q: np.maximum(step(0.035, 0.025, np.abs(np.mod(ang(q) / (PI / 4) + 0.5, 1) - 0.5)), step(0.018, 0.012, np.abs(q[1] - 0.34)))
+    clay('cupola', lambda p: np.minimum.reduce([DM(p), BS(p), DR(p)]), (-0.6, -0.04, -0.6), (0.6, 0.62, 0.7), 0.0115, LUCIDA, 760, lambda q: lay(lay(lay(lay(base(q, '#8fe8ff', 0, 0.75), lat_(q) * near(DM(q), 0.02), '#f4f7ff'), near(BS(q), 0.014), '#e8ecf6'), near(DR(q), 0.014), '#ffffff', 1), near(DR(q), 0.02) * step(0.64, 0.65, q[2]) * step(0.12, 0.11, np.hypot(q[0], q[1] - 0.14)), '#ffe08a', 0, 1), A, 0.04); thing('Cupola', ['cupola'], 6.2)
+    dish = [(0.02 + 0.44 * t, 0.2 * t * t) for t in (i / 9 for i in range(10))]; D_ = lathe(WHITE, dish + [(r + 0.012, x - 0.02) for r, x in reversed(dish)], 26); place(D_, (0, 0, 0), (0, -PI / 2, 0)); place(D_, (0, 1.02, 0.1), (-0.75, 0, 0))
+    made('antenna', [D_, tube(STEEL, (0, 0.46, 0), 0.045, 0.96, n=12), *[pipe(STEEL, [(0, 0.5, 0), (0.26 * math.sin(a), 0.2, 0.26 * math.cos(a)), (0.34 * math.sin(a), -0.02, 0.34 * math.cos(a))], 0.025) for a in (0.5, 2.6, 4.7)], orb(LAMPA, (0, 1.22, 0.34), (0.05,) * 3, n=10, k=8), pipe(STEEL, [(0, 1.03, 0.12), (0, 1.12, 0.22), (0, 1.22, 0.34)], 0.014)], A); thing('Antenna', ['antenna'], 5.0, 0.4)
+    # Il razzo, simbolo della pista.
+    def rocket(p): r = rad(p); y = p[1]; w = 0.24 * np.sqrt(np.clip((1.62 - y) / 1.15, 0, 1)) * (0.72 + 0.28 * step(0.1, 0.7, y)); d = both((r - w) * 0.8, 0.22 - y, 0.03); a3 = np.mod(ang(p) + PI / 3, 2 * PI / 3) - PI / 3; u, v = r * np.cos(a3), r * np.sin(a3); fin = both(both(np.abs(v) - 0.026, u - (0.2 + 0.3 * step(0.75, 0.05, y)), 0.01), np.maximum(y - 0.78 + 0.35 * u, 0.02 - y + 0.35 * np.maximum(0, 0.34 - u)), 0.01); return np.minimum.reduce([d, fin, both(r - 0.13, np.abs(y - 0.18) - 0.07, 0.01)])
+    def rocket_color(q): r = rad(q); y = q[1]; c = base(q, '#fff6ea'); c = lay(c, step(1.24, 1.26, y), '#e8352b'); c = lay(c, step(0.03, 0.02, np.abs(y - 0.5)), '#ffd21f'); c = lay(c, step(0.25, 0.27, r), '#e8352b'); wv = np.hypot(q[0], y - 0.98) ; c = lay(c, step(0.125, 0.115, wv) * step(0, 0.05, q[2]), '#5a6274'); return lay(lay(c, step(0.09, 0.08, wv) * step(0, 0.05, q[2]), '#8fe8ff', 0, 0.9), step(0.24, 0.22, y) * step(0.15, 0.14, r), '#3a3f4b')
+    clay('razzo', rocket, (-0.56, -0.03, -0.56), (0.56, 1.68, 0.56), 0.0125, LUCIDA, 1300, rocket_color, A, 0.035); thing('Razzetto', ['razzo'], 19, 0.5)
+    # Montagne bucate e, lassù, il pianeta pizza.
+    MH = [(0.5 * math.sin(i * 2.1) * (1 - i / 22), 0.12 + 0.05 * i, 0.5 * math.cos(i * 2.1) * (1 - i / 22), 0.07 + 0.06 * ((i * 5) % 4) / 3) for i in range(17)]; mh = lambda x, z: (lambda r: 1.05 * np.clip(1 - r, 0, 1) ** 0.85 + 0.2 * np.clip(1 - r, 0, 1) * (wave(x, z, 2.6, 4) - 0.5) - 0.25 * step(0.85, 1.05, r))(np.hypot(x, z))
+    clay('montagna', lambda p: np.maximum(cut((p[1] - mh(p[0], p[2])) * 0.55, holes(p, MH), 0.03), -0.06 - p[1]), (-1.02, -0.07, -1.02), (1.02, 1.2, 1.02), 0.02, CRETA, 800, lambda q: cheese(q, holes(q, MH)), A, 0.07); thing('Montagna', ['montagna'], 92, 0.6)
+    PZ = lambda p: ell(p, (0, 1.6, 0), (0.5, 0.5, 0.5)); crust = lambda q: step(0.07, 0.03, np.abs(np.abs(q[1] - 1.6) - 0.0))
+    def pizza_color(q): c = lay(base(q, '#d8361e'), step(0.42, 0.62, wave(q[0] + q[1], q[2] + q[1], 5, 8)), '#ffd873'); c = lay(c, step(0.24, 0.2, cells(q, 3.6, 31)), '#b3261c'); c = lay(c, step(0.15, 0.13, cells(q, 4.6, 44)), '#2c3a1c'); c = lay(c, step(0.12, 0.1, cells(q, 5.2, 77)), '#4fae3a'); return shade(lay(c, crust(q), '#c9823a'), np.full(len(q[0]), 1.0))
+    clay('pizza', lambda p: join(PZ(p) + 0.02 * (cells(p, 4, 9) - 0.6), np.hypot(rad(p) - 0.62, (p[1] - 1.6) * 1.6) - 0.06, 0.03), (-0.72, 0.98, -0.72), (0.72, 2.2, 0.72), 0.016, CRETA, 1100, pizza_color, A, 0.05); thing('Pizza', ['pizza'], 100, 0.7)
+    # Topo astronauta: tuta bianca, casco di vetro, orecchie e coda.
+    HD = lambda p: join(ell(p, (0, 1.12, 0.04), (0.36, 0.33, 0.34)), ell(p, (0, 1.04, 0.36), (0.16, 0.13, 0.16)), 0.08); EA = lambda p: (lambda a: ell(a, (0.34, 1.5, -0.04), (0.23, 0.24, 0.07)))(side(p)); BO = lambda p: join(ell(p, (0, 0.5, 0), (0.36, 0.42, 0.32)), (lambda a: join(horn(a, (0.3, 0.66, 0.04), (0.52, 0.46, 0.18), 0.12, 0.1), ell(a, (0.18, 0.06, 0.1), (0.16, 0.12, 0.24)), 0.03))(side(p)), 0.05); TL = lambda p: horn(p, (0, 0.34, -0.28), (0.28, 0.62, -0.7), 0.045, 0.02); PK = lambda p: slab(p, (0, 0.62, -0.36), (0.22, 0.26, 0.12), 0.05); NO = lambda p: ell(p, (0, 1.08, 0.53), (0.06, 0.05, 0.05)); CO = lambda p: np.hypot(np.hypot(p[0], p[2] - 0.02) - 0.34, p[1] - 0.84) - 0.055
+    def mouse_color(q): c = base(q, '#f4f6fb'); c = lay(c, near(HD(q), 0.016), '#a9adba'); c = lay(c, near(ell(q, (0, 1.02, 0.36), (0.2, 0.15, 0.2)), 0.02), '#e4e6ee'); ea = near(EA(q), 0.016); c = lay(c, ea, '#a9adba'); c = lay(c, ea * step(0.0, 0.03, q[2] + 0.02) * step(0.17, 0.14, np.hypot(np.abs(q[0]) - 0.34, q[1] - 1.5)), '#ff9db8'); c = lay(c, near(CO(q), 0.014), '#ff7a1f'); c = lay(c, near(PK(q), 0.014), '#8a93a8'); c = lay(c, near(TL(q), 0.014), '#ff9db8'); c = lay(c, near(NO(q), 0.012), '#ff5f8a'); return lay(c, step(0.14, 0.13, np.hypot(q[0], q[1] - 0.58)) * step(0.2, 0.25, q[2]), '#3d8bff')
+    clay('topo', lambda p: np.maximum(np.minimum.reduce([join(HD(p), BO(p), 0.02), EA(p), TL(p), PK(p), NO(p), CO(p)]), -0.05 - p[1]), (-0.68, -0.06, -0.76), (0.68, 1.78, 0.62), 0.0128, CRETA, 1300, mouse_color, A, 0.04); eyes('occhi', A, 0.13, 1.2, 0.3, 0.085, 0.3); thing('Topo', ['topo', 'occhi'], 1.5, 0.45)
     finish(A, True)
 
 for w in WHAT: globals()[w]()
