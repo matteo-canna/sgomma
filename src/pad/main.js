@@ -62,7 +62,7 @@ function sky(id = scene) {
   const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : st?.step ?? 'attesa') : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
   const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, planetById(st.planets?.top)?.nome ?? 'GP'); if (key === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive'; sky.at = key; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: key === 'pronti' ? st.gp?.p : PLANETS[0].id, snap: first, speed: key === 'scelta' ? 14 : key === 'pianeti' ? 9 : key === 'home' ? 12 : 4, stars: { start0: 0.7, home: 1, scelta: 0.7, pianeti: 0.45, attesa: 0.25, door: 0.25 }[key] ?? 0.1 });
 }
-setTimeout(() => import('../cosmo.js').then((m) => { ({ still, spots, entitle } = m); SKY.home = m.solar(orbit); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2 }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
+setTimeout(() => import('../cosmo.js').then((m) => { ({ still, spots, entitle } = m); SKY.home = m.solar(orbit); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 /** Tutto il telefono prende il colore di chi guida, barra di sistema compresa. */
