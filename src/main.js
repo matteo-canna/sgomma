@@ -37,6 +37,7 @@ import { makeStand } from './game/tribuna.js';
 import { cleanLook, randomLook } from './garage.js';
 import { directHost } from './direct.js';
 import { img } from './img.js';
+import { macPrint, makeReset } from './azzera.js';
 import { twinRoom, twoRooms } from './doppia.js';
 import { connect, randomCode } from './net.js';
 import { howLong, warning, watchQuota } from './limite.js';
@@ -673,7 +674,7 @@ let where = 'Mi collego…'; const over0 = () => phase === 'end';
 function refresh() {
   if (free()) dye();
   document.body.classList.toggle('racing', phase === 'race' || phase === 'count');
-  $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('dash').hidden = !free(); $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count'; $('tools').hidden = phase === 'replay';
+  $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('dash').hidden = !free(); $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count'; $('tools').hidden = phase === 'replay'; $('lostPin').hidden = !free();
   const squad = pairs() ? teamsNow() : null, spare = [...(squad?.free ?? [])];
   const ps = seated(), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id)), wild = rivals(Math.max(1, ps.length));
   plates.forEach((li, i) => {
@@ -713,7 +714,7 @@ function refresh() {
 setInterval(() => { sweep(); refresh(); }, 3000);
 $('start').onclick = () => { unlock(); startRace(); };
 /** Le schede di scelta: si aprono sul primo pulsante, si chiudono anche con Esc. */
-function closeSheets() { for (const id of ['cups', 'modes', 'season']) $(id).hidden = true; if (seasonMusic) { seasonMusic = false; if (free()) music(pairs() && phase === 'lobby' ? 'coppie' : 'attesa'); } }
+function closeSheets() { for (const id of ['cups', 'modes', 'season', 'pins']) $(id).hidden = true; if (seasonMusic) { seasonMusic = false; if (free()) music(pairs() && phase === 'lobby' ? 'coppie' : 'attesa'); } }
 function openSheet(id) { unlock(); closeSheets(); $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('button')).focus({ preventScroll: true }); }
 $('cup').onclick = () => openSheet('cups');
 $('modeList').replaceChildren(...MODE_IDS.map((id) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<img src="${modeImg(id)}" alt=""><b>${MODES[id].name}</b><small>${MODES[id].brief}</small><em>${{ gara: '3 giri', coppie: 'A squadre', corona: '2 minuti', stelle: '90 secondi', pazza: '3 giri', patata: '2 minuti', calcio: 'A squadre' }[id]}</em>`; b.onclick = () => { closeSheets(); setMode(id); $('mode').focus({ preventScroll: true }); }; return b; }));
@@ -724,7 +725,7 @@ $('modesClose').onclick = closeSheets;
 addEventListener('keydown', (e) => {
   if (phase === 'replay') return skipFilm();
   if (e.key === 'Escape') { if (!$('awards').hidden) hidePrizes(); return closeSheets(); }
-  if (e.key === 'Enter' && document.activeElement === document.body && free() && $('awards').hidden && $('cups').hidden && $('modes').hidden && $('season').hidden) startRace();
+  if (e.key === 'Enter' && document.activeElement === document.body && free() && $('awards').hidden && $('cups').hidden && $('modes').hidden && $('season').hidden && $('pins').hidden) startRace();
 });
 // Il torneo libero usa la modalità scelta; quelli pronti hanno già piste e modalità.
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b></b><small></small>${t ? `<span>${t.gare.map((g) => `<i style="background-image:url(${img(g.pista)})">${{ gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stelle', pazza: 'Pazza', patata: 'Patata', calcio: 'Calcio' }[g.modo]}</i>`).join('')}</span>` : ''}`; b.querySelector('b').textContent = t?.nome ?? 'Torneo libero'; b.querySelector('small').textContent = t?.descrizione ?? `${CUP_RACES} gare nella modalità scelta, sulle piste che votate voi.`; b.onclick = () => startRace(true, t); return b; }));
@@ -784,12 +785,13 @@ function paintQuota(q) {
 }
 function lost(q) { return q?.stato === 'finito' ? `Limite online raggiunto: si torna online tra ${howLong(q.manca)}` : 'Collegamento perso: riprovo…'; }
 setInterval(() => quota.tick(), 15000);
+let bridge = location.origin; const loadPins = makeReset($('pins'), () => bridge, () => !(inApp && bridge === location.origin)); $('lostPin').onclick = () => { openSheet('pins'); loadPins(); }; $('pinsClose').onclick = closeSheets;
 async function join(origin, padOrigin, label, firstMs) {
-  link?.close(); $('online').hidden = true;
+  bridge = origin; const mac = await macPrint(); link?.close(); $('online').hidden = true;
   await showQr(`${padOrigin}/pad?r=${code}`);
   return new Promise((done) => {
     let settled = false; const settle = (ok) => { if (!settled) { settled = true; done(ok); } };
-    const url = (room) => `${origin.replace(/^http/, 'ws')}/ws/${room}?role=host&key=${key}`, first = {
+    const url = (room) => `${origin.replace(/^http/, 'ws')}/ws/${room}?role=host&key=${key}${mac ? `&mac=${mac}` : ''}`, first = {
       maxFirstMs: firstMs, onmessage: onNet,
       onstate: ({ on, final, code: c }) => {
         offNet = !on && settled; $('net').hidden = !offNet; $('net').textContent = lost(quota.current()); if (!on) quota.check(true);

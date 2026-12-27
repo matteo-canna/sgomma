@@ -18,7 +18,8 @@ export function parseConnect(url) {
   const role = url.searchParams.get('role');
   const id = url.searchParams.get(role === 'host' ? 'key' : 'pid');
   if ((role !== 'host' && role !== 'pad') || !ID_RE.test(id ?? '')) return null;
-  return role === 'host' ? { code: m[1], role, key: id } : { code: m[1], role, pid: id };
+  const mac = url.searchParams.get('mac'); // l'impronta del Mac che ospita: serve ai profili, vedi profili.js
+  return role === 'host' ? { code: m[1], role, key: id, ...(/^[0-9a-f]{64}$/.test(mac ?? '') && { mac }) } : { code: m[1], role, pid: id };
 }
 
 /**

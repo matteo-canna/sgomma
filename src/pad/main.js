@@ -24,6 +24,8 @@ import { connect } from '../net.js';
 import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
 import { drawCard } from './card.js';
 import { makeSpin } from './giostra.js';
+import { findAccounts, makeEntrance } from './ingresso.js';
+import { customize, tidy } from './profilo.js';
 import { makeShow } from './plancia.js';
 import { makeVoice } from './voce.js';
 import { FEEL, feel, makeLead, makeTilt } from './steer.js';
@@ -35,11 +37,12 @@ let code = cleanCode(new URLSearchParams(location.search).get('r') ?? '');
 
 let pid = store('sgomma.pid');
 if (!pid) { pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); store('sgomma.pid', pid); }
+let accounts = null, entrance = null, me = null; // profili: il modulo, le schermate d'ingresso, chi è entrato
 let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, st = null, link = null;
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop']) $(s).hidden = s !== id; if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs']) $(s).hidden = s !== id; if (id !== 'prefs') $('body').append($('options')); for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; entrance?.awake(); if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 /** Tutto il telefono prende il colore di chi guida, barra di sistema compresa. */
@@ -103,7 +106,7 @@ $('form').onsubmit = (e) => {
   store('sgomma.name', name); store('sgomma.char', char);
   $('name').blur(); entered = true; if (tilting) askTilt(); hello(); keepAwake(); render();
 };
-$('change').onclick = () => { entered = false; render(); };
+$('change').onclick = () => { if (accounts) location.href = location.pathname; else { entered = false; render(); } };
 $('start').onclick = () => { link.send({ t: 'start' }); keepAwake(); };
 $('cup').onclick = () => show('cups');
 const SHORT = { gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stelle', pazza: 'Pazza', patata: 'Patata' };
@@ -125,13 +128,13 @@ const myTone = () => { const id = st?.you?.char ?? char; return look.color && !(
 /** Un kart a caso: colore libero, carrozzeria, cappello e adesivo. */
 $('dice').onclick = () => {
   const any = (l) => l[Math.floor(Math.random() * l.length)], busy = new Set(st?.busy ?? []); look = { body: any([{ id: null }, ...GARAGE.body]).id, hat: any(GARAGE.hat).id, sticker: any(GARAGE.sticker).id, color: any(COLORS.filter((c) => !busy.has(c.id))).id };
-  store('sgomma.garage', JSON.stringify(look)); link.send({ t: 'look', look }); buzz([15, 30, 15]); paintGarage(); spin.face('body');
+  store('sgomma.garage', JSON.stringify(look)); link.send({ t: 'look', look }); keep(); buzz([15, 30, 15]); paintGarage(); spin.face('body');
 };
 const pic = (k, id) => (k === 'color' ? `<em class="dab" style="--c:${hue(id).color};--dark:${hue(id).dark}"></em>` : k === 'char' ? FACES[id] : k === 'sticker' && id ? stickerSvg(id) : id || k === 'body' ? `<img src="${img(`${k}-${id ?? 'serie'}`)}" alt="">` : '<em></em>');
 $('kinds').replaceChildren(...KINDS.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = label; b.onclick = () => { kind = k; paintGarage(); $('body').scrollTop = 0; }; return b; }));
 function wear(k, id) {
   if (k === 'char') { char = id; store('sgomma.char', id); hello(); } else { look = { ...look, [k]: id }; store('sgomma.garage', JSON.stringify(look)); link.send({ t: 'look', look }); }
-  buzz(15); paintGarage(); spin.face(k);
+  keep(); buzz(15); paintGarage(); spin.face(k);
 }
 function paintGarage() {
   const mine = st?.you?.char ?? char, taken = new Set(st?.taken ?? []); if (kind === 'char' && charById(char)) taken.delete(char); taken.delete(mine);
@@ -193,9 +196,9 @@ function paintAlbum() {
 $('audio').lastElementChild.replaceChildren(...['pieno', 'basso', 'spento'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'vol', k }); buzz(15); }; return b; }));
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
-for (const [id, key, slot] of [['autogas', 'gas', 'sgomma.gas'], ['assist', 'steer', 'sgomma.guida'], ['manual', 'hand', 'sgomma.mano']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link.send({ t: 'aid', aid }); buzz(15); render(); };
+for (const [id, key, slot] of [['autogas', 'gas', 'sgomma.gas'], ['assist', 'steer', 'sgomma.guida'], ['manual', 'hand', 'sgomma.mano']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
 const voice = makeVoice(store('sgomma.voce') !== '0'); addEventListener('pointerdown', () => voice.wake(), { passive: true });
-$('voice').onclick = () => { voice.on = !voice.on; store('sgomma.voce', voice.on ? '1' : '0'); voice.wake(); setTimeout(() => voice.play('ready'), 60); buzz(15); render(); };
+$('voice').onclick = () => { voice.on = !voice.on; store('sgomma.voce', voice.on ? '1' : '0'); voice.wake(); setTimeout(() => voice.play('ready'), 60); buzz(15); again(); };
 $('retry').onclick = () => location.reload();
 
 // ---- Stato mandato dal gioco
@@ -214,10 +217,13 @@ function paintStand() {
   if (list.dataset.k !== key) { list.dataset.k = key; list.replaceChildren(...(s.c ?? []).map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = c.k; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = c.n; b.lastChild.textContent = `${{ regalo: 'Regalo per', dispetto: 'Dispetto a', tutti: 'Vale' }[c.k]} ${c.who}`; b.onclick = () => { link.send({ t: 'stand', k: i }); buzz(15); }; return b; })); if (s.c) { buzz([30, 40, 30]); if (!standAt) box.scrollIntoView({ block: 'nearest' }); standAt = 1; } }
   [...list.children].forEach((b, i) => b.setAttribute('aria-pressed', s.mine === i));
 }
+function paintAids() { $('autogas').setAttribute('aria-checked', aid.gas); $('assist').setAttribute('aria-checked', aid.steer); $('manual').setAttribute('aria-checked', aid.hand); $('voice').setAttribute('aria-checked', voice.on); }
+/** Le impostazioni si cambiano anche dalla home, senza una partita aperta. */
+const again = () => { if (link) render(); else { paintAids(); paintCtl(); } };
 function render() {
   paintChars(); paintStand(); paintLive();
   if (!hostOn && st) { $('net').textContent = 'Il gioco sul Mac non risponde. Aspetto…'; $('net').hidden = false; }
-  if (!entered) return show('join');
+  if (!entered) return accounts ? undefined : show('join');
   if (!st?.you) {
     if (tab !== 'race') openTab('race'); const c = charById(char) ?? CHARS[0]; dressStage($('me'), c, $('name').value, c.name);
     if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? 'È in corso un torneo: entri appena finisce.' : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 16: entri dopo questa gara.'); } else wait('Entro in gara…', '');
@@ -255,7 +261,7 @@ function wait(title, text) {
   $('audio').hidden = $('start').hidden; for (const b of $('audio').lastElementChild.children) b.setAttribute('aria-pressed', b.dataset.k === st?.vol);
   paintCtl();
   const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), pairs = TEAMS.has(st?.mode);
-  $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); $('autogas').setAttribute('aria-checked', aid.gas); $('assist').setAttribute('aria-checked', aid.steer); $('manual').setAttribute('aria-checked', aid.hand); $('voice').setAttribute('aria-checked', voice.on);
+  $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); paintAids();
   const boss = !$('start').hidden;
   const now = !!(free && st?.you && st?.mode), may = boss && !locked; if (!may) playing = false; $('now').hidden = !now; $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
   if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<img src="${img(`modo-${st.mode}`)}" alt=""><span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
@@ -310,7 +316,7 @@ const hold = { swap: store('sgomma.lato') === '1', lean: feel('lean', store('sgo
 async function askTilt() {
   let ok = true; // iPhone chiede il permesso, e solo dopo un tocco
   try { if (DeviceMotionEvent.requestPermission) ok = await DeviceMotionEvent.requestPermission() === 'granted'; } catch { ok = false; }
-  if (!ok) { tilting = false; store('sgomma.tilt', '0'); render(); $('net').textContent = 'Il telefono non dà il permesso per il movimento: si sterza col dito.'; $('net').hidden = false; setTimeout(() => { $('net').hidden = hostOn; }, 4000); return; }
+  if (!ok) { tilting = false; store('sgomma.tilt', '0'); again(); $('net').textContent = 'Il telefono non dà il permesso per il movimento: si sterza col dito.'; $('net').hidden = false; setTimeout(() => { $('net').hidden = hostOn; }, 4000); return; }
   if (!hearing) { hearing = true; addEventListener('devicemotion', onMotion); }
 }
 function onMotion(e) {
@@ -322,7 +328,7 @@ function onMotion(e) {
   refresh();
 }
 // ---- Impostazioni del telecomando: le stesse nella scheda Opzioni e, in gara, dal tasto in alto.
-const trying = () => !$('tune').hidden || (!$('wait').hidden && tab === 'options');
+const trying = () => !$('tune').hidden || !$('prefs').hidden || (!$('wait').hidden && tab === 'options');
 let shown = 0;
 function paintTry(s, note) { shown = s; $('try').firstElementChild.style.transform = `rotate(${s * 95}deg)`; $('try').querySelector('small').textContent = note || `Sterzo ${Math.abs(Math.round(s * hold.turn))}%${s ? (s < 0 ? ' a sinistra' : ' a destra') : ''}`; }
 let hinted = 0; // il suggerimento sparisce poco dopo la prima sterzata, e non torna
@@ -456,7 +462,7 @@ let lastMsg = Date.now();
 /** Chi arriva dal QR salta questa pagina; gli altri inquadrano da qui o scrivono il codice. */
 const HELP = 'Lo trovi sul Mac, sotto il QR.', canShoot = isSecureContext && !!navigator.mediaDevices?.getUserMedia; let unscan = null;
 function door(note = HELP, bad = false) {
-  stopScan(); tint(charById(char) ?? CHARS[0]); $('hall').querySelector('.kart').src = img(`pilota-${(charById(char) ?? CHARS[0]).id}`); $('shoot').hidden = !canShoot; $('net').hidden = true;
+  stopScan(); tint(me ? hue(char, look.color) : charById(char) ?? CHARS[0]); $('hall').querySelector('.kart').src = img(`pilota-${(charById(char) ?? CHARS[0]).id}`); $('shoot').hidden = !canShoot; $('net').hidden = true;
   $('doorNote').textContent = canShoot || bad ? note : `${note} Per inquadrarlo usa la fotocamera del telefono.`; $('doorNote').classList.toggle('bad', bad); show('door'); paintRoom();
 }
 function paintRoom() { const v = $('room').value, at = document.activeElement === $('room') ? Math.min(v.length, 5) : -1; [...$('typed').querySelectorAll('i')].forEach((b, i) => { b.textContent = v[i] ?? ''; b.className = i === at ? 'at' : ''; }); }
@@ -512,4 +518,29 @@ setInterval(() => {
   // Risposte sparite: la rete è cambiata sotto i piedi (es. da Wi-Fi a 5G). In gara ce ne si accorge prima.
   if (hostOn && Date.now() - lastMsg > (racing ? 2600 : 7000)) { lastMsg = Date.now(); link.reset(); }
 }, 700);
-if (isCode(code)) enter(code); else door();
+
+// ---- Profili: chi non è entrato si registra o accede, anche se arriva dal QR; poi si va in partita o nella home.
+/** Il profilo entrato diventa il giocatore di questo telefono. */
+function wearProfile(p) { me = p; const t = tidy(p); char = t.char; look = t.look; $('name').value = p.name; store('sgomma.name', p.name); store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); entrance.greet({ ...p, ...t }); }
+let keeping = 0;
+/** Pilota e aspetto cambiati in partita finiscono anche nel profilo. */
+function keep() { if (!accounts || !me) return; clearTimeout(keeping); keeping = setTimeout(async () => { try { me = await accounts.save({ char, look }); entrance.greet(me); } catch (e) { console.warn('Profilo non salvato:', e.message); } }, 1200); }
+function home() { tint(hue(char, look.color)); show('home'); }
+function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) ? 'Per entrare in questa partita serve un profilo.' : ''); show('start0'); }
+function prefs() { $('prefsBody').append($('options')); $('options').hidden = false; $('audio').hidden = $('change').hidden = $('wire').hidden = true; paintAids(); paintCtl(); show('prefs'); $('prefsBody').scrollTop = 0; }
+$('prefsClose').onclick = () => { $('options').hidden = true; $('change').hidden = $('wire').hidden = false; tilt = makeTilt(); home(); };
+$('toHome').onclick = () => home();
+async function open() {
+  try { accounts = await findAccounts(); } catch (e) { console.warn('Profili non disponibili:', e.message); }
+  if (!accounts) { if (isCode(code)) enter(code); else door(); return; }
+  $('change').textContent = 'Esci dalla partita'; $('toHome').hidden = false;
+  entrance = makeEntrance({
+    register: async () => { await accounts.openRegister({ customize }); begin(); },
+    login: async () => { const p = await accounts.openLogin(); if (!p) return; wearProfile(p); if (isCode(code)) enter(code); else home(); },
+    profile: async () => { const made = await customize(me); if (!made) return; try { wearProfile(await accounts.save(made)); home(); } catch { $('net').textContent = 'Profilo non salvato: controlla la rete e riprova.'; $('net').hidden = false; setTimeout(() => { $('net').hidden = true; }, 4000); } },
+    prefs, multi: () => door(),
+  });
+  let p = null; try { p = await accounts.current(); } catch (e) { console.warn('Profilo non letto:', e.message); }
+  if (!p) return begin(); wearProfile(p); if (isCode(code)) enter(code); else home();
+}
+open();

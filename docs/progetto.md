@@ -93,3 +93,19 @@
 - **Bomba:** resta ferma. Scoppia quando un avversario arriva a 3 m, oppure da sola dopo 4 secondi (`FUSE`); chi la posa è al sicuro solo per il primo secondo.
 - **Pacco Finto:** sembra una scatola, ma ha il punto interrogativo a testa in giù. Chi lo prende fa testacoda e chi l'ha posato riceve una spinta. Fra i computer lo riconoscono solo furbi e prudenti (`wary`).
 - **Probabilità:** gli oggetti da lasciare dietro toccano soprattutto a chi è davanti; chi è ultimo riceve più turbo e razzi.
+
+## Profili dei giocatori
+- **Che cosa sono:** `{ id, name, char, look }`, con `look` uguale a quello del garage. Un nome vale una volta sola, senza badare a maiuscole, accenti e spazi.
+- **Dove stanno:** online in un Durable Object a parte (`Profiles` in `worker/index.js`), uno solo per tutti; nell'app Mac in `Application Support/Sgomma/profili.json`. Regole e API sono le stesse (`shared/profili.js`), ma **i due archivi non si parlano**: chi si è registrato online, senza internet si registra di nuovo sul Mac.
+- **PIN:** sul server resta solo l'impronta (PBKDF2 con sale). Un PIN ha poche combinazioni, quindi a difenderlo è il limite ai tentativi: dopo 5 errori si aspetta 1, 5, 15 e poi 60 minuti, e in un'ora al massimo 60 errori dallo stesso indirizzo. Chi conosce un nome può quindi bloccarne l'accesso per un po'; chi è già entrato non se ne accorge.
+- **PIN dimenticato:** sul Mac, tasto «PIN dimenticato» in alto a destra (si vede anche senza nessuno in sala). Compaiono solo i giocatori che su quel Mac, o su un altro dello stesso gruppo, hanno già giocato dopo l'accesso: online chiunque può aprire lo schermo del gioco, quindi essere «un Mac» non basta. Esce un codice di 6 cifre che vale 10 minuti e una volta sola; sul telefono si scrive al posto del PIN e se ne sceglie uno nuovo. Il server riconosce il Mac da un segreto (`sgomma.mac`), di cui tiene solo l'impronta, e il telefono dal suo `sgomma.pid`. Chi non ha mai giocato col profilo su nessuno di quei Mac non può azzerarlo.
+- **Gruppo di Mac:** un nome e una password (almeno 8 caratteri, stessi limiti ai tentativi del PIN). I Mac collegati vedono gli stessi giocatori. Non c'è una password sola per tutto il gioco: la sceglierebbe il primo che apre il sito. Vale solo online; password dimenticata: da un Mac già collegato si crea un gruppo nuovo.
+- **Token:** 32 byte a caso sul telefono (`sgomma.profilo`), sul server solo la sua impronta. Dura 180 giorni, cinque per profilo.
+- **Personaggi:** online si controlla che esistano davvero. Il server dell'app Mac controlla solo la forma, perché non conosce quelli arrivati dopo con gli aggiornamenti; il telefono sostituisce ciò che non conosce.
+- **Telefono:** `src/pad/accesso.js` crea le sue schermate da solo ed esporta `openRegister`, `openLogin`, `current`, `save` e `logout`.
+- **Per provare:** `npm run dev`, oppure `SGOMMA_PROFILI=/percorso/profili.json npm run serve`. Senza quella variabile i profili restano in memoria.
+
+## Ingresso del telefono con i profili
+- **Schermate** (`src/pad/ingresso.js`): prima schermata (Accedi, Registrati), home (Profilo, Impostazioni, Single player, Multiplayer). `profilo.js` è la personalizzazione. Niente ospiti: chi arriva dal QR senza profilo si registra, accede e poi entra in quella partita.
+- **Registrazione, lista e PIN** stanno in `src/pad/accesso.js`: vedi sopra.
+- **Demo:** `public/demo.mp4`, 8 secondi senza audio. Non entra nel pacchetto di aggiornamento, perché le app installate rifiutano i video: lì si vede la foto.

@@ -1,6 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
+import { cleanLook } from '../src/garage.js';
+import { charById } from '../src/game/characters.js';
 import { PER, dayOf, isSpent, quotaOf } from '../src/limite.js';
 import { RATE, admit, limiter, onClose, onMessage, onOpen, parseConnect } from '../shared/room.js';
+import { isProfiles, makeProfiles } from '../shared/profili.js';
 
 /** Ogni quanti messaggi una stanza aggiorna il conto del giorno: 2000 messaggi sono 100 richieste. */
 const BATCH = 2000;
@@ -37,8 +40,9 @@ export class Room extends DurableObject {
     }
     if (conn.role === 'host') {
       if (!storedKey) await this.ctx.storage.put('key', conn.key);
+      if (conn.mac) await this.ctx.storage.put('mac', conn.mac);
       await this.ctx.storage.setAlarm(Date.now() + TTL);
-    }
+    } else this.ctx.waitUntil(this.played(conn.pid).catch(() => {}));
     const info = conn.role === 'host' ? { role: 'host' } : { role: 'pad', pid: conn.pid };
     this.ctx.acceptWebSocket(server, conn.role === 'host' ? ['host'] : ['pad', `pad:${conn.pid}`]);
     server.serializeAttachment(info);
@@ -46,6 +50,9 @@ export class Room extends DurableObject {
     onOpen(this.room, server, info);
     return new Response(null, { status: 101, webSocket: client });
   }
+
+  /** Dice ai profili su quale Mac sta giocando questo telefono. Se non riesce, si gioca lo stesso. */
+  async played(pid) { const mac = await this.ctx.storage.get('mac'); if (mac) await this.ctx.exports.Profiles.getByName('tutti').played(pid, mac); }
 
   webSocketMessage(ws, raw) {
     this.count(1);
@@ -81,6 +88,17 @@ export class Meter extends DurableObject {
   add(n, now = Date.now()) { this.ctx.storage.kv.put('conto', { day: dayOf(now), n: this.read(now) + n }); }
 }
 
+/** I profili dei giocatori, in un archivio solo e separato dalle stanze. Le regole sono in shared/profili.js. */
+export class Profiles extends DurableObject {
+  answer = makeProfiles({
+    get: (k) => this.ctx.storage.kv.get(k), put: (k, v) => this.ctx.storage.kv.put(k, v), delete: (k) => this.ctx.storage.kv.delete(k),
+    list: (prefix) => [...this.ctx.storage.kv.list({ prefix })],
+  }, { isChar: (id) => typeof id === 'string' && !!charById(id), cleanLook });
+
+  played(pid, mac) { return this.answer.played(pid, mac); }
+  fetch(request) { return this.answer(request, request.headers.get('cf-connecting-ip') ?? ''); }
+}
+
 /** Quanto resta del gioco online di oggi. Se è Cloudflare a rifiutare il conto stesso, il limite è finito davvero. */
 async function quota(ctx) {
   try { return quotaOf({ messages: await ctx.exports.Meter.getByName('oggi').read() }); }
@@ -92,6 +110,10 @@ export default {
     const url = new URL(request.url);
     // L'app Mac chiede da un altro indirizzo: qui non c'è niente di privato.
     if (url.pathname === '/limite.json') return Response.json(await quota(ctx), { headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' } });
+    if (isProfiles(url.pathname)) {
+      try { return await ctx.exports.Profiles.getByName('tutti').fetch(request); }
+      catch (e) { if (isSpent(e)) return Response.json({ errore: 'limite' }, { status: 503 }); throw e; }
+    }
     const conn = parseConnect(url);
     if (!conn) return new Response('Pagina non trovata', { status: 404 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Serve un WebSocket', { status: 426 });
