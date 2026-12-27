@@ -11,6 +11,7 @@ import { atlasesOf, recipeOf } from './ricette.js';
 import { AIR, CLIP, POOLS, roadLook, soilLook } from './suolo.js';
 import { BANK, makeTerrain } from './terreno.js';
 import { buildBridge } from './bosco.js';
+import { alberoSteps } from './albero.js';
 
 const WIND = (k) => `float bend = max(0., transformed.y)*${k}; transformed.x += sin(uT*1.7+iw.x*.21+iw.z*.17)*bend; transformed.z += cos(uT*1.3+iw.z*.23)*bend*.6;`;
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rgb = (hex) => { const c = Number.parseInt(hex.slice(1), 16); return [c >> 16, (c >> 8) & 255, c & 255]; };
@@ -37,6 +38,7 @@ function field2(seed) { const r = seeded(seed), t = Float32Array.from({ length: 
 
 /** Costruisce il mondo a piccoli passi: chi chiama può lasciare respirare il gioco fra un passo e l'altro. Il valore finale è il mondo. */
 export function* worldSteps(track) {
+  if (track.theme === 'albero') return yield* alberoSteps(track);
   const A = track.arena, W = recipeOf(track), group = new THREE.Group(), rnd = seeded(77), half = track.half, wall = track.wall, L = track.length, near = [], beats = [], pick = (list) => list[Math.floor(rnd() * list.length)], SUN = new THREE.Vector3(...W.sun).normalize(), v3 = (a) => `vec3(${a.map((v) => v.toFixed(3)).join(',')})`;
   // Luce propria di ogni mondo: contorni accesi, foglie e stoffa in controluce, foschia verso il sole. I colori viaggiano a parte, così i mondi usano gli stessi programmi.
   const T0 = W.luce, waves = T0.waves ?? 1, lamp = { lRim: { value: new THREE.Color(T0.rim[0]).multiplyScalar(T0.rim[1]) }, lSun: { value: SUN }, lGlow: { value: new THREE.Color(T0.glow) }, lMist: { value: T0.mist } };

@@ -121,24 +121,34 @@ export function makeFinish(renderer) {
   main.scissorTest = true;
   const down = quad('varying vec2 v; uniform sampler2D t; uniform vec2 p; uniform float cut; vec3 s(vec2 o){ return min(texture2D(t,v+o*p).rgb,vec3(4.5)); } void main(){ vec3 c=s(vec2(0.))*4.+s(vec2(-1.))+s(vec2(1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.)); c/=8.; float l=max(c.r,max(c.g,c.b)); c*=mix(1.,smoothstep(.95,1.9,l),cut); gl_FragColor=vec4(c,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() }, cut: { value: 1 } });
   const up = quad('varying vec2 v; uniform sampler2D t; uniform vec2 p; vec3 s(float x,float y){ return texture2D(t,v+vec2(x,y)*p).rgb; } void main(){ vec3 c=s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.)+2.*(s(-1.,1.)+s(1.,1.)+s(1.,-1.)+s(-1.,-1.)); gl_FragColor=vec4(c/12.,1.); }', { t: { value: null }, p: { value: new THREE.Vector2() } }, { blending: THREE.AdditiveBlending, transparent: true });
-  const last = quad(`varying vec2 v; uniform sampler2D t,b; uniform float glow,vig,edge; uniform vec2 p;
+  const last = quad(`varying vec2 v; uniform sampler2D t,b; uniform float glow,vig,edge,film; uniform vec4 beam; uniform sampler2D g; uniform vec2 p;
+    // ACES: la curva di colore del cinema
+    vec3 aces(vec3 c){ c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c; c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081); return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.); }
     vec3 neutral(vec3 c){ const float s=.8-.04,d=.15; float x=min(c.r,min(c.g,c.b)); float o=x<.08?x-6.25*x*x:.04; c-=o; float p=max(c.r,max(c.g,c.b)); if(p<s) return c; float k=1.-s; float q=1.-k*k/(p+k-s); c*=q/p; float g=1.-1./(d*(p-q)+1.); return mix(c,vec3(q),g); }
     void main(){ vec3 c=texture2D(t,v).rgb;
       if(edge>0.){ vec3 n=texture2D(t,v+vec2(0.,p.y)).rgb,s=texture2D(t,v-vec2(0.,p.y)).rgb,e=texture2D(t,v+vec2(p.x,0.)).rgb,w=texture2D(t,v-vec2(p.x,0.)).rgb; vec3 lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w))); c=clamp(c+(c*4.-n-s-e-w)*edge,mix(lo,c,-.15),mix(hi,c,-.15)); c=max(c,0.); }
-      c+=texture2D(b,v).rgb*glow; c=neutral(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,.97),0.); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); c=mix(c,c*c*(3.-2.*c),.12); vec2 q=v-.5; c*=1.-vig*smoothstep(.25,.85,dot(q,q)*1.7);
-      c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }`, { t: { value: main.texture }, b: { value: chain[0].texture }, glow: { value: 0.22 }, vig: { value: 0.35 }, edge: { value: 0 }, p: { value: new THREE.Vector2() } });
+      c+=texture2D(b,v).rgb*glow; if(beam.w>0.) c+=texture2D(g,v).rgb*beam.rgb*beam.w; c=film>0.?mix(neutral(c),aces(c*1.18),film):neutral(c); float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,.97),0.); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); c=mix(c,c*c*(3.-2.*c),.12); vec2 q=v-.5; c*=1.-vig*smoothstep(.25,.85,dot(q,q)*1.7);
+      c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }`, { t: { value: main.texture }, b: { value: chain[0].texture }, glow: { value: 0.22 }, vig: { value: 0.35 }, edge: { value: 0 }, film: { value: 0 }, beam: { value: new THREE.Vector4() }, g: { value: null }, p: { value: new THREE.Vector2() } });
+  // Raggi: la luce forte del cielo stirata dal sole verso l'esterno; tronchi e chiome la tagliano.
+  const rayMap = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), rays = quad('varying vec2 v; uniform sampler2D t; uniform vec2 s; uniform float ph; void main(){ vec2 d=(s-v)*(.82/20.),q=v+d*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); vec3 c=vec3(0.); float w=1.,k=0.; for(int i=0;i<20;i++){ vec2 e=step(vec2(0.),q)*step(q,vec2(1.)); c+=min(texture2D(t,q).rgb,vec3(2.2))*w*e.x*e.y; k+=w; w*=.945; q+=d; } gl_FragColor=vec4(c/k,1.); }', { t: { value: null }, s: { value: new THREE.Vector2() }, ph: { value: 0 } }), sunAt = new THREE.Vector3(), ahead = new THREE.Vector3(); let beam = 0;
   let W = 0, H = 0, glow = true;
   return {
     main,
     set glow(on) { glow = on; },
-    size(w, h) { if (w === W && h === H) return; W = w; H = h; main.setSize(w, h); chain.forEach((c, i) => c.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); },
+    /** Raggi di sole nella foschia e curva del cinema, per i mondi che li chiedono (`luce.shafts`: colore, forza, pellicola). */
+    beam(look, sun, cam, views) {
+      last.material.uniforms.film.value = look?.[2] ?? 0; beam = 0; if (!look || views > 1) return;
+      const front = cam.getWorldDirection(ahead).dot(sun); if (front < 0.05) return; sunAt.copy(cam.position).addScaledVector(sun, 500).project(cam); rays.material.uniforms.s.value.set(sunAt.x * 0.5 + 0.5, sunAt.y * 0.5 + 0.5);
+      const off = Math.max(Math.abs(sunAt.x), Math.abs(sunAt.y)); beam = look[1] * Math.min(1, (front - 0.05) * 4) * (1 - THREE.MathUtils.smoothstep(off, 1.1, 2.6)); last.material.uniforms.beam.value.set(...new THREE.Color(look[0]).toArray(), 0);
+    },
+    size(w, h) { if (w === W && h === H) return; W = w; H = h; main.setSize(w, h); rayMap.setSize(Math.max(2, w >> 3), Math.max(2, h >> 3)); chain.forEach((c, i) => c.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); },
     view(x, y, w, h) { main.viewport.set(x, y, w, h); main.scissor.set(x, y, w, h); renderer.setRenderTarget(main); },
     /** `scale`: quanto la scena è più piccola della tela; più lo è, più si ravvivano i contorni. */
     show(views, scale = 1) {
       const run = (q, from, to) => { q.material.uniforms.t.value = from.texture; q.material.uniforms.p.value.set(1 / from.width, 1 / from.height); renderer.setRenderTarget(to); q.render(renderer); }, clear = renderer.autoClear;
       renderer.setScissorTest(false);
-      if (glow) { let from = main; chain.forEach((c, i) => { down.material.uniforms.cut.value = i ? 0 : 1; run(down, from, c); from = c; }); renderer.autoClear = false; for (let i = chain.length - 1; i > 0; i--) run(up, chain[i], chain[i - 1]); renderer.autoClear = clear; }
-      last.material.uniforms.glow.value = glow ? 0.22 : 0; last.material.uniforms.vig.value = views > 1 ? 0 : 0.18; last.material.uniforms.edge.value = scale > 0.98 ? 0 : 0.1 + (1 - scale) * 0.35; last.material.uniforms.p.value.set(1 / W, 1 / H);
+      if (glow) { let from = main; chain.forEach((c, i) => { down.material.uniforms.cut.value = i ? 0 : 1; run(down, from, c); from = c; }); if (beam > 0) { rays.material.uniforms.t.value = chain[1].texture; renderer.setRenderTarget(rayMap); rays.render(renderer); } renderer.autoClear = false; for (let i = chain.length - 1; i > 0; i--) run(up, chain[i], chain[i - 1]); renderer.autoClear = clear; }
+      last.material.uniforms.beam.value.w = glow ? beam : 0; last.material.uniforms.g.value = rayMap.texture; last.material.uniforms.glow.value = glow ? 0.22 : 0; last.material.uniforms.vig.value = views > 1 ? 0 : 0.18; last.material.uniforms.edge.value = scale > 0.98 ? 0 : 0.1 + (1 - scale) * 0.35; last.material.uniforms.p.value.set(1 / W, 1 / H);
       renderer.setRenderTarget(null); const s = renderer.getSize(new THREE.Vector2()); renderer.setViewport(0, 0, s.x, s.y); last.render(renderer);
     },
   };
