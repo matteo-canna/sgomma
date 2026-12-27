@@ -20,7 +20,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Patata Bollente:** due minuti; chi ha la patata la passa toccando un altro, prima che scoppi.
 - **Kart-Calcio:** due squadre allo stadio, da due a otto kart l'una, un pallone gigante, tre minuti. In parità c'è il gol d'oro.
 - **Chi comanda:** il Mac e il primo telefono collegato. Solo loro scelgono modalità, mappe e il via; se quel telefono esce, passa al successivo.
-- **GP:** si vota un pianeta, chi comanda conferma, e nella pagina finale ognuno si segna pronto. Si corrono tutte le mappe del pianeta, dalla prima all'ultima, tranne quelle tolte da chi comanda; alla fine c'è una coppa. Tenendo premuto un pianeta si vedono le schede delle sue mappe. Per ora c'è solo il pianeta Base, con tutte le mappe di oggi.
+- **GP:** si vota un pianeta, chi comanda conferma, e nella pagina finale ognuno si segna pronto. Si corrono tutte le mappe del pianeta, dalla prima all'ultima, tranne quelle tolte da chi comanda; alla fine c'è una coppa. Tenendo premuto un pianeta si vedono le schede delle sue mappe. I pianeti sono due: Base, con le quattordici piste, e Foresta, per ora con una mappa.
 - **Singola gara e Battaglia:** passano ancora dalla sala con il voto della pista.
 - **Tornei:** quello libero di 4 gare o quelli già pronti (23), compresi i Tredici Mondi, con piste e modalità miste. Chi arriva ultimo ha una penitenza.
 - **Fino a sedici:** persone, computer o un misto, da 1 a 16 kart. Ogni persona ha il suo riquadro sullo schermo; i kart del computer si scelgono da 0 a 15 prima di ogni gara. A squadre si va da due contro due a otto contro otto.
@@ -33,6 +33,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Derapata:** si tiene premuto il tasto grande mentre si sterza e si lascia per la spinta. Un tocco veloce sullo stesso tasto usa l'oggetto.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
 - **Quattordici piste**, tutte larghe 32 metri, con saliscendi e curve inclinate; sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo. Foresta ha anche un ponte.
+- **Grande albero**, la prima mappa del pianeta Foresta: 3 km, larga 40 metri, solo turbo, niente rampe né ostacoli. Si corre dal GP. Pesa 9,4 MB: l'app la scarica dal sito la prima volta, poi si gioca anche senza rete.
 - **Limite online:** il ponte gratuito ha un tetto giornaliero, che riparte a mezzanotte UTC. Il gioco avvisa all'80% e al 95%, e se è finito dice fra quanto si torna online. Il conto (`/limite.json`) riguarda solo Sgomma: altri progetti sullo stesso account Cloudflare non ci sono.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo, o dell'ultimo gol, al rallentatore: un tocco lo salta. Se lo si guarda diventa un video, da salvare sul Mac o da mandare agli amici dal telefono.

@@ -75,6 +75,8 @@ export function makeCurtain(el, play = () => {}) {
   return {
     async close(title = '', note = '') { play('sipario'); write(title, note); el.hidden = false; el.className = ''; void el.offsetWidth; el.className = title ? 'in named' : 'in'; await wait(calm.matches ? 120 : 420); },
     async title(title, note = '', id = '') { write(title, note, id); void el.offsetWidth; el.classList.add('named'); await painted(); },
+    /** Cambia solo la riga piccola, senza ridisegnare il tracciato. */
+    note(text) { small.textContent = text; },
     async open(hold = 700) { await painted(); await wait(hold); play('siparioapre'); el.classList.add('out'); await wait(calm.matches ? 120 : 620); el.hidden = true; el.className = ''; },
   };
 }

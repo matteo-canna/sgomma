@@ -67,6 +67,10 @@ export const TRACKS = [
   },
   ...newTracks.map((t) => (CUTS[t.id] ? { ...t, cuts: CUTS[t.id] } : t)),
 ].map(grand);
+/** Le piste degli altri pianeti: si corrono solo dal loro GP. `start`: metri da togliere davanti, perché la linea stia dov'è nel disegno. */
+export const PLANET_TRACKS = [
+  {"id":"albero","name":"Grande albero","theme":"albero","half":20,"wall":25,"pace":1.1,"bank":9,"soft":20,"points":[[0,-150.46208354333055],[0,-64.48375008999881],[0,42.98916672666587],[0,150.46208354333055],[21.494583363332936,247.1877086783288],[96.72562513499823,311.67145876832757],[193.45125026999645,306.29781292749436],[268.6822920416617,247.1877086783288],[354.6606254949935,220.31947947416262],[435.265313107492,268.6822920416617],[467.5071881524914,365.40791717665996],[558.8591674466563,435.265313107492],[671.7057301041543,413.77072974415904],[730.8158343533199,311.67145876832757],[693.2003134674873,198.82489611082968],[607.2219800141555,134.34114602083085],[585.7273966508226,48.36281256749911],[655.5847925816546,-21.494583363332936],[757.6840635574861,-64.48375008999881],[779.178646920819,-177.33031274749675],[698.5739593083205,-263.3086462008285],[580.3537508099893,-252.56135451916202],[494.3754173566576,-177.33031274749675],[397.64979222165937,-139.71479186166408],[311.67145876832757,-193.45125026999645],[274.05593788249496,-295.5505212458279],[177.33031274749675,-349.28697965416023],[69.85739593083204,-327.7923962908273],[8.597833345333175,-247.1877086783288]],"hills":[[0,0],[0.07,0],[0.2,16],[0.24,16],[0.39,42],[0.52,42],[0.69,16],[0.8,20],[0.94,0]],"pads":[{"f":0.04333,"lat":-6},{"f":0.04333,"lat":6},{"f":0.16667,"lat":0},{"f":0.25667,"lat":-7},{"f":0.25667,"lat":7},{"f":0.44167,"lat":0},{"f":0.53333,"lat":-6},{"f":0.53333,"lat":6},{"f":0.69833,"lat":0},{"f":0.79400,"lat":-7},{"f":0.79400,"lat":7},{"f":0.94333,"lat":0}],"ramps":[],"movers":[],"start":151,"mover":null,"grip":1},
+];
 /** Come la telecronaca chiama gli ostacoli. */
 export const MOVER_NAMES = { pecora: 'una pecora', rotolacampo: 'un rotolacampo', palla: 'una palla di neve', granchio: 'un granchio gigante', fantasma: 'un fantasmino', tizzone: 'un tizzone ardente', tronco: 'un tronco che rotola', ...newMoverNames };
 /** La stessa pista vista in altro modo: allo specchio (le curve si invertono) o di notte. */
@@ -79,4 +83,4 @@ export function variant(def, twist = '') {
 }
 /** Lo stadio del Kart-Calcio. Non è una pista: l'anello serve solo a schierare i kart in sala e sul podio. */
 export const STADIUM = { id: 'campo', name: 'Stadio', theme: 'prato', grip: 1, mover: null, points: [[-15, -20], [-15, 0], [-15, 20], [-11, 32], [0, 37], [11, 32], [15, 20], [15, 0], [15, -20], [11, -32], [0, -37], [-11, -32]], pads: [], ramps: [], movers: [], arena: FIELD };
-export const trackById = (id) => TRACKS.find((t) => t.id === id);
+export const trackById = (id) => TRACKS.find((t) => t.id === id) ?? PLANET_TRACKS.find((t) => t.id === id);

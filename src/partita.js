@@ -1,5 +1,5 @@
 // Sul Mac: i passi prima di una partita. Il Mac comanda quanto il primo telefono collegato. Il pianeta sta dietro, in cosmo.js.
-import { PLANETS, mapsOf, planetById } from './game/pianeti.js';
+import { PLANETS, howMany, mapsOf, planetById } from './game/pianeti.js';
 import { holdable, openMaps } from './schede.js';
 import { ARENA, drawing } from './tracciati.js';
 
@@ -13,9 +13,9 @@ export function makeParty(box, act) {
       box.innerHTML = `<div class="kinds"><button type="button" data-k="gp" class="gp"><b>GP</b><small>Un pianeta, tutte le sue piste, una coppa</small></button><button type="button" data-k="singola"><b>Singola gara</b>${drawing('ciliegi', true)}<small>Una pista, chi arriva primo vince</small></button><button type="button" data-k="battaglia"><b>Battaglia</b>${ARENA}<small>Corona, stelle, patata e pallone</small></button></div><div class="more"><button type="button" data-k="coppie">Sfida a coppie</button><button type="button" data-k="pazza">Gara pazza</button><button type="button" class="other" data-k="cups">Tornei</button><button type="button" class="other" data-k="school">Allenamento</button><button type="button" class="other" data-k="season">Campionato</button><p></p></div>`;
       text('p', `Scegliete da qui, o dal telefono di ${s.boss}`); on('.kinds button,.more button:not(.other)', act.kind); on('.other', (k) => act[k]()); const gp = box.querySelector('.gp'); gp.onpointerenter = () => act.swell(true); gp.onpointerleave = () => act.swell(false);
     } else if (s.step === 'pianeti') {
-      box.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${s.top === p.id}"><span></span></button>`).join('')}</div><p class="about"></p><p class="next">Il prossimo pianeta è in arrivo</p><div class="act"><button type="button" class="go"></button><button type="button" class="slab" data-k="scelta">Indietro</button></div><p class="voters"></p>`;
-      PLANETS.forEach((p, i) => { const b = box.querySelectorAll('.planets button')[i]; b.setAttribute('aria-label', `Vota ${p.nome}. Tieni premuto per vedere le sue piste.`); holdable(b, () => act.vote(p.id), () => openMaps(p)); });
-      const top = planetById(s.top) ?? PLANETS[0], n = (s.votes[top.id] ?? []).length + (s.mac === top.id ? 1 : 0); text('.about', `${top.testo} Tocca il pianeta per votarlo, tienilo premuto per vedere le piste.`); text('.voters', n ? `${n} ${n === 1 ? 'voto' : 'voti'}` : `Conferma chi è al Mac, o ${s.boss}`);
+      box.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${s.top === p.id}"><span><b></b><small></small></span></button>`).join('')}</div><p class="about"></p><p class="next">Il prossimo pianeta è in arrivo</p><div class="act"><button type="button" class="go"></button><button type="button" class="slab" data-k="scelta">Indietro</button></div><p class="voters"></p>`;
+      PLANETS.forEach((p, i) => { const b = box.querySelectorAll('.planets button')[i]; b.setAttribute('aria-label', `Vota ${p.nome}. Tieni premuto per vedere le sue piste.`); b.querySelector('b').textContent = p.nome; const k = (s.votes[p.id] ?? []).length + (s.mac === p.id ? 1 : 0); b.querySelector('small').textContent = k ? `${k} ${k === 1 ? 'voto' : 'voti'}` : howMany(p, 'pista', 'piste'); holdable(b, () => act.vote(p.id), () => openMaps(p)); });
+      const top = planetById(s.top); text('.about', top?.testo ?? 'Tocca un pianeta per votarlo, tienilo premuto per vedere le piste.'); text('.voters', `Conferma chi è al Mac, o ${s.boss}`);
       const go = box.querySelector('.go'); go.textContent = s.top ? `Conferma ${top.nome}` : 'Votate un pianeta'; go.disabled = !s.top; go.onclick = act.confirm; on('.act .slab', act.step);
     } else if (s.step === 'pronti') {
       const p = planetById(s.gp.p), ready = s.crew.filter((c) => c.pronto || c.boss).length;

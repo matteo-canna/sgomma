@@ -19,5 +19,13 @@
    { "id": "formaggio", "km": 1.3, "difficile": 3, "testo": "Sulla Luna si pesa meno: ogni salto è lunghissimo." },
    { "id": "circo", "km": 1.5, "difficile": 2, "testo": "Rampe da acrobati, birilli giganti e un passaggio dentro il tendone." }
   ]
+ },
+ {
+  "id": "foresta",
+  "nome": "Foresta",
+  "testo": "Il bosco d'autunno: cascate, foglie rosse e un albero gigante.",
+  "mappe": [
+   { "id": "albero", "km": 3, "difficile": 2, "testo": "Strada larga fra le cascate, fino al grande albero. Lunga il doppio." }
+  ]
  }
 ]

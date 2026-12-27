@@ -219,6 +219,7 @@ const nightly = (r) => ({
   road: { ...r.road, glow: 0.7 }, clouds: r.clouds && { n: 12, emissive: '#3f4a80', c: ['#9aa6e0'] }, air: r.air?.hot ? r.air : { kind: 'lucciola', n: 200, c: ['#fff29a', '#c8ff9a'], size: 0.14, fall: -0.05, wind: [0.2, 0.1], flutter: 1.6, low: true, hot: 2 }, float: { p: 'Lanterna', a: 'notte', n: 40, y: [16, 50], s: [0.8, 0.8] },
 });
 const ready = Object.fromEntries(Object.entries(DAY).map(([id, r]) => [id, { ...BASE, ...r, id }]));
+ready.albero = { ...ready.autunno, id: 'albero', atlas: ['autunno', 'giungla'], sun: [0.6455, 0.6157, -0.452], light: { hemi: ['#f6e2dc', '#a8794e', 1.15], sun: ['#ffd7a4', 4.1], env: 0.55, fog: ['#dcb8ac', 260, 1500], floor: '#a88a50' }, sky: { low: '#eac4b0', mid: '#c4aab4', high: '#a096b8', halo: '#ffd2a0' }, luce: { rim: ['#ffb858', 1.6], glow: '#ffcf96', mist: 0.34, rays: 1, disc: 0.003, smoke: '#ffe0b8', waves: 1.3, shafts: ['#ffd9a0', 0.85, 0.7] } };
 export const recipeOf = (track) => (track.night ? nightly(ready[track.theme]) : ready[track.theme]);
 /** Tutti i modelli che servono a una pista. */
 export const atlasesOf = (track) => ['natura', 'folla', ...(recipeOf(track).atlas ?? [])];
