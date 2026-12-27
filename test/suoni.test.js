@@ -8,6 +8,7 @@ import { SOUNDS, makeEar, nearness, voiceOf } from '../src/game/ascolto.js';
 import { hasSound } from '../src/game/audio.js';
 import { CHARS } from '../src/game/characters.js';
 import { DT, makeRace, step, useItem } from '../src/game/sim.js';
+import { makeTheme } from '../src/game/sigla.js';
 import { makeTrack } from '../src/game/track.js';
 import { heard } from '../src/pad/voce.js';
 
@@ -52,4 +53,12 @@ test('suoni: la miccia della bomba accelera, l\'erba si sente solo sull\'erba', 
   const at = []; for (let life = 4; life > 0; life -= DT) { race.bombs = [{ id: 1, x: k.x, z: k.z, life }]; if (ear.hear(race, DT).cues.some((c) => c.name === 'miccia')) at.push(life); }
   assert.ok(at.length > 10); assert.ok(at[0] - at[1] > (at.at(-2) - at.at(-1)) * 2);
   race.bombs = []; Object.assign(k, { v: 20, y: 0, off: false }); assert.equal(ear.hear(race, DT).flow.erba, 0); k.off = true; assert.ok(ear.hear(race, DT).flow.erba > 0.3);
+});
+test('sigla: parte all\'apertura, si ripete, sfuma alla partenza e torna da capo; senza file prova il sito', async () => {
+  const log = [], on = {}, el = { paused: true, volume: 1, addEventListener: (k, f) => { on[k] = f; }, load: () => log.push('da capo'), pause() { this.paused = true; log.push('ferma'); }, play() { this.paused = false; log.push(`suona ${this.src}`); return Promise.resolve(); } };
+  const t = makeTheme(['/a', 'sito/a'], () => el); t.volume(0.4); t.on(); t.on(); assert.deepEqual(log, ['suona /a']); assert.equal(el.volume, 0.4);
+  on.error(); assert.equal(log.at(-1), 'suona sito/a'); on.ended(); assert.deepEqual(log.slice(-2), ['da capo', 'suona sito/a']);
+  t.off(); await new Promise((ok) => setTimeout(ok, 300)); assert.ok(el.volume > 0 && el.volume < 0.4); await new Promise((ok) => setTimeout(ok, 900)); assert.ok(el.paused); assert.equal(el.volume, 0);
+  log.length = 0; on.ended(); t.wake(); assert.deepEqual(log, []); t.on(); assert.equal(el.volume, 0.4); assert.deepEqual(log, ['ferma', 'da capo', 'suona sito/a']);
+  t.off(); t.on(); await new Promise((ok) => setTimeout(ok, 1000)); assert.ok(!el.paused); on.error(); const n = log.length; t.wake(); assert.equal(log.length, n); // nessun posto rimasto: silenzio, senza insistere
 });

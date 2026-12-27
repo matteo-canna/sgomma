@@ -111,7 +111,7 @@ export function makeScene(canvas) {
   const pending = new Map(); // mondi a metà: { steps }
   function finishWorld(track) { const p = pending.get(track.id) ?? worldSteps(track); pending.delete(track.id); for (;;) { const s = p.next(); if (s.done) return s.value; } }
   const breath = () => new Promise((ok) => requestAnimationFrame(ok));
-  /** Prepara il mondo di una pista un pezzetto per fotogramma, così musica, telefoni e tendina non si fermano mai. */
+  /** Prepara il mondo di una pista un pezzetto per fotogramma, così sigla, telefoni e tendina non si fermano mai. */
   async function ready(track, budget = 9) {
     if (!worlds.has(track.id)) {
       if (!pending.has(track.id)) pending.set(track.id, worldSteps(track)); const steps = pending.get(track.id);
