@@ -8,6 +8,7 @@ import mondi from '../src/contenuti/mondi.json' with { type: 'json' };
 import { CHARS } from '../src/game/characters.js';
 import { allMaps, danger, howMany, mapsOf, planetById, traits } from '../src/game/pianeti.js';
 import { bring, openWorld } from '../src/game/ricca/scarica.js';
+import { unpack } from '../src/game/ricca/stretto.js';
 import { makeRace, step } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
 import { PLANET_TRACKS, TRACKS, trackById, variant } from '../src/game/tracks.js';
@@ -43,4 +44,9 @@ test('mondi: senza rete lo dice, un file rovinato si rifiuta, e poi riprovando a
   globalThis.fetch.mock.mockImplementation(reply(Buffer.from('<!doctype html>'))); await assert.rejects(bring('albero'), /incompleto/);
   globalThis.fetch.mock.mockImplementation(reply(file)); asked = 0; const [a, b] = await Promise.all([bring('albero', (n) => parts.push(n)), bring('albero')]); assert.equal(asked, 1); assert.equal(a, b); assert.equal(parts.at(-1), 1);
   const all = await openWorld('albero'), info = JSON.parse(new TextDecoder().decode(all['albero.json'])); assert.equal(Object.keys(all).filter((n) => n.startsWith('strato')).length, info.strati.length); assert.ok(all['albero.bin'].byteLength > 1e6); for (const f of info.foto) if (f.f !== 'cascata') assert.ok(all[f.f], f.f);
+});
+test('kart di serie: il file sul sito è intero e contiene i pezzi che il gioco monta', async (t) => {
+  const c = mondi.classico, data = readFileSync(new URL(`../public/mondi/${c.file}`, import.meta.url)); assert.equal(data.length, c.size); assert.equal(createHash('sha256').update(data).digest('hex'), c.sha256); assert.ok(data.length < 2e6);
+  t.mock.method(globalThis, 'fetch', async () => new Response(data)); const all = await openWorld('classico'); for (const k of ['colore', 'materia', 'rilievo']) assert.ok(all[`classico-${k}.webp`].byteLength > 1e4, k);
+  const parts = unpack(gunzipSync(new Uint8Array(all['classico.gz.json']))); assert.deepEqual(Object.keys(parts).sort(), ['Motore', 'Ruota', 'Scocca', 'Volante']); for (const [k, p] of Object.entries(parts)) assert.ok(p.l > 0 && p.l < p.i.length, `${k}: manca la versione da lontano`);
 });

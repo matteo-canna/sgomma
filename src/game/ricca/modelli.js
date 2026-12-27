@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { put, rimmed } from './base.js';
 import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { insist } from './insisti.js';
+import { isFar, openWorld } from './scarica.js';
 import { unpack } from './stretto.js';
 
 const files = import.meta.glob('./modelli/*.{json,webp}', { query: '?url', import: 'default', eager: true }), url = (name) => files[`./modelli/${name}`];
@@ -20,9 +21,11 @@ function shape({ size, l, p, n, u, i }) {
   const g = new THREE.BufferGeometry(); for (const [name, a, k, items] of [['position', p, size / 32767, 3], ['normal', n, 1 / 127, 3], ['uv', u, 1 / 65535, 2]]) g.setAttribute(name, new THREE.BufferAttribute(Float32Array.from(a, (x) => x * k), items));
   g.setIndex(new THREE.BufferAttribute(i, 1)); g.cut = l; return g;
 }
+/** I modelli segnati in contenuti/mondi.json non stanno nel pacchetto delle app: arrivano dal sito in un file solo e restano sul Mac. */
 async function read(id) {
-  const tex = async (kind, srgb) => { const t = await insist(() => images.loadAsync(url(`${id}-${kind}.webp`))); t.flipY = false; t.anisotropy = 8; t.userData.atlas = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const [g, map, stuff, normalMap] = await Promise.all([insist(() => fetch(url(`${id}.gz.json`)).then((r) => { if (!r.ok) throw new Error(`risposta ${r.status}`); return r.arrayBuffer(); })), tex('colore', true), tex('materia'), tex('rilievo')]);
+  const far = isFar(id) ? await openWorld(id) : null, at = (name) => (far ? URL.createObjectURL(new Blob([far[name]], { type: 'image/webp' })) : url(name));
+  const tex = async (kind, srgb) => { const from = at(`${id}-${kind}.webp`), t = await insist(() => images.loadAsync(from)); if (far) URL.revokeObjectURL(from); t.flipY = false; t.anisotropy = 8; t.userData.atlas = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const [g, map, stuff, normalMap] = await Promise.all([far ? far[`${id}.gz.json`] : insist(() => fetch(url(`${id}.gz.json`)).then((r) => { if (!r.ok) throw new Error(`risposta ${r.status}`); return r.arrayBuffer(); })), tex('colore', true), tex('materia'), tex('rilievo')]);
   // Le coordinate della texture sono capovolte rispetto a quelle di three: il rilievo va girato con loro.
   const skin = { map, roughnessMap: stuff, metalnessMap: stuff, normalMap, normalScale: new THREE.Vector2(1, -1), roughness: 1, metalness: 1 };
   return { parts: Object.fromEntries(Object.entries(unpack(gunzipSync(new Uint8Array(g)))).map(([name, s]) => [name, shape(s)])), skin, plain: rimmed(new THREE.MeshStandardMaterial(skin)) };
