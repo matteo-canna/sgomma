@@ -1,8 +1,9 @@
 // Sul Mac: i passi prima di una partita. Il Mac comanda quanto il primo telefono collegato. Il pianeta sta dietro, in cosmo.js.
-import { PLANETS, howMany, mapsOf, planetById } from './game/pianeti.js';
+import { PLANETS, isSoon, howMany, mapsOf, planetById } from './game/pianeti.js';
 import { holdable, openMaps } from './schede.js';
 import { ARENA, drawing } from './tracciati.js';
 
+const soon = (k) => (isSoon(k) ? ' disabled' : ''), late = (k) => (isSoon(k) ? ' <small>Coming soon</small>' : ''); // quello che per ora non si gioca
 const total = (n) => (n ? `${n} ${n === 1 ? 'gara' : 'gare'}, una coppa` : 'Nessuna pista scelta');
 /** `act`: { kind(k), step(k), vote(id), confirm(), maps(tutte), map(id), start(), school(), cups(), season(), point(id | null), swell(si) } */
 export function makeParty(box, act) {
@@ -10,7 +11,7 @@ export function makeParty(box, act) {
   return function paint(s) {
     const key = JSON.stringify(s); if (key === shown) return; shown = key; const had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null, moved = step !== s.step; box.dataset.step = step = s.step;
     if (s.step === 'scelta') {
-      box.innerHTML = `<div class="kinds"><button type="button" data-k="gp" class="gp"><b>GP</b><small>Un pianeta, tutte le sue piste, una coppa</small></button><button type="button" data-k="singola"><b>Singola gara</b>${drawing('ciliegi', true)}<small>Una pista, chi arriva primo vince</small></button><button type="button" data-k="battaglia"><b>Battaglia</b>${ARENA}<small>Corona, stelle, patata e pallone</small></button></div><div class="more"><button type="button" data-k="coppie">Sfida a coppie</button><button type="button" data-k="pazza">Gara pazza</button><button type="button" class="other" data-k="cups">Tornei</button><button type="button" class="other" data-k="school">Allenamento</button><button type="button" class="other" data-k="season">Campionato</button><p></p></div>`;
+      box.innerHTML = `<div class="kinds"><button type="button" data-k="gp" class="gp"><b>GP</b><small>Un pianeta, tutte le sue piste, una coppa</small></button><button type="button" data-k="singola"><b>Singola gara</b>${drawing('ciliegi', true)}<small>Una pista, chi arriva primo vince</small></button><button type="button" data-k="battaglia"${soon('battaglia')}><b>Battaglia</b>${ARENA}${late('battaglia') || '<small>Corona, stelle, patata e pallone</small>'}</button></div><div class="more"><button type="button" data-k="coppie">Sfida a coppie</button><button type="button" data-k="pazza">Gara pazza</button><button type="button" class="other" data-k="cups"${soon('cups')}>Tornei${late('cups')}</button><button type="button" class="other" data-k="school"${soon('school')}>Allenamento${late('school')}</button><button type="button" class="other" data-k="season">Campionato</button><p></p></div>`;
       text('p', `Scegliete da qui, o dal telefono di ${s.boss}`); on('.kinds button,.more button:not(.other)', act.kind); on('.other', (k) => act[k]()); const gp = box.querySelector('.gp'); gp.onpointerenter = () => act.swell(true); gp.onpointerleave = () => act.swell(false);
     } else if (s.step === 'pianeti') {
       box.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${s.top === p.id}"><span><b></b><small></small></span></button>`).join('')}</div><p class="about"></p><p class="next">Il prossimo pianeta è in arrivo</p><div class="act"><button type="button" class="go"></button><button type="button" class="slab" data-k="scelta">Indietro</button></div><p class="voters"></p>`;

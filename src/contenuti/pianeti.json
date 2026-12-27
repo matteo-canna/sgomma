@@ -1,26 +1,5 @@
 [
  {
-  "id": "base",
-  "nome": "Base",
-  "testo": "Il primo pianeta: prati, ghiaccio, vulcani e un po' di follia.",
-  "mappe": [
-   { "id": "prato", "km": 1.3, "difficile": 1, "testo": "Colline verdi e pecore che attraversano. Perfetta per cominciare." },
-   { "id": "foresta", "km": 1.4, "difficile": 2, "testo": "Si sale nel bosco, si passa sul ponte di legno e si schivano i tronchi." },
-   { "id": "deserto", "km": 1.4, "difficile": 2, "testo": "Dune al tramonto e rotolacampi. Chi rischia taglia fra le rocce." },
-   { "id": "ghiaccio", "km": 1.3, "difficile": 3, "testo": "Si scivola ovunque: frena presto e lascia andare il kart." },
-   { "id": "spiaggia", "km": 1.4, "difficile": 1, "testo": "Sabbia, palme e un granchio enorme che va avanti e indietro." },
-   { "id": "notte", "km": 1.4, "difficile": 3, "testo": "Sotto le stelle si vede poco e si slitta un po'. Occhio ai fantasmini." },
-   { "id": "vulcano", "km": 1.5, "difficile": 3, "testo": "Si sale fino al cratere, poi giù a tutta velocità accanto alla lava." },
-   { "id": "ciliegi", "km": 1.4, "difficile": 2, "testo": "Petali rosa, curve dolci e un'oca di pessimo umore." },
-   { "id": "giungla", "km": 1.4, "difficile": 2, "testo": "Templi d'oro fra le liane. I totem ballano proprio in mezzo alla strada." },
-   { "id": "sapone", "km": 1.5, "difficile": 3, "testo": "Tutto è bagnato e insaponato: qui vince chi sa derapare." },
-   { "id": "autunno", "km": 1.5, "difficile": 2, "testo": "Foglie rosse, quattro rampe e zucche che rotolano." },
-   { "id": "merenda", "km": 1.4, "difficile": 1, "testo": "Biscotti giganti e budini ballerini. Larga e golosa." },
-   { "id": "formaggio", "km": 1.3, "difficile": 3, "testo": "Sulla Luna si pesa meno: ogni salto è lunghissimo." },
-   { "id": "circo", "km": 1.5, "difficile": 2, "testo": "Rampe da acrobati, birilli giganti e un passaggio dentro il tendone." }
-  ]
- },
- {
   "id": "foresta",
   "nome": "Foresta",
   "testo": "Il bosco d'autunno: cascate, foglie rosse e un albero gigante.",

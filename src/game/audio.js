@@ -1,8 +1,10 @@
-// Suoni sintetizzati, più la sigla d'apertura: l'unica musica del gioco.
+// Suoni sintetizzati, più due musiche: la sigla d'apertura e quella delle piste che ne hanno una.
 import { sounds } from '../contenuti/schermo.js';
 import { makeTheme } from './sigla.js';
 
-const theme = makeTheme(['/sigla.mp3', ...(import.meta.env?.VITE_PUBLIC_URL ? [`${import.meta.env.VITE_PUBLIC_URL.replace(/\/$/, '')}/sigla.mp3`] : [])]);
+const from = (file) => [`/${file}`, ...(import.meta.env?.VITE_PUBLIC_URL ? [`${import.meta.env.VITE_PUBLIC_URL.replace(/\/$/, '')}/${file}`] : [])], theme = makeTheme(from('sigla.mp3'));
+/** Le piste con una musica loro. In gara sta più bassa della sigla: motori, bombe e avvisi si devono sentire. */
+const SONGS = { albero: makeTheme(from('albero.mp3')) }, UNDER = 0.55;
 let ear = null, ctx, master, engines = [], noise, volume = 0.5, loud = 1, rubs = null, lastPlay = -1;
 const lately = {};
 export function unlock() {
@@ -11,7 +13,7 @@ export function unlock() {
     const guard = ctx.createDynamicsCompressor(); guard.threshold.value = -8; guard.ratio.value = 12; guard.attack.value = 0.002; guard.release.value = 0.15; master.connect(guard).connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
-  theme.wake();
+  theme.wake(); for (const s of Object.values(SONGS)) s.wake();
 }
 function tone(freq, len, { type = 'square', to = freq, vol = 0.16, at = 0 } = {}) {
   if (ctx?.state !== 'running') return;
@@ -30,7 +32,7 @@ function noiseBuffer() {
 /** Il suono del gioco, da mettere nel video. */
 export function tap() { if (ctx?.state !== 'running') return null; ear ??= ctx.createMediaStreamDestination(); master.connect(ear); return ear.stream.clone(); }
 /** Volume generale: 0 = muto, 1 = pieno. */
-export function setVolume(v) { volume = v * 0.5; theme.volume(volume); if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.03); }
+export function setVolume(v) { volume = v * 0.5; theme.volume(volume); for (const s of Object.values(SONGS)) s.volume(volume * UNDER); if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.03); }
 
 const SFX = {
   count: () => tone(330, 0.22), go: () => tone(660, 0.6),
@@ -69,6 +71,9 @@ export function clickAll(root) {
 
 /** La sigla d'apertura: accesa nella schermata iniziale, spenta quando si parte. */
 export const opening = (on) => (on ? theme.on() : theme.off());
+/** La musica di una pista, dal via all'arrivo; senza nome, o su una pista che non ne ha, silenzio. */
+export const song = (id) => { for (const [k, s] of Object.entries(SONGS)) if (k === id) s.on(); else s.off(); };
+export const hasSong = (id) => id in SONGS;
 
 /** Motori di chi gioca, molto bassi per non stancare. */
 export function engine(speeds) {

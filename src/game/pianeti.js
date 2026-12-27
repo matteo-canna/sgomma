@@ -1,5 +1,6 @@
 // I pianeti: ognuno raccoglie uno stile di mappe, con i suoi piloti e i suoi kart. Per aggiungerne uno basta una voce in contenuti/pianeti.json.
 import data from '../contenuti/pianeti.json' with { type: 'json' };
+import CLASSIC from '../contenuti/classiche.json' with { type: 'json' };
 import { GARAGE } from '../garage.js';
 import { CHARS } from './characters.js';
 import { MOVER_NAMES, trackById } from './tracks.js';
@@ -17,6 +18,8 @@ export const danger = (m) => { const { mover } = trackById(m.id); return mover ?
 export const howMany = (p, one = 'mappa', more = 'mappe') => `${p.mappe.length} ${p.mappe.length === 1 ? one : more}`;
 /** Il pianeta di una pista. */
 export const homeOf = (id) => PLANETS.find((p) => p.mappe.some((m) => m.id === id));
+/** Quanto è lunga e quanto è difficile una pista, che stia su un pianeta o no. */
+export const about = (id) => homeOf(id)?.mappe.find((m) => m.id === id) ?? CLASSIC[id];
 
 /** Un GP corre tutte le mappe del pianeta, dalla prima all'ultima. */
 export const allMaps = (p) => p.mappe.map((m) => m.id);
@@ -33,3 +36,6 @@ export function leading(votes, boss = null, ids = PLANETS.map((p) => p.id)) {
 export const STEPS = ['scelta', 'pianeti', 'pronti', 'classica'];
 export const FAMILIES = { singola: ['gara'], battaglia: ['corona', 'stelle', 'patata', 'calcio'], altre: ['coppie', 'pazza'] };
 export const familyOf = (mode) => Object.keys(FAMILIES).find((k) => FAMILIES[k].includes(mode));
+/** Che cosa per ora non si gioca: resta in vista, spento, con « Coming soon ». Per riaccenderlo basta toglierlo da qui. */
+export const SOON = ['battaglia', 'cups', 'school'];
+export const isSoon = (k) => SOON.includes(k) || SOON.includes(familyOf(k));
