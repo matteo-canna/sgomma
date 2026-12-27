@@ -64,6 +64,11 @@
   "size": 605452,
   "sha256": "3b2adcc2c7de0055c72ef38216cba34609ef594540cf5cbc88c43216e59e22e7"
  },
+ "formula": {
+  "file": "formula-67108e40.pezzo",
+  "size": 883694,
+  "sha256": "67108e405369d0c2763347fea29ab8fc5b83d9447a683646c54869b579f70311"
+ },
  "gatto": {
   "file": "gatto-85320ed9.pezzo",
   "size": 635723,
@@ -98,6 +103,11 @@
   "file": "merenda-cc51e62f.pezzo",
   "size": 739919,
   "sha256": "cc51e62f4fef3dcac080c5e90ef73dc4f8fc854d8821c662bec685ddd65d2ef3"
+ },
+ "monoposto": {
+  "file": "monoposto-06a2b95c.pezzo",
+  "size": 899665,
+  "sha256": "06a2b95cbbca3b4c1dee93f6538ded3c61147c0d8a98b6b05b5524164413745e"
  },
  "mucca": {
   "file": "mucca-c568e3ee.pezzo",

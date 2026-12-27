@@ -212,7 +212,7 @@ export function makeScene(canvas) {
   };
   function buildKarts() {
     for (const o of karts) stage.remove(o);
-    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night) m.add(headlights()); torch(m); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); stage.add(m); return m; });
+    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night && !world.W.f1) m.add(headlights()); torch(m); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); stage.add(m); return m; });
   }
   /** Il kart trasparente del record: `who` = { char, look }, o null per toglierlo. */
   let phantom = null, phantomFor = 0;

@@ -3,7 +3,7 @@ import './mac.css';
 import { mountTitle } from './titolo.js';
 import { entitle, makeCosmo, spots, still } from './cosmo.js';
 import { drawing } from './tracciati.js';
-import { assign, hue } from './colori.js';
+import { TEAMS as SCUDERIE, assignTeams, assign, hue } from './colori.js';
 import { countUp, kick } from './vivo.js';
 import QRCode from 'qrcode';
 import { ITEMS, SPLATS } from './art.js';
@@ -127,7 +127,7 @@ function setMaps(all) { if (!choosing()) return; gp.l = all ? allMaps(planetById
 /** Il via: dalla pagina finale parte il GP; finito un GP si torna ai pianeti. */
 function go() {
   if (phase === 'end' && isGp() && !cupOn()) { demo(); return goStep('pianeti'); }
-  if (phase === 'lobby' && stage === 'pronti') return gp.l.length && startRace(true, { gp: true, nome: `GP ${planetById(gp.p).nome}`, gare: gp.l.map((pista) => ({ pista, modo: 'gara' })) });
+  if (phase === 'lobby' && stage === 'pronti') return gp.l.length && startRace(true, { gp: true, p: gp.p, nome: `GP ${planetById(gp.p).nome}`, gare: gp.l.map((pista) => ({ pista, modo: 'gara' })) });
   if (phase === 'end' || stage === 'classica') startRace();
 }
 /** Chi ha votato ogni pianeta: { id: [piloti] }. */
@@ -138,8 +138,11 @@ const tally = () => Object.fromEntries(TRACK_IDS.map((id) => [id, votes().filter
 
 /** Il colore di ogni pilota adesso: prima le persone, da chi c'è da più tempo, poi il computer con quelli rimasti. */
 let tones = new Map(); const shade = (char) => hue(char, tones.get(char));
+/** Si corre sul pianeta delle monoposto? Allora i colori sono quelli delle scuderie. */
+const onF1 = () => !!(isGp() ? planetById(cup.plan.p) : phase === 'lobby' && stage === 'pronti' ? planetById(gp?.p) : forced && homeOf(forced))?.monoposto;
 function dye() {
   const ps = seated().sort((a, b) => a.since - b.since), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id)).map((c) => ({ char: c.id })), used = new Set(), same = pairs();
+  if (onF1()) { const all = [...ps.map((p) => ({ char: p.char, want: p.team })), ...rest], cars = assignTeams(all); tones = new Map(all.map((x, i) => [x.char, cars[i]])); return; }
   const list = [...ps.map((p) => ({ char: p.char, want: p.look?.color })), ...rest], ids = assign(list, same, used); tones = new Map(list.map((x, i) => [x.char, ids[i]]));
 }
 /** Un colore già di un altro non si può prendere, tranne a squadre: si tiene quello di prima. */
@@ -225,6 +228,7 @@ function onPad(pid, d, near = null) {
   else if (d?.t === 'confirm' && p === captain()) confirmPlanet();
   else if (d?.t === 'maps' && p === captain()) setMaps(!!d.k);
   else if (d?.t === 'map' && p === captain()) setMap(d.k);
+  else if (d?.t === 'team' && SCUDERIE.some((t) => t.id === d.k) && phase === 'lobby') { p.team = d.k; play('colore', 'votato'); refresh(); }
   else if (d?.t === 'start' && p === captain()) { if (!d.cup) go(); else if (!isSoon('cups')) startRace(true, waiting.tornei[d.plan] ?? null); }
   else if (d?.t === 'school' && p === captain()) startSchool();
   else if (d?.t === 'level' && p === captain()) setLevel(d.k);

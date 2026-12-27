@@ -11,7 +11,7 @@ export const NEAR = ['kart', 'natura', 'folla'];
 
 export function gather() {
   const sets = new Map(), put = (id, name, file) => { if (!sets.has(id)) sets.set(id, []); sets.get(id).push([name, path.join(root, file)]); };
-  for (const f of fs.readdirSync(path.join(root, MODELS)).sort()) { const m = /^([a-z]+)(\.gz\.json|-(colore|materia|rilievo)\.webp)$/.exec(f); if (m && !NEAR.includes(m[1])) put(m[1], f, `${MODELS}/${f}`); }
+  for (const f of fs.readdirSync(path.join(root, MODELS)).sort()) { const m = /^([a-z]+)(\.gz\.json|-(colore|materia|rilievo|livrea)\.webp)$/.exec(f); if (m && !NEAR.includes(m[1])) put(m[1], f, `${MODELS}/${f}`); }
   for (const p of fs.readdirSync(path.join(root, PLANETS)).filter((n) => !n.startsWith('.')).sort()) for (const f of fs.readdirSync(path.join(root, PLANETS, p)).filter((n) => /\.(json|webp)$/.test(n)).sort()) put(`pianeta-${p}`, f, `${PLANETS}/${p}/${f}`);
   return sets;
 }

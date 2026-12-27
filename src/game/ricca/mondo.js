@@ -10,8 +10,9 @@ import { lighten, load, makeCrowd } from './modelli.js';
 import { atlasesOf, recipeOf } from './ricette.js';
 import { AIR, CLIP, POOLS, roadLook, soilLook } from './suolo.js';
 import { BANK, makeTerrain } from './terreno.js';
-import { buildBridge } from './bosco.js';
+import { buildBridge, buildFlyover } from './bosco.js';
 import { alberoSteps } from './albero.js';
+import { formulaGate, formulaSet } from './formula.js';
 
 const WIND = (k) => `float bend = max(0., transformed.y)*${k}; transformed.x += sin(uT*1.7+iw.x*.21+iw.z*.17)*bend; transformed.z += cos(uT*1.3+iw.z*.23)*bend*.6;`;
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rgb = (hex) => { const c = Number.parseInt(hex.slice(1), 16); return [c >> 16, (c >> 8) & 255, c & 255]; };
@@ -28,10 +29,16 @@ function loft(track, profile, tile, material, from = 0, to = track.length, acros
 
 /** Quanto dista la pista da ogni punto, su una griglia: serve a spargere gli arredi e a decidere dove c'è acqua. */
 function* survey(track, cx, cz, span) {
-  const n = 200, d = new Float32Array(n * n), who = new Uint16Array(n * n), at = (i) => (i / (n - 1) - 0.5) * span;
-  for (let j = 0; j < n; j++) { if (j % 10 === 9) yield; for (let i = 0; i < n; i++) { let m = 1e9; const x = cx + at(i), z = cz + at(j); for (let k = 0; k < track.N; k += 5) { const q = (x - track.x[k]) ** 2 + (z - track.z[k]) ** 2; if (q < m) { m = q; who[j * n + i] = k; } } d[j * n + i] = Math.sqrt(m); } }
+  const n = track.N > 2200 ? 260 : 200, d = new Float32Array(n * n), who = new Uint16Array(n * n), over = track.bridges.filter((b) => b.over), up = (k) => over.some((b) => k * track.step > b.d0 && k * track.step < b.d1), d2 = over.length ? new Float32Array(n * n) : d, at = (i) => (i / (n - 1) - 0.5) * span;
+  for (let j = 0; j < n; j++) { if (j % 10 === 9) yield; for (let i = 0; i < n; i++) { let m = 1e9, m2 = 1e9; const x = cx + at(i), z = cz + at(j); for (let k = 0; k < track.N; k += 5) { const q = (x - track.x[k]) ** 2 + (z - track.z[k]) ** 2; if (q < m) m = q; if (q < m2 && !(over.length && up(k))) { m2 = q; who[j * n + i] = k; } } d[j * n + i] = Math.sqrt(m); if (over.length) d2[j * n + i] = Math.sqrt(m2); } }
   const read = (a) => (x, z) => { const u = ((x - cx) / span + 0.5) * (n - 1), v = ((z - cz) / span + 0.5) * (n - 1), i = Math.min(n - 2, Math.max(0, Math.floor(u))), j = Math.min(n - 2, Math.max(0, Math.floor(v))), f = Math.min(1, Math.max(0, u - i)), g = Math.min(1, Math.max(0, v - j)), k = j * n + i; return (a[k] * (1 - f) + a[k + 1] * f) * (1 - g) + (a[k + n] * (1 - f) + a[k + n + 1] * f) * g; };
-  return { n, read, dist: read(d), d, who, at };
+  const base = { n, read, dist: read(d), d, who, at }; return over.length ? { ...base, low: { ...base, d: d2, dist: read(d2) } } : base; // `low`: come se il sovrappasso non ci fosse, per il terreno
+}
+/** Le curve di un circuito: [inizio, fine, verso, stretta]. Lì stanno i cordoli, la ghiaia e i cartelli. */
+function cornersOf(track) {
+  const out = [], L = track.length, c = (d) => track.curv[((Math.round(d / track.step) % track.N) + track.N) % track.N]; let from = null, sum = 0, top = 0;
+  for (let d = 0; d <= L; d += 2) { const v = c(d), on = Math.abs(v) > 0.0055 && (from === null || Math.sign(v) === Math.sign(sum)); if (on) { from ??= d; sum += v; top = Math.max(top, Math.abs(v)); } if ((!on || d + 2 > L) && from !== null) { if (d - from > 10) out.push([Math.max(0, from - 10), Math.min(L, d + 12), Math.sign(sum), top > 0.021]); from = null; sum = top = 0; } }
+  return out;
 }
 /** Rumore morbido sul piano, fra 0 e 1. */
 function field2(seed) { const r = seeded(seed), t = Float32Array.from({ length: 4096 }, r), q = (i, j) => t[((j & 63) << 6) | (i & 63)], e = (v) => v * v * (3 - 2 * v); return (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = e(x - i), v = e(z - j); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; }; }
@@ -48,14 +55,15 @@ export function* worldSteps(track) {
 
   yield;
   // ---------------------------------------------------------------- acqua, lava, ghiaccio: una mappa sola, positiva dove si è dentro
-  const pool = W.pool, vn = field2(track.name.length + 11); let P = () => -1, wet = null, lake = null;
+  const COAST = { look: 'acqua', c: ['#4fb4cc', '#135f94'], foam: 0.35, clear: 0.35 }, pool = W.pool ?? (W.coast ? COAST : null), vn = field2(track.name.length + 11); let P = () => -1, wet = null, lake = null;
   if (pool && !track.bridges.length) {
-    const a = new Float32Array(land2.d.length), n = land2.n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + land2.at(i), z = cz + land2.at(j), d = land2.d[j * n + i], w = vn(x * 0.03, z * 0.03) - 0.5; a[j * n + i] = pool.sea ? Math.min((d - (track.flat ? pool.sea : pool.sea + 6) - w * 26) / 34, (d - wall - 14) / 20) : Math.min((vn(x * pool.scale, z * pool.scale) * 0.8 + vn(x * pool.scale * 2.7, z * pool.scale * 2.7) * 0.2 - pool.n) * 4, (d - wall - (track.flat ? pool.away : Math.max(18, pool.away))) / 14, (span * 0.47 - Math.max(Math.abs(x - cx), Math.abs(z - cz))) / 20, ...track.cuts.map((c) => { const [m, q] = track.along(c, x, z); return m < -14 || m > c.len + 14 ? 9 : (Math.abs(q) - (track.flat ? 7 : 20)) / 10; }), ...(A ? [Math.max(Math.abs(x) - 62, Math.abs(z) - 74) / 10] : [])); }
+    const [ce, cn, co] = W.coast ?? [0, 0, 0], ca = Math.cos(track.north), cs = Math.sin(track.north), sx = -(ce * ca - cn * cs) * (track.flipped ? -1 : 1), sz = ce * cs + cn * ca; // il mare da una parte sola: direzione vera (est, nord) e quanto è lontano dal centro
+    const a = new Float32Array(land2.d.length), n = land2.n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = cx + land2.at(i), z = cz + land2.at(j), d = land2.d[j * n + i], w = vn(x * 0.03, z * 0.03) - 0.5; a[j * n + i] = W.coast ? Math.min((((x - cx) * sx + (z - cz) * sz) - co * reach * 0.5 - w * 30) / 34, (d - wall - 12) / 18) : pool.sea ? Math.min((d - (track.flat ? pool.sea : pool.sea + 6) - w * 26) / 34, (d - wall - 14) / 20) : Math.min((vn(x * pool.scale, z * pool.scale) * 0.8 + vn(x * pool.scale * 2.7, z * pool.scale * 2.7) * 0.2 - pool.n) * 4, (d - wall - (track.flat ? pool.away : Math.max(18, pool.away))) / 14, (span * 0.47 - Math.max(Math.abs(x - cx), Math.abs(z - cz))) / 20, ...track.cuts.map((c) => { const [m, q] = track.along(c, x, z); return m < -14 || m > c.len + 14 ? 9 : (Math.abs(q) - (track.flat ? 7 : 20)) / 10; }), ...(A ? [Math.max(Math.abs(x) - 62, Math.abs(z) - 74) / 10] : [])); }
     P = land2.read(a); lake = a; wet = new THREE.DataTexture(Uint16Array.from(a, (v) => THREE.DataUtils.toHalfFloat(Math.max(-4, Math.min(4, v)))), n, n, THREE.RedFormat, THREE.HalfFloatType); wet.magFilter = wet.minFilter = THREE.LinearFilter; wet.needsUpdate = true;
   }
 
   // Piste con i saliscendi: il terreno ha una sua forma e tutto ciò che sta per terra ci si appoggia. Sulle altre `ground` è zero.
-  const hills = track.flat ? null : yield* makeTerrain(track, land2, vn, { cx, cz, span, calm: [1, -1].map((s) => ({ ...track.at(34, s * (wall + 11)), r: 30 })), lake, steep: W.ground.kind === 'erba' ? undefined : W.ground.kind === 'neve' ? [0.84, 0.9, 1.02] : [0.88, 0.8, 0.78] }), ground = hills?.ground ?? (() => 0), rest = (list) => (hills ? list.map((o) => ({ ...o, y: (o.y ?? 0) + ground(o.x, o.z) })) : list);
+  const hills = track.flat ? null : yield* makeTerrain(track, land2.low ?? land2, vn, { cx, cz, span, calm: [1, -1].map((s) => ({ ...track.at(34, s * (wall + 11)), r: 30 })), lake, steep: W.ground.kind === 'erba' ? undefined : W.ground.kind === 'neve' ? [0.84, 0.9, 1.02] : [0.88, 0.8, 0.78] }), ground = hills?.ground ?? (() => 0), rest = (list) => (hills ? list.map((o) => ({ ...o, y: (o.y ?? 0) + (o.road ?? ground(o.x, o.z)) })) /* `road`: quota già nota, sul sovrappasso */ : list);
   if (hills?.wet) { P = land2.read(hills.wet); wet = new THREE.DataTexture(Uint16Array.from(hills.wet, (v) => THREE.DataUtils.toHalfFloat(Math.max(-4, Math.min(4, v)))), land2.n, land2.n, THREE.RedFormat, THREE.HalfFloatType); wet.magFilter = wet.minFilter = THREE.LinearFilter; wet.needsUpdate = true; }
 
   // Gli oggetti ripetuti si dividono in riquadri: quelli fuori vista non si disegnano.
@@ -90,7 +98,7 @@ export function* worldSteps(track) {
   const dust = layers(256, [[6, 0.6], [24, 0.6], [70, 0.7]], 63), earth = W.soil.map(rgb), soil = colorMap(256, (x, y, i) => mix(earth[0], earth[1], CLIP(0.5 + dust[i]))), soilM = hook(std('#ffffff', { map: soil, normalMap: normalMap(256, dust, 2.4), roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { color: 'float edge=abs(vMapUv.x-.5)*2.; float ragged=n2(vW.xz*1.6)*.55+n2(vW.xz*5.)*.25; diffuseColor.a*=smoothstep(1.,.62,edge+ragged*.6);', key: 'terra' });
   if (!A) for (const s of [-1, 1]) for (const [a, b] of spans) { const m = loft(track, [[(half - 0.2) * s, 0.02], [(half + 1.6) * s, 0.02], [(half + 3.4) * s, 0.02]], 5, soilM, a, b); m.renderOrder = -1; group.add(m); }
   const grit = seeded(9), pair = W.curb.map(rgb), stripes = colorMap(128, (x, y) => { const d = Math.min(Math.abs(y - 64), y, 128 - y), k = 0.94 + grit() * 0.06; return pair[y < 64 ? 0 : 1].map((v) => v * k * (d < 1 ? 0.7 : 1)); }), curbM = std('#ffffff', { map: stripes, roughness: 0.6, ...(W.road.glow > 1 ? { emissive: '#ffffff', emissiveMap: stripes, emissiveIntensity: 0.35 } : {}) });
-  if (!A) for (const s of [-1, 1]) group.add(loft(track, [[half, 0.03], [half + 0.12, 0.1], [half + 0.8, 0.15], [half + 1.3, 0.12], [half + 1.42, 0.0]].map(([a, y]) => [a * s, y]), 4.4, curbM));
+  const bows = W.f1 ? cornersOf(track) : null; if (!A) for (const s of [-1, 1]) for (const [ka, kb] of bows ?? [[0, L]]) group.add(loft(track, [[half, 0.03], [half + 0.12, 0.1], [half + 0.8, 0.15], [half + 1.3, 0.12], [half + 1.42, 0.0]].map(([a, y]) => [a * s, y]), W.f1 ? 3 : 4.4, curbM, ka, kb));
 
   yield;
   // ---------------------------------------------------------------- barriere: gomme nelle curve, pannelli sui rettilinei
@@ -104,17 +112,18 @@ export function* worldSteps(track) {
   for (const s of A ? [] : [-1, 1]) {
     yield;
     for (let d = 0, i = 0, step = L / Math.round(L / 4); d < L - 1; d += step, i++) if (!bent(d) && !track.inCut(track.at(d + step / 2, s * wall).x, track.at(d + step / 2, s * wall).z, 1.2)) { const a = track.at(d, s * wall), b = track.at(d + step, s * wall); pose.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); pose.rotation.set(-Math.atan2(b.y - a.y, step), Math.atan2(b.x - a.x, b.z - a.z), 0, 'YXZ'); pose.updateMatrix(); const k = `${s},${Math.floor(d / 120)}`; if (!stretch.has(k)) stretch.set(k, []); stretch.get(k).push(...[boardG[i % 4], pipeG, baseG, postG].map((g) => g.clone().applyMatrix4(pose.matrix))); }
-    for (let d = 0, i = 0; d < L; d += 1.02, i++) if (bent(d)) { const p = track.at(d, s * wall); if (!track.inCut(p.x, p.z, 0.4)) tyres.push({ x: p.x, z: p.z, r: rnd() * 6, c: W.tyres[(i >> 2) % 2] }); }
+    for (let d = 0, i = 0; d < L; d += 1.02, i++) if (bent(d)) { const p = track.at(d, s * wall); if (!track.inCut(p.x, p.z, 0.4)) tyres.push({ x: p.x, z: p.z, ...(track.bridges.some((b) => b.over && d > b.d0 - 6 && d < b.d1 + 6) ? { road: p.y } : {}), r: rnd() * 6, c: W.tyres[(i >> 2) % 2] }); }
   }
   for (const list of stretch.values()) { yield; const m = new THREE.Mesh(mergeGeometries(list), panel); m.castShadow = m.receiveShadow = true; group.add(m); }
 
   yield;
   // ---------------------------------------------------------------- arredi: chi prende posto per primo tiene lontani gli altri
   const crowd = makeCrowd(group); crowd.slant = { x: SUN.x / SUN.y, z: SUN.z / SUN.y }; const jobs = [], want = (a, p, list, o) => { if (list.length) { let done = null; jobs.push({ a, p, o, get list() { return (done ??= o?.sky ? list : rest(list)); } }); } /* si legge alla fine: le scorciatoie aggiungono gomme dopo */ }, own = W.atlas?.[0] ?? 'natura', tone = (q) => (q.c ? (q.odd && rnd() > 0.93 ? pick(q.odd) : pick(q.c)) : null);
-  const stands = A ? [-21, 21].flatMap((z) => [1, -1].map((s) => ({ s, x: -s * (A.W + 11), z, h: 0 }))) : [[34, 1], [34, -1]].map(([d, s]) => ({ d, s, ...track.at(d, s * (wall + 11)) })), taken = A ? [{ x: 0, z: 0, r: 70 }] : stands.map((q) => ({ x: q.x, z: q.z, r: 23 })), open = (x, z, m) => D(x, z) > m && !track.inCut(x, z, 3.4) && P(x, z) < -0.12 && taken.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > (q.r + 3) ** 2);
+  const stands = W.f1 ? [] : A ? [-21, 21].flatMap((z) => [1, -1].map((s) => ({ s, x: -s * (A.W + 11), z, h: 0 }))) : [[34, 1], [34, -1]].map(([d, s]) => ({ d, s, ...track.at(d, s * (wall + 11)) })), taken = A ? [{ x: 0, z: 0, r: 70 }] : stands.map((q) => ({ x: q.x, z: q.z, r: 23 })), open = (x, z, m) => D(x, z) > m && !track.inCut(x, z, 3.4) && P(x, z) < -0.12 && taken.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > (q.r + 3) ** 2);
   const toRoad = (x, z) => { let b = 0, m = 1e9; for (let i = 0; i < track.N; i += 4) { const d = (x - track.x[i]) ** 2 + (z - track.z[i]) ** 2; if (d < m) { m = d; b = i; } } return Math.atan2(track.x[b] - x, track.z[b] - z); };
   // Archi sopra la strada, dove è dritta e nessun altro tratto passa vicino.
   if (W.arches && !A) for (let i = 0, last = -99, made = 0; i < 200 && made < W.arches.n; i++) { const d = 90 + i * ((L - 120) / 200), a = track.at(d); if (d - last < L / (W.arches.n + 1) || [-16, -8, 0, 8, 16].some((k) => curve(d + k) > 0.006) || track.ramps.some((r) => Math.abs(r.d - d) < 22)) continue; const legs = [1, -1].map((s) => track.at(d, s * (wall + 3))); if (legs.some((q) => D(q.x, q.z) < wall + 2 || P(q.x, q.z) > -0.1)) continue; last = d; made++; taken.push(...legs.map((q) => ({ x: q.x, z: q.z, r: 5 }))); want(own, W.arches.p, [{ x: a.x, z: a.z, r: a.h, s: W.arches.s * Math.max(1, (wall + 3) / 19), sy: (W.arches.sy ?? W.arches.s) * Math.max(1, (wall + 3) / 21) }], { reach: 150 }); }
+  const formula = W.f1 ? formulaSet({ track, W, want, group, loft, D, P, taken, ground, rnd, pick, curve, scatter, runs: bows, town: !!W.town }) : null;
   for (const m of W.marks) for (let q = 0; q < m.n; q++) { // Punti di riferimento: vicini alla pista, uno per zona.
     let best = null; for (let i = 0; i < 260; i++) { const p = track.at(L * ((q + 0.15 + 0.7 * rnd()) / m.n), (rnd() > 0.5 ? 1 : -1) * (wall + m.r + 1 + rnd() * 26)); if (D(p.x, p.z) < wall + m.r || P(p.x, p.z) > -0.1 || track.inCut(p.x, p.z, m.r + 2) || taken.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < t.r + m.r + 2)) continue; if (!best || D(p.x, p.z) < best.d) best = { x: p.x, z: p.z, d: D(p.x, p.z) }; }
     if (!best) continue; taken.push({ x: best.x, z: best.z, r: m.r }); const r = toRoad(best.x, best.z), o = { x: best.x, z: best.z, y: -0.05, r, s: m.s, c: m.c ? m.c[q % m.c.length] : null }; want(m.a ?? own, m.p, [o], { reach: 160 }); if (m.spin) want(m.a ?? own, m.spin.p, [o], { spin: m.spin });
@@ -186,13 +195,13 @@ export function* worldSteps(track) {
   fixed.add(put(new RoundedBoxGeometry(width, 3.7, 1.1, 4, 0.3), slate, 0, 8.7, 0), put(new RoundedBoxGeometry(width + 0.5, 0.4, 1.4, 3, 0.18), red, 0, 10.6, 0), put(new RoundedBoxGeometry(width + 0.5, 0.4, 1.4, 3, 0.18), red, 0, 6.8, 0));
   for (const s of [1, -1]) { fixed.add(put(new THREE.PlaneGeometry(width - 0.5, 3.25), sign, 0, 8.7, 0.56 * s, [0, s > 0 ? 0 : Math.PI, 0])); for (const q of [-1, 1]) fixed.add(put(new THREE.CylinderGeometry(0.34, 0.34, 11, 18), chalk, s * (half + 2.6), 5.5, 0.85 * q), put(new THREE.SphereGeometry(0.5, 18, 14), gold, s * (half + 2.6), 11.2, 0.85 * q)); fixed.add(put(new RoundedBoxGeometry(1.7, 1, 3, 4, 0.2), red, s * (half + 2.6), 0.5, 0)); for (let y = 2; y < 6.5; y += 1.4) fixed.add(put(new THREE.CylinderGeometry(0.09, 0.09, 1.9, 8), slate, s * (half + 2.6), y, 0, [Math.PI / 4, 0, 0])); }
   for (let i = 0; i < 15; i++) for (const s of [1, -1]) fixed.add(put(new THREE.SphereGeometry(0.16, 10, 8), bulb, (i / 14 - 0.5) * width, 6.8, 0.74 * s));
-  start.position.set(p0.x, 0, p0.z); start.rotation.y = p0.h; if (!A) { start.add(line, bake(fixed)); group.add(start); }
+  start.position.set(p0.x, 0, p0.z); start.rotation.y = p0.h; if (!A) { start.add(line, W.f1 ? formulaGate(track, W) : bake(fixed)); group.add(start); }
 
   // Cartelloni sotto le tribune: un materiale solo, il pezzo d'immagine è scritto nelle coordinate.
   const adPlain = std('#ffffff', { map: adT, roughness: 0.4 }), adBoard = (i) => { const b = new THREE.BoxGeometry(4.2, 0.95, 0.06), uv = b.attributes.uv; for (let n = 0; n < uv.count; n++) uv.setXY(n, (uv.getX(n) + i) / 4, uv.getY(n) * 0.8 + 0.2); return b; };
   for (const m of [adPlain, sign, bulb]) m.userData.shadeless = true;
   yield;
-  const fans = [], roofT = std('#ffffff', { side: THREE.DoubleSide, roughness: 0.6, map: face(512, 16, (x) => { for (let i = 0; i < 16; i++) { x.fillStyle = W.tent[(i + 1) % 2]; x.fillRect(i * 32, 0, 32, 16); } }) });
+  const fans = formula ?? [], roofT = std('#ffffff', { side: THREE.DoubleSide, roughness: 0.6, map: face(512, 16, (x) => { for (let i = 0; i < 16; i++) { x.fillStyle = W.tent[(i + 1) % 2]; x.fillRect(i * 32, 0, 32, 16); } }) });
   hook(roofT, { head: LIGHT, uniforms: lamp, late: CLOTH, key: 'tendone' });
   // Tribune di legno con il tendone a strisce, come a una fiera di paese.
   const grain = layers(256, [[3, 0.3], [90, 0.5]], 77), plank = (hex, hex2) => { const a = rgb(hex), b = rgb(hex2); return std('#ffffff', { roughness: 0.85, map: colorMap(256, (x, y) => { const row = Math.floor(y / 32), g = grain[((y * 5) % 256) * 256 + ((x >> 3) + row * 37) % 256], c = mix(a, b, CLIP(0.5 + g + ((row * 7) % 5 - 2) * 0.11)); return y % 32 < 2 ? c.map((v) => v * 0.45) : c; }) }); };
@@ -233,7 +242,7 @@ export function* worldSteps(track) {
   });
 
   yield;
-  for (const b of track.bridges) buildBridge(group, track, b, { loft, plank, raw: hills.raw, gate: W.gate, bulb });
+  for (const b of track.bridges) if (b.over) buildFlyover(group, track, b, { loft, raw: hills.raw, clear: land2.low.dist, low: wall }); else buildBridge(group, track, b, { loft, plank, raw: hills.raw, gate: W.gate, bulb });
 
   yield;
   // ---------------------------------------------------------------- scorciatoie: sentiero battuto, gomme ai lati, un cartello verde all'ingresso
@@ -257,7 +266,7 @@ export function* worldSteps(track) {
 
   // ---------------------------------------------------------------- frecce, strisce turbo, rampe
   const tight = Math.max(0.011, 0.7 * Math.max(...track.curv.map(Math.abs))), bends = [[], []];
-  for (let d = A ? L : 0; d < L; d += 11) { const c = track.curv[Math.floor(d / track.step) % track.N]; if (Math.abs(c) < tight) continue; const p = track.at(d, -Math.sign(c) * (wall + 1.7)); bends[c > 0 ? 1 : 0].push({ x: p.x, z: p.z, y: 2.7, r: p.h + Math.PI + Math.sign(c) * 0.45 }); }
+  for (let d = A || W.f1 ? L : 0; d < L; d += 11) { const c = track.curv[Math.floor(d / track.step) % track.N]; if (Math.abs(c) < tight) continue; const p = track.at(d, -Math.sign(c) * (wall + 1.7)); bends[c > 0 ? 1 : 0].push({ x: p.x, z: p.z, y: 2.7, r: p.h + Math.PI + Math.sign(c) * 0.45 }); }
   bends.forEach((list, right) => { if (!list.length) return; const tex = face(256, 256, (x) => { x.fillStyle = '#ffd21f'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#16181d'; x.lineWidth = 14; x.strokeRect(10, 10, 236, 236); x.lineWidth = 46; x.lineJoin = 'round'; x.lineCap = 'round'; x.beginPath(); const a = right ? 92 : 164, b = right ? 172 : 84; x.moveTo(a, 58); x.lineTo(b, 128); x.lineTo(a, 198); x.stroke(); });
     scatter(new RoundedBoxGeometry(3.6, 2.9, 0.24, 3, 0.1), slate, list); scatter(new THREE.PlaneGeometry(3.4, 2.7).translate(0, 0, 0.13), std('#ffffff', { map: tex, roughness: 0.4, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: W.night ? 0.8 : 0.25 }), list, { cast: false }); scatter(new THREE.CylinderGeometry(0.13, 0.13, 2.6, 8).translate(0, -2.2, 0), slate, list); });
   const arrows = () => hook2(std('#e8641a', { roughness: 0.65, emissive: '#ffffff' }), W.night ? 1 : 0.55), lay = (d, lat, o) => { const p = track.at(d, lat), g = new THREE.Group(); g.position.set(p.x, p.y, p.z); const [lx, lz] = track.flat ? [0, 0] : track.lean(Math.round(d / track.step) % track.N, p.h); g.rotation.set(lx, p.h, lz, 'YXZ'); g.add(...o); for (const m of o) m.receiveShadow = true; group.add(g); };
