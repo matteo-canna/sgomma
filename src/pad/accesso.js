@@ -50,12 +50,16 @@ export async function save({ char, look }) {
 export async function logout() { const s = session.get(); session.set(null); if (s?.token) await ask('POST', '/esci', undefined, s.token).catch(() => {}); }
 
 // ---------------------------------------------------------------- schermate
-/** Una finestra sopra tutto il resto. Segue la tastiera del telefono, che altrimenti coprirebbe il fondo. */
+/** Una finestra sopra il resto, ma sotto la personalizzazione (z-index 8): per questo non usa showModal, che scavalcherebbe tutto. Segue la tastiera del telefono, che altrimenti coprirebbe il fondo. */
 function open(kind, label, html) {
   const box = document.createElement('dialog'), view = window.visualViewport; box.className = `accesso ${kind}`; box.setAttribute('aria-label', label); box.innerHTML = html; document.body.append(box);
   const fit = () => { box.style.height = view ? `${view.height}px` : ''; box.style.top = view ? `${view.offsetTop}px` : ''; };
-  view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit); fit(); box.showModal();
-  return { box, $: (q) => box.querySelector(q), close() { view?.removeEventListener('resize', fit); view?.removeEventListener('scroll', fit); box.close(); box.remove(); } };
+  view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit); fit();
+  // Sotto non si tocca niente finché è aperta; Esc vale come Indietro.
+  const under = [...document.body.children].filter((x) => x !== box && !x.inert); for (const x of under) x.inert = true;
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); box.dispatchEvent(new Event('cancel', { cancelable: true })); } });
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.show();
+  return { box, $: (q) => box.querySelector(q), close() { view?.removeEventListener('resize', fit); view?.removeEventListener('scroll', fit); for (const x of under) x.inert = false; box.close(); box.remove(); } };
 }
 /** La riga sotto i campi: `bad` = è un errore. */
 function tell(note, text, bad = true) { note.textContent = text; note.classList.toggle('bad', bad && !!text); }
@@ -113,8 +117,11 @@ export const openRegister = ({ customize }) => single(async () => {
     if (!typed) return null; draft = typed;
     // Se è andato storto solo il salvataggio, le scelte fatte restano: non si ricomincia da capo.
     if (!chosen) { const s = await customize({ name: typed.name, ...style }); if (!s) continue; style = { char: charById(s.char) ? s.char : style.char, look: cleanLook(s.look) }; chosen = true; }
-    try { const { profilo } = await ask('POST', '', { name: typed.name, pin: typed.pin, ...style }); await welcome(tidy(profilo)); return true; }
+    const busy = open('page wait', 'Salvo il profilo', '<p role="status" tabindex="-1" autofocus>Salvo il profilo…</p>'); let made; busy.box.oncancel = (e) => e.preventDefault();
+    try { made = (await ask('POST', '', { name: typed.name, pin: typed.pin, ...style })).profilo; }
     catch (e) { draft = { ...typed, trouble: e instanceof Trouble ? e.message : words(), at: e.code === 'pin' ? 'pin' : 'name' }; }
+    finally { busy.close(); }
+    if (made) { await welcome(tidy(made)); return true; }
   }
 });
 

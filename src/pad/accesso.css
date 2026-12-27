@@ -1,13 +1,14 @@
 /* Registrazione e accesso. Colori, tasti e pedana sono quelli di pad.css e sale.css. */
-.accesso { --pad:max(18px,env(safe-area-inset-left)); --padr:max(18px,env(safe-area-inset-right)); position:fixed; inset:0 0 auto; width:100%; max-width:none; height:100dvh; max-height:none; margin:0; padding:0; border:0; background:var(--asphalt); color:var(--cream); overflow:hidden; } .accesso[open] { display:flex; flex-direction:column; } .accesso::backdrop { background:var(--asphalt); }
+.accesso { --squares:repeating-conic-gradient(rgb(255 255 255/.028) 0 25%,transparent 0 50%) 0 0/76px 76px; --pad:max(18px,env(safe-area-inset-left)); --padr:max(18px,env(safe-area-inset-right)); position:fixed; z-index:7; inset:0 0 auto; width:100%; max-width:none; height:100dvh; max-height:none; margin:0; padding:0; border:0; background:var(--squares),var(--night,var(--asphalt)); color:var(--cream); overflow:hidden; } .accesso[open] { display:flex; flex-direction:column; }
+@supports (color:color-mix(in srgb,red,blue)) { .accesso { --night:color-mix(in srgb,var(--dark) 24%,#221d4d); --card:color-mix(in srgb,var(--c) 17%,#3d3777); } }
 .accesso > * { width:100%; max-width:560px; margin-inline:auto; } .accesso h2 { overflow-wrap:anywhere; }
 .accesso .back,.accesso .shut { flex:none; width:48px; height:48px; padding:0; display:grid; place-items:center; border:0; border-radius:14px; background:var(--ink); color:var(--cream); } .accesso :is(.back,.shut) svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round; }
 .accesso #accNote { min-height:1.4em; font-size:16px; line-height:1.35; } .accesso #accNote.bad { color:#ffb4a8; font-weight:800; }
 
 /* Il pannello che sale dal basso. */
-.accesso.sheet { background:none; justify-content:flex-end; } .accesso.sheet::backdrop { background:rgb(22 24 29/.72); animation:accFade .2s ease-out; }
-.accesso.sheet form { max-height:100%; overflow:auto; display:grid; gap:9px; padding:16px var(--padr) max(20px,env(safe-area-inset-bottom)) var(--pad); background:var(--asphalt); border-radius:26px 26px 0 0; box-shadow:0 -4px 0 var(--ink); animation:accUp .32s cubic-bezier(.2,1.1,.4,1); }
-.accesso.sheet header { display:flex; align-items:center; justify-content:space-between; } .accesso .row { display:flex; align-items:center; justify-content:space-between; margin-top:5px; } .accesso .eye { min-height:44px; padding:0 14px; border:0; border-radius:12px; background:var(--asphalt2); font-weight:800; } .accesso .hint { font-size:15px; line-height:1.35; margin-top:3px; }
+.accesso.sheet { background:rgb(22 24 29/.72); justify-content:flex-end; animation:accFade .2s ease-out; }
+.accesso.sheet form { max-height:100%; overflow:auto; display:grid; gap:9px; padding:16px var(--padr) max(20px,env(safe-area-inset-bottom)) var(--pad); background:var(--squares),var(--night,var(--asphalt)); border-radius:26px 26px 0 0; box-shadow:0 -4px 0 var(--ink); animation:accUp .32s cubic-bezier(.2,1.1,.4,1); }
+.accesso.sheet header { display:flex; align-items:center; justify-content:space-between; } .accesso .row { display:flex; align-items:center; justify-content:space-between; margin-top:5px; } .accesso .eye { min-height:44px; padding:0 14px; border:0; border-radius:12px; background:var(--card,var(--asphalt2)); font-weight:800; } .accesso .hint { font-size:15px; line-height:1.35; margin-top:3px; }
 @keyframes accUp { from { transform:translateY(100%); } } @keyframes accFade { from { opacity:0; } }
 
 /* Il PIN: caselle disegnate sopra un campo vero. */
@@ -20,10 +21,13 @@
 .accesso .stage h2 { position:absolute; z-index:1; inset:max(12px,env(safe-area-inset-top)) 74px auto; min-height:48px; display:grid; place-items:center; text-align:center; font-size:32px; -webkit-text-stroke:6px var(--ink); paint-order:stroke fill; }
 .accesso.page .fields { flex:none; gap:11px; padding-block:18px max(20px,env(safe-area-inset-bottom)); } .accesso.page .fields:has(+ .foot) { flex:1 0 auto; align-content:start; }
 
+/* L'attesa mentre si salva: compare solo se dura un po'. */
+.accesso.wait { place-content:center; text-align:center; } .accesso.wait p { font:400 24px/1.2 'Lilita One',sans-serif; outline:none; animation:accFade .3s .25s backwards; }
+
 /* La lista dei giocatori. */
 .accesso.list { gap:12px; padding-top:max(14px,env(safe-area-inset-top)); } .accesso.list > :not(ul):not(.foot) { width:auto; min-width:min(100% - 36px,524px); margin-inline:auto; } .accesso.list #accNote:empty { display:none; } .accesso.list > header { display:flex; align-items:center; gap:14px; }
 .accesso ul { flex:1; min-height:0; overflow:auto; list-style:none; padding:4px var(--padr) max(20px,env(safe-area-inset-bottom)) var(--pad); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; align-content:start; }
 .accesso li button { width:100%; height:100%; border:0; border-radius:16px; padding:0 0 9px; overflow:hidden; background:var(--cream); color:var(--ink); box-shadow:inset 0 0 0 3px var(--ink),0 4px 0 var(--ink); } .accesso li button:active { transform:translateY(3px); box-shadow:inset 0 0 0 3px var(--ink),0 1px 0 var(--ink); }
 .accesso li span { display:block; padding:8px 0 5px; background:var(--c); border:3px solid var(--ink); border-radius:16px 16px 0 0; } .accesso li .volto { height:74px; margin:auto; } .accesso li b { display:block; padding:7px 6px 0; font:400 19px/1.15 'Lilita One',sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (orientation:landscape) and (max-height:520px) { .accesso.page:not(.list) { display:grid; grid-template-columns:36% minmax(0,1fr); } .accesso.page:not(.list):has(.foot) { grid-template-rows:1fr auto; } .accesso.page:not(.list) .stage { grid-row:1/-1; height:100%; } .accesso.page:not(.list) .fields { overflow:auto; align-content:center; } .accesso ul { grid-template-columns:repeat(4,minmax(0,1fr)); } .accesso .pin i { height:50px; } }
-@media (prefers-reduced-motion:reduce) { .accesso *,.accesso::backdrop { animation:none !important; } }
+@media (prefers-reduced-motion:reduce) { .accesso,.accesso * { animation:none !important; } }

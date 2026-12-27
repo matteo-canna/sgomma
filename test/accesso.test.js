@@ -7,13 +7,14 @@ import { randomLook } from '../src/garage.js';
 
 // Il modulo del telefono, senza schermo: stile e immagini li mette Vite, qui si saltano.
 registerHooks({ load: (url, ctx, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : url.endsWith('/src/img.js') ? { format: 'module', source: 'export const img = () => "";', shortCircuit: true } : next(url, ctx)) });
-const { current, logout, save } = await import('../src/pad/accesso.js');
+const accesso = await import('../src/pad/accesso.js'), { current, logout, save } = accesso;
 
 const KEY = 'sgomma.profilo', memory = new Map(); globalThis.localStorage = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v), removeItem: (k) => memory.delete(k) };
 const real = globalThis.fetch, server = await startServer({ root: tmpdir(), port: 0, profiles: '' }), online = (path, o) => real(`http://127.0.0.1:${server.port}${path}`, o); globalThis.fetch = online;
 const post = async (path, body) => (await online(`/profili${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
 test.after(() => server.close());
 
+test('accesso: esporta quello che l\'ingresso si aspetta', () => { assert.deepEqual(Object.keys(accesso).sort(), ['current', 'logout', 'openLogin', 'openRegister', 'save']); });
 test('accesso: chi è entrato resta, si modifica, esce', async () => {
   assert.equal(await current(), null); await assert.rejects(save({ char: 'orso', look: null }), /accedere di nuovo/);
   const { profilo } = await post('', { name: 'Anna', pin: '4821', char: 'volpe', look: {} }), inside = await post('/entra', { id: profilo.id, pin: '4821' }); memory.set(KEY, JSON.stringify(inside)); assert.deepEqual(await current(), profilo);

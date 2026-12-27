@@ -9,6 +9,8 @@ import { cleanLook } from '../src/garage.js';
 import { charById } from '../src/game/characters.js';
 
 const LOOK = { body: null, hat: null, sticker: null, color: 'nero' }, ANNA = { name: 'Anna', pin: '4821', char: 'volpe', look: LOOK };
+/** C'è questo segreto fra i valori? Si confrontano interi: quattro cifre dentro un'impronta possono capitare per caso. */
+const holds = (v, secret) => (v && typeof v === 'object' ? Object.entries(v).some(([k, x]) => holds(k, secret) || holds(x, secret)) : String(v).replace(/^[a-z]:/, '') === secret);
 /** Un archivio in memoria con l'orologio in mano, e le stesse regole di quello online. */
 function setup() {
   let t = 1e12; const store = fileStore(), answer = makeProfiles(store, { now: () => t, rounds: 10, isChar: (id) => !!charById(id), cleanLook });
@@ -31,8 +33,8 @@ test('profili: la lista pubblica dice solo id, nome, colore e personaggio', asyn
 test('profili: PIN e token non restano mai in chiaro, e lo stesso PIN dà impronte diverse', async () => {
   const s = setup(), logs = [], old = {}; for (const k of ['log', 'info', 'warn', 'error', 'debug']) { old[k] = console[k]; console[k] = (...a) => logs.push(a.join(' ')); }
   let a, b, e, bad; try { a = await s.join({ pin: '739154' }); b = await s.join({ name: 'Luca', pin: '739154' }); bad = await s.login(a.id, '739155'); e = await s.login(a.id, '739154'); } finally { Object.assign(console, old); }
-  assert.deepEqual(logs, []); const all = dump(s.store); for (const secret of ['739154', '739155', e.token]) assert.ok(!all.includes(secret)); assert.notEqual(s.store.get(`p:${a.id}`).hash, s.store.get(`p:${b.id}`).hash);
-  for (const r of [bad, e, await s.call('GET')]) assert.ok(!/salt|hash|739/.test(r.text), r.text);
+  assert.deepEqual(logs, []); assert.ok(holds({ a: [{ pin: '739154' }] }, '739154')); for (const secret of ['739154', '739155', e.token]) assert.ok(!holds(s.store.list(''), secret)); assert.notEqual(s.store.get(`p:${a.id}`).hash, s.store.get(`p:${b.id}`).hash);
+  for (const r of [bad, e, await s.call('GET')]) { assert.ok(!/salt|hash|rounds/.test(r.text), r.text); assert.ok(!holds(JSON.parse(r.text), '739154')); }
 });
 test('profili: un nome vale una volta sola, anche con maiuscole, accenti e spazi diversi', async () => {
   const s = setup(); await s.join({ name: 'Nicolò' }); for (const name of ['Nicolò', 'nicolo', ' NICOLÒ ', 'Nico lo', 'Ｎicolò']) { const r = await s.call('POST', '', { ...ANNA, name }); assert.equal(r.status, 409, name); assert.equal(r.errore, 'nomeDoppio'); }
@@ -84,7 +86,7 @@ test('profili: col server locale le stesse API, e restano dopo la chiusura', asy
   const dir = await mkdtemp(join(tmpdir(), 'sgomma-')), file = join(dir, 'dati', 'profili.json'); try {
     const on = () => startServer({ root: dir, port: 0, profiles: file }), go = (s, method, path, body, token) => fetch(`http://127.0.0.1:${s.port}/profili${path}`, { method, headers: { ...(body && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) });
     let s = await on(); const r = await go(s, 'POST', '', ANNA), { profilo } = await r.json(); assert.equal(r.status, 201); assert.equal((await go(s, 'POST', '', ANNA)).status, 409); const { token } = await (await go(s, 'POST', '/entra', { id: profilo.id, pin: '4821' })).json(); s.close();
-    assert.ok(!(await readFile(file, 'utf8')).includes('4821')); s = await on(); assert.equal((await go(s, 'PUT', '/io', { char: 'orso', look: LOOK })).status, 401); assert.equal((await (await go(s, 'PUT', '/io', { char: 'orso', look: LOOK }, token)).json()).profilo.char, 'orso'); assert.equal((await go(s, 'POST', '', { ...ANNA, name: 'x'.repeat(5000) })).status, 413); s.close();
+    assert.ok(!holds(JSON.parse(await readFile(file, 'utf8')), '4821')); s = await on(); assert.equal((await go(s, 'PUT', '/io', { char: 'orso', look: LOOK })).status, 401); assert.equal((await (await go(s, 'PUT', '/io', { char: 'orso', look: LOOK }, token)).json()).profilo.char, 'orso'); assert.equal((await go(s, 'POST', '', { ...ANNA, name: 'x'.repeat(5000) })).status, 413); s.close();
     await writeFile(file, '{rotto'); s = await on(); assert.deepEqual(await (await go(s, 'GET', '')).json(), { profili: [] }); s.close(); assert.ok((await readdir(join(dir, 'dati'))).includes('profili.json.rovinato'));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
