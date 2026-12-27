@@ -4,13 +4,13 @@ import { FAMILIES, PLANETS, allMaps, danger, familyOf, leading, mapsOf, planetAr
 import { MODE_IDS } from '../src/game/modes.js';
 import { CHARS } from '../src/game/characters.js';
 import { makeTrack } from '../src/game/track.js';
-import { TRACKS } from '../src/game/tracks.js';
+import { TRACKS, trackById } from '../src/game/tracks.js';
 
 const base = planetById('base');
 test('pianeti: Base ha tutte le mappe e tutti i piloti di oggi', () => { assert.deepEqual(base.mappe.map((m) => m.id), TRACKS.map((t) => t.id)); assert.equal(base.piloti.length, CHARS.length); assert.ok(base.kart.includes(null) && base.kart.length > 1); });
 test('pianeti: ogni mappa esiste e la sua scheda dice il vero', () => {
   assert.equal(new Set(PLANETS.map((p) => p.id)).size, PLANETS.length);
-  for (const p of PLANETS) { assert.match(planetArt(p), /^<svg/); for (const m of mapsOf(p)) { const t = makeTrack(TRACKS.find((x) => x.id === m.id)), tags = traits(m); assert.ok(Math.abs(t.length / 1000 - m.km) <= 0.051, `${m.id} ${t.length}`); assert.ok(m.testo.length > 20 && m.testo.length < 90, m.id); assert.ok([1, 2, 3].includes(m.difficile)); assert.equal(tags.includes('Scorciatoia'), t.cuts.length > 0, m.id); assert.ok(!danger(m).includes('undefined')); assert.ok(m.name); } }
+  for (const p of PLANETS) { assert.match(planetArt(p), /^<svg/); for (const m of mapsOf(p)) { const t = makeTrack(trackById(m.id)), tags = traits(m); assert.ok(Math.abs(t.length / 1000 - m.km) <= 0.051, `${m.id} ${t.length}`); assert.ok(m.testo.length > 20 && m.testo.length < 90, m.id); assert.ok([1, 2, 3].includes(m.difficile)); assert.equal(tags.includes('Scorciatoia'), t.cuts.length > 0, m.id); assert.ok(!danger(m).includes('undefined')); assert.equal(danger(m).startsWith('Attenti'), t.movers.length > 0, m.id); assert.equal(tags.some((x) => x.includes('ramp')), t.ramps.length > 0, m.id); assert.ok(m.name); } }
 });
 test('pianeti: un GP corre tutte le mappe in ordine; si tolgono e si rimettono al loro posto', () => {
   let l = allMaps(base); assert.deepEqual(l, TRACKS.map((t) => t.id)); l = toggleMap(base, l, 'foresta'); assert.deepEqual(l.slice(0, 3), ['prato', 'deserto', 'ghiaccio']); assert.equal(l.length, 13); assert.deepEqual(toggleMap(base, l, 'foresta'), allMaps(base));
