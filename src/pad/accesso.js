@@ -1,6 +1,5 @@
 // Registrarsi e accedere dal telefono. L'HTML nasce qui; i profili stanno sul server (shared/profili.js).
 // Profilo: { id, name, char, look }. `look` è quello del garage, colore compreso.
-import './accesso.css';
 import { cleanLook } from '../garage.js';
 import { CHARS, charById } from '../game/characters.js';
 import { hue } from '../colori.js';
@@ -102,7 +101,7 @@ const alike = (n) => n.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().re
 /** La pagina di conferma: non si è ancora dentro. */
 function welcome({ name, char, look }) {
   return new Promise((done) => {
-    const w = open('page', 'Registrazione completata', '<div class="stage"><i class="rays"></i><span class="face"></span></div><div class="fields"><h2></h2><p>La registrazione è completata. Per entrare usa Accedi, con il tuo nome e il tuo PIN.</p></div><div class="foot"><button type="button" class="go" autofocus>Torna all\'inizio</button></div>');
+    const w = open('page', 'Registrazione completata', '<div class="stage"><span class="face"></span></div><div class="fields"><h2></h2><p>La registrazione è completata. Per entrare usa Accedi, con il tuo nome e il tuo PIN.</p></div><div class="foot"><button type="button" class="go" autofocus>Torna all\'inizio</button></div>');
     paint(w.box, char, look.color); w.$('.face').innerHTML = FACES[char]; w.$('h2').textContent = `Fatto, ${name}!`; w.box.oncancel = (e) => { e.preventDefault(); w.$('.go').click(); }; w.$('.go').onclick = () => { w.close(); done(true); };
   });
 }
@@ -129,7 +128,7 @@ export const openRegister = ({ customize }) => single(async () => {
 /** Il PIN di un profilo scelto. Restituisce il profilo, o null per tornare alla lista. */
 function pinPage(p) {
   return new Promise((done) => {
-    const w = open('page', `Accedi: ${p.name}`, `<div class="stage">${BACK}<i class="rays"></i><h2></h2><span class="face"></span></div><form class="fields" novalidate><label for="accPin">Il tuo PIN</label>${PIN('accPin')}<p id="accNote" role="alert"></p><button class="go">Entra</button><button type="button" class="lost">PIN dimenticato?</button></form>`);
+    const w = open('page', `Accedi: ${p.name}`, `<div class="stage">${BACK}<h2></h2><span class="face"></span></div><form class="fields" novalidate><label for="accPin">Il tuo PIN</label>${PIN('accPin')}<p id="accNote" role="alert"></p><button class="go">Entra</button><button type="button" class="lost">PIN dimenticato?</button></form>`);
     paint(w.box, p.char, p.color); w.$('h2').textContent = p.name; w.$('.face').innerHTML = FACES[p.char];
     const pin = pinField(w.box), note = w.$('#accNote'), ok = w.$('.go'), cells = w.$('.pin'), lost = w.$('.lost'); let busy = false, until = 0, clock = null, code = null; // `code` = il codice del Mac, già accettato
     const end = (v) => { clearInterval(clock); w.close(); done(v); }, leave = () => { if (!busy) end(null); };

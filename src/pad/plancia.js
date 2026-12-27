@@ -1,10 +1,10 @@
-// La plancia del telecomando: volante col muso del pilota, raggi, oggetti che girano, semaforo, scintille.
+// La plancia del telecomando: quadrante dello sterzo, oggetti che girano, semaforo, scintille.
 // Qui c'è solo ciò che si vede; i comandi stanno in main.js.
 import { ITEMS } from '../art.js';
 
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const STAR = '<svg viewBox="0 0 64 64"><path d="M32 4l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 24l20-2z" fill="#ffd21f" stroke="#16181d" stroke-width="5" stroke-linejoin="round"/></svg>';
-const PUFF = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#fff6e2" stroke="#16181d" stroke-width="5"/></svg>';
+const STAR = '<svg viewBox="0 0 64 64"><path d="M4 32h56" stroke="#fff" stroke-width="4"/></svg>';
+const PUFF = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="none" stroke="#fff" stroke-width="3"/></svg>';
 const SPLAT = '<svg class="splat" viewBox="0 0 64 64"><path d="M30 6c7 0 6 9 12 9s10-6 14-1-5 9-3 14 10 6 7 13-10 1-14 5 0 12-7 13-6-9-12-10-11 7-16 1 5-9 3-14-11-6-8-13 10-1 13-5 3-12 11-12z" fill="#ff4fa3"/></svg>';
 const HATS = {
   crown: '<svg viewBox="0 0 64 56"><path d="M6 50V16l14 12L32 6l12 22 14-12v34z" fill="#ffd21f" stroke="#16181d" stroke-width="5" stroke-linejoin="round"/></svg>',
@@ -14,9 +14,8 @@ const GOOD = new Set(['pickup', 'boost', 'land', 'push', 'crown', 'star', 'steal
 
 export function makeShow(stage, $, say = () => {}) {
   const rim = $('rim'), hub = $('hub'), rail = $('rail'), fill = rail.children[0], knob = rail.children[1], slot = $('item');
-  const spin = CALM ? null : $('rays').animate([{ transform: 'rotate(0deg) scale(3)' }, { transform: 'rotate(360deg) scale(3)' }], { duration: 22000, iterations: Infinity });
   let gas = false, dazed = false, turbo = 0, lastPos = 0, item, rolling = null, hat = '', locked = 0, reach = 0;
-  const pace = () => spin?.updatePlaybackRate(dazed ? -4 : performance.now() < turbo ? 5 : gas ? 0.7 : 0.15);
+  const pace = () => stage.classList.toggle('fast', performance.now() < turbo);
   const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
   /** Scintille da un punto del telecomando: x e y in frazioni. */
   function burst(svg, x, y, n = 9) {
@@ -30,8 +29,8 @@ export function makeShow(stage, $, say = () => {}) {
   const heart = () => (stage.classList.contains('swap') ? 0.76 : 0.24), show = (k) => { slot.children[1].innerHTML = ITEMS[k]?.svg ?? ''; };
   return {
     steer(s) {
-      rim.style.transform = `rotate(${s * 95}deg)`; hub.style.transform = `translateX(${s * 7}%) rotate(${s * 24}deg)`; // il muso si inclina, ma resta leggibile
-      reach ||= rail.clientWidth / 2 - 12; fill.style.transform = `scaleX(${s})`; knob.style.transform = `translateX(${s * reach}px)`;
+      rim.style.transform = `rotate(${s * 110}deg)`;
+      reach ||= rail.clientWidth / 2; fill.style.transform = `scaleX(${s})`; knob.style.transform = `translateX(${s * reach}px)`;
       const full = Math.abs(s) > 0.985 ? Math.sign(s) : 0; if (full !== locked) { locked = full; rail.classList.toggle('full', !!full); if (full) navigator.vibrate?.(8); }
     },
     /** Lo schermo ha cambiato misura. */

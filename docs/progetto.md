@@ -128,3 +128,14 @@
 - **Chi si sente:** le persone sempre; i computer solo entro 45 metri da una persona, e più piano (`FAR`).
 - **Pulsanti:** ognuno fa almeno un clic, se toccandolo non parte già un suono suo.
 - **Un fatto nuovo** in `sim.js`, `modes.js` o `calcio.js` deve avere una voce in `SOUNDS`: lo controlla `test/suoni.test.js`.
+
+## Orbita: l'aspetto del gioco (3.0)
+- **Regole:** bianco su nero spazio, linee da un punto, angoli da 3 punti, molto vuoto. Gli unici colori sono il pianeta, le piste e quello scelto da ogni pilota. Niente contorni spessi, ombre piene o icone colorate. Il carattere è Saira, che si allarga e si stringe (`font-stretch`): i titoli entrano stretti e si allargano.
+- **Un foglio per schermo:** `src/mac.css` e `src/pad/telefono.css`; `schede.css` è di tutti e due. Sul Mac l'unità è il rem, 80 per 45 su uno schermo 16:9.
+- **Lo spazio** (`cosmo.js`): un canvas solo dietro a tutto, con un pianeta che non sparisce mai. Ogni schermata è una funzione che dice dove sta e da quale finestra si vede; `go` ci va con un movimento, `dive` ci si tuffa. Nella scelta la finestra è la scheda del GP. In gara si spegne, e prima della gara è il gioco a disegnarsi solo una volta ogni tanto.
+- **Il pianeta** (`pianeta3d.js`): terra, mare e nuvole si calcolano una volta sola in una mappa. `PLACES` dice dove sta ogni pista; `look(id)` la porta davanti.
+- **Pianeta di Blender:** si mette il file in `src/pianeti/base.glb` e il gioco usa quello, senza altre modifiche. Deve avere il centro nell'origine, il polo nord in alto (+Y nel file, che è +Z in Blender), nessuna animazione, e **pesare meno di 1 MB**: il pacchetto dell'app ha un tetto. Se non si carica resta il pianeta di serie. Con un modello nuovo vanno riviste le posizioni in `PLACES`.
+- **Tracciati** (`contenuti/tracciati.json`): il disegno di ogni pista, ricavato dalle piste vere. Se una pista cambia, `test/pianeti.test.js` dice che il disegno va rifatto.
+- **Dal pianeta alla pista:** tuffo, lampo, buio col tracciato e il nome mentre si prepara il mondo. Il telefono si tuffa insieme al Mac (`st.dive`).
+- **Lilita One** resta solo dentro la scena 3D (striscione, targhe dei kart).
+- **La schermata d'avvio dell'app Mac** (`electron/avvio.html`) ha ancora l'aspetto vecchio: cambia solo con un DMG nuovo.

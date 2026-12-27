@@ -15,7 +15,7 @@ export function tidy({ char, look } = {}) { const c = charById(char) ? char : CH
 let box = null, spin = null;
 function build() {
   box = document.createElement('main'); box.id = 'dress'; box.className = 'screen'; box.hidden = true;
-  box.innerHTML = '<div class="stage"><i class="rays"></i><img class="kart" alt=""><canvas aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div><div class="picks"><label class="rename">Nome<input maxlength="12" autocomplete="off" enterkeyhint="done"></label><p role="alert"></p><div class="seg" role="group" aria-label="Che cosa cambi"></div><div class="tiles"></div></div><div class="foot"><button type="button" class="slab">Annulla</button><button type="button" class="go">Conferma</button></div>';
+  box.innerHTML = '<div class="stage"><img class="kart" alt=""><canvas aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div><div class="picks"><label class="rename">Nome<input maxlength="12" autocomplete="off" enterkeyhint="done"></label><p role="alert"></p><div class="seg" role="group" aria-label="Che cosa cambi"></div><div class="tiles"></div></div><div class="foot"><button type="button" class="slab">Annulla</button><button type="button" class="go">Conferma</button></div>';
   document.body.prepend(box); spin = makeSpin(box.querySelector('canvas'), box.querySelector('.stage'));
 }
 /**

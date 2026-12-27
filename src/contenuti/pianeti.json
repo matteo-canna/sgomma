@@ -3,7 +3,6 @@
   "id": "base",
   "nome": "Base",
   "testo": "Il primo pianeta: prati, ghiaccio, vulcani e un po' di follia.",
-  "colori": { "mare": "#2fb4ff", "terra": "#5ed06a", "ombra": "#2f9a4a", "strada": "#3a3f4d", "cielo": "#8fdcff" },
   "mappe": [
    { "id": "prato", "km": 1.3, "difficile": 1, "testo": "Colline verdi e pecore che attraversano. Perfetta per cominciare." },
    { "id": "foresta", "km": 1.4, "difficile": 2, "testo": "Si sale nel bosco, si passa sul ponte di legno e si schivano i tronchi." },

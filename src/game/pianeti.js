@@ -25,13 +25,6 @@ export function leading(votes, boss = null, ids = PLANETS.map((p) => p.id)) {
   const tied = ids.filter((_, i) => n[i] === top); return tied.includes(boss) ? boss : tied[0];
 }
 
-/** Il disegno del pianeta: mare, terre, e una pista che gli gira attorno. */
-export function planetArt({ colori: c }) {
-  return `<svg class="planet" viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="pg"><circle cx="60" cy="60" r="44"/></clipPath></defs><circle cx="60" cy="60" r="53" fill="${c.cielo}" opacity=".3"/><circle cx="60" cy="60" r="44" fill="${c.mare}"/>
-<g clip-path="url(#pg)"><path d="M10 34q18-20 36-14 14 5 8 17-7 12-20 10-9 9-26 3zM66 12q24-2 38 18 8 16-6 18-15 1-19-9-16-4-13-27zM22 74q12-7 23 1 10 9 1 20-6 13-20 8-12-14-4-29zM74 76q14-10 32-4l4 22-28 16q-15-8-13-20 1-9 5-14z" fill="${c.terra}" stroke="${c.ombra}" stroke-width="3"/>
-<path d="M8 72Q60 32 112 56" fill="none" stroke="#fff" stroke-width="19"/><path d="M8 72Q60 32 112 56" fill="none" stroke="#e23b34" stroke-width="19" stroke-dasharray="7 7"/><path d="M8 72Q60 32 112 56" fill="none" stroke="${c.strada}" stroke-width="13"/><path d="M8 72Q60 32 112 56" fill="none" stroke="#fff" stroke-width="1.8" stroke-dasharray="6 6"/><circle cx="78" cy="80" r="50" fill="none" stroke="#0b1230" stroke-width="22" opacity=".16" transform="translate(-22 -24)"/></g>
-<path d="M30 38q8-13 22-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/><circle cx="60" cy="60" r="44" fill="none" stroke="#16181d" stroke-width="5"/></svg>`;
-}
 
 /** I passi prima di una partita, e a quale famiglia appartiene ogni modalità. */
 export const STEPS = ['scelta', 'pianeti', 'pronti', 'classica'];

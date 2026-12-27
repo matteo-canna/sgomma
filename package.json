@@ -1,7 +1,7 @@
 {
   "name": "sgomma",
   "productName": "Sgomma",
-  "version": "2.8.1",
+  "version": "3.0.0",
   "description": "Gioco di kart multiplayer: il telefono è il telecomando",
   "author": "Sgomma",
   "private": true,
@@ -18,7 +18,7 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/saira": "^6.0.1",
     "@fontsource/lilita-one": "^5.3.1",
     "jsqr": "1.4.0",
     "qrcode": "^1.5.4",

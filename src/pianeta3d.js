@@ -1,0 +1,70 @@
+// Il pianeta in 3D: terra, mare e nuvole disegnati una volta sola, più i tracciati veri delle piste come linee di luce.
+// Per usare un modello di Blender basta mettere il file in src/pianeti/<id del pianeta>.glb (centro nell'origine, polo nord in alto): vedi docs/progetto.md.
+import * as THREE from 'three';
+import SHAPES from './contenuti/tracciati.json' with { type: 'json' };
+
+/** Dove sta ogni pista sul pianeta (latitudine, longitudine) e il colore della terra lì intorno. */
+export const PLACES = { prato: [18, -28, '#6f8f52'], foresta: [38, 8, '#3c5b41'], deserto: [6, 38, '#c08a55'], ghiaccio: [68, 52, '#e9eff4'], spiaggia: [-14, 8, '#d8c79a'], notte: [34, 92, '#39415f'], vulcano: [-22, 72, '#4c322d'], ciliegi: [22, 128, '#b98c97'], giungla: [-8, 158, '#40683f'], sapone: [-44, 118, '#93afc4'], autunno: [40, 176, '#a5693a'], merenda: [-30, -160, '#a88a66'], formaggio: [10, -118, '#c4ab66'], circo: [-34, -74, '#97504b'] };
+const dir = (lat, lon) => { const a = lat * Math.PI / 180, o = lon * Math.PI / 180; return [Math.cos(a) * Math.sin(o), Math.sin(a), Math.cos(a) * Math.cos(o)]; };
+const NOISE = `vec3 h3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453)*2.-1.;}
+float gn(vec3 p){vec3 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(mix(dot(h3(i),f),dot(h3(i+vec3(1,0,0)),f-vec3(1,0,0)),u.x),mix(dot(h3(i+vec3(0,1,0)),f-vec3(0,1,0)),dot(h3(i+vec3(1,1,0)),f-vec3(1,1,0)),u.x),u.y),mix(mix(dot(h3(i+vec3(0,0,1)),f-vec3(0,0,1)),dot(h3(i+vec3(1,0,1)),f-vec3(1,0,1)),u.x),mix(dot(h3(i+vec3(0,1,1)),f-vec3(0,1,1)),dot(h3(i+vec3(1,1,1)),f-vec3(1,1,1)),u.x),u.y),u.z);}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*gn(p);p=p*2.03+7.1;a*=.5;}return s;}`;
+const FULL = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+
+/** Terra, mare e nuvole si disegnano una volta sola in una mappa: poi ruotare non costa quasi nulla. */
+function bake(gl, w) {
+  const at = Object.values(PLACES), target = () => new THREE.WebGLRenderTarget(w, w / 2, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, anisotropy: 4 });
+  const cam = new THREE.Camera(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), land = target(), sky = target();
+  const run = (to, body) => { quad.material = new THREE.ShaderMaterial({ vertexShader: FULL, uniforms: { at: { value: at.map((p) => new THREE.Vector3(...dir(p[0], p[1]))) }, col: { value: at.map((p) => new THREE.Color(p[2]).convertLinearToSRGB()) } }, fragmentShader: `varying vec2 v;uniform vec3 at[14];uniform vec3 col[14];${NOISE}void main(){float o=(v.x-.5)*6.2831853,a=(v.y-.5)*3.1415927;vec3 p=vec3(cos(a)*sin(o),sin(a),cos(a)*cos(o));${body}}` }); gl.setRenderTarget(to); gl.render(quad, cam); quad.material.dispose(); };
+  run(land, `vec3 q=p+.16*vec3(fbm(p*2.6),fbm(p*2.6+9.),fbm(p*2.6+21.));float near=0.,tw=0.;vec3 c=vec3(0.);
+    for(int i=0;i<14;i++){float d=distance(q,at[i]);float w=pow(1./(.04+d),7.);c+=col[i]*w;tw+=w;near=max(near,1.-smoothstep(.12,.44,d));}c/=tw;
+    float e=fbm(p*1.7+3.)*1.25+near*.34-.075;float m=smoothstep(-.004,.012,e);float r=fbm(p*9.)*.5+fbm(p*26.)*.28;
+    c=pow(c,vec3(1.28))*1.12;c*=.84+r*1.15;c=mix(c,c*.72,smoothstep(.16,.42,e));c=mix(c,vec3(.93,.95,.97),smoothstep(.27,.4,e+r*.22));
+    float ice=smoothstep(.86,.93,abs(p.y)+r*.12);vec3 sea=mix(vec3(.018,.075,.125),vec3(.05,.24,.3),smoothstep(-.16,.0,e));c=mix(sea,c,m);c=mix(c,vec3(.9,.94,.97),ice);
+    gl_FragColor=vec4(c,max(m,ice)*(.5+clamp(e+r*.25,0.,.5)));`);
+  run(sky, `vec3 q=p*vec3(1.,1.9,1.);q+=.42*vec3(fbm(q*1.5+2.),fbm(q*1.5+13.),fbm(q*1.5+31.));float n=fbm(q*2.3)+.35*fbm(q*8.);gl_FragColor=vec4(vec3(smoothstep(.06,.46,n)),1.);`);
+  gl.setRenderTarget(null); quad.geometry.dispose(); return [land.texture, sky.texture];
+}
+/** I tracciati veri delle piste, disegnati come linee di luce sulla superficie. */
+function lines(w) {
+  const c = document.createElement('canvas'); c.width = w; c.height = w / 2; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, w, w / 2); g.lineJoin = 'round';
+  for (const [id, p] of Object.entries(SHAPES)) { const [lat, lon] = PLACES[id], x = (lon / 360 + 0.5) * w, y = (0.5 - lat / 180) * w / 2, k = w / 360 * 0.21, sx = 1 / Math.cos(lat * Math.PI / 180);
+    for (const ox of [0, w, -w]) { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(x + ox + p[i] * k * sx, y + p[i + 1] * k); g.closePath(); g.strokeStyle = 'rgba(255,255,255,.24)'; g.lineWidth = w / 260; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = w / 900; g.stroke(); } }
+  const m = new THREE.CanvasTexture(c); m.wrapS = THREE.RepeatWrapping; m.anisotropy = 4; return m;
+}
+const VS = 'varying vec2 u;varying vec3 n;varying vec3 o;void main(){u=uv;o=normal;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+
+const BLENDER = import.meta.glob('./pianeti/*.glb', { eager: true, query: '?url', import: 'default' });
+/** `map`: larghezza della mappa. Il pianeta si misura in punti dello schermo: `state` = { x, y, r }. */
+export function makePlanet(canvas, { map = 2048, id = 'base' } = {}) {
+  const blender = BLENDER[`./pianeti/${id}.glb`];
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -6000, 6000), scene = new THREE.Scene(), sun = new THREE.Vector3(-0.72, 0.42, 0.56).normalize();
+  const [land, sky] = bake(gl, map), ink = lines(map), uni = { land: { value: land }, sky: { value: sky }, ink: { value: ink }, sun: { value: sun }, t: { value: 0 }, glow: { value: 1 } };
+  const body = new THREE.Group(), ball = new THREE.SphereGeometry(1, 160, 96); // la mappa parte a -180°: la sfera di three a -90°
+  const ground = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: `varying vec2 u;varying vec3 n;varying vec3 o;uniform sampler2D land,sky,ink;uniform vec3 sun;uniform float t,glow;
+    void main(){vec2 q=vec2(u.x+.25,u.y);vec4 a=texture2D(land,q);vec2 e=vec2(1./1400.,0.);float hx=texture2D(land,q+e).a-texture2D(land,q-e).a,hy=texture2D(land,q+e.yx*2.).a-texture2D(land,q-e.yx*2.).a;
+    vec3 N=normalize(n);vec3 T=normalize(cross(vec3(0.,1.,.02),N));vec3 B=cross(N,T);vec3 M=normalize(N-(T*hx+B*hy)*1.5*step(.2,a.a));float day=dot(N,sun),l=max(dot(M,sun),0.),lit=smoothstep(-.1,.34,day);
+    float c=texture2D(sky,q+vec2(t*.0016,0.)).r,sh=texture2D(sky,q+vec2(t*.0016+.006,-.006)).r;vec3 col=a.rgb*(l*1.32*lit+.012)*(1.-sh*.42);
+    vec3 R=reflect(-sun,N);col+=vec3(1.,.93,.82)*pow(max(R.z,0.),42.)*.5*(1.-step(.2,a.a))*lit;col=mix(col,vec3(1.)*(l*1.08+.02)*mix(vec3(1.,.82,.7),vec3(1.),smoothstep(0.,.4,day)),c*.8);
+    float road=texture2D(ink,q).r;col+=road*mix(vec3(1.,.86,.62),vec3(1.),lit)*mix(1.25,.5,lit)*glow*(1.-c*.5);
+    float rim=pow(1.-max(N.z,0.),3.2);col+=vec3(.32,.6,.95)*rim*(smoothstep(-.35,.6,day)*1.05+.03);gl_FragColor=vec4(pow(col,vec3(1./2.1)),1.);}` }));
+  body.add(ground); scene.add(body);
+  const air = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform vec3 sun;void main(){float r=length(p);float a=r<1.?0.:exp(-(r-1.)*26.)*.62+exp(-(r-1.)*7.)*.12;float d=smoothstep(-.55,.9,dot(normalize(p),normalize(sun.xy)));gl_FragColor=vec4(vec3(.36,.62,1.)*a*(d*1.1+.04),a*d);}' })); air.position.z = -2; scene.add(air);
+  // Stelle: poche, ferme, di grandezze diverse.
+  const n = 420, pos = new Float32Array(n * 3), mag = new Float32Array(n); for (let i = 0; i < n; i++) { pos.set([(i * 0.754877) % 1, -((i * 0.56984) % 1), 0], i * 3); mag[i] = ((i * 0.381966) % 1) ** 5; }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('mag', new THREE.BufferAttribute(mag, 1)); const su = { k: { value: 1 } };
+  const stars = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: su, transparent: true, depthWrite: false, vertexShader: 'attribute float mag;varying float m;uniform float k;void main(){m=mag;gl_PointSize=(1.1+mag*2.2)*k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float m;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.86,.92,1.),(.16+m*.8)*smoothstep(.5,.1,d));}' })); stars.frustumCulled = false; stars.position.z = -5000; scene.add(stars);
+  if (blender) import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().load(blender, (g) => { const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3()); g.scene.scale.setScalar(2 / Math.max(s.x, s.y, s.z)); body.remove(ground); body.add(g.scene); scene.add(new THREE.DirectionalLight('#fff', 3).translateOnAxis(sun, 5), new THREE.HemisphereLight('#9fc4ff', '#0a0c10', 0.35)); })).catch((e) => console.error('Il pianeta di Blender non si carica: resta quello di serie.', e));
+  let lon = 28, lat = 10, goal = null, speed = 6; const wrap = (d) => ((d + 540) % 360) - 180, state = { x: 0, y: 0, r: 200 };
+  return {
+    state, speed: (v) => { speed = v; },
+    /** Porta una pista davanti; senza nome il pianeta torna a girare da solo. */
+    look(id) { goal = id ? PLACES[id] : null; },
+    resize(w, h, k) { cam.right = w; cam.bottom = -h; cam.updateProjectionMatrix(); stars.scale.set(w, h, 1); gl.setPixelRatio(1); gl.setSize(Math.round(w * k), Math.round(h * k), false); su.k.value = k; },
+    frame(dt) {
+      uni.t.value += dt; const a = 1 - Math.exp(-dt * 3.2); if (goal) { lon += wrap(goal[1] - lon) * a; lat += (goal[0] - lat) * a; } else { lon -= speed * dt; lat += (12 - lat) * a * 0.5; }
+      body.rotation.set(lat * Math.PI / 180, -lon * Math.PI / 180, 0); for (const o of [body, air]) { o.position.x = state.x; o.position.y = -state.y; o.scale.setScalar(state.r); } gl.render(scene, cam);
+    },
+  };
+}

@@ -17,7 +17,7 @@ export function makeFilmer(screen, sound) {
     /** Subito dopo ogni fotogramma del gioco. */
     frame() {
       if (!now) return; const { x, title, note } = now, sw = screen.width, sh = screen.height, k = Math.max(W / sw, H / sh); x.drawImage(screen, (W - sw * k) / 2, (H - sh * k) / 2, sw * k, sh * k);
-      const write = (t, size, px, py, fill, align = 'left') => { x.font = `${size}px 'Lilita One'`; x.textAlign = align; x.lineJoin = 'round'; x.lineWidth = size * 0.24; x.strokeStyle = '#16181d'; x.strokeText(t, px, py); x.fillStyle = fill; x.fillText(t, px, py); };
+      const write = (t, size, px, py, fill, align = 'left') => { x.font = `${size}px 'Saira Variable'`; x.textAlign = align; x.lineJoin = 'round'; x.lineWidth = size * 0.24; x.strokeStyle = '#16181d'; x.strokeText(t, px, py); x.fillStyle = fill; x.fillText(t, px, py); };
       write('Sgomma', 58, 40, 82, '#ffd21f'); write(title, 60, 40, H - 84, '#ffffff'); write(note, 34, 40, H - 38, '#ffd21f');
     },
     /** Chiude. Restituisce { type, bytes } o null se è durato troppo poco. */

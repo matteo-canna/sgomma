@@ -1,8 +1,6 @@
-import '@fontsource/lilita-one/latin-400.css';
-import '@fontsource-variable/nunito/index.css';
 import { fonts } from '../caratteri.js';
-import './pad.css';
-import './sale.css';
+import './telefono.css';
+import { drawing } from '../tracciati.js';
 import { ITEMS } from '../art.js';
 import { FACES } from '../volti.js';
 import waiting from '../contenuti/attesa.json' with { type: 'json' };
@@ -44,12 +42,26 @@ let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, 
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs', 'match']) $(s).hidden = s !== id; if (id !== 'prefs') { $('body').append($('options')); $('squads').before($('chaos')); $('vote').before($('rivals')); } for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; entrance?.awake(); if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs', 'match']) $(s).hidden = s !== id; if (id !== 'prefs') { $('body').append($('options')); $('squads').before($('chaos')); $('vote').before($('rivals')); } for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; sky(id); if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
+
+// ---- Lo spazio dietro alle schermate: lo stesso pianeta del Mac. Si scarica dopo, così la prima schermata compare subito.
+let cosmo = null, scene = '';
+let still = () => null; const globe = (sel) => still(document.querySelector(sel)), wideView = () => innerWidth > innerHeight;
+const horizon = (up) => () => (wideView() ? { x: innerWidth * 0.26, y: innerHeight * (1.62 - up), r: innerHeight * 0.95 } : { x: innerWidth / 2, y: innerHeight * (1.36 - up), r: innerHeight * 0.6 });
+const ball = (sel) => () => { const b = globe(sel); return b?.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.min(b.width, b.height) / 2 } : horizon(0)(); };
+const SKY = { start0: horizon(0.24), home: horizon(0.12), door: horizon(0), join: horizon(-0.3), wait: horizon(-0.3), cups: horizon(-0.3), prefs: horizon(-0.3), stop: horizon(0.1), attesa: horizon(0), pianeti: ball('#match .globe'), pronti: ball('#match .globe'),
+  scelta: () => { const b = globe('#match .gp'); return b?.width ? { x: b.left + b.width / 2, y: b.top + b.height * 0.49, r: b.height * 0.335, clip: [b.left, b.top, b.width, b.height, 4] } : horizon(0)(); } };
+/** La schermata che si vede decide dove sta il pianeta. In gara si spegne. */
+function sky(id = scene) {
+  const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : st?.step ?? 'attesa') : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
+  const key = SKY[s] ? s : 'wait'; if (key === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive'; sky.at = key; cosmo.name.textContent = 'Base'; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { snap: first, speed: key === 'scelta' ? 14 : key === 'pianeti' ? 9 : 4 });
+}
+setTimeout(() => import('../cosmo.js').then(({ makeCosmo, still: measure }) => { still = measure; cosmo = makeCosmo(document.body, { map: 1024, most: 2 }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 /** Tutto il telefono prende il colore di chi guida, barra di sistema compresa. */
 let tinted = '';
-function tint(c) { if (tinted === c.color) return; tinted = c.color; const r = document.documentElement.style; r.setProperty('--c', c.color); r.setProperty('--dark', c.dark); document.querySelector('meta[name=theme-color]').content = c.color; }
+function tint(c) { if (tinted === c.color) return; tinted = c.color; const r = document.documentElement.style; r.setProperty('--c', c.color); r.setProperty('--dark', c.dark); }
 /** Il pilota con i colori che ha adesso: li assegna il gioco, così due persone non hanno mai lo stesso. */
 const dyed = (id) => { const c = charById(id), h = hue(id, st?.tones?.[id]); return { ...c, color: h.color, dark: h.dark }; };
 /** La pedana: il kart sul colore del pilota, con la stessa targhetta che ha sotto sullo schermo del Mac. */
@@ -74,7 +86,7 @@ for (const c of CHARS) {
   $('pick').addEventListener('pointerup', (e) => { const d = x0 === null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(d) < 36) return; const open = CHARS.filter((c) => !(st?.taken ?? []).includes(c.id) || c.id === char), i = open.findIndex((c) => c.id === $('pick').dataset.c); if (open.length) { char = open[(i + (d < 0 ? 1 : -1) + open.length) % open.length].id; paintChars(); buzz(10); } }); }
 for (const t of TRACKS) {
   const b = document.createElement('button');
-  b.type = 'button'; b.dataset.id = t.id; b.style.backgroundImage = `url(${img(t.id)})`; b.innerHTML = `<span>${t.name}</span><b></b>`;
+  b.type = 'button'; b.dataset.id = t.id; b.innerHTML = `${drawing(t.id)}<span>${t.name}</span><b></b>`;
   b.onclick = () => { link.send({ t: 'vote', k: t.id }); buzz(15); };
   $('tracks').append(b);
 }
@@ -115,13 +127,13 @@ const SHORT = { gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stell
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${t ? `<span>${t.gare.map((g) => `<i style="background-image:url(${img(g.pista)})">${SHORT[g.modo]}</i>`).join('')}</span>` : ''}<b></b><small></small>`; b.querySelector('b').textContent = t?.nome ?? 'Torneo libero'; b.lastChild.textContent = t ? t.descrizione : '4 gare nella modalità scelta, sulle piste che votate voi.'; b.onclick = () => { link.send({ t: 'start', cup: true, plan: i - 1 }); keepAwake(); show('wait'); }; return b; }));
 $('cupsClose').onclick = () => { show('wait'); render(); };
 $('menu').onclick = () => { playing = false; link.send({ t: 'step', k: 'scelta' }); buzz(15); };
-$('modes').replaceChildren(...Object.entries(MODES).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.style.backgroundImage = `url(${img(`modo-${id}`)})`; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
+$('modes').replaceChildren(...Object.entries(MODES).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
 $('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
 $('bots').replaceChildren(...Array.from({ length: 16 }, (_, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.onclick = () => { link.send({ t: 'bots', k }); buzz(15); }; return b; }));
 $('level').replaceChildren(...['facile', 'normale', 'tosto'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'level', k }); buzz(15); }; return b; }));
 $('skip').onclick = () => { link.send({ t: 'skip' }); buzz(15); };
 $('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
-$('card').onclick = () => drawCard(st, img('invito'));
+$('card').onclick = () => drawCard(st, cosmo?.print);
 // Garage: solo aspetto. Qui il kart si gira col dito, e sul Mac si vede subito com'è venuto.
 const LEVEL = (n) => LICENCES.findIndex((l) => l.nome === n) + 1;
 const KINDS = [['char', 'Pilota'], ['color', 'Colore'], ['body', 'Kart'], ['hat', 'Cappello'], ['sticker', 'Adesivo']]; let kind = 'body';
@@ -160,7 +172,6 @@ $('me').querySelector('.tag').onclick = () => { if ($('dye').hidden) return; kin
 $('dye').onclick = () => { kind = 'color'; openTab('garage'); buzz(10); render(); };
 let playing = false;
 $('now').onclick = () => { playing = !playing; buzz(10); render(); };
-$('stand').querySelector('img').src = img('tribuna');
 openTab('race');
 $('school').onclick = () => { link.send({ t: 'school' }); keepAwake(); };
 // Album: si riempie da solo a fine gara.
@@ -192,7 +203,7 @@ function paintAlbum() {
   const l = licence(album), games = album.tot.gare ?? 0, c = charById(st?.you?.char ?? char) ?? CHARS[0]; $('passFace').innerHTML = FACES[c.id]; $('passName').textContent = `Patente di ${st?.you?.name ?? $('name').value}, livello ${LEVEL(l.nome)}`;
   $('licence').textContent = l.nome; $('pass').querySelector('u').style.width = `${l.next ? (games / (games + l.next.left)) * 100 : 100}%`;
   $('licenceNext').textContent = l.next ? `${l.next.left === 1 ? 'Manca una gara' : `Mancano ${l.next.left} gare`} a «${l.next.nome}».` : 'Hai la patente più alta che c\'è!';
-  $('tally').querySelector('img').src = img('album'); $('tally').querySelector('b').textContent = `${CARDS.filter((c) => album.got.includes(c.id)).length} figurine su ${CARDS.length}`;
+  $('tally').querySelector('b').textContent = `${CARDS.filter((c) => album.got.includes(c.id)).length} figurine su ${CARDS.length}`;
   const near = (c) => (album.got.includes(c.id) ? 2 : progress(album, c) / c.quanto);
   $('cards').replaceChildren(...[...CARDS].sort((a, b) => near(b) - near(a)).map((c) => { const d = document.createElement('div'), n = progress(album, c), got = album.got.includes(c.id); d.className = `${c.rarita}${got ? ' got' : ''}`; d.innerHTML = `${cardArt(c)}<b></b><small></small><i><u style="width:${(n / c.quanto) * 100}%"></u></i>`; d.children[1].textContent = c.nome; d.children[2].textContent = got ? c.testo : `${c.testo} ${n}/${c.quanto}`; return d; }));
 }
@@ -236,11 +247,12 @@ function render() {
     return;
   }
   const { you, phase } = st, c = dyed(you.char);
+  if (phase === 'lobby' && st.dive && !$('match').hidden && cosmo?.on && sky.at !== 'tuffo') { sky.at = 'tuffo'; document.body.classList.add('dive'); cosmo.go(() => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.max(innerWidth, innerHeight) * 2 }), { dive: true, time: 1.25 }); }
+  if (phase !== 'lobby' || !st.dive) document.body.classList.remove('dive'); else if (sky.at === 'tuffo') return;
   document.documentElement.style.setProperty('--me', c.color); stage.style.setProperty('--deep', c.dark);
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
-    if ($('drive').hidden) { match.shut(); if ($('dress') && !$('dress').hidden) $('dress').querySelector('.foot .slab').click(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
-    if ($('face').dataset.k !== you.char) { $('face').dataset.k = you.char; $('face').innerHTML = FACES[you.char]; }
+    if ($('drive').hidden) { sky.at = ''; match.shut(); if ($('dress') && !$('dress').hidden) $('dress').querySelector('.foot .slab').click(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
     display.place(phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : st.score ? `${st.score[you.team]}–${st.score[1 - you.team]}` : `${you.pos}º`, phase === 'race' && !st.school && !st.score ? you.pos : 0);
     $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.score ? `${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')} · ${you.pts} gol` : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
@@ -250,7 +262,7 @@ function render() {
   }
   if (was !== phase) { if (phase === 'end') openTab('race'); was = phase; }
   if (!$('prefs').hidden) return paintHost(); // sta guardando le impostazioni
-  if (phase === 'lobby' && st.step && st.step !== 'classica') { match.paint(st); if ($('match').hidden) show('match'); return; }
+  if (phase === 'lobby' && st.step && st.step !== 'classica') { match.paint(st); if ($('match').hidden) show('match'); else sky('match'); return; }
   match.shut();
   dressStage($('me'), c, you.name, c.name); $('dye').hidden = tab !== 'race' || !(phase === 'lobby' || phase === 'end');
   if (tab !== 'garage' && (spin.ready() || (st.tones?.[you.char] && !$('dye').hidden))) spin.show(you.char, { ...look, color: st.tones?.[you.char] ?? you.char }); // la foto ha il colore di serie: con un altro serve il kart vero
@@ -278,7 +290,7 @@ function wait(title, text) {
   $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); paintAids();
   const boss = !$('start').hidden;
   const now = !!(free && st?.you && st?.mode), may = boss && !locked && !gp && (st.phase !== 'lobby' || FAMILIES[familyOf(st.mode)].length > 1); if (!may) playing = false; $('now').hidden = !now || (gp && !locked); $('menu').hidden = !boss || locked; $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
-  if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<img src="${img(`modo-${st.mode}`)}" alt=""><span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
+  if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
   $('grid').hidden = !(st?.phase === 'lobby' && st.you); if (!$('grid').hidden) { const n = st.bots?.n ?? 3, key = [...st.taken.map((c) => c + dyed(c).color), n].join(); if ($('grid').dataset.k !== key) { const had = ($('grid').dataset.k ?? '').split(','); $('grid').dataset.k = key; $('grid').firstChild.innerHTML = Array.from({ length: Math.max(4, st.taken.length) }, (_, i) => { const c = charById(st.taken[i]) && dyed(st.taken[i]); return c ? `<i class="${had.includes(c.id + c.color) ? '' : 'new'}${c.id === st.you.char ? ' me' : ''}" style="--c:${c.color}">${FACES[c.id]}</i>` : '<i class="free"></i>'; }).join(''); $('grid').lastChild.textContent = st.taken.length > 11 ? 'Griglia al completo!' : `${st.taken.length === 1 ? 'Per ora ci sei tu.' : `Siete in ${st.taken.length}.`} ${n ? `In più ${n === 1 ? 'un kart' : `${n} kart`} del computer.` : 'Nessun kart del computer.'}`; } }
   $('play').hidden = !may || !playing; for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.id === st?.mode); b.hidden = st?.phase === 'lobby' && !!st.mode && familyOf(b.dataset.id) !== familyOf(st.mode); }
   paintHost(); $('rivals').hidden = !boss || !st?.bots;
@@ -476,7 +488,7 @@ let lastMsg = Date.now();
 /** Chi arriva dal QR salta questa pagina; gli altri inquadrano da qui o scrivono il codice. */
 const HELP = 'Lo trovi sul Mac, sotto il QR.', canShoot = isSecureContext && !!navigator.mediaDevices?.getUserMedia; let unscan = null;
 function door(note = HELP, bad = false) {
-  stopScan(); tint(me ? hue(char, look.color) : charById(char) ?? CHARS[0]); $('hall').querySelector('.kart').src = img(`pilota-${(charById(char) ?? CHARS[0]).id}`); $('shoot').hidden = !canShoot; $('net').hidden = true;
+  stopScan(); tint(me ? hue(char, look.color) : charById(char) ?? CHARS[0]); $('shoot').hidden = !canShoot; $('net').hidden = true;
   $('doorNote').textContent = canShoot || bad ? note : `${note} Per inquadrarlo usa la fotocamera del telefono.`; $('doorNote').classList.toggle('bad', bad); show('door'); paintRoom();
 }
 function paintRoom() { const v = $('room').value, at = document.activeElement === $('room') ? Math.min(v.length, 5) : -1; [...$('typed').querySelectorAll('i')].forEach((b, i) => { b.textContent = v[i] ?? ''; b.className = i === at ? 'at' : ''; }); }
@@ -549,7 +561,7 @@ function prefs() {
 $('prefsClose').onclick = () => { $('options').hidden = true; $('change').hidden = $('wire').hidden = false; tilt = makeTilt(); if (link && st) { $('prefs').hidden = true; show('wait'); render(); } else home(); };
 /** Nome, pilota, colore e kart. In partita il Mac li vede subito; se il pilota ce l'ha già un altro, il Mac tiene quello di prima. */
 const profile = () => customize({ ...me, char, look, save: async (made) => { wearProfile(await accounts.save(made)); if (link) hello(); } });
-const match = makeMatch({ send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, profile: () => (accounts && me ? profile() : (kind = 'char', openTab('garage'), show('wait'))), prefs, cups: () => show('cups'), battle: () => { playing = true; } });
+const match = makeMatch({ look: (id) => cosmo?.look(id), swell: (v) => cosmo?.swell(v),  send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, profile: () => (accounts && me ? profile() : (kind = 'char', openTab('garage'), show('wait'))), prefs, cups: () => show('cups'), battle: () => { playing = true; } });
 $('toHome').onclick = () => home();
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);

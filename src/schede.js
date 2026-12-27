@@ -1,6 +1,6 @@
 // Le schede delle mappe di un pianeta, da scorrere, e il gesto che le apre: tenere premuto.
 import './schede.css';
-import { danger, mapsOf, planetArt, traits } from './game/pianeti.js';
+import { danger, mapsOf, traits } from './game/pianeti.js';
 import { img } from './img.js';
 
 /** Un tocco fa `tap`, tenere premuto mezzo secondo fa `hold`. Col mouse vale anche il tasto destro; dalla tastiera, il tasto menu. */
@@ -17,7 +17,7 @@ export function holdable(el, tap, hold) {
 /** Apre le schede; restituisce la funzione che le chiude. */
 export function openMaps(planet) {
   document.getElementById('maps')?.remove(); const box = document.createElement('div'), back = document.activeElement; box.id = 'maps'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', `Le mappe di ${planet.nome}`); const all = mapsOf(planet);
-  box.innerHTML = `<header><i>${planetArt(planet)}</i><div><h2></h2><p></p></div><button type="button" class="shut" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><ol tabindex="0">${all.map((m, i) => `<li><div style="background-image:url(${img(m.id)})"><small>${i + 1} di ${all.length}</small></div><div><h3></h3><div class="tags">${traits(m).map(() => '<b></b>').join('')}</div><p></p><p></p></div></li>`).join('')}</ol>`;
+  box.innerHTML = `<header><div><h2></h2><p></p></div><button type="button" class="shut" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><ol tabindex="0">${all.map((m, i) => `<li><div style="background-image:url(${img(m.id)})"><small>${i + 1} di ${all.length}</small></div><div><h3></h3><div class="tags">${traits(m).map(() => '<b></b>').join('')}</div><p></p><p></p></div></li>`).join('')}</ol>`;
   box.querySelector('h2').textContent = planet.nome; box.querySelector('header p').textContent = `${all.length} mappe, ${planet.piloti.length} piloti, ${planet.kart.length} kart`;
   [...box.querySelectorAll('ol > li')].forEach((li, i) => { const m = all[i], [a, b] = li.querySelectorAll('p'); li.querySelector('h3').textContent = m.name; a.textContent = m.testo; b.textContent = `${danger(m)}.`; li.querySelectorAll('.tags b').forEach((e, j) => { e.textContent = traits(m)[j]; }); });
   const close = () => { removeEventListener('keydown', key, true); box.remove(); back?.focus?.({ preventScroll: true }); }, list = box.querySelector('ol');

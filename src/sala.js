@@ -1,5 +1,6 @@
-// La sala d'attesa: i kart veri schierati davanti al traguardo, la targhetta sotto a ciascuno e la bandiera che copre i cambi di pista.
+// I kart veri schierati per l'arrivo e i premi, e il passaggio che copre i cambi di pista.
 const GAP = 2.95, AHEAD = 21, FAR = 13.5; // metri: fra un kart e l'altro, oltre il traguardo, dalla telecamera
+import { drawing } from './tracciati.js';
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), painted = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
 
@@ -68,12 +69,12 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
   };
 }
 
-/** La bandiera: copre lo schermo, si lavora, si scopre. */
+/** Il passaggio fra una schermata e una gara: buio, il tracciato che si disegna, il nome della pista. */
 export function makeCurtain(el, play = () => {}) {
-  const big = el.querySelector('b'), small = el.querySelector('span'), photo = el.querySelector('img');
+  const big = el.querySelector('b'), small = el.querySelector('span'), shape = el.querySelector('div'), write = (title, note, id) => { big.textContent = title; small.textContent = note; shape.innerHTML = id ? drawing(id, true) : ''; };
   return {
-    async close(title = '', note = '') { play('sipario'); big.textContent = title; small.textContent = note; photo.hidden = true; el.hidden = false; el.className = ''; void el.offsetWidth; el.className = 'in'; await wait(calm.matches ? 120 : 300); },
-    async title(title, note = '', pic = '') { big.textContent = title; small.textContent = note; photo.hidden = !pic; if (pic) photo.src = pic; el.classList.add('named'); await painted(); },
-    async open(hold = 250) { await painted(); await wait(hold); play('siparioapre'); el.className = 'out'; await wait(calm.matches ? 120 : 320); el.hidden = true; el.className = ''; },
+    async close(title = '', note = '') { play('sipario'); write(title, note); el.hidden = false; el.className = ''; void el.offsetWidth; el.className = title ? 'in named' : 'in'; await wait(calm.matches ? 120 : 420); },
+    async title(title, note = '', id = '') { write(title, note, id); void el.offsetWidth; el.classList.add('named'); await painted(); },
+    async open(hold = 700) { await painted(); await wait(hold); play('siparioapre'); el.classList.add('out'); await wait(calm.matches ? 120 : 620); el.hidden = true; el.className = ''; },
   };
 }

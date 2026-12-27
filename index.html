@@ -10,40 +10,42 @@
   <meta property="og:title" content="Sgomma">
   <meta property="og:description" content="Kart tra amici: inquadra il QR e il telefono diventa il volante.">
   <meta property="og:image" content="https://sgomma.matteo-parkfinder.workers.dev/copertina.jpg">
-  <style>#boot{position:fixed;inset:0;z-index:20;background:#4aa8ea url(/caricamento.webp) center/cover;transition:opacity .5s}#boot.via{opacity:0;pointer-events:none}</style>
+  <style>html{background:#07090e}#boot{position:fixed;inset:0;z-index:20;background:#07090e;transition:opacity .9s}#boot i{position:absolute;left:50%;top:50%;width:120px;height:1px;margin-left:-60px;background:rgb(255 255 255/.18);overflow:hidden}#boot i::after{content:'';position:absolute;inset:0;background:#fff;animation:b 1.3s cubic-bezier(.6,0,.2,1) infinite}@keyframes b{from{transform:translateX(-100%)}to{transform:translateX(100%)}}#boot.via{opacity:0;pointer-events:none}</style>
   <!-- Chi apre l'indirizzo dal telefono vuole giocare, non fare da schermo. -->
   <script>if(matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<600&&!/[?&]app=/.test(location.search))location.replace("/pad"+location.search)</script>
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-  <div id="boot" role="status" aria-label="Carico il gioco"></div>
+  <div id="boot" role="status" aria-label="Carico il gioco"><i></i></div>
   <canvas id="game"></canvas>
   <div id="huds"></div>
   <canvas id="map" hidden></canvas>
+  <ol id="order" hidden></ol>
   <div id="teamHud" hidden></div>
   <div id="flash"></div>
   <div id="big" role="status"></div>
-  <div id="rule" hidden><img id="ruleImg" alt=""><div><b id="ruleName"></b><span id="ruleText"></span></div><u></u></div>
+  <div id="rule" hidden><div><b id="ruleName"></b><span id="ruleText"></span></div><u></u></div>
   <div id="cast" role="status"></div>
 
   <div id="quota" role="status" hidden><b></b><span></span></div>
 
   <section id="lobby">
     <h1>Sgomma</h1>
+    <p id="how">Il telefono è il volante, questo è lo schermo.</p>
     <div id="card" class="plate">
-      <p id="ask">Inquadra col telefono</p>
       <div id="qr"></div>
-      <p id="code" hidden><small></small><b></b></p>
+      <div><p id="ask">Inquadra col telefono, oppure apri</p><p id="code" hidden><small></small><b></b></p></div>
       <p id="where"></p>
       <button id="online" class="plain" hidden>Riprova il collegamento online</button>
     </div>
     <p id="night" class="plate" hidden><span id="nightText"></span> <button id="fresh" class="plain">Ricomincia da zero</button></p>
     <ul id="seats"></ul>
+    <div id="pin" hidden><i></i><p></p></div>
     <p class="turns" hidden></p>
   </section>
 
   <section id="end" hidden>
-    <div class="row"><img id="trophy" alt="" hidden><h2 id="endTitle">Arrivo!</h2></div>
+    <div class="row"><h2 id="endTitle">Arrivo!</h2></div>
     <p id="teamEnd" class="teams" hidden></p>
     <ol id="podium" hidden></ol>
     <p id="penalty" class="plate" hidden></p>
@@ -56,11 +58,6 @@
   </section>
 
   <section id="dash" aria-label="Prossima gara">
-    <ol id="how">
-      <li><b>Inquadra il QR o scrivi il codice</b><span>Dalla fotocamera o dal browser, su qualsiasi rete. Niente da installare.</span></li>
-      <li><b>Scegli chi guida</b><span>Nome, pilota e kart: si fa tutto dal telefono.</span></li>
-      <li><b>Dai il via</b><span>Anche in uno: quanti kart guida il computer lo scegliete voi.</span></li>
-    </ol>
     <div id="setup" hidden>
       <button id="mode" type="button" aria-haspopup="dialog"></button>
       <div class="dial"><span>Caos</span><div id="caos" role="group" aria-label="Quanto caos"></div></div>
@@ -73,8 +70,7 @@
       <button id="start" class="go">Inizia la gara</button>
       <p id="boss"></p>
       <div class="row"><button id="cup" class="slab">Torneo</button><button id="school" class="slab">Allenamento</button><button id="prizes" class="slab" hidden>Premi</button></div>
-      <button id="toSteps" class="slab">Cambia modalità</button>
-      <button id="seasonOpen" class="slab">Campionato</button>
+      <div class="row"><button id="toSteps" class="slab">Cambia modalità</button><button id="seasonOpen" class="slab">Campionato</button></div>
     </div>
   </section>
 
@@ -110,6 +106,6 @@
   <div id="version"></div>
   <div id="tools"><button id="lostPin" class="chip">PIN dimenticato</button><button id="audio" class="chip">Audio: pieno</button><button id="full" class="chip">Schermo intero</button><button id="quit" class="chip" hidden>Esci dalla gara</button></div>
   <div id="net" role="status" hidden></div>
-  <div id="wipe" role="status" hidden><i class="rays"></i><div><img alt="" hidden><b></b><span></span></div></div>
+  <div id="wipe" role="status" hidden><div></div><b></b><span></span></div>
 </body>
 </html>
