@@ -674,7 +674,7 @@ let where = 'Mi collego…'; const over0 = () => phase === 'end';
 function refresh() {
   if (free()) dye();
   document.body.classList.toggle('racing', phase === 'race' || phase === 'count');
-  $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('dash').hidden = !free(); $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count'; $('tools').hidden = phase === 'replay';
+  $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('dash').hidden = !free(); $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count'; $('tools').hidden = phase === 'replay'; $('lostPin').hidden = !free();
   const squad = pairs() ? teamsNow() : null, spare = [...(squad?.free ?? [])];
   const ps = seated(), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id)), wild = rivals(Math.max(1, ps.length));
   plates.forEach((li, i) => {
@@ -785,7 +785,7 @@ function paintQuota(q) {
 }
 function lost(q) { return q?.stato === 'finito' ? `Limite online raggiunto: si torna online tra ${howLong(q.manca)}` : 'Collegamento perso: riprovo…'; }
 setInterval(() => quota.tick(), 15000);
-let bridge = location.origin; const loadPins = makeReset($('pins'), () => bridge); $('lostPin').onclick = () => { openSheet('pins'); loadPins(); }; $('pinsClose').onclick = () => $('seasonOpen').click();
+let bridge = location.origin; const loadPins = makeReset($('pins'), () => bridge); $('lostPin').onclick = () => { openSheet('pins'); loadPins(); }; $('pinsClose').onclick = closeSheets;
 async function join(origin, padOrigin, label, firstMs) {
   bridge = origin; const mac = await macPrint(); link?.close(); $('online').hidden = true;
   await showQr(`${padOrigin}/pad?r=${code}`);

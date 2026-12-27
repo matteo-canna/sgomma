@@ -134,7 +134,7 @@ function pinPage(p) {
     const pin = pinField(w.box), note = w.$('#accNote'), ok = w.$('.go'), cells = w.$('.pin'), lost = w.$('.lost'); let busy = false, until = 0, clock = null, code = null; // `code` = il codice del Mac, già accettato
     const end = (v) => { clearInterval(clock); w.close(); done(v); }, leave = () => { if (!busy) end(null); };
     const tick = () => { const left = Math.ceil((until - Date.now()) / 1000); ok.disabled = pin.input.disabled = left > 0; if (left > 0) tell(note, words('attesa', { secondi: left })); else { clearInterval(clock); tell(note, 'Puoi riprovare.', false); pin.input.focus(); } };
-    lost.onclick = () => { tell(note, 'Sul Mac dove hai già giocato apri Campionato, poi PIN dimenticato. Scrivi qui il codice che compare.', false); pin.input.focus(); };
+    lost.onclick = () => { tell(note, 'Sul Mac dove hai già giocato tocca PIN dimenticato, in alto a destra. Scrivi qui il codice che compare.', false); pin.input.focus(); };
     pin.input.addEventListener('input', () => tell(note, '')); w.$('.back').onclick = leave; w.box.oncancel = (e) => { e.preventDefault(); leave(); };
     w.$('form').onsubmit = async (e) => {
       e.preventDefault(); if (busy || until > Date.now()) return; if (!pin.ok()) { tell(note, words('pin')); pin.input.focus(); return; }
