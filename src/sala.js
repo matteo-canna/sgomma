@@ -59,7 +59,7 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
       return (cam, t, w, h) => {
         const { left, bottom } = beside(t), k = scene.model(i), want = k.rotation.y; turn = turn === null ? want : turn + Math.atan2(Math.sin(want - turn), Math.cos(want - turn)) * 0.06;
         const a = turn + (calm.matches ? 0.5 : 0.15 + Math.sin(t * 0.3) * 0.75), wide = Math.max(4.4 / ((w - left) / w) / (w / h), 3.9 / ((h - bottom) / h));
-        cam.fov = (Math.atan(wide / 16) * 360) / Math.PI; cam.position.set(k.position.x + Math.sin(a) * 8, 2.3, k.position.z + Math.cos(a) * 8); cam.lookAt(k.position.x, 1.3 + k.position.y, k.position.z);
+        cam.fov = (Math.atan(wide / 16) * 360) / Math.PI; cam.position.set(k.position.x + Math.sin(a) * 8, 2.3 + (k.low ?? 0), k.position.z + Math.cos(a) * 8); cam.lookAt(k.position.x, 1.3 + k.position.y, k.position.z);
         cam.setViewOffset(w, h, -left / 2, bottom / 2, w, h); cam.updateProjectionMatrix();
       };
     },

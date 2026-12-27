@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeTerrain } from '../src/game/ricca/terreno.js';
 import { DT, HAND, MAX_KARTS, POINTS, SLIDE, makeRace, step } from '../src/game/sim.js';
+import { finishCam } from '../src/game/replay.js';
 import { makeTrack } from '../src/game/track.js';
 import { TRACKS, trackById, variant } from '../src/game/tracks.js';
 
@@ -60,3 +61,6 @@ for (const id of ['foresta', 'prato', 'vulcano']) test(`otto computer su ${id}: 
   for (const seed of [11, 47]) { const race = makeRace(makeTrack(trackById(id)), crew(8), { rng: seeded(seed) }); let n = 0; while (!race.over && race.time < 260) { step(race, []); for (const e of race.events.splice(0)) assert.notEqual(e.by, 'schianto'); n++; } assert.ok(race.over && race.karts.every((k) => k.done !== null), `${id} ${seed}`); assert.deepEqual(race.karts.map((k) => k.place).sort(), [1, 2, 3, 4, 5, 6, 7, 8]); }
 });
 test('da soli, senza computer: la gara si corre lo stesso', () => { const race = makeRace(track, crew(1, 1, { gas: true, steer: true, hand: true }), { rng: seeded(8), laps: 1 }); while (!race.over && race.time < 120) { step(race, [{ s: 0, g: true, b: false }]); race.events.length = 0; } assert.ok(race.karts[0].done !== null); assert.equal(race.karts[0].place, 1); });
+test('foresta: la telecamera dell\'arrivo sta oltre il bordo della strada e guarda il kart alla quota giusta', () => {
+  for (const id of ['foresta', 'prato']) { const t = makeTrack(trackById(id)); for (const d of [-60, -20, 0, 30]) { const p = t.at(d, 4), star = { x: p.x, z: p.z, y: 0, lat: 4 }, seen = {}, cam = { position: { set: (x, y, z) => Object.assign(seen, { x, y, z }) }, lookAt: (x, y, z) => Object.assign(seen, { ly: y }), updateProjectionMatrix() {} }; finishCam(t, star)(cam, 0, 1280, 720); assert.ok(Math.abs(seen.ly - 1.15 - p.y) < 0.05, `${id} ${d}`); const [, lat] = [0, Math.abs((seen.x - t.x[t.find(seen.x, seen.z)]) * -t.tz[t.find(seen.x, seen.z)] + (seen.z - t.z[t.find(seen.x, seen.z)]) * t.tx[t.find(seen.x, seen.z)])]; assert.ok(lat > t.half && lat < t.wall + 1, `${id}: ${lat}`); } }
+});

@@ -394,6 +394,7 @@ function endRace() {
   $('endTitle').classList.toggle('long', $('endTitle').textContent.length > 20);
   $('teamEnd').hidden = !duel; if (duel) $('teamEnd').innerHTML = teamLine(shown.pts, total ? (won ? 'Torneo' : 'Totale') : race.byPress ? 'Decide chi ha attaccato di più' : '');
   $('penalty').hidden = !won || !penalty; $('penalty').textContent = penalty ? `Penitenza per ${penalty.name}: ${penalty.text}` : '';
+  $('boards').classList.toggle('many', Math.max(rows.length, evening.length) > 5);
   if (won) podium(total ? board.map((r) => ({ ...r, team: teamOf(r) })) : board, total);
   star = won ? race.karts.find((k) => (board[0].pid ? k.pid === board[0].pid : k.char === board[0].char))?.slot ?? 0 : rows[0].slot;
   music('arrivo', 'attesa');

@@ -20,13 +20,14 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Patata Bollente:** due minuti; chi ha la patata la passa toccando un altro, prima che scoppi.
 - **Kart-Calcio:** due contro due allo stadio, un pallone gigante, tre minuti. In parità c'è il gol d'oro.
 - **Tornei:** quello libero di 4 gare o quelli già pronti (23), compresi i Tredici Mondi, con piste e modalità miste. Chi arriva ultimo ha una penitenza.
-- **Computer:** facile, normale o tosto. Ogni pilota ha il suo carattere: furbo, grintoso, prudente o pasticcione.
+- **Computer:** da 0 a 7 kart, scelti prima di ogni gara (otto in tutto con le persone). Facile, normale o tosto. Ogni pilota ha il suo carattere: furbo, grintoso, prudente o pasticcione.
 - **Caos:** calmo, normale o scatenato cambia quante scatole ci sono e cosa esce.
 - **Entrare:** si inquadra il QR del Mac, oppure si apre il sito dal telefono e da lì si inquadra o si scrive il codice di 6 caratteri. Chi ha già giocato va dritto in partita.
 - **Colori:** ognuno sceglie il suo fra quattordici. Due persone non hanno mai lo stesso, tranne nelle modalità a squadre.
-- **Sportellate:** toccandosi ci si allarga, senza girarsi e senza perdere velocità.
+- **Sportellate:** toccandosi ci si allarga, senza girarsi e senza perdere velocità. Contro le barriere si rimbalza e basta.
+- **Derapata:** si tiene Derapa mentre si sterza e si lascia per la spinta. Dalle Opzioni del telefono può partire da sola.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
-- **Tredici piste**, sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo.
+- **Quattordici piste**, sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo. Foresta ha la strada larga quasi il doppio, salite, discese e un ponte.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo, o dell'ultimo gol, al rallentatore: un tocco lo salta. Se lo si guarda diventa un video, da salvare sul Mac o da mandare agli amici dal telefono.
 - **Campionato:** punti, vittorie, coppe, titoli e record delle piste restano da una serata all'altra. Si apre dal Mac; ognuno vede il suo posto nell'Album. Le persone si riconoscono dal nome.

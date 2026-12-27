@@ -54,7 +54,7 @@ export function makeTrack(def = TRACKS[0]) {
   const hy = new Float64Array(N), tilt = new Float64Array(N), rise = new Float64Array(N), twist = new Float64Array(N), half = def.half ?? HALF, wall = def.wall ?? half + 7;
   const soften = (a, W, times = 2) => { for (let t = 0; t < times; t++) { const b = a.slice(); for (let i = 0; i < N; i++) { let s = 0; for (let k = -W; k <= W; k++) s += b[(i + k + N) % N]; a[i] = s / (2 * W + 1); } } };
   if (def.hills) {
-    const H = def.hills, last = H.length - 1; for (let i = 0; i < N; i++) { const f = i / N; let k = last; while (k >= 0 && H[k][0] > f) k--; const [fa, a] = k < 0 ? [H[last][0] - 1, H[last][1]] : H[k], [fb, b] = k === last ? [H[0][0] + 1, H[0][1]] : H[k + 1], t = (f - fa) / (fb - fa); hy[i] = a + (b - a) * t * t * (3 - 2 * t); tilt[i] = Math.max(-LEAN, Math.min(LEAN, -Math.sign(curv[i]) * Math.max(0, Math.abs(curv[i]) - 0.003) * (def.bank ?? 0))); }
+    const H = def.hills, last = H.length - 1; for (let i = 0; i < N; i++) { const f = i / N; let k = last; while (k >= 0 && H[k][0] > f) k--; const [fa, a] = k < 0 ? [H[last][0] - 1, H[last][1]] : H[k], [fb, b] = k === last ? [H[0][0] + 1, H[0][1]] : H[k + 1], t = (f - fa) / (fb - fa); hy[i] = a + (b - a) * t * t * (3 - 2 * t); const d = i * step, away = Math.max(0, Math.min(1, (d < length / 2 ? d - 120 : length - 62 - d) / 40)); /* davanti alle tribune si resta in piano */ tilt[i] = away * Math.max(-LEAN, Math.min(LEAN, -Math.sign(curv[i]) * Math.max(0, Math.abs(curv[i]) - 0.003) * (def.bank ?? 0))); }
     soften(hy, 12); soften(tilt, 14); for (let i = 0; i < N; i++) { const a = (i + 1) % N, b = (i - 1 + N) % N; rise[i] = (hy[a] - hy[b]) / (2 * step); twist[i] = (tilt[a] - tilt[b]) / (2 * step); }
   }
 

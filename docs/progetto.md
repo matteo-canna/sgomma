@@ -58,8 +58,16 @@
 - **Impostazioni:** scheda Opzioni nella sala d'attesa e, in gara, tasto rotondo in alto. Sono lo stesso blocco (`#ctl` in `pad.html`) spostato da un posto all'altro. Ogni telefono ricorda le sue scelte.
 - **Lati:** volante a sinistra o a destra; i pulsanti si specchiano e il Gas resta verso l'esterno, sotto il pollice.
 - **Sensibilità:** "Quanto inclini" (10-60 gradi per lo sterzo pieno, di partenza 30) vale solo inclinando. "Quanto sterza il kart" (60-130%) vale sempre; il gioco accetta sterzo fino a `STEER_MAX`.
-- **Freno:** frena e basta. Un dito a metà fra Gas e Freno ne preme uno solo, il più vicino; Gas e oggetto insieme restano possibili.
-- **Derapata:** parte da sola oltre l'86% della velocità massima, con lo sterzo girato dentro una curva vera (`SLIDE` in `sim.js`). Finisce raddrizzando, frenando o a curva finita, e dà una spinta. Con lo sterzo assistito a mani ferme non parte.
-- **Capriola:** derapando, un urto sopra i 6 m/s (`CRASH`) contro muro, ostacolo o kart costa come una buccia. Fra due kart la fa solo chi va addosso. Lo scudo la ferma.
+- **Freno e Derapa:** con la derapata a mano (di partenza) lo stesso tasto fa le due cose: dritto frena, sterzando fa derapare. Un dito a metà fra Gas e quel tasto ne preme uno solo, il più vicino; Gas e oggetto insieme restano possibili.
+- **Derapata a mano** (`aid.hand`, `HAND` in `sim.js`): sopra metà velocità, tenendo Derapa mentre si sterza, il kart fa un saltello e derapa da quella parte; il tasto tiene anche il gas. Lasciandolo parte la spinta: 0,6, 1,1 o 1,7 secondi secondo la carica (scintille di tre colori).
+- **Derapata automatica:** si sceglie dalle Opzioni, e la usa il computer. Parte oltre l'86% della velocità massima, con lo sterzo girato dentro una curva vera (`SLIDE`). Finisce raddrizzando, frenando o a curva finita. Con lo sterzo assistito a mani ferme non parte.
+- **Barriere:** si rimbalza e basta (`rebound`, `WALLS`), derapando o no. Non ci si gira mai: si perde un po' di velocità secondo quanto è dritta la botta.
 - **Scia:** fra 3 e 17 m dietro a un kart, quasi in linea, dopo 0,7 s si arriva al 15% di velocità in più (`WAKE`).
 - **Traguardi e sfide** contano solo le derapate lunghe (`slide`), altrimenti con quella automatica sarebbero regalati.
+
+## Foresta, saliscendi e fino a otto kart
+- **Strada larga:** `half` e `wall` di una pista ne decidono la larghezza; Foresta è larga 32 m, le altre 18. Griglia, scatole, traiettorie del computer e telecamere si adattano a `track.wide`.
+- **Saliscendi:** `hills` (quote lungo il giro), `bank` (curve inclinate) e `bridges`. La fisica resta piana: `k.y` è l'altezza sopra la strada, e la quota del terreno la aggiunge solo la scena (`track.over`, `track.lean`). In salita si va un po' più piano, in discesa un po' più forte. Le piste senza `hills` restano identiche (`track.flat`).
+- **Terreno:** `ricca/terreno.js` fa colline, gola, fiume e lago; `ricca/bosco.js` il ponte e i tronchi.
+- **Quanti computer:** da 0 a 7, scelti dal Mac o dal telefono di chi dà il via, fino a otto kart in tutto (`MAX_KARTS`). Le persone restano quattro al massimo. A squadre si completa sempre a quattro; Corona e Patata vogliono almeno due kart.
+- **Costo:** il bosco è tarato per pesare quanto le altre piste nei quattro riquadri. Prima di infittirlo, rimisurare.
