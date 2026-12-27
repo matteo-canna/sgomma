@@ -320,6 +320,10 @@ const PLACES = {
   pronti: () => ({ x: innerWidth * 0.258, y: innerHeight * 0.54, r: 12.6 * rem() }),
   classica: () => ({ x: innerWidth * 0.258, y: innerHeight * 0.54, r: 12.6 * rem() }),
 };
+/** Dopo il primo telefono il QR sta in un angolo: un clic lo ingrandisce, un altro lo richiude. */
+function openCard(on) { const c = $('card'), small = document.body.dataset.passo !== 'ingresso'; c.classList.toggle('open', on && small); if (small) { c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-expanded', on); c.title = 'Mostra il QR in grande'; } else for (const a of ['role', 'tabindex', 'aria-expanded', 'title']) c.removeAttribute(a); }
+$('card').addEventListener('click', (e) => { e.stopPropagation(); openCard(!$('card').classList.contains('open')); }); $('card').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); $('card').click(); } });
+document.addEventListener('click', () => { if ($('card').classList.contains('open')) openCard(false); });
 let spot = null, pointed = null, tourAt = 0, touring = 0;
 /** La pista che il pianeta mostra adesso: quella puntata, quella in testa ai voti, o una dopo l'altra. */
 function aim(now = performance.now()) {
@@ -332,7 +336,7 @@ function aim(now = performance.now()) {
 function space() {
   const s = phase !== 'lobby' ? '' : !seated().length ? 'ingresso' : stage; document.body.dataset.passo = s || phase; if (s === 'pianeti') entitle(cosmo, planetById(topPlanet())?.nome ?? 'GP'); if (s === spot) return; const from = spot; spot = s; pointed = null; $('pin').dataset.k = '';
   document.body.classList.remove('dive'); if (!s) return;
-  cosmo.awake(true); cosmo.go(PLACES[s], { id: s === 'pronti' ? gp.p : PLANETS[0].id, snap: from === null, speed: s === 'scelta' ? 14 : s === 'pianeti' ? 9 : 4 }); aim();
+  cosmo.awake(true); cosmo.go(PLACES[s], { id: s === 'pronti' ? gp.p : PLANETS[0].id, snap: from === null, speed: s === 'scelta' ? 14 : s === 'pianeti' ? 9 : 4, stars: s === 'pronti' || s === 'classica' ? 0.22 : s === 'pianeti' ? 0.6 : 1 }); aim(); openCard(false);
 }
 
 function demo() {
@@ -553,12 +557,12 @@ function setViews() {
     const k = race.karts[v.slot], el = document.createElement('div'); el.className = `hud${v.w < 1 ? ' split' : ''}${v.x > 0 && hs.length <= 4 ? ' r' : ''}${k.team === null ? '' : ` t${k.team}`}`;
     const small = hs.length <= 4 ? 1 : hs.length <= 6 ? 0.78 : hs.length <= 9 ? 0.64 : 0.56; // nei riquadri piccoli le scritte rimpiccioliscono tutte insieme
     el.style.cssText = `left:${v.x * 100}%;top:${v.y * 100}%;width:${v.w * 100 / small}%;height:${v.h * 100 / small}%;transform:scale(${small});transform-origin:0 0;--c:${k.team === null ? shade(k.char).color : TEAM_COLORS[k.team]};border-width:${v.y > 0 ? 3 : 0}px ${v.x + v.w < 0.99 ? 3 : 0}px ${v.y + v.h < 0.99 ? 3 : 0}px ${v.x > 0 ? 3 : 0}px`;
-    el.style.setProperty('--p', shade(k.char).color); el.innerHTML = `<div class="paint" hidden>${SPLATS}</div><div class="who">${FACES[k.char]}<span></span></div><div class="slot" hidden></div><div class="lap"><span></span><u></u></div><div class="gap"></div><div class="pos"></div><div class="aim"><svg viewBox="0 0 64 64"><path d="M40 8L14 32l26 24V42h14V22H40z" fill="#ffd21f" stroke="#16181d" stroke-width="6" stroke-linejoin="round"/></svg><i></i></div><div class="alert" hidden></div><div class="msg"></div><div class="task" hidden></div>`;
+    el.style.setProperty('--p', shade(k.char).color); el.style.setProperty('--px', `${1 / small}px`); el.innerHTML = `<div class="paint" hidden>${SPLATS}</div><div class="who">${FACES[k.char]}<span></span></div><div class="slot" hidden></div><div class="lap"><span></span><u></u></div><div class="gap"></div><div class="pos"></div><div class="aim"><svg viewBox="0 0 64 64"><path d="M40 8L14 32l26 24V42h14V22H40z" fill="#ffd21f" stroke="#16181d" stroke-width="6" stroke-linejoin="round"/></svg><i></i></div><div class="alert" hidden></div><div class="msg"></div><div class="task" hidden></div>`;
     if (k.team !== null) el.querySelector('.who').insertAdjacentHTML('beforeend', badge(k.team));
     el.querySelector('.who span').textContent = k.name; $('huds').append(el);
     huds.push({ k, el, gap: el.querySelector('.gap'), alert: el.querySelector('.alert'), aim: el.querySelector('.aim'), slot: el.querySelector('.slot'), lap: el.querySelector('.lap'), pos: el.querySelector('.pos'), msg: el.querySelector('.msg'), task: el.querySelector('.task'), paint: el.querySelector('.paint'), seen: {} });
   }
-  const m = $('map'), alone = hs.length === 1; m.hidden = phase === 'lobby'; m.classList.toggle('alone', alone && !race.ball); $('order').hidden = !alone || phase === 'lobby' || phase === 'end' || !!race.ball || !!school; $('order').replaceChildren(...($('order').hidden ? [] : race.karts.map((k) => { const li = document.createElement('li'); li.style.setProperty('--c', shade(k.char).color); li.innerHTML = '<span></span><em></em>'; li.firstChild.textContent = k.name; li.classList.toggle('me', k.human); return li; }))); orderAt = 0;
+  const m = $('map'), alone = hs.length === 1; m.hidden = phase === 'lobby'; m.classList.toggle('alone', alone && !race.ball); $('order').hidden = !alone || phase === 'lobby' || phase === 'end' || !!race.ball || !!school; $('order').replaceChildren(...($('order').hidden ? [] : race.karts.map((k) => { const li = document.createElement('li'); li.style.setProperty('--c', shade(k.char).color); li.innerHTML = '<span></span><em></em>'; li.firstChild.textContent = k.name; li.classList.toggle('me', k.human); return li; }))); orderAt = 0; $('order').style.setProperty('--rows', race.karts.length);
   m.style.cssText = alone ? (race.ball ? 'right:18px;bottom:54px' : '') : hs.length === 2 ? 'left:50%;bottom:12px;transform:translateX(-50%)' : hs.length <= 4 ? 'left:50%;top:50%;transform:translate(-50%,-50%)' : `left:${{ 3: 66.67, 4: 50 }[gridOf(hs.length)[0]]}%;top:${{ 2: 50, 3: 66.67, 4: 50 }[gridOf(hs.length)[1]]}%;transform-origin:100% 50%;transform:translate(-101%,-50%) scale(${hs.length <= 6 ? 0.8 : hs.length <= 12 ? 0.62 : 0.5})`; // a sinistra dell'incrocio: a destra ci sono nomi e posizioni
 }
 let teamShown = '', orderAt = 0;
@@ -634,7 +638,7 @@ function drawMap() {
   const px = Math.round(c.clientWidth * Math.min(devicePixelRatio, 2)); if (c.width !== px) c.width = c.height = px;
   const x = c.getContext('2d'), f = (px * 0.77) / mapBounds.s, X = (v) => px / 2 - (v - mapBounds.cx) * f, Y = (v) => px / 2 - (v - mapBounds.cz) * f;
   x.clearRect(0, 0, px, px); if (race.ball) drawPitch(x, X, Y, f, px); else { x.beginPath(); for (let i = 0; i <= track.N; i += 6) { const j = i % track.N; i ? x.lineTo(X(track.x[j]), Y(track.z[j])) : x.moveTo(X(track.x[j]), Y(track.z[j])); } x.closePath();
-  x.lineJoin = 'round'; x.strokeStyle = 'rgb(7 10 16/.5)'; x.lineWidth = px * 0.05; x.stroke(); x.strokeStyle = '#ffffff'; x.lineWidth = px * 0.014; x.stroke();
+  x.lineJoin = 'round'; x.strokeStyle = 'rgb(7 10 16/.72)'; x.lineWidth = px * 0.06; x.stroke(); x.strokeStyle = '#ffffff'; x.lineWidth = px * 0.014; x.stroke();
   x.setLineDash([px * 0.03, px * 0.025]); x.strokeStyle = 'rgb(255 255 255/.6)'; x.lineWidth = px * 0.01; for (const c of track.cuts) { x.beginPath(); x.moveTo(X(c.x), Y(c.z)); x.lineTo(X(c.x + c.fx * c.len), Y(c.z + c.fz * c.len)); x.stroke(); } x.setLineDash([]); }
   for (const s of race.stars ?? []) if (s.off <= 0) { x.beginPath(); x.arc(X(s.x), Y(s.z), px * (s.punti === 3 ? 0.02 : 0.012), 0, 7); x.fillStyle = s.punti === 3 ? '#ff7a1f' : '#e0a800'; x.fill(); }
   if (race.crown) { const h = race.crown.holder, o = h === null ? race.crown : race.karts[h]; x.beginPath(); x.arc(X(o.x), Y(o.z), px * 0.095, 0, 7); x.fillStyle = 'rgb(255 210 31/.75)'; x.fill(); }
@@ -811,7 +815,7 @@ $('level').replaceChildren(...LEVELS.map(({ id }, n) => { const b = document.cre
 $('modesClose').onclick = closeSheets;
 addEventListener('keydown', (e) => {
   if (phase === 'replay') { play('clic'); return skipFilm(); }
-  if (e.key === 'Escape') { if (!$('awards').hidden) hidePrizes(); return closeSheets(); }
+  if (e.key === 'Escape') { openCard(false); if (!$('awards').hidden) hidePrizes(); return closeSheets(); }
   if (e.key === 'Enter' && document.activeElement === document.body && free() && $('awards').hidden && $('cups').hidden && $('modes').hidden && $('season').hidden && $('pins').hidden) go();
 });
 // Il torneo libero usa la modalità scelta; quelli pronti hanno già piste e modalità.

@@ -5,9 +5,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 /** Da dove si guarda meglio il pezzo appena cambiato. */
 const VIEWS = { char: 0.35, body: 0.75, hat: 0.35, sticker: 0.15 };
 
+const PLATE = 40; // in fondo alla pedana c'è il nome: il kart gli sta sopra, non dietro
 export function makeSpin(canvas, box) {
   let room = null, asked = '', shown = null, on = false, frame = 0, yaw = 0.6, speed = 0, goal = null, hold = null, w = 0, h = 0, broken = false, before = 0;
-  function fit() { const r = box.getBoundingClientRect(); if (!r.width || (r.width === w && r.height === h)) return; w = r.width; h = r.height; room.size(w, h, Math.min(2, devicePixelRatio)); }
+  function fit() { const r = box.getBoundingClientRect(), tall = r.height - PLATE; if (!r.width || tall < 20 || (r.width === w && tall === h)) return; w = r.width; h = tall; room.size(w, h, Math.min(2, devicePixelRatio)); }
   function draw(now) {
     frame = 0; if (!on || !room || document.hidden) return; const dt = Math.min(0.05, (now - before) / 1000); before = now;
     if (goal !== null) { yaw += (goal - yaw) * Math.min(1, dt * 7); if (Math.abs(goal - yaw) < 0.01) goal = null; } else if (!hold) { speed += ((calm.matches ? 0 : 0.35) - speed) * Math.min(1, dt * 1.6); yaw += speed * dt; }

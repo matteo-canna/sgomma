@@ -58,16 +58,16 @@ export function makePlanets(canvas, { map = 2048 } = {}) {
   for (const id of Object.keys(PLACES)) add(id);
   // Stelle: poche, ferme, di grandezze diverse.
   const n = 420, pos = new Float32Array(n * 3), mag = new Float32Array(n); for (let i = 0; i < n; i++) { pos.set([(i * 0.754877) % 1, -((i * 0.56984) % 1), 0], i * 3); mag[i] = ((i * 0.381966) % 1) ** 5; }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('mag', new THREE.BufferAttribute(mag, 1)); const su = { k: { value: 1 } };
-  const stars = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: su, transparent: true, depthWrite: false, vertexShader: 'attribute float mag;varying float m;uniform float k;void main(){m=mag;gl_PointSize=(1.1+mag*2.2)*k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float m;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.86,.92,1.),(.16+m*.8)*smoothstep(.5,.1,d));}' })); stars.frustumCulled = false; stars.position.z = -5000; scene.add(stars);
-  let speed = 6, wide = 1; const wrap = (d) => ((d + 540) % 360) - 180;
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('mag', new THREE.BufferAttribute(mag, 1)); const su = { k: { value: 1 }, a: { value: 1 } };
+  const stars = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: su, transparent: true, depthWrite: false, vertexShader: 'attribute float mag;varying float m;uniform float k;void main(){m=mag;gl_PointSize=(1.1+mag*2.2)*k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float m;uniform float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.86,.92,1.),(.16+m*.8)*a*smoothstep(.5,.1,d));}' })); stars.frustumCulled = false; stars.position.z = -5000; scene.add(stars);
+  let speed = 6, wide = 1, dim = 1; const wrap = (d) => ((d + 540) % 360) - 180;
   return {
-    at, ids: Object.keys(PLACES), speed: (v) => { speed = v; },
+    at, ids: Object.keys(PLACES), speed: (v) => { speed = v; }, /** Quanto si vedono le stelle: dietro ai testi devono quasi sparire. */ stars: (v) => { dim = v; },
     /** Porta una pista davanti, sul suo pianeta; gli altri, e tutti senza nome, girano da soli. */
     look(id) { for (const g of globes) g.goal = g.places[id] ?? null; },
     resize(w, h, k) { cam.right = wide = w; cam.bottom = -h; cam.updateProjectionMatrix(); stars.scale.set(w, h, 1); gl.setPixelRatio(1); gl.setSize(Math.round(w * k), Math.round(h * k), false); su.k.value = k; },
     frame(dt) {
-      t.value += dt; const a = 1 - Math.exp(-dt * 3.2);
+      t.value += dt; su.a.value += (dim - su.a.value) * (1 - Math.exp(-dt * 4)); const a = 1 - Math.exp(-dt * 3.2);
       for (const g of globes) {
         if (g.goal) { g.lon += wrap(g.goal[1] - g.lon) * a; g.lat += (g.goal[0] - g.lat) * a; } else { g.lon -= speed * dt; g.lat += (12 - g.lat) * a * 0.5; }
         const { x, y, r } = g.at; g.body.rotation.set(g.lat * Math.PI / 180, -g.lon * Math.PI / 180, 0); for (const o of [g.body, g.air]) { o.visible = x + r * 1.3 > 0 && x - r * 1.3 < wide; o.position.x = x; o.position.y = -y; o.scale.setScalar(r); } // chi è fuori dallo schermo non si disegna

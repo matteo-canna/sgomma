@@ -14,9 +14,9 @@
 </head>
 <body>
   <main id="door" class="screen" hidden>
+    <button type="button" class="slab" id="toHome" hidden>Indietro</button>
     <h1>Sgomma</h1>
     <div class="fields">
-      <button type="button" class="slab" id="toHome" hidden>Indietro</button>
       <h2>Entra in una partita</h2>
       <button type="button" class="go" id="shoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM14 14h2v2"/></svg>Inquadra il QR</button>
       <form id="typed"><label for="room">Oppure scrivi il codice</label><div><input id="room" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="doorNote"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div></form>
@@ -43,7 +43,7 @@
 
   <main id="wait" class="screen" data-tab="race" hidden>
     <div class="stage" id="me"><button type="button" id="dye" hidden><i></i>Colore</button><b class="num"></b><img class="kart" alt=""><canvas id="spin" aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div>
-    <div id="body">
+    <div id="body" tabindex="0" role="region" aria-label="Contenuto">
       <section id="race">
         <h2 id="waitTitle"></h2>
         <p id="waitText"></p>
@@ -124,7 +124,7 @@
       </div>
       <div id="right">
         <div id="item" class="btn"><i></i><span></span><em>Tieni premuto<br>per derapare</em><b></b></div>
-        <div id="horn" class="btn" aria-label="Clacson"><i></i><span><svg viewBox="0 0 64 64"><path d="M22 28c14 0 23-5 29-18 2-3 6-2 6 2v40c0 4-4 5-6 2-6-13-15-18-29-18z" fill="currentColor"/><circle cx="14" cy="32" r="11" fill="currentColor"/></svg></span></div>
+        <div id="horn" class="btn" role="button" aria-label="Clacson"><i></i><span><svg viewBox="0 0 64 64"><path d="M22 28c14 0 23-5 29-18 2-3 6-2 6 2v40c0 4-4 5-6 2-6-13-15-18-29-18z" fill="currentColor"/><circle cx="14" cy="32" r="11" fill="currentColor"/></svg></span></div>
       </div>
       <div id="top"><b id="pos"></b><span id="lap"></span><span id="mate" hidden></span><i id="dot"></i></div>
       <div id="lights" hidden><i></i><i></i><i></i></div>

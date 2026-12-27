@@ -38,8 +38,8 @@ export function makeCosmo(box, { map = 2048, most = 1.5 } = {}) {
   return {
     win, name,
     /** Si sposta alla schermata. `id`: il pianeta in primo piano. `snap`: senza movimento. `dive`: ci si tuffa. Restituisce una promessa: è arrivato. */
-    go(f, { id = who, snap = false, dive = false, time = 1.15, speed = 4 } = {}) {
-      place = f; if (at[id]) who = id; from = { at: copy(), clip }; to = where(f); curve = dive ? fall : slow; sec = time; swell = 1; planet.speed(speed); arrive(); grow = 60;
+    go(f, { id = who, snap = false, dive = false, time = 1.15, speed = 4, stars = 1 } = {}) {
+      place = f; if (at[id]) who = id; from = { at: copy(), clip }; to = where(f); curve = dive ? fall : slow; sec = time; swell = 1; planet.speed(speed); planet.stars(stars); arrive(); grow = 60;
       if (snap || calm.matches || !on) { k = 1; set(to); ask(); return Promise.resolve(); } k = 0; ask(); return new Promise((ok) => { arrive = ok; });
     },
     /** Porta una pista davanti; senza nome il pianeta gira da solo. */

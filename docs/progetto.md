@@ -140,3 +140,4 @@
 - **Dal pianeta alla pista:** tuffo, lampo, buio col tracciato e il nome mentre si prepara il mondo. Il telefono si tuffa insieme al Mac (`st.dive`).
 - **Lilita One** resta solo dentro la scena 3D (striscione, targhe dei kart).
 - **La schermata d'avvio dell'app Mac** (`electron/avvio.html`) ha ancora l'aspetto vecchio: cambia solo con un DMG nuovo.
+- **Leggibilità:** in gara ogni scritta ha un fondo scuro; dietro ai testi le stelle si smorzano (`stars` in `cosmo.go`); da cinque schermi in su restano nome e giro, in misure compensate da `--px`; il QR piccolo si apre con un clic; nelle finestre lunghe scorre la lista e «Indietro» resta in vista. Il telefono coricato ha le sue misure in fondo a `telefono.css`.
