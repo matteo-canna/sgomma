@@ -7,12 +7,12 @@ import { countUp, kick } from './vivo.js';
 import QRCode from 'qrcode';
 import { ITEMS, SPLATS } from './art.js';
 import { lines } from './contenuti/index.js';
-import { modeData, prizeTexts, songFor, songs, standEvents, teamNames } from './contenuti/schermo.js';
+import { modeData, prizeTexts, standEvents, teamNames } from './contenuti/schermo.js';
 import postcard from './contenuti/cartolina.json' with { type: 'json' };
 import waiting from './contenuti/attesa.json' with { type: 'json' };
 import lists from './contenuti/sfide.json' with { type: 'json' };
 import lessons from './contenuti/allenamento.json' with { type: 'json' };
-import { clickAll, engine, hurry, music, musicTick, play, playAt, rub, setVolume, tap, unlock } from './game/audio.js';
+import { clickAll, engine, opening, play, playAt, rub, setVolume, tap, unlock } from './game/audio.js';
 import { makeEar, voiceOf } from './game/ascolto.js';
 import { addStats, addVotes, awards, closeStats, forAlbum, funniest } from './game/awards.js';
 import { CHARS, charById } from './game/characters.js';
@@ -89,7 +89,7 @@ const free = () => phase === 'lobby' || phase === 'end';
 let solo = null; // corsa contro il proprio record: { key, old, trail, rec, slot }
 let home = null; // la pista della sala, a cui si torna dopo lo stadio
 let tape = null, film = null; // registrazione dell'arrivo e replay in corso (fase «replay»)
-function setMode(m) { if (!free() || cupOn()) return; if (!MODES[m]) return; mode = m; ls('sgomma.modo', mode); play('conferma', 'votato'); if (phase === 'lobby') music(pairs() ? 'coppie' : 'attesa'); refresh(); }
+function setMode(m) { if (!free() || cupOn()) return; if (!MODES[m]) return; mode = m; ls('sgomma.modo', mode); play('conferma', 'votato'); refresh(); }
 function setLevel(n) { if (!free() || !LEVELS[n]) return; skill = n; ls('sgomma.computer', LEVELS[n].id); play('conferma', 'votato'); refresh(); }
 function setBots(n) { if (!free() || !Number.isInteger(n) || n < 0 || n >= MAX_KARTS) return; bots = n; ls('sgomma.bot', String(n)); play('conferma', 'votato'); refresh(); }
 /** Quanti computer correranno davvero con `people` persone: a squadre si completa a numero pari, almeno due contro due; corona e patata vogliono almeno due kart. */
@@ -334,7 +334,7 @@ function space() {
 function demo() {
   setSolo(null); stopFilm(); tape = null; endCeremony(); school = null; stand = null; feud = null; dares.clear();
   if (track.arena) track = home ?? trackOf(TRACK_IDS[0]); fresh = [];
-  phase = 'lobby'; given = penalty = null; shownRule = null; closeSheets(); results = null; evening = null; cup = null; winner = null; sides = null; stage = 'scelta'; hush(); music(pairs() ? 'coppie' : 'attesa');
+  phase = 'lobby'; given = penalty = null; shownRule = null; closeSheets(); results = null; evening = null; cup = null; winner = null; sides = null; stage = 'scelta'; hush(); opening(true);
   for (const p of players.values()) { p.wait = false; p.ready = false; p.planet = null; } macVote = null;
   gather(); setViews(); sweep(); refresh(); space();
 }
@@ -371,7 +371,7 @@ function goSchool() {
   track = trackOf('prato');
   race = makeRace(track, ps.map((p) => ({ char: p.char, name: p.name, human: true, aid: p.aid })), { laps: Infinity, caos: 1 });
   race.karts.forEach((k, i) => { k.pid = ps[i].pid; k.look = worn(k.char, ps[i].look); });
-  setSolo(null); tape = null; endCeremony(); stand = null; feud = null; school = makeSchool(race); phase = 'count'; lastCount = 4; hush(); music('attesa'); scene.setRace(race); setViews(); refresh(); wakeUi();
+  setSolo(null); tape = null; endCeremony(); stand = null; feud = null; school = makeSchool(race); phase = 'count'; lastCount = 4; hush(); opening(false); scene.setRace(race); setViews(); refresh(); wakeUi();
 }
 
 let starting = false;
@@ -399,7 +399,7 @@ async function launch(asCup, plan) {
   const id = trackById(forced)?.id ?? set?.pista ?? pickTrack(TRACK_IDS, votes(), played), again = played.filter((x) => x === id).length;
   const pitch = !!MODES[now].arena; if (pitch) { home = track.arena ? home : track; track = trackOf(STADIUM.id); } else { track = trackOf(id, forced ? '' : ['', '~specchio', '~notte'][again % 3]); played.push(id); if (played.length > 12) played.shift(); }
   await curtain.title(track.name, cupOn() ? `${isGp() ? cup.plan.nome : 'Torneo'}: gara ${cup.race + 1} di ${cup.of}` : MODES[now].name, pitch ? '' : track.base);
-  await scene.ready(track); if (!free()) return; // il mondo si costruisce dietro la bandiera, senza fermare musica e telefoni
+  await scene.ready(track); if (!free()) return; // il mondo si costruisce dietro la bandiera, senza fermare sigla e telefoni
   for (const p of players.values()) p.vote = null;
   const rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id));
   // Il computer parte davanti, le persone dietro: più sorpassi fin da subito.
@@ -411,7 +411,7 @@ async function launch(asCup, plan) {
   const table = ranking(series).map((r) => r.pid).filter((id) => ps.some((p) => p.pid === id)), level = (id) => (table.length < 2 || !table.includes(id) ? 0.5 : 1 - table.indexOf(id) / (table.length - 1));
   dares = pickDares({ people: ps.map((p) => ({ pid: p.pid, char: p.char, level: level(p.pid) })), teams: line ? [0, 1].map((t) => ps.filter((p) => line.teams.get(p.pid) === t).map((p) => p.pid)).filter((t) => t.length === 2) : [], lists, night, used: dared, track, mode: now });
   results = null; evening = null; winner = null; sides = line && names; phase = 'count'; lastCount = 4;
-  hush(); tuner.restart(); music(songs[now] && now !== 'coppie' ? now : songFor(track.base)); scene.setRace(race); setSolo(now === 'gara' && ps.length === 1 && laps() === LAPS ? race.karts.find((k) => k.human) : null); setViews(); refresh(); wakeUi();
+  hush(); tuner.restart(); opening(false); scene.setRace(race); setSolo(now === 'gara' && ps.length === 1 && laps() === LAPS ? race.karts.find((k) => k.human) : null); setViews(); refresh(); wakeUi();
 }
 /** Chi corre da solo ha accanto il suo giro migliore su questa pista. */
 function setSolo(k) {
@@ -467,7 +467,6 @@ function endRace() {
   $('boards').classList.toggle('many', Math.max(rows.length, evening.length) > 5); $('boards').classList.toggle('crowd', Math.max(rows.length, evening.length) > 8); $('boards').classList.toggle('horde', Math.max(rows.length, evening.length) > 12);
   if (won) podium(total ? board.map((r) => ({ ...r, team: teamOf(r) })) : board, total);
   star = won ? race.karts.find((k) => (board[0].pid ? k.pid === board[0].pid : k.char === board[0].char))?.slot ?? 0 : rows[0].slot;
-  music('arrivo', 'attesa');
   $('table').replaceChildren(...results.map((r, i) => { const li = document.createElement('li'); li.style.cssText = `--n:${i};--c:${shade(r.char).color}`; li.innerHTML = `<b>${i + 1}º</b>${FACES[r.char]}${r.team === null ? '' : badge(r.team)}<span></span>${r.cpu ? '<u class="cpu">CPU</u>' : ''}<span></span><em>${r.pts ? `+${r.pts}` : ''}${r.dare ? '<small>+1 sfida</small>' : ''}</em>`; const [a, b] = li.querySelectorAll('span'); a.textContent = r.name; b.textContent = r.time; return li; }));
   $('rank').replaceChildren(...evening.map((r, i) => { const li = document.createElement('li'); li.style.cssText = `--n:${i + 2};--c:${shade(r.char).color}`; li.innerHTML = `<b>${i + 1}º</b>${FACES[r.char]}<span></span><em>${r.pts}</em>`; li.querySelector('span').textContent = r.name; return li; }));
   kick($('end'), 'in'); countUp($('rank').querySelectorAll('em')); for (const ms of [500, 1300, 2300]) setTimeout(() => { if (phase === 'end' && !ceremony) { const k = race.karts[star]; scene.confetti(k.x, 3.4, k.z, 60); play('coriandoli'); } }, ms);
@@ -492,7 +491,7 @@ function showPrizes() {
   if (ceremony) return ceremony.at < given.length - 1 ? nextPrize() : endCeremony(true);
   given = awards(night, prizeTexts).slice(0, 16); if (!given.length) return;
   // Sul palco salgono quattro kart per volta, ognuno col vestito di chi lo guida.
-  ceremony = { at: -1, group: -1, race: null, timers: [] }; $('awards').hidden = false; $('awards').className = 'sheet live'; document.body.classList.add('ceremony'); music(songs.cerimonia ? 'cerimonia' : 'premi', 'premi'); nextPrize();
+  ceremony = { at: -1, group: -1, race: null, timers: [] }; $('awards').hidden = false; $('awards').className = 'sheet live'; document.body.classList.add('ceremony'); nextPrize();
 }
 function stageFor(g) {
   const who = given.slice(g * 4, g * 4 + 4), rest = CHARS.filter((c) => !who.some((a) => a.char === c.id)), cast = [0, 1, 2, 3].map((i) => (who[i] ? { char: who[i].char, look: worn(who[i].char, players.get(who[i].pid)?.look) } : { char: rest[i].id, look: worn(rest[i].id) }));
@@ -508,7 +507,7 @@ function nextPrize() {
 }
 function endCeremony(back = false) {
   $('awards').hidden = true; document.body.classList.remove('ceremony'); const c = ceremony; if (!c) return; c.timers.forEach(clearTimeout); ceremony = null; race = c.race ?? race;
-  if (back) { scene.setRace(race); setViews(); music('attesa'); refresh(); }
+  if (back) { scene.setRace(race); setViews(); refresh(); }
 }
 const hidePrizes = () => endCeremony(true);
 /** « Marmitte 17 – 8 Freni a mano ». */
@@ -656,7 +655,6 @@ function frame(now) {
   requestAnimationFrame(frame);
   const real = (now - last) / 1000, dt = Math.min(0.1, real); last = now; acc += dt;
   if (phase !== 'lobby') tuner.frame(real, scene.gpu());
-  musicTick();
   const inputs = [];
   for (const p of players.values()) { const k = kartOf(p); if (k) inputs[k.slot] = p.input; }
   if (phase === 'lobby' || ceremony) { hall.tick(now); acc = 0; }
@@ -695,7 +693,7 @@ function match(e, who, human) {
   if (e.type === 'puff') { scene.gust(e.x, e.z); return true; }
   if (e.type === 'thud' || e.type === 'reset') return true;
   if (e.type === 'golden') { bigText('Gol d\'oro!'); all((k) => note(k, 'Chi segna vince!', 2.4)); return true; }
-  if (e.type === 'lastcall') { hurry(); all((k) => note(k, 'Ultimi 30 secondi!', 2.2)); return true; }
+  if (e.type === 'lastcall') { all((k) => note(k, 'Ultimi 30 secondi!', 2.2)); return true; }
   if (e.type === 'save') { note(who, 'Che parata!', 1.4); say('parata', who.name, race.time); if (human) fx(e.slot, 'block'); return true; }
   if (e.type === 'goal') {
     bigText(e.own ? 'Autogol!' : 'Gol!'); for (const x of [-7, 0, 7]) scene.confetti(x, 6, Math.sign(e.z) * (FIELD.L - 3), 45);
@@ -716,7 +714,7 @@ function events() {
     if (e.type === 'miniwarn') { for (const k of race.karts) fx(k.slot, 'mini'); continue; }
     if (e.type === 'miniend') continue;
     if (e.type === 'crownback') { for (const k of race.karts) note(k, 'La corona è davanti!'); continue; }
-    if (e.type === 'lastcall') { hurry(); if (race.mode === 'stelle') bigText('x2'); continue; }
+    if (e.type === 'lastcall') { if (race.mode === 'stelle') bigText('x2'); continue; }
     if (e.type === 'timeup') { bigText('Stop!'); continue; }
     if (e.type === 'crown') { say('corona', who.name, race.time); note(who, 'Corona presa!'); }
     if (e.type === 'crownlost') { say('coronapersa', who.name, race.time); note(who, 'Corona persa!'); }
@@ -741,7 +739,7 @@ function events() {
     if (e.type === 'push' && human) say('spinta', race.karts[e.slot].name, race.time);
     if (e.type === 'glue' && human) say('colla', race.karts[e.slot].name, race.time);
     if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say(e.by === 'pacco' ? e.by : 'colpito', name, race.time); else say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); }
-    if (e.type === 'lap') { const k = race.karts[e.slot]; k.lapMsg = 1.8; if (human && k.lap === race.laps && race.laps > 1) { hurry(); say('ultimogiro', k.name, race.time); } }
+    if (e.type === 'lap') { const k = race.karts[e.slot]; k.lapMsg = 1.8; if (human && k.lap === race.laps && race.laps > 1) say('ultimogiro', k.name, race.time); }
     if (e.type === 'finish' && race.karts[e.slot].place === 1) say('vittoria', race.karts[e.slot].name, race.time);
     if (human && ['hit', 'pickup', 'boost', 'land', 'shrink', 'paint', 'dizzy', 'block', 'glue', 'push', 'crown', 'crownlost', 'star', 'starlost', 'robbed', 'steal', 'blown', 'tow', 'use'].includes(e.type)) fx(e.slot, e.type);
   }
@@ -793,7 +791,7 @@ function refresh() {
 setInterval(() => { sweep(); refresh(); }, 3000);
 $('start').onclick = () => { unlock(); go(); }; $('toSteps').onclick = () => { unlock(); goStep('scelta'); };
 /** Le schede di scelta: si aprono sul primo pulsante, si chiudono anche con Esc. */
-function closeSheets() { for (const id of ['cups', 'modes', 'season', 'pins']) $(id).hidden = true; if (seasonMusic) { seasonMusic = false; if (free()) music(pairs() && phase === 'lobby' ? 'coppie' : 'attesa'); } }
+function closeSheets() { for (const id of ['cups', 'modes', 'season', 'pins']) $(id).hidden = true; }
 function openSheet(id) { unlock(); closeSheets(); $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('button')).focus({ preventScroll: true }); }
 $('cup').onclick = () => openSheet('cups');
 $('modeList').replaceChildren(...MODE_IDS.map((id) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<b>${MODES[id].name}</b><small>${MODES[id].brief}</small><em>${{ gara: '3 giri', coppie: 'A squadre', corona: '2 minuti', stelle: '90 secondi', pazza: '3 giri', patata: '2 minuti', calcio: 'A squadre' }[id]}</em>`; b.onclick = () => { closeSheets(); setMode(id); $('mode').focus({ preventScroll: true }); }; return b; }));
@@ -819,8 +817,7 @@ function paintSeason() {
   line($('seasonTimes'), TRACKS.map((t) => { const r = season.records[t.id]; return [`<i style="background-image:url(${img(t.id)})"></i><span data-t></span><small data-t></small><em data-t></em>`, [t.name, r?.name ?? '', r ? clock(r.t) : '–']]; }));
   line($('seasonTitles'), TITLES.map((t) => { const who = all.filter((p) => p.titles.includes(t.id)), near = all.map((p) => ({ p, n: titleProgress(p, t) })).sort((a, b) => b.n - a.n)[0]; return [`<div class="${who.length ? 'got' : ''}"><b data-t></b><small data-t></small><u style="transform:scaleX(${who.length ? 1 : (near?.n ?? 0) / t.quanto})"></u></div>`, [t.nome, who.length ? who.map((p) => p.name).slice(0, 4).join(', ') : t.testo]]; }));
 }
-let seasonMusic = false;
-$('seasonOpen').onclick = () => { paintSeason(); openSheet('season'); seasonMusic = true; music('campionato'); }; $('seasonClose').onclick = closeSheets;
+$('seasonOpen').onclick = () => { paintSeason(); openSheet('season'); }; $('seasonClose').onclick = closeSheets;
 $('saveClip').onclick = () => { if (!clip) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([clip.bytes], { type: clip.type })); a.download = fileName(clip.type); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
 $('prizes').onclick = $('awardsNext').onclick = () => { unlock(); showPrizes(); }; $('awardsClose').onclick = () => { unlock(); endCeremony(true); };
 // Un tocco per sbaglio non deve cancellare la serata: serve la conferma. Il campionato vecchio resta da parte.

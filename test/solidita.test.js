@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEVELS, makeTuner, pixelRatio } from '../src/game/quality.js';
 import { makeCaster } from '../src/game/comment.js';
-import { makePlayer, pitch } from '../src/game/music.js';
-import { commentary, songFor, songs, sounds } from '../src/contenuti/schermo.js';
+import { commentary, sounds } from '../src/contenuti/schermo.js';
 import { MOVER_NAMES, TRACKS } from '../src/game/tracks.js';
 import { FEEL, feel, makeLead, makeTilt } from '../src/pad/steer.js';
 
@@ -60,27 +59,14 @@ test('anticipo: anche sullo stesso Wi-Fi (20 ms) lo sterzo arriva più vicino al
   for (let t = 0; t < 6; t += 0.0083) { const s = lead(hand(t), t, delay); if (t > 0.5) { raw += Math.abs(hand(t) - hand(t + delay)); fixed += Math.abs(s - hand(t + delay)); } }
   console.log(`errore ${raw.toFixed(1)} -> ${fixed.toFixed(1)}`); assert.ok(fixed < raw * 0.5);
 });
-test('musica: ogni nota una volta per giro, a tempo, più svelta all\'ultimo giro', () => {
-  assert.equal(Math.round(pitch('A4')), 440); assert.equal(Math.round(pitch('C5')), 523); assert.equal(Math.round(pitch('Bb3')), 233);
-  const T = (n) => ({ onda: 'square', volume: 0.1, note: n }), list = { gara: { bpm: 120, battute: 1, tracce: [T([[0, 'A4', 1], [2.5, 'C5', 1]])], ultimoGiro: { bpm: 240, traccia: T([[1, 'E5', 1]]) } }, fine: { bpm: 120, battute: 1, tracce: [T([[0, 'G4', 1]])], ultimoGiro: null } };
-  let now = 0; const log = [], p = makePlayer((f, l, o) => log.push([Math.round(f), +(now + o.at).toFixed(3)]), () => now, list);
-  const run = (sec) => { for (const end = now + sec; now < end; now += 1 / 60) p.tick(); };
-  p.set('gara'); run(3.8);
-  assert.deepEqual(log, [[440, 0], [523, 1.25], [440, 2], [523, 3.25]]);
-  log.length = 0; p.hurry(); run(2); assert.ok(log.filter(([f]) => f === 659).length >= 1); assert.ok(log.length >= 5);
-  log.length = 0; p.set('fine', 'gara'); run(3); assert.equal(log.filter(([f]) => f === 392).length, 1); assert.ok(log.some(([f]) => f === 440));
-  p.set('manca'); p.tick(); p.set('manca', 'gara'); log.length = 0; run(0.5); assert.ok(log.length);
-});
-
 test('telecronaca: non si accavalla e dà la precedenza ai momenti forti', () => {
   const said = [], say = makeCaster((t) => said.push(t), { lines: { sorpasso: ['{nome} 1', '{nome} 2'], vittoria: ['Vince {nome}'] }, rng: () => 0 });
   assert.ok(say('sorpasso', 'Anna', 0)); assert.ok(!say('sorpasso', 'Luca', 2)); assert.ok(say('vittoria', 'Luca', 3)); assert.ok(!say('sorpasso', 'Anna', 4)); assert.ok(say('sorpasso', 'Anna', 9)); assert.ok(!say('manca', 'Anna', 99));
   assert.deepEqual(said, ['Anna 1', 'Vince Luca', 'Anna 2']);
 });
 
-test('contenuti: ogni pista ha musica, verso e nome per il suo ostacolo', () => {
-  for (const t of TRACKS) { assert.ok(songs[songFor(t.id)], t.id); assert.ok(sounds[{ palla: 'neve' }[t.mover] ?? t.mover], t.mover); assert.ok(MOVER_NAMES[t.mover], t.mover); }
-  for (const id of ['attesa', 'arrivo']) assert.ok(songs[id]);
+test('contenuti: ogni pista ha verso e nome per il suo ostacolo', () => {
+  for (const t of TRACKS) { assert.ok(sounds[{ palla: 'neve' }[t.mover] ?? t.mover], t.mover); assert.ok(MOVER_NAMES[t.mover], t.mover); }
   for (const id of ['conto1', 'conto2', 'conto3', 'via']) assert.ok(sounds[id].every((n) => !n.ritardo), id);
 });
 test('telecronaca: nessun segnaposto o nome vuoto resta sullo schermo', () => {
