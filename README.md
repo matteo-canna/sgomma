@@ -48,7 +48,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 | `npm run dist:mac` | Crea il DMG |
 
 ## Pubblicare un aggiornamento
-1. `npm version 2.2.1 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
+1. `npm version 2.2.2 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
 2. `npm test`, poi `npm run deploy`: pubblica insieme il sito e il pacchetto per le app Mac. Il pacchetto deve restare sotto 25 MiB (limite di Cloudflare per file): oltre, la compilazione si ferma prima di pubblicare.
    Lo fa anche Cloudflare da solo (Workers Builds, collegato a questo repository): a ogni novità in `main` lancia `npm test` e poi `npm run pubblica`, che pubblica solo se il numero di versione è più alto di quello online.
 3. Alla prossima apertura ogni app scarica la versione nuova e riparte. Se è senza rete, o il file è rovinato, parte con quella che ha.
