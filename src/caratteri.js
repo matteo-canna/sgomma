@@ -8,7 +8,7 @@ async function ready(family, url, more) {
   let n = 0; await insist(async () => { const u = n++ ? `${url}?prova=${n}` : url; document.fonts.add(await new FontFace(family, `url(${u})`, more).load()); }).catch(() => {});
 }
 const text = () => ready('Saira Variable', saira, { weight: '100 900', stretch: '50% 125%' });
-/** Per il telefono: solo l'interfaccia. */
-export const fonts = () => text();
+/** Per il telefono: interfaccia e carattere del titolo 3D. */
+export const fonts = () => Promise.all([text(), ready('Lilita One', lilita, { weight: '400' })]);
 /** Per il Mac: anche il carattere dipinto nella scena. */
-export const allFonts = () => Promise.all([text(), ready('Lilita One', lilita, { weight: '400' })]);
+export const allFonts = () => fonts();
