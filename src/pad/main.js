@@ -239,7 +239,7 @@ function render() {
   document.documentElement.style.setProperty('--me', c.color); stage.style.setProperty('--deep', c.dark);
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
-    if ($('drive').hidden) { match.shut(); if ($('dress') && !$('dress').hidden) $('dress').querySelector('.foot .slab').click(); was = phase; display.clear(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
+    if ($('drive').hidden) { match.shut(); if ($('dress') && !$('dress').hidden) $('dress').querySelector('.foot .slab').click(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
     if ($('face').dataset.k !== you.char) { $('face').dataset.k = you.char; $('face').innerHTML = FACES[you.char]; }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
     display.place(phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : st.score ? `${st.score[you.team]}–${st.score[1 - you.team]}` : `${you.pos}º`, phase === 'race' && !st.school && !st.score ? you.pos : 0);
@@ -398,7 +398,7 @@ const range = () => Math.min(90, W * 0.11);
 $('drive').addEventListener('pointerdown', (e) => {
   e.preventDefault(); $('drive').setPointerCapture?.(e.pointerId);
   const p = local(e);
-  if (hold.swap ? p.x > W * 0.52 : p.x < W * 0.48) { if (steerTouch.id === null && !(tilting && felt)) { steerTouch.id = e.pointerId; steerTouch.x0 = p.x; hinted ||= setTimeout(() => { $('hint').hidden = true; }, 1600); } } else rightTouches.set(e.pointerId, pressed(p));
+  if (hold.swap ? p.x > W * 0.52 : p.x < W * 0.48) { if (!(tilting && felt)) { /* comanda sempre l'ultimo pollice: uno rimasto appeso non blocca lo sterzo */ input.s = 0; steerTouch.id = e.pointerId; steerTouch.x0 = p.x; hinted ||= setTimeout(() => { $('hint').hidden = true; }, 1600); } } else rightTouches.set(e.pointerId, pressed(p));
   refresh();
 });
 $('drive').addEventListener('pointermove', (e) => {
@@ -418,6 +418,8 @@ const up = (e) => {
   refresh();
 };
 $('drive').addEventListener('pointerup', up); $('drive').addEventListener('pointercancel', up);
+// Nessun dito sul vetro: qualunque cosa sia andata persa, lo sterzo torna dritto e il tasto si alza.
+for (const t of ['touchend', 'touchcancel']) document.addEventListener(t, (e) => { if (!e.touches.length && (steerTouch.id !== null || rightTouches.size)) { release(); push(); } });
 function release() { steerTouch.id = null; rightTouches.clear(); clearTimeout(holding); holding = null; input.s = 0; input.b = false; $('item').classList.remove('slide'); for (const k of BUTTONS) $(k).classList.remove('on'); display.steer(0); display.pedals(false, false); }
 for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (!$('drive').hidden && !e.target.closest?.('#tune')) e.preventDefault(); }, { passive: false });
