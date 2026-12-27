@@ -530,19 +530,22 @@ function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) 
 function prefs() { $('prefsBody').append($('options')); $('options').hidden = false; $('audio').hidden = $('change').hidden = $('wire').hidden = true; paintAids(); paintCtl(); show('prefs'); $('prefsBody').scrollTop = 0; }
 $('prefsClose').onclick = () => { $('options').hidden = true; $('change').hidden = $('wire').hidden = false; tilt = makeTilt(); home(); };
 $('toHome').onclick = () => home();
+/** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
+const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);
+function wasDriving() { try { const [room, at] = (sessionStorage.getItem(DRIVING) ?? '').split(' '); return isCode(code) && room === code && Date.now() - at < 60000; } catch { return false; } }
 async function open() {
   try { accounts = await findAccounts(); } catch (e) { console.warn('Profili non disponibili:', e.message); }
   if (!accounts) { if (isCode(code)) enter(code); else door(); return; }
   $('change').textContent = 'Esci dalla partita'; $('toHome').hidden = false;
   entrance = makeEntrance({
     register: async () => { await accounts.openRegister({ customize }); begin(); },
-    login: async () => { const p = await accounts.openLogin(); if (!p) return; wearProfile(p); if (isCode(code)) enter(code); else home(); },
+    login: async () => { const p = await accounts.openLogin(); if (!p) return; wearProfile(p); home(); },
     profile: async () => { const made = await customize(me); if (!made) return; try { wearProfile(await accounts.save(made)); home(); } catch { $('net').textContent = 'Profilo non salvato: controlla la rete e riprova.'; $('net').hidden = false; setTimeout(() => { $('net').hidden = true; }, 4000); } },
-    prefs, multi: () => door(),
+    prefs, multi: () => (isCode(code) ? enter(code) : door()), // chi viene dal QR non riscrive il codice
     // Il profilo resta: per rientrare basta il PIN. Le scelte non ancora salvate si fermano qui, o finirebbero su chi entra dopo.
     leave: async () => { clearTimeout(keeping); me = null; begin(); await accounts.logout(); },
   });
   let p = null; try { p = await accounts.current(); } catch (e) { console.warn('Profilo non letto:', e.message); }
-  if (!p) return begin(); wearProfile(p); if (isCode(code)) enter(code); else home();
+  if (!p) return begin(); wearProfile(p); if (wasDriving()) enter(code); else home();
 }
 open();

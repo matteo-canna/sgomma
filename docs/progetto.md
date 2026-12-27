@@ -106,6 +106,6 @@
 - **Per provare:** `npm run dev`, oppure `SGOMMA_PROFILI=/percorso/profili.json npm run serve`. Senza quella variabile i profili restano in memoria.
 
 ## Ingresso del telefono con i profili
-- **Schermate** (`src/pad/ingresso.js`): prima schermata (Accedi, Registrati), home (Profilo, Impostazioni, Cambia giocatore, Single player, Multiplayer). Chi è già in una partita ci torna da Opzioni, «Esci dalla partita». `profilo.js` è la personalizzazione. Niente ospiti: chi arriva dal QR senza profilo si registra, accede e poi entra in quella partita.
+- **Schermate** (`src/pad/ingresso.js`): prima schermata (Accedi, Registrati), home (Profilo, Impostazioni, Cambia giocatore, Single player, Multiplayer). Chi è già in una partita ci torna da Opzioni, «Esci dalla partita». `profilo.js` è la personalizzazione. Niente ospiti: chi arriva dal QR senza profilo si registra e accede. Dopo l'accesso si apre sempre la home, anche dal QR: Multiplayer porta a quella partita senza riscrivere il codice. Solo chi stava guidando e ricarica la pagina entro un minuto torna subito in gara.
 - **Registrazione, lista e PIN** stanno in `src/pad/accesso.js`: vedi sopra.
 - **Demo:** `public/demo.mp4`, 8 secondi senza audio. Non entra nel pacchetto di aggiornamento, perché le app installate rifiutano i video: lì si vede la foto.
