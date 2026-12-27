@@ -93,3 +93,8 @@
 - **Bomba:** resta ferma. Scoppia quando un avversario arriva a 3 m, oppure da sola dopo 4 secondi (`FUSE`); chi la posa è al sicuro solo per il primo secondo.
 - **Pacco Finto:** sembra una scatola, ma ha il punto interrogativo a testa in giù. Chi lo prende fa testacoda e chi l'ha posato riceve una spinta. Fra i computer lo riconoscono solo furbi e prudenti (`wary`).
 - **Probabilità:** gli oggetti da lasciare dietro toccano soprattutto a chi è davanti; chi è ultimo riceve più turbo e razzi.
+
+## Ingresso del telefono con i profili
+- **Schermate** (`src/pad/ingresso.js`): prima schermata (Accedi, Registrati), home (Profilo, Impostazioni, Single player, Multiplayer). `profilo.js` è la personalizzazione. Niente ospiti: chi arriva dal QR senza profilo si registra, accede e poi entra in quella partita.
+- **Registrazione, lista e PIN** stanno in `src/pad/accesso.js`. Finché il file non c'è, in sviluppo si usa `accesso-finto.js` e nel gioco pubblicato resta l'ingresso di prima.
+- **Demo:** `public/demo.mp4`, 8 secondi senza audio. Non entra nel pacchetto di aggiornamento, perché le app installate rifiutano i video: lì si vede la foto.
