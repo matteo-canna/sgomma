@@ -63,7 +63,7 @@ export function* worldSteps(track) {
   }
 
   // Piste con i saliscendi: il terreno ha una sua forma e tutto ciò che sta per terra ci si appoggia. Sulle altre `ground` è zero.
-  const hills = track.flat ? null : yield* makeTerrain(track, land2.low ?? land2, vn, { cx, cz, span, calm: [1, -1].map((s) => ({ ...track.at(34, s * (wall + 11)), r: 30 })), lake, steep: W.ground.kind === 'erba' ? undefined : W.ground.kind === 'neve' ? [0.84, 0.9, 1.02] : [0.88, 0.8, 0.78] }), ground = hills?.ground ?? (() => 0), rest = (list) => (hills ? list.map((o) => ({ ...o, y: (o.y ?? 0) + ground(o.x, o.z) })) : list);
+  const hills = track.flat ? null : yield* makeTerrain(track, land2.low ?? land2, vn, { cx, cz, span, calm: [1, -1].map((s) => ({ ...track.at(34, s * (wall + 11)), r: 30 })), lake, steep: W.ground.kind === 'erba' ? undefined : W.ground.kind === 'neve' ? [0.84, 0.9, 1.02] : [0.88, 0.8, 0.78] }), ground = hills?.ground ?? (() => 0), rest = (list) => (hills ? list.map((o) => ({ ...o, y: (o.y ?? 0) + (o.road ?? ground(o.x, o.z)) })) /* `road`: quota già nota, sul sovrappasso */ : list);
   if (hills?.wet) { P = land2.read(hills.wet); wet = new THREE.DataTexture(Uint16Array.from(hills.wet, (v) => THREE.DataUtils.toHalfFloat(Math.max(-4, Math.min(4, v)))), land2.n, land2.n, THREE.RedFormat, THREE.HalfFloatType); wet.magFilter = wet.minFilter = THREE.LinearFilter; wet.needsUpdate = true; }
 
   // Gli oggetti ripetuti si dividono in riquadri: quelli fuori vista non si disegnano.
@@ -112,7 +112,7 @@ export function* worldSteps(track) {
   for (const s of A ? [] : [-1, 1]) {
     yield;
     for (let d = 0, i = 0, step = L / Math.round(L / 4); d < L - 1; d += step, i++) if (!bent(d) && !track.inCut(track.at(d + step / 2, s * wall).x, track.at(d + step / 2, s * wall).z, 1.2)) { const a = track.at(d, s * wall), b = track.at(d + step, s * wall); pose.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); pose.rotation.set(-Math.atan2(b.y - a.y, step), Math.atan2(b.x - a.x, b.z - a.z), 0, 'YXZ'); pose.updateMatrix(); const k = `${s},${Math.floor(d / 120)}`; if (!stretch.has(k)) stretch.set(k, []); stretch.get(k).push(...[boardG[i % 4], pipeG, baseG, postG].map((g) => g.clone().applyMatrix4(pose.matrix))); }
-    for (let d = 0, i = 0; d < L; d += 1.02, i++) if (bent(d)) { const p = track.at(d, s * wall); if (!track.inCut(p.x, p.z, 0.4)) tyres.push({ x: p.x, z: p.z, r: rnd() * 6, c: W.tyres[(i >> 2) % 2] }); }
+    for (let d = 0, i = 0; d < L; d += 1.02, i++) if (bent(d)) { const p = track.at(d, s * wall); if (!track.inCut(p.x, p.z, 0.4)) tyres.push({ x: p.x, z: p.z, ...(track.bridges.some((b) => b.over && d > b.d0 - 6 && d < b.d1 + 6) ? { road: p.y } : {}), r: rnd() * 6, c: W.tyres[(i >> 2) % 2] }); }
   }
   for (const list of stretch.values()) { yield; const m = new THREE.Mesh(mergeGeometries(list), panel); m.castShadow = m.receiveShadow = true; group.add(m); }
 
