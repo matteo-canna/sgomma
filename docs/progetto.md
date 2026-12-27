@@ -70,4 +70,4 @@
 - **Saliscendi:** `hills` (quote lungo il giro), `bank` (curve inclinate) e `bridges`. La fisica resta piana: `k.y` è l'altezza sopra la strada, e la quota del terreno la aggiunge solo la scena (`track.over`, `track.lean`). In salita si va un po' più piano, in discesa un po' più forte. Le piste senza `hills` restano identiche (`track.flat`).
 - **Terreno:** `ricca/terreno.js` fa colline, gola, fiume e lago; `ricca/bosco.js` il ponte e i tronchi.
 - **Quanti computer:** da 0 a 7, scelti dal Mac o dal telefono di chi dà il via, fino a otto kart in tutto (`MAX_KARTS`). Le persone restano quattro al massimo. A squadre si completa sempre a quattro; Corona e Patata vogliono almeno due kart.
-- **Costo:** il bosco è tarato per pesare quanto le altre piste nei quattro riquadri. Prima di infittirlo, rimisurare.
+- **Costo:** nei quattro riquadri con otto kart Foresta pesa l'8-9% in più di Prato (in media 705 disegni e 2,13 milioni di triangoli, contro 653 e 1,95). Prima di infittire il bosco, rimisurare.
