@@ -249,11 +249,15 @@ test('aiuti: lo sterzo resta di chi guida, e senza gas automatico non si parte',
 });
 
 const thumb = { gas: true, steer: false, hand: true }; // il telefono di oggi: gas automatico, un tasto solo
-test('derapando, girare deciso dall\'altra parte cambia verso: lo sterzo non resta bloccato', () => {
-  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.aid = thumb; k.v = 26;
-  run(race, 0.4, () => [{ s: 1, g: false, b: true }]); assert.equal(k.drift, 1); const h = k.h;
-  run(race, 1, () => [{ s: -1, g: false, b: true }]); assert.ok(k.h - h > 0.4, `gira di ${k.h - h}`); assert.equal(k.drift, -1);
-  run(race, 0.1, () => [{ s: 0, g: false, b: false }]); run(race, 0.3, () => [{ s: 1, g: false, b: true }]); const e = k.h; run(race, 0.5, () => [{ s: -0.4, g: false, b: true }]); assert.equal(k.drift, 1, 'allargare un poco resta possibile'); assert.ok(k.h < e);
+for (const side of [1, -1]) test(`derapata a ${side > 0 ? 'destra' : 'sinistra'}: il verso resta quello finché si tiene il tasto, il volante corregge`, () => {
+  const turned = (s) => { const race = makeRace(track, grid(1)), k = race.karts[0]; race.movers = []; race.boxes = []; go(race); k.aid = thumb; k.v = 26; run(race, 0.2, () => [{ s: side, g: false, b: true }]); assert.equal(k.drift, side); let sum = 0, h = k.h, ev = []; for (let i = 0; i < 40; i++) { step(race, [{ s, g: false, b: true }]); ev.push(...race.events.splice(0)); const d = Math.atan2(Math.sin(k.h - h), Math.cos(k.h - h)); h = k.h; sum -= d * side; assert.ok(d * side <= 1e-9, 'non gira mai dall\'altra parte'); assert.equal(k.drift, side); } assert.ok(!ev.some((e) => e.type === 'drift')); return { race, k, sum }; };
+  const against = turned(-side), still = turned(0), into = turned(side); assert.ok(against.sum < still.sum * 0.35 && still.sum < into.sum * 0.75, `${against.sum} ${still.sum} ${into.sum}`);
+  const end = run(against.race, 0.05, () => [{ s: -side, g: false, b: false }]); assert.equal(against.k.drift, 0); assert.ok(end.some((e) => e.type === 'boost'), 'lasciando il tasto parte la spinta');
+  run(against.race, 0.15, () => [{ s: -side, g: false, b: true }]); assert.equal(against.k.drift, -side, 'ripremendo si sceglie un verso nuovo');
+});
+test('derapando contro il muro la derapata finisce, e non riparte finché non si lascia il tasto', () => {
+  const race = makeRace(track, grid(1)), k = race.karts[0]; race.movers = []; race.boxes = []; go(race); k.aid = thumb; k.v = 30; const ev = run(race, 4, () => [{ s: 1, g: false, b: true }]);
+  assert.ok(ev.some((e) => e.type === 'bump')); assert.equal(k.drift, 0); assert.equal(ev.filter((e) => e.type === 'drift').length, 1); assert.ok(k.v > 0);
 });
 for (const def of TRACKS) test(`pista ${def.id}: col gas automatico non ci si incastra contro le barriere`, () => {
   const track = makeTrack(def), aim = (k) => { const p = track.at(k.dist + 12, 0), e = (k.cut !== null ? track.cuts[k.cut].h : Math.atan2(p.x - k.x, p.z - k.z)) - k.h; // chi finisce in una scorciatoia la percorre
@@ -267,7 +271,7 @@ for (const def of TRACKS) test(`pista ${def.id}: col gas automatico non ci si in
 });
 test('tasto tenuto da una curva all\'altra: passando dal centro non si frena', () => {
   const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.aid = thumb; k.v = 26 * K; run(race, 0.5 / K, () => [{ s: 1, g: false, b: true }]); run(race, 0.4 / K, () => [{ s: -1, g: false, b: true }]); const v = k.v; run(race, 0.6 / K, () => [{ s: 0, g: false, b: true }]); assert.ok(k.v > v - 2, `${v} -> ${k.v}`);
-  run(race, 0.1, () => [{ s: 0, g: false, b: false }]); run(race, 0.9, () => [{ s: 0, g: false, b: true }]); assert.ok(k.v < v - 10, 'premuto da dritti frena ancora');
+  run(race, 0.1, () => [{ s: 0, g: false, b: false }]); const out = k.v; run(race, 0.9, () => [{ s: 0, g: false, b: true }]); assert.ok(k.v < out - 10, 'premuto da dritti frena ancora');
 });
 test('fermi contro il muro col gas automatico: dopo un attimo si torna in pista', () => {
   const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.aid = thumb; const x = k.x, z = k.z;

@@ -1,6 +1,6 @@
 // Kart-Calcio: campo chiuso, pallone gigante, due porte. Niente giri né strada, quindi qui c'è una fisica a parte; colpi, scudi e squadre restano quelli di sim.js.
 // La squadra 0 (gialla) attacca verso +z, la 1 (blu) verso -z.
-import { blocked, drop, DT, emit, HAND, hit, IDLE, lasts, mates, mirror, openGifts, plant, rulesFor, SLIDE, SPIN, wrapGift } from './sim.js';
+import { blocked, carve, drop, DT, emit, HAND, hit, IDLE, lasts, mates, mirror, openGifts, plant, rub, rulesFor, SLIDE, SPIN, wrapGift } from './sim.js';
 import { BALL, FIELD, PADS } from './campo.js';
 export { BALL, FIELD, PADS };
 
@@ -74,17 +74,19 @@ function moveKart(race, k, input) {
   const full = TOP * c.speed * (k.auto ? 0.5 + k.skill * 0.5 : 1) * fx.velocita;
   let max = full; if (k.boost > 0) max *= 1.38; if (k.glued > 0) max = Math.min(max, 11);
   // Con la derapata a mano lo stesso tasto fa derapare sterzando e frena andando dritto, come in pista.
-  const hand = !!k.aid?.hand && !k.auto, slide = hand && input.b && Math.abs(s) > HAND.steer && k.v > 5, gas = input.g || slide, brake = input.b && !slide;
+  const hand = !!k.aid?.hand && !k.auto, slide = hand && input.b && (k.drift !== 0 || k.slid || (Math.abs(s) > HAND.steer && k.v > 5)), gas = input.g || slide, brake = input.b && !slide;
   if (k.spin > 0) { k.spin = Math.max(0, k.spin - DT); k.v -= k.v * 2.6 * DT; k.drift = 0; }
   else if (on) {
     if (gas && !brake) k.v += (max - k.v) * (k.boost > 0 ? 4.5 : k.v > max ? (k.glued > 0 ? 5 : 1.9) : 1.5 * c.accel) * DT;
     else if (brake) k.v = Math.max(-11, k.v - 46 * DT); else k.v -= k.v * 1.1 * DT;
     // Derapata: sterzo tutto girato e buona velocità. Raddrizzando dà la solita spinta.
-    k.lean = hand ? (slide && !flying && k.v > full * 0.4 ? 1 : 0) : Math.abs(s) > 0.8 && k.v > full * 0.72 && input.g && !input.b && !flying ? (k.lean ?? 0) + DT : 0;
-    if (!k.drift && (hand ? k.lean : k.lean > 0.22)) { k.drift = Math.sign(s); k.charge = 0; emit(race, 'drift', k); }
+    if (!input.b) k.slid = false;
+    k.lean = hand ? (slide && !k.slid && Math.abs(s) > HAND.steer && !flying && k.v > full * 0.4 ? 1 : 0) : Math.abs(s) > 0.8 && k.v > full * 0.72 && input.g && !input.b && !flying ? (k.lean ?? 0) + DT : 0;
+    if (!k.drift && (hand ? k.lean : k.lean > 0.22)) { k.drift = Math.sign(s); k.slid = hand; k.charge = 0; k.let = 0; emit(race, 'drift', k); }
     if (k.drift) { k.charge += DT * 1.1; if (hand ? !input.b || k.v < 6 : s * k.drift < 0.35 || k.v < 9 || input.b) { if (k.charge > SLIDE.small) { k.boost = Math.max(k.boost, k.charge > SLIDE.big ? 1 : 0.55); emit(race, 'boost', k); } if (k.charge > SLIDE.big) emit(race, 'slide', k); k.drift = 0; k.charge = 0; } }
     const speed = Math.abs(k.v), grip = clamp(speed / 6, 0, 1) * (1 - 0.2 * clamp(speed / TOP, 0, 1));
-    k.h = wrap(k.h - s * 2.5 * c.turn * fx.sterzo * grip * (k.drift ? 1.18 : 1) * Math.sign(k.v || 1) * (flying ? 0.5 : 1) * DT);
+    const bend = hand && k.drift ? k.drift * carve(s * k.drift) / carve(1) : s; // il verso della derapata non cambia finché si tiene il tasto
+    k.h = wrap(k.h - bend * 2.5 * c.turn * fx.sterzo * grip * (k.drift ? 1.18 : 1) * Math.sign(k.v || 1) * (flying ? 0.5 : 1) * DT);
   } else k.v -= k.v * (race.time < 0 || race.play === 'kick' ? 12 : 1.6) * DT;
   k.dir = wrap(k.dir + wrap(k.h - k.dir) * Math.min(1, (k.spin > 0 ? 0 : k.drift ? 4.5 : 10) * DT));
   k.x += (Math.sin(k.dir) * k.v + k.px) * DT; k.z += (Math.cos(k.dir) * k.v + k.pz) * DT;
@@ -94,6 +96,7 @@ function moveKart(race, k, input) {
     const into = -(Math.sin(k.dir) * n.x + Math.cos(k.dir) * n.z) * k.v;
     if (into > 0) {
       if (into > 11) emit(race, 'bump', k);
+      if (k.drift && !k.auto && k.aid?.hand) { if (into > 11) k.let = HAND.rubs; rub(k); }
       if (k.v > 0) { const t = Math.sin(k.dir) * n.z - Math.cos(k.dir) * n.x >= 0 ? 1 : -1; k.dir = Math.atan2(n.z * t, -n.x * t); k.h = wrap(k.h + wrap(k.dir - k.h) * 0.16); }
       k.v *= 1 - Math.min(0.5, into * 0.016);
     }
