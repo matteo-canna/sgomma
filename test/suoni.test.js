@@ -5,7 +5,7 @@ import telefono from '../src/contenuti/telefono.json' with { type: 'json' };
 import { sounds } from '../src/contenuti/schermo.js';
 import { ITEMS } from '../src/art.js';
 import { SOUNDS, makeEar, nearness, voiceOf } from '../src/game/ascolto.js';
-import { hasSound } from '../src/game/audio.js';
+import { hasSong, hasSound } from '../src/game/audio.js';
 import { CHARS } from '../src/game/characters.js';
 import { DT, makeRace, step, useItem } from '../src/game/sim.js';
 import { makeTheme } from '../src/game/sigla.js';
@@ -54,6 +54,7 @@ test('suoni: la miccia della bomba accelera, l\'erba si sente solo sull\'erba', 
   assert.ok(at.length > 10); assert.ok(at[0] - at[1] > (at.at(-2) - at.at(-1)) * 2);
   race.bombs = []; Object.assign(k, { v: 20, y: 0, off: false }); assert.equal(ear.hear(race, DT).flow.erba, 0); k.off = true; assert.ok(ear.hear(race, DT).flow.erba > 0.3);
 });
+test('musica: ce l\'ha solo Grande albero, non la vecchia pista Foresta', () => { assert.ok(hasSong('albero')); for (const id of ['foresta', 'prato', 'campo', null]) assert.ok(!hasSong(id)); });
 test('sigla: parte all\'apertura, si ripete, sfuma alla partenza e torna da capo; senza file prova il sito', async () => {
   const log = [], on = {}, el = { paused: true, volume: 1, addEventListener: (k, f) => { on[k] = f; }, load: () => log.push('da capo'), pause() { this.paused = true; log.push('ferma'); }, play() { this.paused = false; log.push(`suona ${this.src}`); return Promise.resolve(); } };
   const t = makeTheme(['/a', 'sito/a'], () => el); t.volume(0.4); t.on(); t.on(); assert.deepEqual(log, ['suona /a']); assert.equal(el.volume, 0.4);

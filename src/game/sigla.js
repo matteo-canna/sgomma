@@ -1,4 +1,4 @@
-// La sigla d'apertura, l'unica musica del gioco. Suona nella schermata iniziale, da capo ogni volta che ci si torna, e sfuma quando si parte.
+// Una musica da file: la sigla d'apertura o quella di una pista. Parte da capo ogni volta, si ripete e sfuma quando finisce il suo momento.
 const FADE = 0.8, STEP = 40;
 
 /** `urls`: dove cercarla, in ordine. Le app aggiornate da sole non hanno il file in casa e la prendono dal sito. */
