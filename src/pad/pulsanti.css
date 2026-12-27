@@ -10,7 +10,9 @@
 /* Quelli piccoli: scritta al centro, logo piccolo, senza scacchi, che non ci starebbero. */
 :is(#toHome,#prefsClose,#menu,#school,#mix,#prizes,#clip,#card,#skip,#bar .slab,.foot .slab:not(:only-child),#tuned):not(:where(#match > header *)) { --h:44px; --flag:none; justify-content:center; padding-inline:58px 14px; text-align:center; font-stretch:108%; }
 :is(#toHome,#prefsClose,#menu,#school,#mix,#prizes,#clip,#card,#skip,#bar .slab,.foot .slab:not(:only-child),#tuned):not(:where(#match > header *))::after { inset:0 auto 0 0; height:42px; margin-block:auto; }
-@media (max-width:360px) { :is(.go,.slab):not(:where(#home nav *,#match > header *))::before { background-position:calc(100% + 38px) 100%,0 0; } }
+/* Annulla e Conferma, uno accanto all'altro: stessa misura, stesso logo. */
+#dress .foot { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; } #dress .foot button { --flag:none; min-height:56px; justify-content:center; padding:8px 12px 8px 64px; font-size:19px; font-stretch:108%; } #dress .foot button::after { inset:0 auto 0 0; height:50px; margin-block:auto; }
+@media (max-width:360px) { #dress .foot button { padding:8px 8px 8px 50px; font-size:16px; } #dress .foot button::after { height:40px; } :is(.go,.slab):not(:where(#home nav *,#match > header *))::before { background-position:calc(100% + 38px) 100%,0 0; } }
 /* Chi si è già segnato pronto: la targa si spegne e resta il filo verde. */
 #match .foot .on { color:var(--t); } #match .foot .on::before { background:rgb(127 224 160/.14); box-shadow:inset 0 0 0 1px #7fe0a0; } 
 
