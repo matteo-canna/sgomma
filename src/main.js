@@ -316,7 +316,7 @@ const cosmo = makeCosmo(document.body), rem = () => parseFloat(getComputedStyle(
 mountTitle(document.querySelector('#lobby h1'), 'hero');
 /** Dove sta il pianeta in ogni schermata. L'unità è quella dell'interfaccia: 80 per 45 su uno schermo 16:9. */
 const PLACES = {
-  ingresso: () => ({ x: innerWidth - 14.4 * rem(), y: innerHeight * 0.7, r: 24.6 * rem() }),
+  ingresso: () => ({ x: innerWidth - 11 * rem(), y: innerHeight * 0.68, r: 22 * rem() }),
   scelta: () => { const b = still(document.querySelector('#party .gp')); if (!b?.width) return PLACES.ingresso(); return { x: b.left + b.width / 2, y: b.top + b.height * 0.5, r: b.height * 0.345, clip: [b.left, b.top, b.width, b.height, 4] }; },
   pianeti: () => { const more = spots('#party .planets button'); return { ...(more[PLANETS[0].id] ?? PLACES.ingresso()), more }; },
   pronti: () => ({ x: innerWidth * 0.258, y: innerHeight * 0.54, r: 12.6 * rem() }),
