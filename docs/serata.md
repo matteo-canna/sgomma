@@ -51,7 +51,7 @@ Scalette e scheda di Gemini, giro 1.0. «Festa di Primavera», «Sfida nella Giu
 
 ### B. Durante le gare (dal divano a 3 metri)
 4. Quante volte qualcuno ha chiesto ad alta voce "chi sono io?", "chi è in squadra con me?" o "che regola è uscita?"? **[ ____ volte ]**
-5. In almeno una gara a 4, qualcuno ha premuto `Derapa` o il tasto oggetto per sbaglio (o ha mancato l'oggetto)? **[ Sì / No ]**
+5. In almeno una gara a 4, qualcuno ha usato l'oggetto o derapato per sbaglio (o ha mancato l'oggetto)? **[ Sì / No ]**
 6. Tutti hanno capito subito cosa fare nelle modalità speciali (`Corona`, `Stelle`, `Pazza`, `Patata`) senza rileggere le regole? **[ Sì / No ]**
 7. C'è stato almeno un rallentamento visibile, scatto o disconnessione di un telefono durante la gara? **[ Sì / No ]**
 

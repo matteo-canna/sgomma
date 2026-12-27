@@ -56,11 +56,11 @@
 
 ## Telecomando e guida (dopo la 0.9.3)
 - **Impostazioni:** scheda Opzioni nella sala d'attesa e, in gara, tasto rotondo in alto. Sono lo stesso blocco (`#ctl` in `pad.html`) spostato da un posto all'altro. Ogni telefono ricorda le sue scelte.
-- **Lati:** volante a sinistra o a destra; i pulsanti si specchiano e il Gas resta verso l'esterno, sotto il pollice.
+- **Lati:** volante a sinistra o a destra; i pulsanti si specchiano e il tasto grande resta verso l'esterno, sotto il pollice.
 - **Sensibilità:** "Quanto inclini" (10-60 gradi per lo sterzo pieno, di partenza 30) vale solo inclinando. "Quanto sterza il kart" (60-130%) vale sempre; il gioco accetta sterzo fino a `STEER_MAX`.
-- **Freno e Derapa:** con la derapata a mano (di partenza) lo stesso tasto fa le due cose: dritto frena, sterzando fa derapare. Un dito a metà fra Gas e quel tasto ne preme uno solo, il più vicino; Gas e oggetto insieme restano possibili.
-- **Derapata a mano** (`aid.hand`, `HAND` in `sim.js`): sopra metà velocità, tenendo Derapa mentre si sterza, il kart fa un saltello e derapa da quella parte; il tasto tiene anche il gas. Lasciandolo parte la spinta: 0,6, 1,1 o 1,7 secondi secondo la carica (scintille di tre colori).
-- **Derapata automatica:** si sceglie dalle Opzioni, e la usa il computer. Parte oltre l'86% della velocità massima, con lo sterzo girato dentro una curva vera (`SLIDE`). Finisce raddrizzando, frenando o a curva finita. Con lo sterzo assistito a mani ferme non parte.
+- **Un tasto solo (2.8):** il kart accelera sempre da solo (`aid.gas`). Il tasto grande, e tutta la sua metà di schermo tranne il clacson, fa tre cose: un tocco sotto 0,17 secondi (`TAP` in `pad/main.js`) usa l'oggetto quando si alza il dito, tenuto sterzando fa derapare, tenuto sul dritto frena e poi fa retromarcia. Senza oggetto pronto la derapata parte subito, senza aspettare i 0,17 secondi.
+- **Derapata a mano** (`aid.hand`, `HAND` in `sim.js`): sopra metà velocità, tenendo il tasto grande mentre si sterza, il kart fa un saltello e derapa da quella parte; il tasto tiene anche il gas. Lasciandolo parte la spinta: 0,6, 1,1 o 1,7 secondi secondo la carica (scintille di tre colori).
+- **Derapata automatica:** la usa solo il computer. Parte oltre l'86% della velocità massima, con lo sterzo girato dentro una curva vera (`SLIDE`). Finisce raddrizzando, frenando o a curva finita. Con lo sterzo assistito a mani ferme non parte.
 - **Barriere:** si rimbalza e basta (`rebound`, `WALLS`), derapando o no. Non ci si gira mai: si perde un po' di velocità secondo quanto è dritta la botta.
 - **Scia:** fra 3 e 17 m dietro a un kart, quasi in linea, dopo 0,7 s si arriva al 15% di velocità in più (`WAKE`).
 - **Traguardi e sfide** contano solo le derapate lunghe (`slide`), altrimenti con quella automatica sarebbero regalati.

@@ -41,10 +41,10 @@ html,body { height:100%; overflow:hidden; background:var(--asphalt); color:var(-
 .btn { --f:var(--cream); --e:#c9b992; position:absolute; width:var(--d); height:var(--d); left:calc(var(--x) - var(--d)/2); top:calc(var(--y) - var(--d)/2); border-radius:50%; display:grid; place-items:center; pointer-events:none; line-height:1; color:var(--ink); background:var(--f); border:5px solid var(--ink); box-shadow:inset 0 calc(var(--d)*.05) 0 rgb(255 255 255/.45),0 calc(var(--d)*.06) 0 0 var(--e),0 calc(var(--d)*.06) 0 5px var(--ink); font-size:calc(var(--d)*.25); transition:transform .07s; }
 .btn.on { transform:translateY(calc(var(--d)*.05)) scale(.97); box-shadow:inset 0 0 0 calc(var(--d)*.05) rgb(255 255 255/.55),0 calc(var(--d)*.01) 0 0 var(--e),0 calc(var(--d)*.01) 0 5px var(--ink); }
 .btn > i { position:absolute; inset:0; border-radius:50%; border:6px solid var(--f); opacity:0; } .btn.on > i { animation:ring .42s ease-out; } @keyframes ring { from { opacity:1; } to { opacity:0; transform:scale(1.5); } }
-.btn svg { display:block; } #gas { --f:#3fdc6f; --e:#14813a; font-size:calc(var(--d)*.31); } #brake { --f:#ff6a55; --e:#a82418; } #brake.slide { --f:#ffb02e; --e:#a85a12; } #horn { --f:#58c7ff; --e:#1a6da0; } #horn svg { width:calc(var(--d)*.56); height:calc(var(--d)*.56); }
-#gas.on > i { animation:ring .42s ease-out,ring .9s .42s ease-out infinite; } #gas.auto { --f:#bdf2cb; } #horn.on svg { animation:honk .12s linear infinite alternate; } @keyframes honk { from { transform:rotate(-9deg) scale(1.1); } to { transform:rotate(9deg) scale(1.2); } }
+.btn svg { display:block; } #horn { --f:#58c7ff; --e:#1a6da0; } #horn svg { width:calc(var(--d)*.56); height:calc(var(--d)*.56); }
+#horn.on svg { animation:honk .12s linear infinite alternate; } @keyframes honk { from { transform:rotate(-9deg) scale(1.1); } to { transform:rotate(9deg) scale(1.2); } }
 #item { --f:var(--sun); --e:#b98d00; } #item svg { width:calc(var(--d)*.58); height:calc(var(--d)*.58); } #item b { position:absolute; bottom:9%; font-weight:400; font-size:calc(var(--d)*.2); } #item.full svg { transform:translateY(-16%); }
-#item:not(.full,.roll) { background:rgb(22 24 29/.22); border:4px dashed rgb(22 24 29/.6); box-shadow:none; }
+#item:not(.full,.roll) { --f:#ffb02e; --e:#a85a12; }
 #item.roll { --f:var(--cream); --e:#c9b992; } #item.roll span { animation:reel .09s linear infinite; } #item.roll b { display:none; } @keyframes reel { from { transform:translateY(-14%); } to { transform:translateY(14%); } }
 #item.ready:not(.on) { animation:ready .42s cubic-bezier(.4,0,.6,1) infinite alternate; } #item.ready > i { animation:ring .84s ease-out infinite; } @keyframes ready { from { transform:translateY(3%) rotate(-3deg); } to { transform:translateY(-6%) scale(1.05) rotate(3deg); } }
 
@@ -71,5 +71,10 @@ html,body { height:100%; overflow:hidden; background:var(--asphalt); color:var(-
 #hub.knock { animation:knock .3s ease-out; } @keyframes knock { 25% { translate:-9% 2%; rotate:-9deg; } 60% { translate:7% 0; rotate:6deg; } }
 
 /* Dalla critica della 1.8: tasti staccati dallo sfondo, qualunque sia il colore del kart. */
-#gas,#brake,#horn,#item.full,#item.roll { outline:5px solid var(--cream); outline-offset:0; } #rays { opacity:.3; } #sky::after { content:''; position:absolute; inset:0; background:rgb(22 24 29/.13); }
+#horn,#item { outline:5px solid var(--cream); outline-offset:0; } #rays { opacity:.3; } #sky::after { content:''; position:absolute; inset:0; background:rgb(22 24 29/.13); }
 #item b { bottom:7%; font-size:calc(var(--d)*.155); color:var(--ink); -webkit-text-stroke:4px #fff6e2; paint-order:stroke fill; white-space:nowrap; } #item svg { width:calc(var(--d)*.54); height:calc(var(--d)*.54); } #dot.slow { background:#c22a1c; color:var(--cream); } #gear { background:rgb(22 24 29/.6); }
+/* Un tasto solo: tocco = oggetto, tenuto = derapata. */
+#item em { position:absolute; left:0; right:0; bottom:11%; font-style:normal; font-size:calc(var(--d)*.078); line-height:1.1; text-align:center; } #item:not(.full,.roll) em { bottom:auto; top:50%; transform:translateY(-50%); font-size:calc(var(--d)*.125); } #item.roll em { display:none; }
+#item.full { --f:var(--cream); --e:#b98d00; } #item.full b { bottom:30%; font-size:calc(var(--d)*.12); } #item svg { width:calc(var(--d)*.42); height:calc(var(--d)*.42); } #item.full svg { transform:translateY(-34%); } #item:not(.full,.roll) span { display:none; }
+#item.slide,#item.full.slide { --f:#ff7a2e; --e:#9c3d0c; animation:none !important; } #item.slide > i { animation:ring .6s ease-out infinite; }
+@keyframes ready { from { transform:none; } to { transform:scale(1.035); } }

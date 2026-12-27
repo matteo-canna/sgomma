@@ -8,7 +8,7 @@ Gioco di kart multiplayer: lo schermo è il Mac, il volante è il telefono.
 - **App Mac:** [scarica Sgomma-mac.dmg](https://github.com/matteo-canna/sgomma/releases/latest/download/Sgomma-mac.dmg) (Intel e Apple Silicon). La prima volta va permessa da Impostazioni di Sistema, Privacy e sicurezza, «Apri comunque». All'avvio si aggiorna da sola all'ultima versione pubblicata.
 
 ## Come si gioca (da leggere ad alta voce)
-Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare (o inclini il telefono), a destra premi Gas per correre. In curva tieni Derapa mentre sterzi e lascialo per la spinta; sul dritto lo stesso tasto frena. Quando prendi una scatola gialla, tocca l'icona in alto a destra per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!
+Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare (o inclini il telefono), e il kart accelera da solo. A destra c'è un tasto grande: in curva tienilo premuto mentre sterzi per derapare e lascialo per la spinta; sul dritto, tenendolo, freni. Quando prendi una scatola gialla, toccalo una volta per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!
 
 ## Modalità e aiuti
 Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
@@ -30,7 +30,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Entrare:** si inquadra il QR del Mac, oppure si apre il sito dal telefono e da lì si inquadra o si scrive il codice di 6 caratteri. Chi ha già giocato va dritto in partita.
 - **Colori:** ognuno sceglie il suo fra quattordici. Due persone non hanno mai lo stesso, tranne nelle modalità a squadre.
 - **Sportellate:** toccandosi ci si allarga, senza girarsi e senza perdere velocità. Contro le barriere si rimbalza e basta.
-- **Derapata:** si tiene Derapa mentre si sterza e si lascia per la spinta. Dalle Opzioni del telefono può partire da sola.
+- **Derapata:** si tiene premuto il tasto grande mentre si sterza e si lascia per la spinta. Un tocco veloce sullo stesso tasto usa l'oggetto.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
 - **Quattordici piste**, tutte larghe 32 metri, con saliscendi e curve inclinate; sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo. Foresta ha anche un ponte.
 - **Limite online:** il ponte gratuito ha un tetto giornaliero, che riparte a mezzanotte UTC. Il gioco avvisa all'80% e al 95%, e se è finito dice fra quanto si torna online. Il conto (`/limite.json`) riguarda solo Sgomma: altri progetti sullo stesso account Cloudflare non ci sono.
@@ -41,7 +41,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Sfide lampo:** un piccolo obiettivo a testa in ogni gara, vale un punto in più per la serata.
 - **Premi e cartolina:** a fine gara, dal Mac o dal telefono del primo giocatore; la cartolina si salva dal telefono.
 - **Allenamento:** otto passi per chi non ha mai giocato.
-- **Aiuti per i bambini**, ognuno sul proprio telefono: gas automatico e sterzo assistito.
+- **Aiuti per i bambini**, ognuno sul proprio telefono: sterzo assistito (il gas è automatico per tutti).
 
 ## Comandi
 | Comando | Cosa fa |

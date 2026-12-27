@@ -87,7 +87,7 @@ function paintChars() {
   for (const b of $('chars').children) { b.disabled = taken.has(b.dataset.id); b.setAttribute('aria-pressed', b.dataset.id === char); }
 }
 // Aiuti facoltativi, ricordati dal telefono: comodi per i più piccoli.
-const aid = { gas: store('sgomma.gas') === '1', steer: store('sgomma.guida') === '1', hand: store('sgomma.mano') !== '0' }; // `hand`: derapata a mano
+const aid = { gas: true, steer: store('sgomma.guida') === '1', hand: true }; // il kart accelera sempre da solo e si derapa tenendo premuto
 // Il kart decorato resta su questo telefono.
 let look = cleanLook((() => { try { return JSON.parse(store('sgomma.garage')); } catch { return null; } })());
 let seq = 0, uses = 0, horns = 0;
@@ -199,7 +199,7 @@ function paintAlbum() {
 $('audio').lastElementChild.replaceChildren(...['pieno', 'basso', 'spento'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'vol', k }); buzz(15); }; return b; }));
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
-for (const [id, key, slot] of [['autogas', 'gas', 'sgomma.gas'], ['assist', 'steer', 'sgomma.guida'], ['manual', 'hand', 'sgomma.mano']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
+for (const [id, key, slot] of [['assist', 'steer', 'sgomma.guida']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
 const voice = makeVoice(store('sgomma.voce') !== '0'); addEventListener('pointerdown', () => voice.wake(), { passive: true });
 $('voice').onclick = () => { voice.on = !voice.on; store('sgomma.voce', voice.on ? '1' : '0'); voice.wake(); setTimeout(() => voice.play('ready'), 60); buzz(15); again(); };
 $('retry').onclick = () => location.reload();
@@ -220,7 +220,7 @@ function paintStand() {
   if (list.dataset.k !== key) { list.dataset.k = key; list.replaceChildren(...(s.c ?? []).map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = c.k; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = c.n; b.lastChild.textContent = `${{ regalo: 'Regalo per', dispetto: 'Dispetto a', tutti: 'Vale' }[c.k]} ${c.who}`; b.onclick = () => { link.send({ t: 'stand', k: i }); buzz(15); }; return b; })); if (s.c) { buzz([30, 40, 30]); if (!standAt) box.scrollIntoView({ block: 'nearest' }); standAt = 1; } }
   [...list.children].forEach((b, i) => b.setAttribute('aria-pressed', s.mine === i));
 }
-function paintAids() { $('autogas').setAttribute('aria-checked', aid.gas); $('assist').setAttribute('aria-checked', aid.steer); $('manual').setAttribute('aria-checked', aid.hand); $('voice').setAttribute('aria-checked', voice.on); }
+function paintAids() { $('assist').setAttribute('aria-checked', aid.steer); $('voice').setAttribute('aria-checked', voice.on); }
 /** Le impostazioni si cambiano anche dalla home, senza una partita aperta. */
 const again = () => { if (link) render(); else { paintAids(); paintCtl(); } };
 function render() {
@@ -239,7 +239,6 @@ function render() {
     if ($('drive').hidden) { match.shut(); if ($('dress') && !$('dress').hidden) $('dress').querySelector('.foot .slab').click(); was = phase; display.clear(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
     if ($('face').dataset.k !== you.char) { $('face').dataset.k = you.char; $('face').innerHTML = FACES[you.char]; }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
-    $('gas').querySelector('span').textContent = aid.gas ? 'Auto' : 'Gas'; $('gas').classList.toggle('auto', aid.gas); $('brake').querySelector('span').textContent = aid.hand ? 'Derapa' : 'Freno'; $('brake').classList.toggle('slide', aid.hand);
     display.place(phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : st.score ? `${st.score[you.team]}–${st.score[1 - you.team]}` : `${you.pos}º`, phase === 'race' && !st.school && !st.score ? you.pos : 0);
     $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.score ? `${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')} · ${you.pts} gol` : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
     stage.classList.toggle('hot', !!you.spud); display.wear(you.crown ? 'crown' : you.spud ? 'spud' : ''); display.dizzy(!!you.dizzy);
@@ -358,7 +357,7 @@ $('gear').onclick = () => { release(); push(true); $('tuneBody').append($('ctl')
 $('tuned').onclick = () => { closeTune(); tilt = makeTilt(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
-const stage = $('stage'), display = makeShow(stage, $, (k) => voice.play(k)), BUTTONS = ['gas', 'brake', 'item', 'horn'], circles = {};
+const stage = $('stage'), display = makeShow(stage, $, (k) => voice.play(k)), BUTTONS = ['item', 'horn'], circles = {};
 let turned = false, W = 0, H = 0;
 const steerTouch = { id: null, x0: 0 }, rightTouches = new Map();
 const input = { s: 0, g: false, b: false };
@@ -367,9 +366,9 @@ function layout() {
   const vw = innerWidth, vh = innerHeight;
   display.resize(); turned = vh > vw; stage.classList.toggle('turned', turned); $('tune').classList.toggle('turned', turned); stage.classList.toggle('swap', hold.swap);
   [W, H] = turned ? [vh, vw] : [vw, vh];
-  const R = W * 0.52, off = W * 0.48, big = Math.min(H * 0.5, R * 0.5);
-  const pos = { gas: [R - big * 0.72, H - big * 0.72, big], brake: [R - big * 1.72, H - big * 0.6, big * 0.8], item: [R - big * 1.3, H - big * 1.58, big * 0.68], horn: [R - big * 0.38, H - big * 1.62, big * 0.42] };
-  // Volante a destra: i tasti si specchiano, il Gas resta sotto il pollice.
+  const R = W * 0.52, off = W * 0.48, big = Math.min(H * 0.64, R * 0.58), small = big * 0.33;
+  const pos = { item: [R - big * 0.68, H - big * 0.64, big], horn: [R - small * 0.72 - 6, H - big * 1.32, small] };
+  // Volante a destra: i tasti si specchiano, quello grande resta sotto il pollice.
   for (const [k, [x0, y, d]] of Object.entries(pos)) {
     const x = hold.swap ? R - x0 : x0; circles[k] = { x: hold.swap ? x : off + x, y, r: d / 2 };
     $(k).style.cssText = `--x:${x}px;--y:${y}px;--d:${d}px`;
@@ -378,22 +377,20 @@ function layout() {
 addEventListener('resize', layout);
 const local = (e) => (turned ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY });
 
-function pressed(p) {
-  const hits = BUTTONS.filter((k) => Math.hypot(p.x - circles[k].x, p.y - circles[k].y) < circles[k].r * 1.16);
-  // Con un pollice si può usare un oggetto tenendo il Gas, ma mai frenare e accelerare insieme.
-  const far = (k) => Math.hypot(p.x - circles[k].x, p.y - circles[k].y) / circles[k].r;
-  if (hits.includes('gas') && hits.includes('brake')) hits.splice(hits.indexOf(far('gas') < far('brake') ? 'brake' : 'gas'), 1);
-  if (hits.length) return hits;
-  return [BUTTONS.reduce((a, b) => (Math.hypot(p.x - circles[a].x, p.y - circles[a].y) - circles[a].r < Math.hypot(p.x - circles[b].x, p.y - circles[b].y) - circles[b].r ? a : b))];
-}
+/** Tutta la metà dei tasti vale come tasto grande, tranne il clacson: si gioca guardando lo schermo, non il telefono. */
+const pressed = (p) => (Math.hypot(p.x - circles.horn.x, p.y - circles.horn.y) < circles.horn.r * 1.25 ? 'horn' : 'item');
+/** Il tasto grande: un tocco usa l'oggetto, tenerlo fa derapare. Senza oggetto in mano non c'è niente da distinguere e la derapata parte subito. */
+const TAP = 170; let downAt = 0, holding = null;
+const grab = (on) => { clearTimeout(holding); holding = null; if (input.b === on) return; input.b = on; $('item').classList.toggle('slide', on); refresh(); };
 function refresh() {
-  const on = new Set([...rightTouches.values()].flat());
-  if (on.has('horn') && !$('horn').classList.contains('on')) { horns++; voice.play('horn'); }
-  if (on.has('item') && !$('item').classList.contains('on')) { uses++; buzz(15); if ($('item').classList.contains('ready')) voice.play('use'); }
-  for (const k of BUTTONS) if ($(k).classList.contains('on') !== on.has(k)) $(k).classList.toggle('on', on.has(k));
-  input.g = on.has('gas'); input.b = on.has('brake');
-  push(); display.steer(input.s); const slide = aid.hand && input.b && Math.abs(input.s) > 0.18; display.pedals(input.g || aid.gas || slide, input.b && !slide);
+  const on = new Set(rightTouches.values()), had = (k) => $(k).classList.contains('on');
+  if (on.has('horn') && !had('horn')) { horns++; voice.play('horn'); }
+  if (on.has('item') && !had('item')) { downAt = performance.now(); clearTimeout(holding); $('item').classList.add('on'); if ($('item').classList.contains('ready')) holding = setTimeout(grab, TAP, true); else grab(true); }
+  for (const k of BUTTONS) if (had(k) !== on.has(k)) $(k).classList.toggle('on', on.has(k));
+  push(); display.steer(input.s); display.pedals(true, input.b && Math.abs(input.s) <= 0.18);
 }
+/** Il pollice si alza dal tasto grande. `lost`: il telefono ha tolto il tocco da sé, non vale come uso. */
+function lift(lost) { const quick = performance.now() - downAt < TAP; if (quick && !lost) { uses++; buzz(15); if ($('item').classList.contains('ready')) voice.play('use'); } grab(false); }
 const range = () => Math.min(90, W * 0.11);
 $('drive').addEventListener('pointerdown', (e) => {
   e.preventDefault(); $('drive').setPointerCapture?.(e.pointerId);
@@ -408,16 +405,17 @@ $('drive').addEventListener('pointermove', (e) => {
     // Se il dito va oltre il massimo, il centro lo segue: invertire è immediato.
     if (Math.abs(d) > 1) { steerTouch.x0 = p.x - Math.sign(d) * r; d = Math.sign(d); }
     input.s = Math.abs(d) < 0.06 ? 0 : Math.sign(d) * Math.abs(d) ** 1.25;
-  } else if (rightTouches.has(e.pointerId)) rightTouches.set(e.pointerId, pressed(p));
-  else return;
+  } else return;
   refresh();
 });
 const up = (e) => {
   if (e.pointerId === steerTouch.id) { steerTouch.id = null; input.s = 0; }
-  rightTouches.delete(e.pointerId); refresh();
+  const k = rightTouches.get(e.pointerId); rightTouches.delete(e.pointerId);
+  if (k === 'item' && ![...rightTouches.values()].includes('item')) lift(e.type === 'pointercancel');
+  refresh();
 };
 $('drive').addEventListener('pointerup', up); $('drive').addEventListener('pointercancel', up);
-function release() { steerTouch.id = null; rightTouches.clear(); input.s = 0; input.g = input.b = false; for (const k of BUTTONS) $(k).classList.remove('on'); display.steer(0); display.pedals(false, false); }
+function release() { steerTouch.id = null; rightTouches.clear(); clearTimeout(holding); holding = null; input.s = 0; input.b = false; $('item').classList.remove('slide'); for (const k of BUTTONS) $(k).classList.remove('on'); display.steer(0); display.pedals(false, false); }
 for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (!$('drive').hidden && !e.target.closest?.('#tune')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { 
@@ -453,7 +451,7 @@ const JOLTS = { hit: 'bad', shrink: 'bad', dizzy: 'bad', paint: 'bad', glue: 'ba
 function jolt(k) {
   const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
   if (k === 'pickup' || k === 'use') return again($('item'), 'pop'); if (!JOLTS[k]) return;
-  $('jolt').className = ''; again($('jolt'), JOLTS[k]); if (JOLTS[k] === 'bad') again($('wheel'), 'shake'); if (k === 'boost' || k === 'land' || k === 'push') again($('gas'), 'pop');
+  $('jolt').className = ''; again($('jolt'), JOLTS[k]); if (JOLTS[k] === 'bad') again($('wheel'), 'shake'); if (k === 'boost' || k === 'land' || k === 'push') again($('item'), 'pop');
 }
 
 /** Un fatto di gara dal Mac. Arriva per due strade: il secondo uguale si ignora. */
