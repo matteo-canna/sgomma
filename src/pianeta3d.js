@@ -34,14 +34,29 @@ function lines(w, places) {
 }
 const VS = 'varying vec2 u;varying vec3 n;varying vec3 o;void main(){u=uv;o=normal;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 
+/** Il sole e le orbite della home. Sta a profondità zero: un pianeta con `z` maggiore gli passa davanti, con `z` minore dietro. */
+function makeSun(scene, t) {
+  const seen = { value: 0 }, all = new THREE.Group(), rings = [], look = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }; let goal = null, seenGoal = 0; all.visible = false; scene.add(all);
+  const disc = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShaderMaterial({ ...look, uniforms: { t, seen }, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 p;uniform float t,seen;${NOISE}
+    void main(){float r=length(p),h=clamp(1.-r*r,0.,1.),in1=smoothstep(1.02,.97,r);vec3 c=vec3(0.);if(r<1.03){vec3 q=vec3(p,sqrt(h))*2.4+vec3(t*.05,0.,t*.09);float n=gn(q)*.6+gn(q*2.7+4.)*.35;c=mix(vec3(1.,.42,.06),vec3(1.,.86,.42),clamp(.42+sqrt(h)*.55+n*.7,0.,1.));}
+    float k=max(r-1.,0.),halo=(exp(-k*5.)*.6+exp(-k*1.25)*.2)*(1.-smoothstep(3.6,6.,r))*(1.-in1);gl_FragColor=vec4(c*in1+vec3(1.,.55,.16)*halo,in1)*seen;}` })); all.add(disc);
+  const loop = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 160 }, (_, i) => new THREE.Vector3(Math.cos(i / 80 * Math.PI), Math.sin(i / 80 * Math.PI), 0)));
+  const track = new THREE.ShaderMaterial({ ...look, uniforms: { seen }, vertexShader: 'varying float f;void main(){f=-position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.xy,0.,1.);}', fragmentShader: 'varying float f;uniform float seen;void main(){float a=(.28+.2*f)*seen;gl_FragColor=vec4(vec3(.75,.86,1.)*a,a);}' });
+  return {
+    set(o, now = false) { seenGoal = o ? 1 : 0; if (now) seen.value = seenGoal; if (o) goal = o; if (!goal) return; disc.position.set(goal.x, -goal.y, 0); disc.scale.setScalar(goal.r); while (rings.length < goal.rings.length) { const l = new THREE.LineLoop(loop, track); l.frustumCulled = false; rings.push(l); all.add(l); } rings.forEach((l, i) => { const k = goal.rings[i]; l.visible = !!k; if (k) { l.position.set(goal.x, -goal.y, -900); l.scale.set(k.rx, k.ry, 1); l.rotation.z = -k.tilt; } }); },
+    /** Da che parte arriva la luce: dal sole, un po' anche da davanti, così un pianeta non è mai tutto nero. */
+    light(v, x, y, z) { if (!seenGoal) return v; const dx = goal.x - x, dy = y - goal.y; return v.set(dx, dy, Math.max(-z, 0) + Math.hypot(dx, dy) * 0.6).normalize(); },
+    frame(dt) { seen.value += (seenGoal - seen.value) * (dt ? 1 - Math.exp(-dt * 7) : 1); all.visible = seen.value > 0.01; },
+  };
+}
 const BLENDER = import.meta.glob('./pianeti/*.glb', { eager: true, query: '?url', import: 'default' });
 /** `map`: larghezza della mappa. I pianeti si misurano in punti dello schermo: `at[id]` = { x, y, r }. */
 export function makePlanets(canvas, { map = 2048 } = {}) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -6000, 6000), scene = new THREE.Scene(), sun = new THREE.Vector3(-0.72, 0.42, 0.56).normalize();
-  const ball = new THREE.SphereGeometry(1, 160, 96), t = { value: 0 }, at = {}, globes = []; let sky = null; // la mappa parte a -180°: la sfera di three a -90°
+  const ball = new THREE.SphereGeometry(1, 160, 96), t = { value: 0 }, at = {}, globes = [], star = makeSun(scene, t); let sky = null; // la mappa parte a -180°: la sfera di three a -90°
   function add(id) {
-  let land; [land, sky] = bake(gl, map, PLACES[id], sky); const uni = { land: { value: land.texture }, sky: { value: sky.texture }, ink: { value: lines(map, PLACES[id]) }, sun: { value: sun }, t, glow: { value: 1 } }, body = new THREE.Group(), blender = BLENDER[`./pianeti/${id}.glb`];
+  let land; [land, sky] = bake(gl, map, PLACES[id], sky); const uni = { land: { value: land.texture }, sky: { value: sky.texture }, ink: { value: lines(map, PLACES[id]) }, sun: { value: sun.clone() }, t, glow: { value: 1 } }, body = new THREE.Group(), blender = BLENDER[`./pianeti/${id}.glb`];
   const ground = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: `varying vec2 u;varying vec3 n;varying vec3 o;uniform sampler2D land,sky,ink;uniform vec3 sun;uniform float t,glow;
     void main(){vec2 q=vec2(u.x+.25,u.y);vec4 a=texture2D(land,q);vec2 e=vec2(1./1400.,0.);float hx=texture2D(land,q+e).a-texture2D(land,q-e).a,hy=texture2D(land,q+e.yx*2.).a-texture2D(land,q-e.yx*2.).a;
     vec3 N=normalize(n);vec3 T=normalize(cross(vec3(0.,1.,.02),N));vec3 B=cross(N,T);vec3 M=normalize(N-(T*hx+B*hy)*1.5*step(.2,a.a));float day=dot(N,sun),l=max(dot(M,sun),0.),lit=smoothstep(-.1,.34,day);
@@ -52,16 +67,17 @@ export function makePlanets(canvas, { map = 2048 } = {}) {
   body.add(ground); scene.add(body);
   const air = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform vec3 sun;void main(){float r=length(p);float a=r<1.?0.:exp(-(r-1.)*26.)*.62+exp(-(r-1.)*7.)*.12;float d=smoothstep(-.55,.9,dot(normalize(p),normalize(sun.xy)));gl_FragColor=vec4(vec3(.36,.62,1.)*a*(d*1.1+.04),a*d);}' })); air.position.z = -2; scene.add(air);
   if (blender) import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().load(blender, (g) => { const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3()); g.scene.scale.setScalar(2 / Math.max(s.x, s.y, s.z)); body.remove(ground); body.add(g.scene); scene.add(new THREE.DirectionalLight('#fff', 3).translateOnAxis(sun, 5), new THREE.HemisphereLight('#9fc4ff', '#0a0c10', 0.35)); })).catch((e) => console.error('Il pianeta di Blender non si carica: resta quello di serie.', e));
-  globes.push({ body, air, at: at[id] = { x: 0, y: 0, r: 1 }, places: PLACES[id], lon: 28, lat: 10, goal: null });
+  globes.push({ body, air, light: uni.sun.value, at: at[id] = { x: 0, y: 0, r: 1, z: 0 }, places: PLACES[id], lon: 28, lat: 10, goal: null });
   }
   for (const id of Object.keys(PLACES)) add(id);
   // Stelle: poche, ferme, di grandezze diverse.
   const n = 420, pos = new Float32Array(n * 3), mag = new Float32Array(n); for (let i = 0; i < n; i++) { pos.set([(i * 0.754877) % 1, -((i * 0.56984) % 1), 0], i * 3); mag[i] = ((i * 0.381966) % 1) ** 5; }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('mag', new THREE.BufferAttribute(mag, 1)); const su = { k: { value: 1 }, a: { value: 1 } };
   const stars = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: su, transparent: true, depthWrite: false, vertexShader: 'attribute float mag;varying float m;uniform float k;void main(){m=mag;gl_PointSize=(1.1+mag*2.2)*k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float m;uniform float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.86,.92,1.),(.16+m*.8)*a*smoothstep(.5,.1,d));}' })); stars.frustumCulled = false; stars.position.z = -5000; scene.add(stars);
-  let speed = 6, wide = 1, dim = 1; const wrap = (d) => ((d + 540) % 360) - 180;
+  const aim = new THREE.Vector3(); let speed = 6, wide = 1, dim = 1; const wrap = (d) => ((d + 540) % 360) - 180;
   return {
-    at, ids: Object.keys(PLACES), speed: (v) => { speed = v; }, /** Quanto si vedono le stelle: dietro ai testi devono quasi sparire. */ stars: (v) => { dim = v; },
+    at, ids: Object.keys(PLACES), speed: (v) => { speed = v; }, /** Accende il sole e le orbite (vedi `solar` in cosmo.js); senza niente si spengono piano. `now`: subito. */ sun: star.set,
+    /** Quanto si vedono le stelle: dietro ai testi devono quasi sparire. */ stars: (v) => { dim = v; },
     /** Porta una pista davanti, sul suo pianeta; gli altri, e tutti senza nome, girano da soli. */
     look(id) { for (const g of globes) g.goal = g.places[id] ?? null; },
     resize(w, h, k) { cam.right = wide = w; cam.bottom = -h; cam.updateProjectionMatrix(); stars.scale.set(w, h, 1); gl.setPixelRatio(1); gl.setSize(Math.round(w * k), Math.round(h * k), false); su.k.value = k; },
@@ -69,9 +85,9 @@ export function makePlanets(canvas, { map = 2048 } = {}) {
       t.value += dt; su.a.value += (dim - su.a.value) * (1 - Math.exp(-dt * 4)); const a = 1 - Math.exp(-dt * 3.2);
       for (const g of globes) {
         if (g.goal) { g.lon += wrap(g.goal[1] - g.lon) * a; g.lat += (g.goal[0] - g.lat) * a; } else { g.lon -= speed * dt; g.lat += (12 - g.lat) * a * 0.5; }
-        const { x, y, r } = g.at; g.body.rotation.set(g.lat * Math.PI / 180, -g.lon * Math.PI / 180, 0); for (const o of [g.body, g.air]) { o.visible = x + r * 1.3 > 0 && x - r * 1.3 < wide; o.position.x = x; o.position.y = -y; o.scale.setScalar(r); } // chi è fuori dallo schermo non si disegna
+        const { x, y, r, z = 0 } = g.at; star.light(aim.copy(sun), x, y, z); g.light.lerp(aim, dt ? a : 1).normalize(); g.body.rotation.set(g.lat * Math.PI / 180, -g.lon * Math.PI / 180, 0); for (const o of [g.body, g.air]) { o.visible = x + r * 1.3 > 0 && x - r * 1.3 < wide; o.position.x = x; o.position.y = -y; o.position.z = o === g.air ? z - 2 : z; o.scale.setScalar(r); } // chi è fuori dallo schermo non si disegna
       }
-      gl.render(scene, cam);
+      star.frame(dt); gl.render(scene, cam);
     },
   };
 }
