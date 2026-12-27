@@ -44,13 +44,12 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 | `npm start` | Apre l'app Mac dal codice |
 | `npm run dev` | Web app in locale, con ponte simulato |
 | `npm test` | Prove di ponte, fisica e gara |
-| `npm run deploy` | Pubblica la web app su Cloudflare |
+| `npm run deploy` | Pubblica a mano, come fa Cloudflare |
 | `npm run dist:mac` | Crea il DMG |
 
 ## Pubblicare un aggiornamento
-1. `npm version 2.2.2 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
-2. `npm test`, poi `npm run deploy`: pubblica insieme il sito e il pacchetto per le app Mac. Il pacchetto deve restare sotto 25 MiB (limite di Cloudflare per file): oltre, la compilazione si ferma prima di pubblicare.
-   Lo fa anche Cloudflare da solo (Workers Builds, collegato a questo repository): a ogni novità in `main` lancia `npm test` e poi `npm run pubblica`, che pubblica solo se il numero di versione è più alto di quello online.
+1. Si unisce la modifica in `main`. Cloudflare (Workers Builds) lancia `npm test`, poi `npm run pubblica`: mette online insieme il sito e il pacchetto per le app Mac. Il pacchetto deve restare sotto 25 MiB (limite di Cloudflare per file): oltre, si ferma prima di pubblicare.
+2. Il numero di versione sale da solo: se il gioco è cambiato, l'ultima cifra di quello online più uno; se sono cambiati solo documenti o prove, non si pubblica nulla. Per un salto più grande si scrive il numero a mano: `npm version 2.3.0 --no-git-tag-version`. Quello in `package.json` può quindi restare indietro: vale quello online.
 3. Alla prossima apertura ogni app scarica la versione nuova e riparte. Se è senza rete, o il file è rovinato, parte con quella che ha.
 
 L'app Mac da scaricare la costruisce GitHub: `git tag v2.1.0 && git push origin v2.1.0`.

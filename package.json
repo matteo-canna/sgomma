@@ -13,7 +13,7 @@
     "start": "npm run build:app && electron .",
     "serve": "npm run build:app && node server/cli.js",
     "dist:mac": "npm run build:app && electron-builder --mac --universal",
-    "deploy": "npm run build:app && cf deploy",
+    "deploy": "node scripts/pubblica.mjs",
     "pubblica": "node scripts/pubblica.mjs",
     "test": "node --test test/*.test.js"
   },

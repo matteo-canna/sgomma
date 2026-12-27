@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { SHELL } from '../electron/aggiorna.js';
+import { fingerprint } from './impronta.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), from = path.join(root, 'app-web'), to = path.join(root, 'public/aggiornamento');
 const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -18,5 +19,5 @@ const LIMIT = 25 * 1024 * 1024;
 if (data.length > LIMIT) throw new Error(`pacchetto di ${(data.length / 1e6).toFixed(2)} MB: il massimo pubblicabile è ${(LIMIT / 1e6).toFixed(2)} MB`);
 fs.rmSync(to, { recursive: true, force: true }); fs.mkdirSync(to, { recursive: true });
 fs.writeFileSync(path.join(to, file), data);
-fs.writeFileSync(path.join(to, 'versione.json'), JSON.stringify({ version, shell: SHELL, file, size: data.length, sha256 }));
+fs.writeFileSync(path.join(to, 'versione.json'), JSON.stringify({ version, shell: SHELL, file, size: data.length, sha256, fonte: fingerprint(root) }));
 console.log(`pacchetto ${version}: ${Object.keys(files).length} file, ${(data.length / 1e6).toFixed(2)} MB (${((LIMIT - data.length) / 1e3).toFixed(0)} KB sotto il massimo)`);
