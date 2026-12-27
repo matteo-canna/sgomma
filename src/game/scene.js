@@ -117,7 +117,7 @@ export function makeScene(canvas) {
       if (!pending.has(track.id)) pending.set(track.id, worldSteps(track)); const steps = pending.get(track.id);
       for (;;) { const from = performance.now(); let s; do { if (pending.get(track.id) !== steps) return; s = steps.next(); } while (!s.done && performance.now() - from < budget); if (s.done) { pending.delete(track.id); worlds.set(track.id, s.value); break; } await breath(); }
     }
-    const w = worlds.get(track.id); await Promise.race([w.arrived, new Promise((ok) => setTimeout(ok, 4000))]); await breath();
+    const w = worlds.get(track.id); await Promise.race([w.arrived, new Promise((ok) => setTimeout(ok, w.patience ?? 4000))]); await breath();
     // I programmi della scheda grafica si preparano in parallelo, dove il browser lo permette.
     if (renderer.extensions.has('KHR_parallel_shader_compile') && worlds.get(track.id) === w) await Promise.race([renderer.compileAsync(w.group, cams[0], stage), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {});
   }
@@ -130,6 +130,7 @@ export function makeScene(canvas) {
       const little = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), dome = makeSky().set({ ...W, sky: { ...W.sky, stars: 0 } }), floor = new THREE.Mesh(new THREE.CircleGeometry(800, 24).rotateX(-Math.PI / 2).translate(0, -30, 0), new THREE.MeshBasicMaterial({ color: L.floor }));
       little.add(dome, floor); airs.set(key, pm.fromScene(little, 0.02, 1, 1000).texture); pm.dispose(); for (const o of [dome, floor]) { o.geometry.dispose(); o.material.dispose(); }
     }
+    for (const c of cams) { c.far = track.theme === 'albero' ? 1900 : 1000; c.updateProjectionMatrix(); } // il Grande albero si vede da lontano
     stage.environment = airs.get(key); stage.environmentIntensity = L.env; hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sun[0]); sun.intensity = L.sun[1];
     haze.set(L.fog[0]); stage.fog.color.copy(haze); stage.fog.near = L.fog[1]; stage.fog.far = L.fog[2];
   }
@@ -368,7 +369,7 @@ export function makeScene(canvas) {
       sky.position.copy(cam.position); sky.updateMatrixWorld();
       // Chi segue da vicino non deve coprire la visuale: in gara si vede in trasparenza, nelle panoramiche non si disegna.
       const many = views.length > 4; if (many) cam.getWorldDirection(gaze); const shown = karts.map((m) => m.visible), veiled = []; karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (many && j !== v.slot && m.visible && (far > 170 || (far > 6 && toKart.subVectors(m.position, cam.position).dot(gaze) < 0))) { m.visible = false; hidden.push(m); } if (m.specks) for (const o of m.specks) o.visible = !many || far < 100 * VIEW.k; if (j !== v.slot && m.visible) { if (v.slot === null) { if (far < 5.5) { m.visible = false; hidden.push(m); } } else if (far < 10) veiled.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && (!!race.ball || race.karts[j].team === race.karts[v.slot].team); });
-      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); const crowded = views.length > 6; VIEW.k = Math.min(1, Math.max(views.length > 12 ? 0.17 : crowded ? 0.22 : many ? 0.32 : 0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434) * share; VIEW.tiny = (2.8 - detail) / share ** 2; VIEW.dark = detail > 0.7 && !many; const fresh = aimShadow(cam, views.length > 2, i > 0, many); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh && !many ? sun.target.position : null, detail > 0.9 && !crowded, metre, views.length > 2 && (many ? (i + turn) % 4 !== 0 : (i + turn) % 2 === 0) && v.slot !== null && fast[i] === v.slot && own[i] === fresh); fast[i] = v.slot; own[i] = fresh; effects.lens(metre);
+      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); const crowded = views.length > 6; VIEW.k = Math.min(1, Math.max(views.length > 12 ? 0.17 : crowded ? 0.22 : many ? 0.32 : 0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434) * share; VIEW.tiny = (2.8 - detail) / share ** 2; VIEW.dark = detail > 0.7 && !many; const fresh = aimShadow(cam, views.length > 2, i > 0, many); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh && !many ? sun.target.position : null, detail > 0.9 && !crowded, metre, views.length > 2 && (many ? (i + turn) % 4 !== 0 : (i + turn) % 2 === 0) && v.slot !== null && fast[i] === v.slot && own[i] === fresh); fast[i] = v.slot; own[i] = fresh; effects.lens(metre); world.mirror?.(renderer, stage, cam, views.length < 3 && detail > 0.9); if (!i) finish.beam(world.W.luce.shafts, world.sun, cam, views.length);
       finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); for (const [n, m] of veiled.entries()) veiled[n] = ghost(m); renderer.render(stage, cam); for (const f of veiled) f();
       karts.forEach((m, j) => { m.visible = shown[j]; }); hidden.length = 0;
     });
