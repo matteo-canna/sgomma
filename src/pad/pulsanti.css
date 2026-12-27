@@ -16,5 +16,5 @@
 /* La prima pagina: i pulsanti stanno a metà schermo. */
 #start0 { position:relative; } #start0 .slab { min-height:62px; font-size:22px; }
 #start0 .doors { position:absolute; left:var(--pad); right:var(--padr); top:50%; margin:0; padding-inline:4%; gap:30px; translate:0 -50%; }
-@media (orientation:landscape) and (max-height:520px) { #start0 .doors { left:0; right:0; width:min(420px,60vw); margin-inline:auto; gap:22px; } #start0 .slab { min-height:50px; font-size:20px; } #start0 { display:block; } #start0 .lead { max-width:none; margin-top:6px; font-size:17px; } }
+@media (orientation:landscape) and (max-height:520px) { #start0 .doors { left:0; right:0; width:min(420px,60vw); margin-inline:auto; gap:22px; } #start0 .slab { min-height:50px; font-size:20px; } #start0:not([hidden]) { display:block; } #start0 h1 { position:absolute; left:50%; top:8px; width:min(200px,52dvh); margin:0 !important; translate:-50% 0; } }
 @media (max-height:700px) and (orientation:portrait) { #start0 .slab { min-height:56px; } }

@@ -1,5 +1,6 @@
 import { allFonts } from './caratteri.js';
 import './mac.css';
+import { mountTitle } from './titolo.js';
 import { entitle, makeCosmo, spots, still } from './cosmo.js';
 import { drawing } from './tracciati.js';
 import { assign, hue } from './colori.js';
@@ -312,6 +313,7 @@ const hall = makeHall(scene, plates, room, side, (k) => { scene.gust(k.x, k.z); 
 
 // ---------------------------------------------------------------- lo spazio prima della partita
 const cosmo = makeCosmo(document.body), rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+mountTitle(document.querySelector('#lobby h1'), 'hero');
 /** Dove sta il pianeta in ogni schermata. L'unità è quella dell'interfaccia: 80 per 45 su uno schermo 16:9. */
 const PLACES = {
   ingresso: () => ({ x: innerWidth - 14.4 * rem(), y: innerHeight * 0.7, r: 24.6 * rem() }),
@@ -784,7 +786,7 @@ function refresh() {
   $('saveClip').hidden = !over0() || !clip; $('season').hidden || paintSeason();
   const ready = ps.some((p) => p.on);
   // Finché non c'è nessuno si spiega come entrare; poi arrivano i comandi.
-  const over = phase === 'end', live = ready || over; $('how').hidden = !!ps.length; if (!ps.length && phase === 'lobby') stage = 'scelta'; const classic = over || stage === 'classica'; $('launch').hidden = !live || !classic; $('dash').querySelector('.vote').hidden = $('launch').hidden || (over && isGp() && !cupOn()); $('setup').hidden = !live || !(classic || stage === 'pronti'); $('mode').hidden = !classic || isGp(); $('party').hidden = !live || classic; $('dash').dataset.step = live && !classic ? stage : ''; $('toSteps').hidden = over; if (!$('party').hidden) paintParty({ step: stage, boss: captain().name, votes: planetVotes(), top: topPlanet(), mac: macVote, gp, crew: stage === 'pronti' ? crew() : [] }); $('pin').hidden = phase !== 'lobby' || !(stage === 'pronti' || stage === 'classica') || !ps.length; space();
+  const over = phase === 'end', live = ready || over; if (!ps.length && phase === 'lobby') stage = 'scelta'; const classic = over || stage === 'classica'; $('launch').hidden = !live || !classic; $('dash').querySelector('.vote').hidden = $('launch').hidden || (over && isGp() && !cupOn()); $('setup').hidden = !live || !(classic || stage === 'pronti'); $('mode').hidden = !classic || isGp(); $('party').hidden = !live || classic; $('dash').dataset.step = live && !classic ? stage : ''; $('toSteps').hidden = over; if (!$('party').hidden) paintParty({ step: stage, boss: captain().name, votes: planetVotes(), top: topPlanet(), mac: macVote, gp, crew: stage === 'pronti' ? crew() : [] }); $('pin').hidden = phase !== 'lobby' || !(stage === 'pronti' || stage === 'classica') || !ps.length; space();
   $('boss').textContent = ready ? `oppure dal telefono di ${captain().name}` : '';
   $('start').disabled = !ready; $('start').textContent = !over ? 'Inizia la gara' : cupOn() ? 'Prossima gara' : isGp() ? 'Un altro GP' : cup ? 'Gara singola' : 'Rivincita';
   $('cup').hidden = !!cup || isSoon('cups'); $('school').hidden = over || isSoon('school'); $('prizes').hidden = !over || !hasPrizes(); $('mode').disabled = cupOn();

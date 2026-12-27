@@ -22,7 +22,7 @@ app.on('second-instance', () => { win?.restore(); win?.focus(); });
 
 function openWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 960, minHeight: 620, backgroundColor: '#1b1e26', title: 'Sgomma',
+    width: 1440, height: 900, minWidth: 960, minHeight: 620, backgroundColor: '#1b1e26', title: 'Formula Folle',
     webPreferences: { backgroundThrottling: false },
   });
   // Nella finestra gira solo il gioco: tutto il resto si apre nel browser.
@@ -84,7 +84,7 @@ app.whenReady().then(async () => {
     openWindow(); await boot();
   } catch (e) {
     if (!win) return; // finestra chiusa durante il caricamento
-    dialog.showErrorBox('Sgomma non riesce ad avviarsi', e.message);
+    dialog.showErrorBox('Formula Folle non riesce ad avviarsi', e.message);
     app.quit();
   }
 });

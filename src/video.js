@@ -18,7 +18,7 @@ export function makeFilmer(screen, sound) {
     frame() {
       if (!now) return; const { x, title, note } = now, sw = screen.width, sh = screen.height, k = Math.max(W / sw, H / sh); x.drawImage(screen, (W - sw * k) / 2, (H - sh * k) / 2, sw * k, sh * k);
       const write = (t, size, px, py, fill, align = 'left') => { x.font = `${size}px 'Saira Variable'`; x.textAlign = align; x.lineJoin = 'round'; x.lineWidth = size * 0.24; x.strokeStyle = '#16181d'; x.strokeText(t, px, py); x.fillStyle = fill; x.fillText(t, px, py); };
-      write('Sgomma', 58, 40, 82, '#ffd21f'); write(title, 60, 40, H - 84, '#ffffff'); write(note, 34, 40, H - 38, '#ffd21f');
+      write('Formula Folle', 58, 40, 82, '#ffd21f'); write(title, 60, 40, H - 84, '#ffffff'); write(note, 34, 40, H - 38, '#ffd21f');
     },
     /** Chiude. Restituisce { type, bytes } o null se è durato troppo poco. */
     async stop() {
@@ -27,6 +27,6 @@ export function makeFilmer(screen, sound) {
     },
   };
 }
-export const fileName = (type) => `sgomma-arrivo.${type.includes('mp4') ? 'mp4' : 'webm'}`;
+export const fileName = (type) => `formula-folle-arrivo.${type.includes('mp4') ? 'mp4' : 'webm'}`;
 export const pieces = (bytes) => Math.ceil(bytes.length / PIECE);
 export const piece = (bytes, i) => btoa(String.fromCharCode(...bytes.subarray(i * PIECE, (i + 1) * PIECE)));

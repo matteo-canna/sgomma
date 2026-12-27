@@ -30,7 +30,10 @@ import { makeMatch } from './partita.js';
 import { makeShow } from './plancia.js';
 import { makeVoice } from './voce.js';
 import { FEEL, feel, makeLead, makeTilt } from './steer.js';
+import { mountTitle } from '../titolo.js';
 fonts();
+mountTitle(document.querySelector('#door h1'), 'mid');
+mountTitle(document.querySelector('#pick h1'), 'mini');
 
 const $ = (id) => document.getElementById(id);
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
@@ -501,7 +504,7 @@ function stopScan() { unscan?.(); unscan = null; $('scan').hidden = true; }
 $('unscan').onclick = stopScan;
 $('shoot').onclick = async () => {
   $('scan').hidden = false; const p = $('scan').querySelector('p'); p.textContent = 'Inquadra il QR sullo schermo del Mac';
-  try { const stop = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { p.textContent = 'Questo QR non è di Sgomma'; return false; } buzz(40); $('scan').hidden = true; unscan = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) stop(); else unscan = stop; }
+  try { const stop = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { p.textContent = 'Questo QR non è di Formula Folle'; return false; } buzz(40); $('scan').hidden = true; unscan = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) stop(); else unscan = stop; }
   catch (e) { door(e?.name === 'NotAllowedError' ? 'La fotocamera è bloccata: consentila nelle impostazioni del browser, o scrivi il codice.' : 'La fotocamera non parte. Scrivi il codice.', true); }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('scan').hidden) stopScan(); });
