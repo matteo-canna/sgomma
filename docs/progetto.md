@@ -120,3 +120,11 @@
 - **GP:** è un torneo con un programma (`cup.plan.gp`): tutte le mappe del pianeta, nel suo ordine, tranne quelle tolte da chi comanda; sempre «Tutti contro tutti».
 - **Via:** chi comanda può partire anche se non tutti sono pronti, così un telefono in tasca non blocca la serata.
 - **Impostazioni e Profilo** ci sono sempre in alto a destra. Nelle Impostazioni chi comanda trova anche caos, computer e bravura. Dal Profilo si cambia anche il nome (`PUT /profili/io` con `name`): il server dentro le app Mac installate prima della 2.7 lo ignora, e senza internet resta il nome vecchio.
+
+## Suoni (2.8.2)
+- **Dove si decide:** `src/game/ascolto.js`. `SOUNDS` dice quale suono fa ogni fatto della gara; `makeEar` ascolta ciò che dura o cambia (roulette, miccia, patata, razzo in arrivo, salti, cariche della derapata, gomme, freni, erba, aria). A farli uscire pensa `audio.js`.
+- **Dove sono scritti:** `contenuti/suoni.json` (Mac) e `contenuti/telefono.json` (telefono). Sono note, non file audio: pesano pochi KB. L'onda `fruscio` è rumore filtrato che va da `da` ad `a`; c'è solo sul Mac.
+- **Cambiare un suono:** si modifica la sua voce nel file. `usa-<oggetto>` è il suono di quando lo si usa.
+- **Chi si sente:** le persone sempre; i computer solo entro 45 metri da una persona, e più piano (`FAR`).
+- **Pulsanti:** ognuno fa almeno un clic, se toccandolo non parte già un suono suo.
+- **Un fatto nuovo** in `sim.js`, `modes.js` o `calcio.js` deve avere una voce in `SOUNDS`: lo controlla `test/suoni.test.js`.

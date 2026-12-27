@@ -2,17 +2,24 @@
 import { sounds } from '../contenuti/schermo.js';
 import { makePlayer } from './music.js';
 
-let ear = null, ctx, master, engines = [], noise, volume = 0.5;
+let ear = null, ctx, master, engines = [], noise, volume = 0.5, loud = 1, rubs = null, lastPlay = -1;
+const lately = {};
 export function unlock() {
-  if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination); }
+  if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = volume; 
+    // Con tanti suoni insieme il limitatore evita che l'audio gracchi.
+    const guard = ctx.createDynamicsCompressor(); guard.threshold.value = -8; guard.ratio.value = 12; guard.attack.value = 0.002; guard.release.value = 0.15; master.connect(guard).connect(ctx.destination);
+  }
   if (ctx.state === 'suspended') ctx.resume();
 }
 function tone(freq, len, { type = 'square', to = freq, vol = 0.16, at = 0 } = {}) {
   if (ctx?.state !== 'running') return;
-  const t = ctx.currentTime + at, g = ctx.createGain(), hiss = type === 'noise', o = hiss ? ctx.createBufferSource() : ctx.createOscillator();
+  const t = ctx.currentTime + at, g = ctx.createGain(), soft = type === 'fruscio', hiss = soft || type === 'noise', o = hiss ? ctx.createBufferSource() : ctx.createOscillator();
   if (hiss) o.buffer = noiseBuffer(); else { o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + len); }
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
-  o.connect(g).connect(master); o.start(t); o.stop(t + len);
+  vol *= loud; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  if (soft) { // fruscio: rumore filtrato che sale o scende da `freq` a `to`, per vento, gomme e scoppi
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + len); o.connect(f).connect(g); o.loop = true;
+  } else o.connect(g);
+  g.connect(master); o.start(t, soft ? Math.random() * 2 : 0); o.stop(t + len);
 }
 function noiseBuffer() {
   if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
@@ -25,7 +32,6 @@ export function setVolume(v) { volume = v * 0.5; if (master) master.gain.setTarg
 
 const SFX = {
   count: () => tone(330, 0.22), go: () => tone(660, 0.6),
-  pickup: () => [660, 880, 1175].forEach((f, i) => tone(f, 0.09, { at: i * 0.06, vol: 0.1 })),
   boost: () => tone(180, 0.5, { type: 'sawtooth', to: 900, vol: 0.12 }),
   use: () => tone(520, 0.16, { to: 260, vol: 0.12 }),
   tow: () => tone(1, 0.55, { type: 'noise', vol: 0.07 }),
@@ -45,7 +51,19 @@ for (const [name, list] of Object.entries(sounds)) SFX[name] = () => list.forEac
 /** Clacson: due note, diverse per ogni posto al tavolo. */
 [[330, 415], [220, 277], [523, 392], [440, 659]].forEach((two, i) => { SFX[`clacson${i}`] = () => two.forEach((f) => { tone(f, 0.28, { type: 'square', vol: 0.09 }); }); });
 /** Suona il primo dei nomi che esiste. */
-export const play = (...names) => { const n = names.find((x) => SFX[x]); if (n) SFX[n](); };
+export const play = (...names) => playAt(1, ...names);
+/** Come `play`, ma più piano: 1 = pieno. Lo stesso suono non parte due volte nello stesso istante. */
+export function playAt(level, ...names) {
+  const n = names.find((x) => SFX[x]), now = performance.now(); if (!n) return;
+  lastPlay = now; if (now - (lately[n] ?? -99) < 45) return; lately[n] = now;
+  loud = level; try { SFX[n](); } finally { loud = 1; }
+}
+export const hasSound = (name) => name in SFX;
+/** Ogni pulsante fa almeno un clic, se toccandolo non è già partito un suono suo. */
+export function clickAll(root) {
+  let since = 0; root.addEventListener('click', () => { since = performance.now(); }, true);
+  root.addEventListener('click', (e) => { if (e.target.closest?.('button') && lastPlay < since) play('clic'); });
+}
 
 const player = makePlayer(tone, () => (ctx?.state === 'running' ? ctx.currentTime : null));
 export const music = player.set, hurry = player.hurry, musicTick = player.tick;
@@ -62,4 +80,16 @@ export function engine(speeds) {
     e.g.gain.setTargetAtTime(v === undefined ? 0 : 0.05 / Math.sqrt(speeds.length), ctx.currentTime, 0.1);
     if (v !== undefined) e.o.frequency.setTargetAtTime(48 + Math.abs(v) * 3.4 + i * 3, ctx.currentTime, 0.06);
   });
+}
+
+/** Suoni continui: gomme che stridono, freni, erba, aria. Livelli da 0 a 1; senza argomenti tacciono. */
+const RUBS = { gomme: ['bandpass', 1500, 5, 0.16], freni: ['bandpass', 2300, 7, 0.14], erba: ['lowpass', 420, 0.7, 0.22], aria: ['bandpass', 700, 0.8, 0.1] };
+export function rub(levels = {}) {
+  if (ctx?.state !== 'running') return;
+  if (!rubs) {
+    const o = ctx.createBufferSource(); o.buffer = noiseBuffer(); o.loop = true; rubs = {};
+    for (const [name, [type, freq, q]] of Object.entries(RUBS)) { const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; o.connect(f).connect(g).connect(master); rubs[name] = { f, g }; }
+    o.start();
+  }
+  for (const [name, { f, g }] of Object.entries(rubs)) { const v = levels[name] ?? 0; g.gain.setTargetAtTime(v * RUBS[name][3], ctx.currentTime, 0.05); f.frequency.setTargetAtTime(RUBS[name][1] * (0.75 + 0.5 * v), ctx.currentTime, 0.08); }
 }
