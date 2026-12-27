@@ -1,5 +1,5 @@
 // Sul Mac: i passi prima di una partita, nella plancia in basso. Il Mac comanda quanto il primo telefono collegato.
-import { PLANETS, mapsOf, planetArt, planetById } from './game/pianeti.js';
+import { PLANETS, howMany, mapsOf, planetArt, planetById } from './game/pianeti.js';
 import { holdable, openMaps } from './schede.js';
 import { FACES } from './volti.js';
 import { img } from './img.js';
@@ -15,7 +15,7 @@ export function makeParty(box, act) {
       text('p', `Scegliete da qui, o dal telefono di ${s.boss}`); on('.kinds button,.more button:not(.other)', act.kind); on('.other', (k) => act[k]());
     } else if (s.step === 'pianeti') {
       box.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${s.top === p.id}"><i>${planetArt(p)}</i><span><b></b><small></small><u>${(s.votes[p.id] ?? []).map((c) => FACES[c]).join('')}${s.mac === p.id ? '<em>Mac</em>' : ''}</u></span></button>`).join('')}<div class="soon"><b>Altri pianeti</b><small>In arrivo</small></div></div><div class="act"><button type="button" class="go"></button><p></p><button type="button" class="slab" data-k="scelta">Indietro</button></div>`;
-      PLANETS.forEach((p, i) => { const b = box.querySelectorAll('.planets button')[i]; b.querySelector('b').textContent = p.nome; b.querySelector('small').textContent = `${p.mappe.length} mappe. Tieni premuto per vederle.`; holdable(b, () => act.vote(p.id), () => openMaps(p)); });
+      PLANETS.forEach((p, i) => { const b = box.querySelectorAll('.planets button')[i]; b.querySelector('b').textContent = p.nome; b.querySelector('small').textContent = `${howMany(p)}. Tieni premuto per ${p.mappe.length === 1 ? 'vederla' : 'vederle'}.`; holdable(b, () => act.vote(p.id), () => openMaps(p)); });
       const go = box.querySelector('.go'); go.textContent = s.top ? `Conferma ${planetById(s.top).nome}` : 'Votate un pianeta'; go.disabled = !s.top; go.onclick = act.confirm; text('.act p', `oppure dal telefono di ${s.boss}`); on('.act .slab', act.step);
     } else if (s.step === 'pronti') {
       const p = planetById(s.gp.p), ready = s.crew.filter((c) => c.pronto || c.boss).length;

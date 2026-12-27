@@ -33,7 +33,8 @@ import { STEPS, makeSchool, schoolTick } from './game/school.js';
 import { COUNTDOWN, DT, LAPS, MAX_KARTS, POINTS, STEER_MAX, bestow, gap, makeRace, mates, standings, step, threat, useItem } from './game/sim.js';
 import { CUP_RACES, addBonus, addCupRace, addRace, addTeamRace, cupDone, formTeams, newCup, packSeries, pickTrack, ranking, teamPoints, turnover, unpackSeries } from './game/series.js';
 import { makeTrack } from './game/track.js';
-import { MOVER_NAMES, STADIUM, TRACKS, trackById, variant } from './game/tracks.js';
+import { MOVER_NAMES, PLANET_TRACKS, STADIUM, TRACKS, trackById, variant } from './game/tracks.js';
+import { FAR, bring, isFar } from './game/ricca/scarica.js';
 import { makeStand } from './game/tribuna.js';
 import { cleanLook, randomLook } from './garage.js';
 import { directHost } from './direct.js';
@@ -70,7 +71,7 @@ const ls = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : 
 const series = unpackSeries(ls('sgomma.serata')), saveSeries = () => { ls('sgomma.serata', packSeries(series)); ls('sgomma.premi', packSeries(night)); ls('sgomma.rivali', packSeries(duels)); ls('sgomma.piste', played.slice(-8).join()); };
 const night = unpackSeries(ls('sgomma.premi')); // conteggi per i premi buffi
 const duels = unpackSeries(ls('sgomma.rivali')); let feud = null, stand = null, stood = new Map(); // chi batte chi di fila; tribuna della gara in corso e voti dati da ognuno
-const played = (ls('sgomma.piste') ?? '').split(',').filter((id) => TRACK_IDS.includes(id)); // ultime piste corse
+const played = (ls('sgomma.piste') ?? '').split(',').filter((id) => trackById(id)); // ultime piste corse
 const season = loadSeason(ls('sgomma.campionato')), saveSeason = () => ls('sgomma.campionato', JSON.stringify(season)); let fresh = []; // titoli vinti nell'ultima gara
 let given = null, penalty = null; // premi consegnati e penitenza di chi arriva ultimo al torneo
 let dares = new Map(), school = null, raceId = ''; const dared = new Map(); // sfide lampo, allenamento in corso, sfide già proposte
@@ -105,13 +106,16 @@ let stage = 'scelta', gp = null, macVote = null; // gp = { p: pianeta, l: mappe 
 const topPlanet = () => leading([...seated().filter((p) => p.on).map((p) => p.planet), macVote], captain()?.planet ?? macVote);
 function goStep(k) {
   if (phase !== 'lobby' || starting || !PATH.includes(k) || (k === 'pronti' && !gp)) return; if (k === 'scelta') { macVote = null; for (const p of players.values()) p.planet = null; }
-  stage = k; for (const p of players.values()) p.ready = false; play('conferma', 'votato'); refresh();
+  stage = k; if (k === 'pianeti') fetchAhead(); for (const p of players.values()) p.ready = false; play('conferma', 'votato'); refresh();
 }
 /** Che cosa si gioca: il GP passa dai pianeti; il resto, per ora, dalla sala con il voto. */
 function choose(k) {
   if (phase !== 'lobby') return; if (k === 'gp') { if (mode !== 'gara') setMode('gara'); return goStep('pianeti'); } const list = FAMILIES[k] ?? (MODES[k] ? [k] : null); if (!list) return;
   if (!list.includes(mode)) setMode(list[0]); goStep('classica');
 }
+/** I mondi grandi si scaricano appena c'è un momento, così al via sono già qui. */
+const fetchAhead = () => { for (const id of FAR) bring(id).catch(() => {}); };
+if (PUBLIC_URL) setTimeout(fetchAhead, 4000);
 function confirmPlanet() { const id = topPlanet(); if (phase !== 'lobby' || stage !== 'pianeti' || !id) return; gp = { p: id, l: allMaps(planetById(id)) }; goStep('pronti'); }
 const choosing = () => phase === 'lobby' && stage === 'pronti' && !starting;
 function setMap(id) { if (!choosing() || !allMaps(planetById(gp.p)).includes(id)) return; gp.l = toggleMap(planetById(gp.p), gp.l, id); play('votato', 'use'); refresh(); }
@@ -355,7 +359,13 @@ function goSchool() {
 let starting = false;
 function startRace(asCup = false, plan = null) {
   if (starting || !free()) return; if (!seated().some((p) => p.on)) return refresh();
-  starting = true; closeSheets(); inTurn(async () => { await curtain.close(); await launch(asCup, plan); await curtain.open(); }).finally(() => { starting = false; });
+  starting = true; closeSheets(); inTurn(async () => { await curtain.close(); if (await worldsHere(plan)) await launch(asCup, plan); await curtain.open(); }).finally(() => { starting = false; });
+}
+/** Le mappe grandi di questa partita: se mancano si scaricano dietro la tendina. Senza rete non si parte, e si dice perché. */
+async function worldsHere(plan) {
+  const ids = (plan?.gare ?? [planned()]).map((g) => trackById(forced)?.id ?? g?.pista).filter((id, i, all) => id && isFar(id) && all.indexOf(id) === i);
+  for (const id of ids) { const { name } = trackById(id); let last = -1; try { await bring(id, (part) => { const n = Math.floor(part * 100); if (n > last) { last = n; curtain.title(name, `Scarico la mappa: ${n}%`, img(id)); } }); } catch (e) { console.warn('Mappa non scaricata:', id, e); setTimeout(() => notice('dispetto', `${name} non è arrivata`, 'La prima volta serve internet: controllate la rete e riprovate'), 600); return false; } }
+  return true;
 }
 async function launch(asCup, plan) {
   if (!free()) return;
@@ -782,7 +792,7 @@ function paintSeason() {
   const all = seasonTable(season), line = (box, list) => box.replaceChildren(...list.map(([html, texts, color], i) => { const li = document.createElement('li'); li.style.cssText = `--n:${i};--c:${color ?? 'transparent'}`; li.innerHTML = html; li.querySelectorAll('[data-t]').forEach((e, j) => { e.textContent = texts[j]; }); return li; }));
   $('seasonEmpty').hidden = all.length > 0; $('seasonGrid').hidden = !all.length; $('seasonNew').hidden = !all.length;
   line($('seasonTable'), all.slice(0, 16).map((p, i) => [`<b>${i + 1}º</b>${FACES[p.char] ?? ''}<span data-t></span><small data-t></small><em>${p.pts}</em>`, [p.name, `${p.wins} vinte su ${p.races}${p.cups ? `, ${p.cups} ${p.cups === 1 ? 'coppa' : 'coppe'}` : ''}`], CHARS.find((c) => c.id === p.char)?.color]));
-  line($('seasonTimes'), TRACKS.map((t) => { const r = season.records[t.id]; return [`<i style="background-image:url(${img(t.id)})"></i><span data-t></span><small data-t></small><em data-t></em>`, [t.name, r?.name ?? '', r ? clock(r.t) : '–']]; }));
+  line($('seasonTimes'), [...TRACKS, ...PLANET_TRACKS].map((t) => { const r = season.records[t.id]; return [`<i style="background-image:url(${img(t.id)})"></i><span data-t></span><small data-t></small><em data-t></em>`, [t.name, r?.name ?? '', r ? clock(r.t) : '–']]; }));
   line($('seasonTitles'), TITLES.map((t) => { const who = all.filter((p) => p.titles.includes(t.id)), near = all.map((p) => ({ p, n: titleProgress(p, t) })).sort((a, b) => b.n - a.n)[0]; return [`<div class="${who.length ? 'got' : ''}"><b data-t></b><small data-t></small><u style="transform:scaleX(${who.length ? 1 : (near?.n ?? 0) / t.quanto})"></u></div>`, [t.nome, who.length ? who.map((p) => p.name).slice(0, 4).join(', ') : t.testo]]; }));
 }
 let seasonMusic = false;
