@@ -13,21 +13,22 @@ Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funzi
 ## Modalità e aiuti
 Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Tutti contro tutti:** tre giri, vince chi arriva primo.
-- **Sfida a Coppie:** due squadre da due. Gli oggetti non colpiscono il compagno, tamponarlo da dietro gli dà una spinta, i punti (10, 7, 5, 3) si sommano.
+- **Sfida a Coppie:** due squadre, da due a sei kart l'una. Gli oggetti non colpiscono il compagno, tamponarlo da dietro gli dà una spinta, i punti (10, 7, 5, 3) si sommano.
 - **Acchiappa Corona:** due minuti, un punto al secondo a chi la tiene. Si ruba toccando o colpendo chi ce l'ha.
 - **Caccia alle Stelle:** 90 secondi; chi viene colpito ne perde due, negli ultimi 20 secondi valgono doppio.
 - **Gara Pazza:** ogni 15 secondi una regola assurda per tutti.
 - **Patata Bollente:** due minuti; chi ha la patata la passa toccando un altro, prima che scoppi.
-- **Kart-Calcio:** due contro due allo stadio, un pallone gigante, tre minuti. In parità c'è il gol d'oro.
+- **Kart-Calcio:** due squadre allo stadio, da due a sei kart l'una, un pallone gigante, tre minuti. In parità c'è il gol d'oro.
 - **Tornei:** quello libero di 4 gare o quelli già pronti (23), compresi i Tredici Mondi, con piste e modalità miste. Chi arriva ultimo ha una penitenza.
-- **Computer:** da 0 a 7 kart, scelti prima di ogni gara (otto in tutto con le persone). Facile, normale o tosto. Ogni pilota ha il suo carattere: furbo, grintoso, prudente o pasticcione.
+- **Fino a dodici:** persone, computer o un misto, da 1 a 12 kart. Ogni persona ha il suo riquadro sullo schermo; i kart del computer si scelgono da 0 a 11 prima di ogni gara. A squadre si va da due contro due a sei contro sei.
+- **Computer:** facile, normale o tosto. Ogni pilota ha il suo carattere: furbo, grintoso, prudente o pasticcione.
 - **Caos:** calmo, normale o scatenato cambia quante scatole ci sono e cosa esce.
 - **Entrare:** si inquadra il QR del Mac, oppure si apre il sito dal telefono e da lì si inquadra o si scrive il codice di 6 caratteri. Chi ha già giocato va dritto in partita.
 - **Colori:** ognuno sceglie il suo fra quattordici. Due persone non hanno mai lo stesso, tranne nelle modalità a squadre.
 - **Sportellate:** toccandosi ci si allarga, senza girarsi e senza perdere velocità. Contro le barriere si rimbalza e basta.
 - **Derapata:** si tiene Derapa mentre si sterza e si lascia per la spinta. Dalle Opzioni del telefono può partire da sola.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
-- **Quattordici piste**, sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo. Foresta ha la strada larga quasi il doppio, salite, discese e un ponte.
+- **Quattordici piste**, tutte larghe 32 metri, con saliscendi e curve inclinate; sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo. Foresta ha anche un ponte.
 - **Limite online:** il ponte gratuito ha un tetto giornaliero, che riparte a mezzanotte UTC. Il gioco avvisa all'80% e al 95%, e se è finito dice fra quanto si torna online. Il conto (`/limite.json`) riguarda solo Sgomma: altri progetti sullo stesso account Cloudflare non ci sono.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo, o dell'ultimo gol, al rallentatore: un tocco lo salta. Se lo si guarda diventa un video, da salvare sul Mac o da mandare agli amici dal telefono.

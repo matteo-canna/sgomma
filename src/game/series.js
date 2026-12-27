@@ -56,14 +56,14 @@ export function unpackSeries(text, now = Date.now()) {
 
 // ---- Sfida a Coppie
 /**
- * Divide le persone in due squadre da due. `people`: [{ id, side }] nell'ordine d'arrivo, side = 0, 1 o null se non ha scelto.
+ * Divide le persone in due squadre uguali, `total` kart in tutto. `people`: [{ id, side }] nell'ordine d'arrivo, side = 0, 1 o null se non ha scelto.
  * Chi ha scelto ha la precedenza finché c'è posto; gli altri vanno dove siete in meno. Il computer riempie i posti rimasti.
  */
-export function formTeams(people) {
-  const n = [0, 0], out = new Map(), put = (id, t) => { out.set(id, t); n[t]++; };
-  for (const p of people) if ((p.side === 0 || p.side === 1) && n[p.side] < 2) put(p.id, p.side);
+export function formTeams(people, total = 4) {
+  const per = total / 2, n = [0, 0], out = new Map(), put = (id, t) => { out.set(id, t); n[t]++; };
+  for (const p of people) if ((p.side === 0 || p.side === 1) && n[p.side] < per) put(p.id, p.side);
   for (const p of people) if (!out.has(p.id)) put(p.id, n[1] < n[0] ? 1 : 0);
-  return { teams: out, free: [0, 1].flatMap((t) => Array(Math.max(0, 2 - n[t])).fill(t)) };
+  return { teams: out, free: [0, 1].flatMap((t) => Array(Math.max(0, per - n[t])).fill(t)) };
 }
 /** Punti delle due squadre secondo l'ordine dato: `rows` = [{ team, human, done }]. Durante la gara `done` non conta. */
 export function teamPoints(rows, final = false) {

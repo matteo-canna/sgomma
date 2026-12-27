@@ -32,9 +32,9 @@ const WALLS = { graze: 5, least: 2.5, gain: 0.75, most: 15, keep: 0.35, cost: 0.
 export const WAKE = { near: 3, far: 17, wide: 1.9, push: 0.15, time: 0.7 };
 /** Lo sterzo può superare 1: è la sensibilità scelta sul telefono. */
 export const STEER_MAX = 1.3;
-export const POINTS = [10, 7, 5, 3, 2, 1, 1, 1];
+export const POINTS = [10, 7, 5, 3, 2, 1, 1, 1, 1, 1, 1, 1];
 /** Quanti kart al massimo in una gara, fra persone e computer. */
-export const MAX_KARTS = 8;
+export const MAX_KARTS = 12;
 /** Probabilità relativa di ogni oggetto: [per chi è primo, per chi è ultimo]. */
 const CHANCES = {
   banana: [20, 3], colla: [13, 2], soffio: [11, 6], molla: [6, 11], scudo: [25, 7], bomba: [15, 14], vernice: [12, 11], capogiro: [8, 11], razzo: [6, 17], turbo: [6, 19], calamita: [0, 13], fulmine: [0, 9],
@@ -45,7 +45,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const IDLE = Object.freeze({ s: 0, g: false, b: false });
 
-/** entries: da 1 a 8 voci { char, name, human, team, aid } in ordine di griglia. team 0/1 solo nella Sfida a Coppie; aid = come guida { gas, steer, hand }: i due aiuti e la derapata a mano. */
+/** entries: da 1 a 12 voci { char, name, human, team, aid } in ordine di griglia. team 0/1 solo nella Sfida a Coppie; aid = come guida { gas, steer, hand }: i due aiuti e la derapata a mano. */
 /**
  * mode: una delle MODES; caos 0-2; intro = secondi in più prima del via, per leggere le regole.
  * Contenuti: schemes per le Stelle, minis e avoid (coppie vietate) per la Gara Pazza.
@@ -506,7 +506,7 @@ function collide(race) {
     shove(A, -side, kick * 2 * wa); shove(B, side, kick * 2 * wb);
     if (closing > 2 && Math.abs(along) > 0.6) { const has = front.px * tx + front.pz * tz, add = Math.max(0, Math.min(closing, 10) * 0.35 - has); front.px += tx * add; front.pz += tz * add; }
     // Il botto si sente e si conta una volta per contatto, a chi è andato addosso.
-    const pair = a * 8 + b, last = race.rubs.get(pair) ?? -9; race.rubs.set(pair, race.time);
+    const pair = a * 16 + b, last = race.rubs.get(pair) ?? -9; race.rubs.set(pair, race.time);
     if (closing > 2.5 && race.time - last > 0.4) { const at = (k, f) => (Math.sin(k.dir) * nx + Math.cos(k.dir) * nz) * k.v * f, [who, other] = at(A, 1) > at(B, -1) ? [A, B] : [B, A]; emit(race, 'bump', who, { other: other.slot, force: Math.min(1, closing / 14) }); }
   }
 }

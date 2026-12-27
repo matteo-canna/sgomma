@@ -65,6 +65,7 @@ test('allenamento: si finisce in circa un minuto e mezzo, un passo alla volta', 
         const p = track.at(k.dist + 9 + k.v * 0.42, lat), e = Math.atan2(p.x - k.x, p.z - k.z) - k.h, s = Math.max(-1, Math.min(1, -Math.atan2(Math.sin(e), Math.cos(e)) * 2.6));
         if (k.item && !k.roll && (at === 'oggetto' || at === 'scudo')) useItem(race, k);
         
+        if (at === 'sterzo') return { s: Math.sin(race.time * 3) * 0.7, g: true, b: false }; // fa quello che chiede il passo: di qua e di là
         return { s, g: true, b: false };
       });
       step(race, inputs); seen.push(...schoolTick(race, pupils, inputs, DT));

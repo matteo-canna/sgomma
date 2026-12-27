@@ -142,7 +142,10 @@ export function makeScene(canvas) {
   // Chi è nascosto in un riquadro perché copre la visuale fa ombra lo stesso: qui la scelta di che cosa si vede è già fatta.
   const hidden = [], aimLight = sun.shadow.updateMatrices.bind(sun.shadow); sun.shadow.updateMatrices = (...a) => { for (const m of hidden) m.visible = true; aimLight(...a); };
   /** Restituisce falso se vanno bene le ombre appena fatte per il riquadro prima (`again`): alla griglia i kart sono tutti lì. */
-  function aimShadow(cam, small, again) {
+  let dim = false; // in tantissimi riquadri le ombre vere si spengono: resta quella tonda sotto ai kart
+  function aimShadow(cam, small, again, none = false) {
+    if (none) { if (dim) return false; dim = true; sun.target.position.set(0, -4000, 0); sun.position.set(0, -3830, 1); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); return true; }
+    if (dim) { dim = false; again = false; }
     const half = small ? 38 : 52, box = sun.shadow.camera; if (box.right !== half) { Object.assign(box, { left: -half, right: half, top: half, bottom: -half }); box.updateProjectionMatrix(); } // nei riquadri piccoli le ombre lontane non si leggono
     const res = detail > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== res) { sun.shadow.mapSize.set(res, res); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     cam.getWorldDirection(ahead).setY(0).normalize().multiplyScalar(half * 0.69).add(cam.position); const step = (half * 2) / res * 4, up = race?.track.flat === false ? Math.round((cam.position.y - 4.5) / 3) * 3 : 0; ahead.set(Math.round(ahead.x / step) * step, up, Math.round(ahead.z / step) * step);
@@ -199,7 +202,7 @@ export function makeScene(canvas) {
   /** Appoggia `m` sulla strada, inclinato come lei; `y` = quanto sta sopra, `r` = verso dove guarda. */
   function settle(m, x, y, z, r) { m.position.set(x, foot(m, x, z) + y, z); const [a, b] = race.track.flat ? [0, 0] : race.track.lean(m.gi, r, x, z); m.rotation.set(a, r, b, 'YXZ'); }
   const live = new Map(), booms = [];
-  const cams = Array.from({ length: 4 }, () => Object.assign(new THREE.PerspectiveCamera(68, 1, 0.3, 1000), { fresh: true, yaw: 0 }));
+  const cams = Array.from({ length: MAX_KARTS }, () => Object.assign(new THREE.PerspectiveCamera(68, 1, 0.3, 1000), { fresh: true, yaw: 0 }));
 
   // Di notte ogni kart illumina la strada davanti a sé.
   let ray = null;
@@ -365,7 +368,7 @@ export function makeScene(canvas) {
       sky.position.copy(cam.position); sky.updateMatrixWorld();
       // Chi segue da vicino non deve coprire la visuale: in gara si vede in trasparenza, nelle panoramiche non si disegna.
       const shown = karts.map((m) => m.visible), veiled = []; karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (j !== v.slot && m.visible) { if (v.slot === null) { if (far < 5.5) { m.visible = false; hidden.push(m); } } else if (far < 10) veiled.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && (!!race.ball || race.karts[j].team === race.karts[v.slot].team); });
-      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); VIEW.k = Math.min(1, Math.max(0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434) * share; VIEW.tiny = (2.8 - detail) / share ** 2; VIEW.dark = detail > 0.7; const fresh = aimShadow(cam, views.length > 2, i > 0); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh ? sun.target.position : null, detail > 0.9, metre, views.length > 2 && (i + turn) % 2 === 0 && v.slot !== null && fast[i] === v.slot && own[i] === fresh); fast[i] = v.slot; own[i] = fresh; effects.lens(metre);
+      const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); const many = views.length > 4, crowded = views.length > 6; VIEW.k = Math.min(1, Math.max(crowded ? 0.22 : many ? 0.32 : 0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434) * share; VIEW.tiny = (2.8 - detail) / share ** 2; VIEW.dark = detail > 0.7 && !many; const fresh = aimShadow(cam, views.length > 2, i > 0, many); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh && !many ? sun.target.position : null, detail > 0.9 && !crowded, metre, views.length > 2 && (many ? (i + turn) % 4 !== 0 : (i + turn) % 2 === 0) && v.slot !== null && fast[i] === v.slot && own[i] === fresh); fast[i] = v.slot; own[i] = fresh; effects.lens(metre);
       finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); for (const [n, m] of veiled.entries()) veiled[n] = ghost(m); renderer.render(stage, cam); for (const f of veiled) f();
       karts.forEach((m, j) => { m.visible = shown[j]; }); hidden.length = 0;
     });

@@ -14,14 +14,14 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
       return (free = { left: from.left + (goal.left - from.left) * near, bottom: from.bottom + (goal.bottom - from.bottom) * near });
     };
   };
-  const moves = [null, null, null, null]; let race = null; const space = follow(room);
+  const moves = []; let race = null, across = 4, rows = 1; const space = follow(room);
   const place = (k, i) => {
-    const q = i - 1.5, p = race.track.at(AHEAD, -q * GAP), h = race.track.at(AHEAD).h - q * 0.27; // slot 0 a sinistra di chi guarda
+    const back = i >= across ? 1 : 0, here = back ? race.karts.length - across : across, q = (back ? i - across : i) - (here - 1) / 2, d = AHEAD - back * 5.2, p = race.track.at(d, -q * GAP), h = race.track.at(d).h - q * Math.min(0.27, 1 / across); // slot 0 a sinistra di chi guarda
     Object.assign(k, { x: p.x, z: p.z, ox: p.x, oz: p.z, h, oh: h, home: h, v: 0, y: 0, oy: 0, safe: 0, steer: 0 });
   };
   return {
     /** Mette in posa una gara che non parte. */
-    lineUp(r) { race = r; moves.fill(null); r.time = -9; r.events.length = 0; r.karts.forEach(place); },
+    lineUp(r) { race = r; const n = r.karts.length; rows = n > 6 ? 2 : 1; across = Math.ceil(n / rows); moves.length = 0; r.time = -9; r.events.length = 0; r.karts.forEach(place); },
     /** Il kart `i` arriva dall'alto (`join`) o fa una giravolta perché ha cambiato vestito. */
     move(i, join) { moves[i] = { join, at: performance.now(), down: false }; },
     tick(now) {
@@ -37,8 +37,8 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
     pose(cam, t, w, h) {
       const free = space(t);
       const p = race.track.at(AHEAD), fx = Math.sin(p.h), fz = Math.cos(p.h), sway = calm.matches ? 0 : Math.sin(t * 0.21) * 0.7;
-      const tall = Math.max((4 * GAP + 2.5) / ((w - free.left) / w) / cam.aspect, 5.4 / ((h - free.bottom) / h));
-      cam.fov = (Math.atan(tall / 2 / FAR) * 360) / Math.PI; cam.position.set(p.x + fx * FAR + fz * sway, 2.5, p.z + fz * FAR - fx * sway); cam.lookAt(p.x, 1.6, p.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const tall = Math.max((across * GAP + 2.5) / ((w - free.left) / w) / cam.aspect, (rows > 1 ? 7.4 : 5.4) / ((h - free.bottom) / h));
+      cam.fov = (Math.atan(tall / 2 / FAR) * 360) / Math.PI; cam.position.set(p.x + fx * FAR + fz * sway, rows > 1 ? 5.6 : 2.5, p.z + fz * FAR - fx * sway); cam.lookAt(p.x, 1.6, p.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       // Le ruote davanti cadono appena sopra la targhetta, qualunque sia la forma della finestra.
       const base = cam.position.clone().set(p.x + fx * 2.2, 0, p.z + fz * 2.2).project(cam), foot = ((1 - base.y) / 2) * h;
       cam.setViewOffset(w, h, -free.left / 2, foot - (h - free.bottom), w, h); cam.updateProjectionMatrix();
@@ -64,7 +64,7 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
       };
     },
     /** Dopo il disegno: ogni targhetta segue il suo kart. */
-    label(w, h) { for (const [i, el] of plates.entries()) { const [x, y] = scene.spot(i, 0, 2.2); el.style.transform = `translate(-50%,0) translate(${(x * w).toFixed(1)}px,${(y * h + 6).toFixed(1)}px)`; } },
+    label(w, h) { for (const [i, el] of plates.entries()) { if (i >= race.karts.length) break; if (i >= across) { const [x, y] = scene.spot(i, 3.7, 0); el.style.transform = `translate(-50%,-100%) translate(${(x * w).toFixed(1)}px,${(y * h).toFixed(1)}px)`; continue; } /* quelli dietro hanno la targhetta sopra la testa */ const [x, y] = scene.spot(i, 0, 2.2); el.style.transform = `translate(-50%,0) translate(${(x * w).toFixed(1)}px,${(y * h + 6).toFixed(1)}px)`; } },
   };
 }
 

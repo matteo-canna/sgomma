@@ -1,14 +1,14 @@
 // Le modalità: durata, punti e regole proprie. La fisica resta in sim.js, che chiama questi ganci solo se ci sono.
 export const MODES = {
   gara: { name: 'Tutti contro tutti', brief: 'Tre giri, vince chi arriva primo.' },
-  coppie: { name: 'Sfida a Coppie', brief: 'Due contro due: si sommano i punti della squadra.' },
+  coppie: { name: 'Sfida a Coppie', brief: 'Due squadre, da 2 a 6 kart: si sommano i punti di tutti.' },
   corona: { name: 'Acchiappa Corona', brief: 'Un punto al secondo a chi ha la corona. Tocca il kart per rubarla!', limit: 120, unit: 's di corona' },
   stelle: { name: 'Caccia alle Stelle', brief: 'Raccogli stelle per 90 secondi. Se ti colpiscono ne perdi due!', limit: 90, unit: 'punti' },
   pazza: { name: 'Gara Pazza', brief: 'Tre giri, e ogni 15 secondi una regola assurda per tutti.' },
   patata: { name: 'Patata Bollente', brief: 'Chi ha la patata tocca un altro kart per passarla, prima che scoppi!', limit: 120, unit: 'punti' },
-  calcio: { name: 'Kart-Calcio', brief: 'Due contro due: spingete il pallone gigante in porta. Tre minuti!', limit: 180, unit: 'gol', arena: true },
+  calcio: { name: 'Kart-Calcio', brief: 'Due squadre, da 2 a 6 kart: spingete il pallone gigante in porta. Tre minuti!', limit: 180, unit: 'gol', arena: true },
 };
-/** Si gioca a squadre: due contro due. */
+/** Si gioca a squadre: da due contro due a sei contro sei. */
 export const TEAMS = new Set(['coppie', 'calcio']);
 export const MODE_IDS = Object.keys(MODES);
 export const CHAOS = ['calmo', 'normale', 'scatenato'];
@@ -151,7 +151,7 @@ function pass(race, s, to, from) {
   say(race, 'spudpass', from, { to: to.slot }); say(race, 'spud', to, { from: from.slot });
 }
 const patata = {
-  init(race) { race.spud = race.spudRules?.[race.caos] ?? SPUDS[race.caos]; race.spuds = Array.from({ length: race.spud.quante }, (_, i) => ({ id: i, holder: null, fuse: 0, lock: 0, wait: 3 + i * 4 })); },
+  init(race) { race.spud = race.spudRules?.[race.caos] ?? SPUDS[race.caos]; race.spuds = Array.from({ length: race.spud.quante + Math.floor(race.karts.length / 5) }, /* in tanti ne girano di più */ (_, i) => ({ id: i, holder: null, fuse: 0, lock: 0, wait: 3 + i * 4 })); },
   tick(race, dt) {
     for (const s of race.spuds) {
       if (s.holder === null) { s.wait -= dt; if (s.wait <= 0 && left(race) > 6) serve(race, s); continue; }

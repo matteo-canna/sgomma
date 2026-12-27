@@ -1,6 +1,6 @@
 // Kart-Calcio: campo chiuso, pallone gigante, due porte. Niente giri né strada, quindi qui c'è una fisica a parte; colpi, scudi e squadre restano quelli di sim.js.
 // La squadra 0 (gialla) attacca verso +z, la 1 (blu) verso -z.
-import { DT, IDLE, SLIDE, SPIN, blocked, emit, hit, lasts, mates, mirror, rulesFor } from './sim.js';
+import { DT, HAND, IDLE, SLIDE, SPIN, blocked, emit, hit, lasts, mates, mirror, rulesFor } from './sim.js';
 import { BALL, FIELD, PADS } from './campo.js';
 export { BALL, FIELD, PADS };
 
@@ -28,11 +28,13 @@ export function setupMatch(race) {
   for (const [x, z] of BOX.at) for (const s of [-1, 1]) race.boxes.push({ x: x + (s * BOX.gap) / 2, z, d: 0, lat: 0, off: 0 });
   lineUp(race);
 }
+/** Dove si parte, dal più vicino al centro: metri di lato e di distanza. */
+const SPOTS = [[-9, 17], [9, 27], [0, 40], [-21, 31], [21, 34], [0, 29]];
 /** Tutti ai propri posti, sfalsati, col muso verso il centro. */
 function lineUp(race) {
   const n = [0, 0];
   for (const k of race.karts) {
-    const i = n[k.team]++, a = ahead(k.team), x = (i ? 9 : -9) * a, z = -a * (i ? 27 : 17), h = a > 0 ? 0 : Math.PI;
+    const i = n[k.team]++, a = ahead(k.team), [sx, sz] = SPOTS[i % 6], x = sx * a, z = -a * sz, h = a > 0 ? 0 : Math.PI;
     Object.assign(k, { x, z, ox: x, oz: z, h, oh: h, dir: h, v: 0, px: 0, pz: 0, y: 0, oy: 0, vy: 0, leap: 0, drift: 0, charge: 0, spin: 0, boost: 0, glued: 0, steer: 0, still: 0, back: 0, off: false });
   }
 }
@@ -71,14 +73,16 @@ function moveKart(race, k, input) {
   k.steer += (clamp(input.s, -1, 1) * flip - k.steer) * 0.42;
   const full = TOP * c.speed * (k.auto ? 0.5 + k.skill * 0.5 : 1) * fx.velocita;
   let max = full; if (k.boost > 0) max *= 1.38; if (k.leap > 0) max = Math.max(max, 27); if (k.glued > 0) max = Math.min(max, 11);
+  // Con la derapata a mano lo stesso tasto fa derapare sterzando e frena andando dritto, come in pista.
+  const hand = !!k.aid?.hand && !k.auto, slide = hand && input.b && Math.abs(s) > HAND.steer && k.v > 5, gas = input.g || slide, brake = input.b && !slide;
   if (k.spin > 0) { k.spin = Math.max(0, k.spin - DT); k.v -= k.v * 2.6 * DT; k.drift = 0; }
   else if (on) {
-    if (input.g && !input.b) k.v += (max - k.v) * (k.boost > 0 ? 4.5 : k.v > max ? (k.glued > 0 ? 5 : 1.9) : 1.5 * c.accel) * DT;
-    else if (input.b) k.v = Math.max(-11, k.v - 46 * DT); else k.v -= k.v * 1.1 * DT;
+    if (gas && !brake) k.v += (max - k.v) * (k.boost > 0 ? 4.5 : k.v > max ? (k.glued > 0 ? 5 : 1.9) : 1.5 * c.accel) * DT;
+    else if (brake) k.v = Math.max(-11, k.v - 46 * DT); else k.v -= k.v * 1.1 * DT;
     // Derapata: sterzo tutto girato e buona velocità. Raddrizzando dà la solita spinta.
-    k.lean = Math.abs(s) > 0.8 && k.v > full * 0.72 && input.g && !input.b && !flying ? (k.lean ?? 0) + DT : 0;
-    if (!k.drift && k.lean > 0.22) { k.drift = Math.sign(s); k.charge = 0; emit(race, 'drift', k); }
-    if (k.drift) { k.charge += DT * 1.1; if (s * k.drift < 0.35 || k.v < 9 || input.b) { if (k.charge > SLIDE.small) { k.boost = Math.max(k.boost, k.charge > SLIDE.big ? 1 : 0.55); emit(race, 'boost', k); } if (k.charge > SLIDE.big) emit(race, 'slide', k); k.drift = 0; k.charge = 0; } }
+    k.lean = hand ? (slide && !flying && k.v > full * 0.4 ? 1 : 0) : Math.abs(s) > 0.8 && k.v > full * 0.72 && input.g && !input.b && !flying ? (k.lean ?? 0) + DT : 0;
+    if (!k.drift && (hand ? k.lean : k.lean > 0.22)) { k.drift = Math.sign(s); k.charge = 0; emit(race, 'drift', k); }
+    if (k.drift) { k.charge += DT * 1.1; if (hand ? !input.b || k.v < 6 : s * k.drift < 0.35 || k.v < 9 || input.b) { if (k.charge > SLIDE.small) { k.boost = Math.max(k.boost, k.charge > SLIDE.big ? 1 : 0.55); emit(race, 'boost', k); } if (k.charge > SLIDE.big) emit(race, 'slide', k); k.drift = 0; k.charge = 0; } }
     const speed = Math.abs(k.v), grip = clamp(speed / 6, 0, 1) * (1 - 0.2 * clamp(speed / TOP, 0, 1));
     k.h = wrap(k.h - s * 2.5 * c.turn * fx.sterzo * grip * (k.drift ? 1.18 : 1) * Math.sign(k.v || 1) * (flying ? 0.5 : 1) * DT);
   } else k.v -= k.v * (race.time < 0 || race.play === 'kick' ? 12 : 1.6) * DT;
@@ -109,7 +113,7 @@ function collide(race) {
     const speed = (k, f) => (Math.sin(k.dir) * nx + Math.cos(k.dir) * nz) * k.v * f, closing = speed(A, 1) + speed(B, -1); if (closing < 1 || race.ended !== null) continue;
     const kick = (3 + Math.min(closing, 24) * 0.42) * (mates(A, B) ? 0.5 : 1) * race.fx.rimbalzo, shove = (k, f) => { const has = (k.px * nx + k.pz * nz) * f, add = Math.max(0, kick - has) * f; k.px += nx * add; k.pz += nz * add; };
     shove(A, -wa * 2); shove(B, wb * 2);
-    const pair = a * 8 + b, last = race.rubs.get(pair) ?? -9; race.rubs.set(pair, race.time); if (mates(A, B) || closing < 4 || race.time - last < 0.5) continue;
+    const pair = a * 16 + b, last = race.rubs.get(pair) ?? -9; race.rubs.set(pair, race.time); if (mates(A, B) || closing < 4 || race.time - last < 0.5) continue;
     const [who, other] = speed(A, 1) > speed(B, -1) ? [A, B] : [B, A]; emit(race, 'bump', who, { other: other.slot, force: Math.min(1, closing / 22) });
   }
 }
@@ -191,14 +195,16 @@ function things(race) {
 /** Uno va sul pallone, l'altro copre la porta. Chi attacca si mette dietro al pallone, mai fra il pallone e la propria porta. */
 function think(race, k) {
   const b = race.ball, a = ahead(k.team), { L, W } = FIELD, t = clamp(Math.hypot(b.x - k.x, b.z - k.z) / 27, 0, 1.1) * 0.8, bx = clamp(b.x + b.vx * t, -W + 3, W - 3), bz = clamp(b.z + b.vz * t, -L, L), level = race.lv.wait > 1.2 ? 0 : race.lv.wait < 0.8 ? 2 : 1;
-  const cost = (o) => Math.hypot(bx - o.x, bz - o.z) + ((bz - o.z) * a < -1 ? 16 : 0) + (o.spin > 0 ? 20 : 0), mate = race.karts.find((o) => mates(o, k));
-  const lead = !mate || cost(k) < cost(mate) + (k.first ? 4 : -4) || (mate.human && !mate.auto && Math.hypot(bx - mate.x, bz - mate.z) > 30); k.first = lead;
+  const cost = (o) => Math.hypot(bx - o.x, bz - o.z) + ((bz - o.z) * a < -1 ? 16 : 0) + (o.spin > 0 ? 20 : 0), crew = race.karts.filter((o) => mates(o, k));
+  const lead = crew.every((m) => cost(k) < cost(m) + (k.first ? 4 : -4) || (m.human && !m.auto && Math.hypot(bx - m.x, bz - m.z) > 30)); k.first = lead;
+  const wing = lead ? 0 : crew.filter((m) => m.auto && !m.first && m.slot < k.slot).length; // 0 = sta in porta, gli altri si allargano sulle fasce e aspettano il pallone
   let x, z, calm = false; const gx = clamp(bx * 0.35, -6, 6) + Math.sin(race.time * 0.9 + k.slot * 2.3) * WOBBLE[level], len = Math.hypot(gx - bx, a * (L + 3) - bz) || 1, ax = (gx - bx) / len, az = (a * (L + 3) - bz) / len, rx = k.x - bx, rz = k.z - bz, along = rx * ax + rz * az, side = rx * -az + rz * ax, dist = Math.hypot(rx, rz);
   const near = dist < 17 && bz * a < 6 && along < -1;
   if (lead || near) {
     if (along < -1) { const back = Math.min(10, Math.abs(side) * 1.15); x = bx - ax * back; z = bz - az * back; } // dietro al pallone: ci si allinea e si spinge
     else { const s = Math.sign(side) || 1; x = bx - ax * 10 - az * s * 7.5; z = bz - az * 10 + ax * s * 7.5; } // davanti: gli si gira attorno
-  } else { x = bx * 0.42; z = -a * L * 0.86 + (bz + a * L) * 0.36; if (Math.hypot(x - k.x, z - k.z) < 6) { calm = true; x = bx; z = bz; } }
+  } else if (wing) { const s = wing % 2 ? 1 : -1; x = s * (wing > 2 ? 12 : 23); z = clamp(bz - a * (wing > 2 ? 24 : 9), -L + 8, L - 8); if (Math.hypot(x - k.x, z - k.z) < 5) { calm = true; x = bx; z = bz; } }
+  else { x = bx * 0.42; z = -a * L * 0.86 + (bz + a * L) * 0.36; if (Math.hypot(x - k.x, z - k.z) < 6) { calm = true; x = bx; z = bz; } }
   x = clamp(x, -W + 2.5, W - 2.5); z = clamp(z, -L + 2.5, L + 4);
   for (const g of race.glues) if (race.karts[g.owner].team !== k.team && Math.hypot(g.x - k.x, g.z - k.z) < 13 && !lead) x += g.x > k.x ? -5 : 5;
   const err = wrap(Math.atan2(x - k.x, z - k.z) - k.h);

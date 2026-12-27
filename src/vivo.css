@@ -78,3 +78,14 @@
 @media (prefers-reduced-motion:reduce) { .aim { animation:none !important; } }
 /* Più di cinque in gara: righe più basse, così la classifica sta tutta sopra la plancia. */
 #boards.many .board { gap:.45vh; } #boards.many .board li { padding-block:.2vh; font-size:clamp(13px,1.95vh,18px); border-radius:11px; } #boards.many .board :is(svg,.volto) { width:3.5vh; height:3.5vh; } #boards.many .board b,#boards.many .board em { font-size:clamp(15px,2.4vh,24px); } #boards.many > div { padding-block:1.1vh; } #boards.many h3 { margin-bottom:.5vh; }
+
+/* ---- Fino a dodici */
+#seats li[hidden] { display:none; } #seats:has(li:nth-child(5):not([hidden])) li { max-width:13vw; height:clamp(34px,5vh,46px) !important; padding-right:10px; } #seats:has(li:nth-child(5):not([hidden])) li small { display:none; } #seats:has(li:nth-child(5):not([hidden])) li b { font-size:clamp(14px,2vh,20px); } #seats:has(li:nth-child(5):not([hidden])) li i:not(.tm) { font-size:clamp(18px,2.6vh,26px) !important; } #seats:has(li:nth-child(7):not([hidden])) li { max-width:10vw; }
+#bots { grid-template-columns:repeat(12,1fr) !important; } #bots button { padding:0; font-size:clamp(11px,1.45vh,14px); }
+#boards.crowd .board { gap:.3vh; } #boards.crowd .board li { padding-block:0; font-size:clamp(12px,1.7vh,16px); height:3.35vh; } #boards.crowd .board :is(svg,.volto) { width:2.8vh; height:2.8vh; } #boards.crowd .board b,#boards.crowd .board em { font-size:clamp(13px,2vh,20px); } #boards.crowd h3 { margin-bottom:.2vh; font-size:2.2vh; }
+#seasonTable:has(li:nth-child(9)) { gap:3px; } #seasonTable:has(li:nth-child(9)) li { padding-block:1px; } #seasonTable:has(li:nth-child(9)) li .volto { width:30px; height:30px; }
+
+/* Schermo in cinque o più: ciò che è di tutti sta a cavallo della prima riga di riquadri, più piccolo, e non copre i nomi. */
+.mosaic #teamHud { top:var(--line) !important; transform:translate(-50%,-50%) scale(.72); } .mosaic #teamHud.warn { transform:translate(-50%,-50%) scale(.8); } .racing.mosaic #cast { top:calc(var(--line) + 24px) !important; scale:.72; }
+.mosaic #tools { top:auto !important; bottom:10px; right:10px; scale:.8; transform-origin:100% 100%; }
+#end:has(#boards.crowd) > .row:last-child { position:fixed; right:22px; top:70px; z-index:2; }

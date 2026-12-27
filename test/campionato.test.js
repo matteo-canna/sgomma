@@ -33,3 +33,6 @@ test('video: arriva intero anche se la rete perde un pezzo su tre, e ogni pezzo 
   assert.ok(JSON.stringify({ to: 'a'.repeat(64), d: { t: 'clip', id: 'ABCDEFGH', i: 99999, b: piece(bytes, 0) } }).length < MAX_BYTES);
   assert.equal(kindOf((k) => k === 'video/webm'), 'video/webm'); assert.match(kindOf(() => true), /mp4/);
 });
+test('campionato: con le piste cambiate i vecchi tempi si azzerano, punti e titoli no', () => {
+  const old = JSON.stringify({ v: 1, since: 1, people: { anna: { name: 'Anna', pts: 40, stat: {}, titles: ['gare'] } }, records: { prato: { t: 60, name: 'Anna' }, foresta: { t: 110, name: 'Anna' } } }), s = loadSeason(old); assert.deepEqual(Object.keys(s.records), ['foresta']); assert.equal(s.people.anna.pts, 40); s.records.prato = { t: 99, name: 'Anna' }; assert.ok(loadSeason(JSON.stringify(s)).records.prato);
+});

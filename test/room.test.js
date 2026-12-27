@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import WebSocket from 'ws';
 import { startServer } from '../server/local.js';
+import { MAX_PADS } from '../shared/room.js';
 
 // BASE=ws://host:porta fa girare gli stessi test contro il ponte Cloudflare.
 let base = process.env.BASE, srv;
@@ -76,7 +77,7 @@ test('chi rientra sostituisce la vecchia connessione e non risulta uscito', asyn
 test('il nono telefono trova la stanza piena', async () => {
   const c = code(), h = host(c); await h.next();
   const pads = [];
-  for (let i = 0; i < 8; i++) { const p = pad(c, `telefono-${i}`); await p.next(); pads.push(p); }
-  assert.equal(await pad(c, 'telefono-9').closed, 4005);
+  for (let i = 0; i < MAX_PADS; i++) { const p = pad(c, `telefono-${i}`); await p.next(); pads.push(p); }
+  assert.equal(await pad(c, 'telefono-99').closed, 4005);
   pads.forEach((p) => p.ws.close()); h.ws.close();
 });

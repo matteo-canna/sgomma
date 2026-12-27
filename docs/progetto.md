@@ -71,3 +71,12 @@
 - **Terreno:** `ricca/terreno.js` fa colline, gola, fiume e lago; `ricca/bosco.js` il ponte e i tronchi.
 - **Quanti computer:** da 0 a 7, scelti dal Mac o dal telefono di chi dà il via, fino a otto kart in tutto (`MAX_KARTS`). Le persone restano quattro al massimo. A squadre si completa sempre a quattro; Corona e Patata vogliono almeno due kart.
 - **Costo:** nei quattro riquadri con otto kart Foresta pesa l'8-9% in più di Prato (in media 705 disegni e 2,13 milioni di triangoli, contro 653 e 1,95). Prima di infittire il bosco, rimisurare.
+
+## Piste larghe e dodici kart (2.3)
+- **Taglia unica:** `GRAND` in `tracks.js` porta ogni pista a strada di 32 m, 1,3-1,5 km, saliscendi e curve inclinate. `size` allunga il tracciato, `soft` stringe le curve, `waves` aggiunge esse lontano da partenza e scorciatoie. I contenuti consegnati (`piste.json`) restano come sono.
+- **Scorciatoie in pendenza:** oltre la barriera la quota va dritta da un capo all'altro (`track.trail`); il terreno ci passa sotto e il sentiero ha le sue sponde.
+- **Acqua, ghiaccio, lava:** stanno alla quota più bassa; la riva scende dal terreno (`lake` in `terreno.js`).
+- **Rampe:** se una pista cambia forma, scivolano da sole fino al punto dritto più vicino.
+- **Dodici riquadri:** da cinque in su niente ombre vere, meno oggetti lontani e scelta degli oggetti un fotogramma su quattro. Dodici riquadri costano circa 1,8 volte i disegni e 1,6 volte i triangoli di quattro (Foresta: 1450 e 3,2 milioni contro 800 e 1,9). La fluidità vera va provata sul Mac.
+- **Record:** con le piste cambiate i vecchi tempi si azzerano (`PISTE` in `campionato.js`); punti e titoli restano.
+- **Telefoni:** `MAX_PADS` 16 e più messaggi al secondo per lo schermo. Sulla sola rete Wi-Fi, senza internet, vale il limite dell'app installata: 8 fino alla 2.0.1.

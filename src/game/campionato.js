@@ -3,9 +3,11 @@ import book from '../contenuti/campionato.json' with { type: 'json' };
 import { measure } from './awards.js';
 
 export const TITLES = book.titoli, SEASON_RULE = book.regola;
-export const emptySeason = (now = Date.now()) => ({ v: 1, since: now, people: {}, records: {} });
+/** Cambia quando le piste cambiano forma: i vecchi tempi non si possono più confrontare. Punti e titoli restano. */
+const PISTE = 2;
+export const emptySeason = (now = Date.now()) => ({ v: 1, piste: PISTE, since: now, people: {}, records: {} });
 /** Un salvataggio rovinato non blocca il gioco: si riparte da zero. */
-export function loadSeason(text, now) { try { const s = JSON.parse(text); return s?.v === 1 && s.people && s.records ? s : emptySeason(now); } catch { return emptySeason(now); } }
+export function loadSeason(text, now) { try { const s = JSON.parse(text); if (!(s?.v === 1 && s.people && s.records)) return emptySeason(now); if (s.piste !== PISTE) { s.records = Object.fromEntries(Object.entries(s.records).filter(([id]) => id === 'foresta')); s.piste = PISTE; } return s; } catch { return emptySeason(now); } }
 const plain = (name) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 /** Ognuno si riconosce dal nome, così può cambiare telefono. Due con lo stesso nome nella stessa gara restano distinti. */
 function whose(season, row, rows) {

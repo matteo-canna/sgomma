@@ -59,3 +59,7 @@ test('torneo a coppie: si sommano le gare, a pari punti contano le vittorie e po
   const cup = newCup(); addTeamRace(cup, { pts: [15, 10], win: 0 }); assert.equal(cup.teams.win, 0);
   addTeamRace(cup, { pts: [10, 15], win: 1 }); assert.deepEqual(cup.teams.pts, [25, 25]); assert.equal(cup.teams.win, 1);
 });
+test('squadre grandi: si dividono a metà e il computer riempie i buchi', () => {
+  const ask = (n, total, side = () => null) => { const r = formTeams(Array.from({ length: n }, (_, i) => ({ id: i, side: side(i) })), total), c = [0, 0]; for (const t of [...r.teams.values(), ...r.free]) c[t]++; return [c, r.free.length]; };
+  assert.deepEqual(ask(12, 12), [[6, 6], 0]); assert.deepEqual(ask(5, 6), [[3, 3], 1]); assert.deepEqual(ask(7, 12, () => 0), [[6, 6], 5]); assert.deepEqual(ask(1, 4), [[2, 2], 3]);
+});
