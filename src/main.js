@@ -785,7 +785,7 @@ function paintQuota(q) {
 }
 function lost(q) { return q?.stato === 'finito' ? `Limite online raggiunto: si torna online tra ${howLong(q.manca)}` : 'Collegamento perso: riprovo…'; }
 setInterval(() => quota.tick(), 15000);
-let bridge = location.origin; const loadPins = makeReset($('pins'), () => bridge); $('lostPin').onclick = () => { openSheet('pins'); loadPins(); }; $('pinsClose').onclick = closeSheets;
+let bridge = location.origin; const loadPins = makeReset($('pins'), () => bridge, () => !(inApp && bridge === location.origin)); $('lostPin').onclick = () => { openSheet('pins'); loadPins(); }; $('pinsClose').onclick = closeSheets;
 async function join(origin, padOrigin, label, firstMs) {
   bridge = origin; const mac = await macPrint(); link?.close(); $('online').hidden = true;
   await showQr(`${padOrigin}/pad?r=${code}`);

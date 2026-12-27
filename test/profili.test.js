@@ -100,10 +100,25 @@ test('PIN dimenticato: il codice scade, sblocca chi aspettava, e il PIN vecchio 
   c = await make(); assert.equal((await s.login(id, c)).errore, 'nuovoPin'); assert.equal((await s.login(id, '4821')).status, 200); assert.equal((await s.login(id, c)).errore, 'pinErrato');
   c = await make(); for (let i = 0; i < FREE; i++) await s.login(id, '0000'); assert.equal((await s.login(id, c)).errore, 'attesa'); // anche il codice ha i tentativi contati
 });
+test('gruppo: i Mac con la stessa password vedono e azzerano gli stessi giocatori', async () => {
+  const s = setup(), NEW = 'c'.repeat(64), G = { nome: 'Casa', password: 'pizza e kart' }, list = async (mac) => (await s.call('POST', '/mac', { mac })).profili.map((p) => p.name), go = (mac, o = {}) => s.call('POST', '/gruppo', { mac, ...G, ...o });
+  for (const [name, mac, phone] of [['Anna', MAC, 'telefono-1'], ['Luca', OTHER, 'telefono-2']]) { const p = await s.join({ name }); await s.login(p.id, '4821', { phone }); await s.played(phone, await digest(mac)); }
+  assert.equal((await go(MAC)).errore, 'gruppoAssente'); assert.equal((await go(MAC, { crea: true })).status, 201); assert.deepEqual(await list(MAC), ['Anna']); assert.deepEqual(await list(OTHER), ['Luca']);
+  assert.equal((await go(OTHER, { crea: true, nome: 'CASA' })).errore, 'gruppoDoppio'); const bad = await go(OTHER, { password: 'pizza e cart' }); assert.equal(bad.status, 401); assert.equal(bad.errore, 'passwordErrata'); assert.equal(bad.restano, FREE - 1); assert.deepEqual(await list(OTHER), ['Luca']);
+  assert.deepEqual((await go(OTHER, { nome: ' casa ' })).gruppo, { nome: 'Casa', mac: 2 }); for (const mac of [MAC, OTHER]) assert.deepEqual(await list(mac), ['Anna', 'Luca']);
+  assert.deepEqual(await list(NEW), []); await go(NEW); assert.deepEqual(await list(NEW), ['Anna', 'Luca']); const luca = (await s.call('GET')).profili.find((p) => p.name === 'Luca'); assert.match((await s.call('POST', '/azzera', { mac: NEW, id: luca.id })).codice, /^\d{6}$/); // un Mac appena preso
+  await go(NEW); assert.equal((await s.call('POST', '/mac', { mac: NEW })).gruppo.mac, 3); await s.call('POST', '/scollega', { mac: NEW }); assert.deepEqual(await list(NEW), []); assert.equal((await s.call('POST', '/azzera', { mac: NEW, id: luca.id })).status, 403); assert.deepEqual(await list(MAC), ['Anna', 'Luca']);
+  assert.ok(!holds(s.store.list(''), G.password)); assert.ok(!holds(s.store.list(''), NEW));
+});
+test('gruppo: la password ha i tentativi contati e i dati si controllano', async () => {
+  const s = setup(), go = (o) => s.call('POST', '/gruppo', { mac: MAC, nome: 'Casa', password: 'pizza e kart', ...o }); await go({ crea: true });
+  for (const password of ['corta', '', null, 12345678, 'x'.repeat(65)]) assert.equal((await go({ password })).errore, 'password'); assert.equal((await go({ nome: '<b>' })).errore, 'nome'); assert.equal((await go({ mac: 'x' })).errore, 'dati');
+  for (let i = 1; i < FREE; i++) assert.equal((await go({ mac: OTHER, password: 'sbagliata' })).restano, FREE - i); assert.equal((await go({ mac: OTHER, password: 'sbagliata' })).errore, 'attesa'); assert.equal((await go({ mac: OTHER })).errore, 'attesa'); s.wait(WAITS[0]); assert.equal((await go({ mac: OTHER })).status, 200);
+});
 test('PIN dimenticato: chi esce dal telefono non lo lega più a sé', async () => { const s = setup(), { id } = await s.join(), phone = 'telefono-1', { token } = await s.login(id, '4821', { phone }); await s.call('POST', '/esci', null, { token, phone }); await s.played(phone, await digest(MAC)); assert.deepEqual((await s.call('POST', '/mac', { mac: MAC })).profili, []); });
 test('PIN dimenticato: l\'app Mac può chiederlo da un altro indirizzo, il resto no', async () => {
   const answer = makeProfiles(fileStore(), { rounds: 10 }), go = (method, path, body) => answer(new Request(`http://x/profili${path}`, { method, headers: { 'content-type': 'application/json' }, body })), cors = (r) => r.headers.get('access-control-allow-origin');
-  for (const p of ['/mac', '/azzera']) { assert.equal((await go('OPTIONS', p)).status, 204); assert.equal(cors(await go('OPTIONS', p)), '*'); assert.equal(cors(await go('POST', p, JSON.stringify({ mac: MAC }))), '*'); } assert.equal(cors(await go('GET', '')), null); assert.equal(cors(await go('POST', '/entra', '{}')), null); assert.equal((await go('OPTIONS', '/entra')).status, 404);
+  for (const p of ['/mac', '/azzera', '/gruppo', '/scollega']) { assert.equal((await go('OPTIONS', p)).status, 204); assert.equal(cors(await go('OPTIONS', p)), '*'); assert.equal(cors(await go('POST', p, JSON.stringify({ mac: MAC }))), '*'); } assert.equal(cors(await go('GET', '')), null); assert.equal(cors(await go('POST', '/entra', '{}')), null); assert.equal((await go('OPTIONS', '/entra')).status, 404);
 });
 test('profili: col server locale le stesse API, e restano dopo la chiusura', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'sgomma-')), file = join(dir, 'dati', 'profili.json'); try {

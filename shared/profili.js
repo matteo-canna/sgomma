@@ -2,6 +2,7 @@
 //
 // `store` è un adattatore senza attese: { get(k), put(k, v), delete(k), list(prefisso) -> [[k, v], …] }
 //   p:<id> il profilo   n:<nome> chi ha quel nome   t:<impronta del token> chi è entrato   f:<id> i PIN sbagliati   d:<impronta del telefono> chi ci gioca
+//   g:<nome> un gruppo di Mac   m:<impronta del Mac> il suo gruppo
 //
 //   GET  /profili          la lista pubblica: id, nome, colore, personaggio
 //   POST /profili          { name, pin, char, look }  registra (non fa entrare)
@@ -9,9 +10,13 @@
 //   GET  /profili/io       col token                  -> { profilo }
 //   PUT  /profili/io       col token, { char, look }  -> { profilo }
 //   POST /profili/esci     col token
-//   POST /profili/mac      { mac }                    i giocatori a cui questo Mac può azzerare il PIN
+//   POST /profili/mac      { mac }                    i giocatori a cui questo Mac può azzerare il PIN, e il suo gruppo
+//   POST /profili/gruppo   { mac, nome, password, crea }  crea un gruppo di Mac, o ci entra
+//   POST /profili/scollega { mac }                    questo Mac esce dal gruppo
 //   POST /profili/azzera   { mac, id }                -> { codice, secondi }
 // PIN dimenticato: lo azzera solo un Mac su cui quel giocatore ha già giocato dopo l'accesso. `mac` è il segreto del Mac; qui ne resta l'impronta.
+// I Mac dello stesso gruppo vedono gli stessi giocatori: tutti quelli che hanno giocato su almeno uno di loro. Un gruppo ha un nome oltre alla password,
+// così due famiglie che scelgono la stessa password non finiscono insieme.
 // Il codice vale al posto del PIN per poco tempo, e solo per sceglierne uno nuovo: POST /profili/entra { id, pin: codice, nuovo }.
 // Gli errori sono { errore: 'codice', … }: le parole per chi gioca stanno in src/pad/accesso.js.
 
@@ -21,7 +26,7 @@ const MAX_BODY = 2048, MAX_PROFILES = 500, MAX_TOKENS = 5, TOKEN_LIFE = 180 * 86
 const ROUNDS = 20000;
 /** Dopo FREE errori di fila si aspetta, ogni volta di più. Dopo un giorno senza errori si riparte da zero. */
 export const FREE = 5, WAITS = [60e3, 5 * 60e3, 15 * 60e3, 60 * 60e3];
-const FORGET = 86400e3, RESET = 10 * 60e3, MAX_MACS = 5;
+const FORGET = 86400e3, RESET = 10 * 60e3, MAX_MACS = 10, MAX_GROUPS = 200, GROUP_MACS = 20;
 /** In un'ora, dallo stesso indirizzo: PIN sbagliati su qualunque profilo, e registrazioni. Larghi, perché in salotto l'indirizzo è uno per tutti. */
 export const HOURLY = { wrong: 60, join: 40 };
 
@@ -74,6 +79,13 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
     const key = `${kind} ${who}`, v = seen.get(key) ?? { n: 0, at: t }; if (v.n >= HOURLY[kind]) no(429, 'attesa', { secondi: Math.ceil((v.at + 3600e3 - t) / 1000) });
     v.n++; seen.set(key, v); return () => { v.n--; };
   }
+  /** Un tentativo di indovinare un PIN o una password. Si conta prima di controllarlo: mandarne cento insieme non serve a nulla. */
+  function attempt(key, who) {
+    const t = now(); let f = store.get(key); if (!f || t - f.at > FORGET) f = { n: 0, until: 0 };
+    if (t < f.until) no(429, 'attesa', { secondi: Math.ceil((f.until - t) / 1000) });
+    const undo = hourly('wrong', who), n = f.n + 1, wait = n < FREE ? 0 : WAITS[Math.min(n - FREE, WAITS.length - 1)]; store.put(key, { n, until: t + wait, at: t });
+    return { right() { store.delete(key); undo(); }, wrong: (code) => no(wait ? 429 : 401, wait ? 'attesa' : code, wait ? { secondi: wait / 1000 } : { restano: FREE - n }) };
+  }
   /** Chi è entrato con questo token. Sul server resta solo la sua impronta. */
   async function owner(request) {
     const token = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization') ?? '')?.[1]; if (!token) no(401, 'permesso');
@@ -99,7 +111,22 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
     if (!isPhone(pid) || !isMac(mac)) return; const id = store.get(`d:${await digest(pid)}`), p = id && store.get(`p:${id}`);
     if (p && !p.macs?.includes(mac)) store.put(`p:${id}`, { ...p, macs: [...(p.macs ?? []), mac].slice(-MAX_MACS) });
   }
-  const knownTo = async ({ mac }) => { if (!isMac(mac)) no(400, 'dati'); const print = await digest(mac); return store.list('p:').map(([, p]) => p).filter((p) => p.macs?.includes(print)); };
+  const printOf = async ({ mac }) => (isMac(mac) ? digest(mac) : no(400, 'dati')), groupOf = (print) => { const k = store.get(`m:${print}`), g = k && store.get(`g:${k}`); return g?.macs.includes(print) ? g : null; };
+  const knownTo = async (body) => { const print = await printOf(body), macs = new Set([print, ...(groupOf(print)?.macs ?? [])]); return store.list('p:').map(([, p]) => p).filter((p) => p.macs?.some((m) => macs.has(m))); };
+  const about = (g) => (g ? { nome: g.name, mac: g.macs.length } : null);
+  function leave(print) { const k = store.get(`m:${print}`), g = k && store.get(`g:${k}`); if (g) store.put(`g:${k}`, { ...g, macs: g.macs.filter((m) => m !== print) }); if (k) store.delete(`m:${print}`); }
+  /** Crea un gruppo di Mac, o fa entrare questo Mac in uno che c'è già. */
+  async function group(body, who) {
+    const print = await printOf(body), name = cleanName(body.nome) ?? no(400, 'nome'), k = nameKey(name), { password } = body; if (typeof password !== 'string' || password.length < 8 || password.length > 64) no(400, 'password');
+    if (body.crea === true) {
+      const free = () => { if (store.get(`g:${k}`)) no(409, 'gruppoDoppio'); if (store.list('g:').length >= MAX_GROUPS) no(507, 'pieno'); };
+      free(); hourly('join', who); const salt = random(16), hash = await hashPin(password, salt, rounds); free(); store.put(`g:${k}`, { name, salt, hash, rounds, macs: [] });
+    } else {
+      const g = store.get(`g:${k}`) ?? no(404, 'gruppoAssente'), ok = attempt(`f:g:${k}`, who); if (!same(await hashPin(password, g.salt, g.rounds), g.hash)) ok.wrong('passwordErrata'); ok.right();
+    }
+    if (store.get(`g:${k}`).macs.filter((m) => m !== print).length >= GROUP_MACS) no(507, 'pieno');
+    leave(print); const g = store.get(`g:${k}`), next = { ...g, macs: [...g.macs, print] }; store.put(`g:${k}`, next); store.put(`m:${print}`, k); return reply({ gruppo: about(next) }, body.crea === true ? 201 : 200);
+  }
   async function resetPin(body) {
     const p = (await knownTo(body)).find((x) => x.id === body.id); if (!p) no(403, 'macNuovo');
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'), salt = random(16), hash = await hashPin(code, salt, rounds);
@@ -108,13 +135,10 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
 
   async function enter(request, { id, pin, nuovo }, who) {
     const p = typeof id === 'string' && /^[0-9a-f]{16}$/.test(id) ? store.get(`p:${id}`) : null; if (!p) no(404, 'assente'); if (!isPin(pin)) no(400, 'pin');
-    const t = now(), key = `f:${id}`; let f = store.get(key); if (!f || t - f.at > FORGET) f = { n: 0, until: 0 };
-    if (t < f.until) no(429, 'attesa', { secondi: Math.ceil((f.until - t) / 1000) });
-    // Il tentativo si conta prima di controllarlo: mandarne cento insieme non serve a nulla.
-    const undo = hourly('wrong', who), n = f.n + 1, wait = n < FREE ? 0 : WAITS[Math.min(n - FREE, WAITS.length - 1)]; store.put(key, { n, until: t + wait, at: t });
+    const t = now(), ok = attempt(`f:${id}`, who);
     const r = p.reset?.until > t ? p.reset : null, right = same(await hashPin(pin, p.salt, p.rounds), p.hash), code = !right && !!r && same(await hashPin(pin, r.salt, r.rounds), r.hash);
-    if (!right && !code) no(wait ? 429 : 401, wait ? 'attesa' : 'pinErrato', wait ? { secondi: wait / 1000 } : { restano: FREE - n });
-    store.delete(key); undo();
+    if (!right && !code) ok.wrong('pinErrato');
+    ok.right();
     if (code) { // il codice del Mac non fa entrare: serve solo a scegliere un PIN nuovo, e chi era dentro altrove esce
       if (nuovo === undefined) no(409, 'nuovoPin'); if (!isPin(nuovo)) no(400, 'pin');
       const salt = random(16), hash = await hashPin(nuovo, salt, rounds), last = store.get(`p:${id}`); if (last.reset?.hash !== r.hash) no(401, 'pinErrato', { restano: FREE - 1 }); // un codice vale una volta
@@ -141,11 +165,13 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
       if (what === 'GET /io') { const { p } = await owner(request); await phone(request, p.id); return reply({ profilo: full(p) }); }
       if (what === 'PUT /io') return await change(request);
       if (what === 'POST /esci') { store.delete((await owner(request)).key); await phone(request, null); return reply({}); }
-      if (what === 'POST /mac') return open(reply({ profili: (await knownTo(await readBody(request))).map(card).sort((a, b) => a.name.localeCompare(b.name, 'it')) }));
+      if (what === 'POST /mac') { const body = await readBody(request), all = await knownTo(body); return open(reply({ profili: all.map(card).sort((a, b) => a.name.localeCompare(b.name, 'it')), gruppo: about(groupOf(await printOf(body))) })); }
+      if (what === 'POST /gruppo') return open(await group(await readBody(request), who));
+      if (what === 'POST /scollega') { leave(await printOf(await readBody(request))); return open(reply({ gruppo: null })); }
       if (what === 'POST /azzera') return open(await resetPin(await readBody(request)));
-      if (/^OPTIONS \/(mac|azzera)$/.test(what)) return open(new Response(null, { status: 204 }));
+      if (/^OPTIONS \/(mac|azzera|gruppo|scollega)$/.test(what)) return open(new Response(null, { status: 204 }));
       return reply({ errore: 'assente' }, 404);
-    } catch (e) { if (e instanceof Refused) return /\/(mac|azzera)$/.test(what) ? open(reply(e.body, e.status)) : reply(e.body, e.status); throw e; }
+    } catch (e) { if (e instanceof Refused) return /\/(mac|azzera|gruppo|scollega)$/.test(what) ? open(reply(e.body, e.status)) : reply(e.body, e.status); throw e; }
   }
   return Object.assign(handle, { played });
 }

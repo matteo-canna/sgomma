@@ -93,6 +93,15 @@
     <p role="status"></p>
     <ol></ol>
     <div class="plate" hidden><b></b><p></p></div>
+    <form class="plate" novalidate hidden>
+      <h3>Collega i tuoi Mac</h3>
+      <p>Scegli un nome e una password. Sugli altri tuoi Mac scrivi gli stessi, una volta sola: vedranno tutti gli stessi giocatori.</p>
+      <label>Nome del gruppo<input name="nome" maxlength="12" autocomplete="off" placeholder="Casa nostra"></label>
+      <label>Password<input name="password" type="password" maxlength="64" autocomplete="off" placeholder="Almeno 8 caratteri"></label>
+      <p role="alert"></p>
+      <div class="row"><button class="go" value="entra">Collega questo Mac</button><button class="slab" value="crea">È il primo: crea il gruppo</button></div>
+    </form>
+    <div class="row" id="group"><span></span><button type="button" class="slab"></button></div>
     <button id="pinsClose" class="slab">Indietro</button>
   </section>
 
