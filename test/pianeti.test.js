@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FAMILIES, PLANETS, danger, familyOf, leading, lengths, mapsOf, pickMaps, planetArt, planetById, traits } from '../src/game/pianeti.js';
+import { FAMILIES, PLANETS, danger, familyOf, leading, lengths, mapsOf, pickMaps, planetArt, planetById, toggleMap, traits } from '../src/game/pianeti.js';
 import { MODE_IDS } from '../src/game/modes.js';
 import { CHARS } from '../src/game/characters.js';
 import { makeTrack } from '../src/game/track.js';
@@ -16,5 +16,6 @@ test('pianeti: un GP non ripete le mappe e lascia per ultime quelle appena corse
   assert.deepEqual(lengths(base), [4, 8, 14]); const recent = ['prato', 'foresta', 'deserto', 'ghiaccio', 'spiaggia', 'notte', 'vulcano', 'ciliegi', 'giungla', 'sapone'];
   for (let i = 0; i < 40; i++) { const l = pickMaps(base, 4, recent); assert.equal(new Set(l).size, 4); assert.deepEqual([...l].sort(), ['autunno', 'circo', 'formaggio', 'merenda']); } assert.deepEqual(pickMaps(base, 14), TRACKS.map((t) => t.id)); assert.ok(new Set(Array.from({ length: 30 }, () => pickMaps(base, 4)[0])).size > 3);
 });
+test('pianeti: le mappe si aggiungono in fondo e si tolgono toccandole', () => { let l = []; for (const id of ['notte', 'prato', 'circo']) l = toggleMap(base, l, id); assert.deepEqual(l, ['notte', 'prato', 'circo']); l = toggleMap(base, l, 'notte'); assert.deepEqual(l, ['prato', 'circo']); assert.equal(toggleMap(base, l, 'inventata'), l); assert.deepEqual(toggleMap(base, ['prato'], 'prato'), []); });
 test('pianeti: vince il più votato, a pari merito decide chi comanda', () => { const ids = ['a', 'b', 'c']; assert.equal(leading(['a', 'b', 'b', null], 'a', ids), 'b'); assert.equal(leading(['a', 'b'], 'b', ids), 'b'); assert.equal(leading(['a', 'b'], 'c', ids), 'a'); assert.equal(leading([null], null, ids), null); assert.equal(leading([], null, ['solo']), 'solo'); });
 test('modalità: ognuna sta in una famiglia sola', () => { assert.deepEqual(Object.values(FAMILIES).flat().sort(), [...MODE_IDS].sort()); assert.equal(familyOf('calcio'), 'battaglia'); });

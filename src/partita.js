@@ -4,7 +4,8 @@ import { holdable, openMaps } from './schede.js';
 import { FACES } from './volti.js';
 import { img } from './img.js';
 
-/** `act`: { kind(k), step(k), vote(id), confirm(), races(n), start(), school(), cups(), season() } */
+const total = (n) => (n ? `${n} ${n === 1 ? 'gara' : 'gare'}: tocca le mappe` : 'Tocca le mappe in ordine');
+/** `act`: { kind(k), step(k), vote(id), confirm(), races(n), map(id), start(), school(), cups(), season() } */
 export function makeParty(box, act) {
   let shown = ''; const on = (sel, job) => { for (const b of box.querySelectorAll(sel)) b.onclick = () => job(b.dataset.k, b); }, text = (sel, t) => { box.querySelector(sel).textContent = t; };
   return function paint(s) {
@@ -18,8 +19,8 @@ export function makeParty(box, act) {
       const go = box.querySelector('.go'); go.textContent = s.top ? `Conferma ${planetById(s.top).nome}` : 'Votate un pianeta'; go.disabled = !s.top; go.onclick = act.confirm; text('.act p', `oppure dal telefono di ${s.boss}`); on('.act .slab', act.step);
     } else if (s.step === 'pronti') {
       const p = planetById(s.gp.p), ready = s.crew.filter((c) => c.pronto || c.boss).length;
-      box.innerHTML = `<div class="trip"><button type="button" class="world" aria-label="Vedi le mappe"><i>${planetArt(p)}</i></button><div><h3></h3><div class="count" role="group" aria-label="Quante gare">${lengths(p).map((n) => `<button type="button" data-k="${n}" aria-pressed="${n === s.gp.n}">${n === p.mappe.length ? `Tutte e ${n}` : `${n} gare`}</button>`).join('')}</div></div><ol>${mapsOf(p).map((m) => { const at = s.gp.l.indexOf(m.id); return `<li class="${at < 0 ? '' : 'in'}" style="background-image:url(${img(m.id)})"><span></span>${at < 0 ? '' : `<b>${at + 1}</b>`}</li>`; }).join('')}</ol></div><div class="act"><button type="button" class="go">Inizia la partita</button><p></p><button type="button" class="slab" data-k="pianeti">Indietro</button></div>`;
-      text('h3', p.nome); box.querySelectorAll('ol span').forEach((e, i) => { e.textContent = mapsOf(p)[i].name; }); on('.count button', (k) => act.races(Number(k))); box.querySelector('.world').onclick = () => openMaps(p); box.querySelector('.go').onclick = act.start; on('.act .slab', act.step);
+      box.innerHTML = `<div class="trip"><button type="button" class="world" aria-label="Vedi le mappe"><i>${planetArt(p)}</i></button><div><h3></h3><div class="count" role="group" aria-label="Quante gare">${lengths(p).map((n) => `<button type="button" data-k="${n}" aria-pressed="${!s.gp.io && n === s.gp.l.length}">${n === p.mappe.length ? `Tutte e ${n}` : `${n} gare`}</button>`).join('')}<button type="button" data-k="0" aria-pressed="${s.gp.io}">Scelgo io</button></div><small>${total(s.gp.l.length)}</small></div><ol>${mapsOf(p).map((m) => { const at = s.gp.l.indexOf(m.id); return `<li><button type="button" data-k="${m.id}" aria-pressed="${at >= 0}" style="background-image:url(${img(m.id)})"><span></span>${at < 0 ? '' : `<b>${at + 1}</b>`}</button></li>`; }).join('')}</ol></div><div class="act"><button type="button" class="go"${s.gp.l.length ? '' : ' disabled'}>Inizia la partita</button><p></p><button type="button" class="slab" data-k="pianeti">Indietro</button></div>`;
+      text('h3', p.nome); box.querySelectorAll('ol span').forEach((e, i) => { e.textContent = mapsOf(p)[i].name; }); on('.count button', (k) => act.races(Number(k))); on('ol button', act.map); box.querySelector('.world').onclick = () => openMaps(p); box.querySelector('.go').onclick = act.start; on('.act .slab', act.step);
       text('.act p', s.crew.length < 2 ? `oppure dal telefono di ${s.boss}` : ready === s.crew.length ? 'Tutti pronti!' : `Pronti ${ready} su ${s.crew.length}`); box.querySelector('.act p').classList.toggle('all', s.crew.length > 1 && ready === s.crew.length);
     }
     if (had) box.querySelector(`[data-k="${had}"]`)?.focus({ preventScroll: true });
