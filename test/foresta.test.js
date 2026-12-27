@@ -49,7 +49,7 @@ test('derapata a mano: tre spinte, più lunga la tieni più dura', () => {
   const push = [SLIDE.small + 0.05, SLIDE.big + 0.05, SLIDE.huge + 0.05].map((charge) => { const { race, k, side } = fast(); run(race, 0.1, { s: 0.5 * side, g: true, b: true }); k.charge = charge; run(race, DT, { s: 0, g: true, b: false }); return k.boost; }); assert.ok(push[0] > 0.4 && push[1] > push[0] + 0.3 && push[2] > push[1] + 0.3, `${push}`);
 });
 test('derapata a mano: dritto lo stesso tasto frena, e da piano non fa derapare', () => {
-  const { race, k } = fast(); const v = k.v; const ev = run(race, 0.6, { s: 0, g: true, b: true }); assert.ok(!ev.some((e) => e.type === 'drift')); assert.ok(k.v < v - 14, `${k.v}`);
+  const { race, k } = fast(); const v = k.v; const ev = run(race, 0.6 + HAND.wait - 0.16, { s: 0, g: true, b: true }); assert.ok(!ev.some((e) => e.type === 'drift')); assert.ok(k.v < v - 14, `${k.v}`);
   const slow = fast(); slow.k.v = 30 * HAND.speed * 0.6; assert.ok(!run(slow.race, 0.1, { s: 0.6 * slow.side, g: true, b: true }).some((e) => e.type === 'drift'));
 });
 

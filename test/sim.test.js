@@ -247,3 +247,29 @@ test('aiuti: lo sterzo resta di chi guida, e senza gas automatico non si parte',
   const { race, a } = duel(300, 25); a.aid = { gas: true, steer: true }; const lat = a.lat; run(race, 0.7, () => [{ s: 1, g: false, b: false }]); assert.ok(a.lat > lat + 1.5, `${a.lat}`);
   const still = duel(300, 0); still.a.aid = { steer: true }; run(still.race, 1); assert.ok(Math.abs(still.a.v) < 1);
 });
+
+const thumb = { gas: true, steer: false, hand: true }; // il telefono di oggi: gas automatico, un tasto solo
+test('derapando, girare deciso dall\'altra parte cambia verso: lo sterzo non resta bloccato', () => {
+  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.aid = thumb; k.v = 26;
+  run(race, 0.4, () => [{ s: 1, g: false, b: true }]); assert.equal(k.drift, 1); const h = k.h;
+  run(race, 1, () => [{ s: -1, g: false, b: true }]); assert.ok(k.h - h > 0.4, `gira di ${k.h - h}`); assert.equal(k.drift, -1);
+  run(race, 0.1, () => [{ s: 0, g: false, b: false }]); run(race, 0.3, () => [{ s: 1, g: false, b: true }]); const e = k.h; run(race, 0.5, () => [{ s: -0.4, g: false, b: true }]); assert.equal(k.drift, 1, 'allargare un poco resta possibile'); assert.ok(k.h < e);
+});
+for (const def of TRACKS) test(`pista ${def.id}: col gas automatico non ci si incastra contro le barriere`, () => {
+  const track = makeTrack(def), aim = (k) => { const p = track.at(k.dist + 12, 0), e = (k.cut !== null ? track.cuts[k.cut].h : Math.atan2(p.x - k.x, p.z - k.z)) - k.h; // chi finisce in una scorciatoia la percorre
+    return Math.max(-1, Math.min(1, -Math.atan2(Math.sin(e), Math.cos(e)) * 2)); };
+  for (const b of [false, true]) for (const f of [0.1, 0.35, 0.6, 0.85]) for (const side of [-1, 1]) for (const ang of [0.3, 0.8, 1.3]) {
+    const race = makeRace(track, grid(1).slice(0, 1), { rng: rng(3), laps: 9 }), k = race.karts[0], d = f * track.length, p = track.at(d, side * (track.wall - 3)); race.time = 5; k.aid = thumb;
+    Object.assign(k, { x: p.x, z: p.z, ox: p.x, oz: p.z, h: p.h - side * ang, dir: p.h - side * ang, v: 24, dist: d, idx: Math.round(d / track.step) % track.N }); let near = 0, bumps = 0; const from = k.dist;
+    for (let t = 0; t < 5; t += DT) { step(race, [{ s: aim(k), g: false, b: b && k.cut === null }]); bumps += race.events.splice(0).filter((e) => e.type === 'bump').length; if (k.cut === null && Math.abs(k.lat) > track.wall - 1.5) near += DT; }
+    assert.ok(near < 1.2 && bumps <= 4, `a ${f}, lato ${side}, angolo ${ang}, tasto ${b}: ${near.toFixed(1)} s contro il muro, ${bumps} botte`); assert.ok(k.dist - from > 45, `a ${f}, lato ${side}, angolo ${ang}, tasto ${b}: solo ${(k.dist - from).toFixed(0)} m`);
+  }
+});
+test('tasto tenuto da una curva all\'altra: passando dal centro non si frena', () => {
+  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.aid = thumb; k.v = 26; run(race, 0.5, () => [{ s: 1, g: false, b: true }]); run(race, 0.4, () => [{ s: -1, g: false, b: true }]); const v = k.v; run(race, 0.6, () => [{ s: 0, g: false, b: true }]); assert.ok(k.v > v - 2, `${v} -> ${k.v}`);
+  run(race, 0.1, () => [{ s: 0, g: false, b: false }]); run(race, 0.9, () => [{ s: 0, g: false, b: true }]); assert.ok(k.v < v - 10, 'premuto da dritti frena ancora');
+});
+test('fermi contro il muro col gas automatico: dopo un attimo si torna in pista', () => {
+  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.aid = thumb; const x = k.x, z = k.z;
+  let back = false; for (let t = 0; t < 6; t += DT) { if (!back) Object.assign(k, { x: x + Math.sin(t * 9), z, v: 8 }); step(race, [{ s: 1, g: false, b: false }]); if (k.safe > 1 && Math.abs(k.lat) < 1) { back = true; break; } } assert.ok(back);
+});
