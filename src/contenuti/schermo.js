@@ -7,7 +7,7 @@ import testi from './testi.json' with { type: 'json' };
 
 export { musica as songs, suoni as sounds };
 /** Una pista senza un brano proprio prende quello più adatto tra gli altri. */
-const LIKE = { foresta: 'giungla' };
+const LIKE = { foresta: 'giungla', albero: 'autunno' };
 export const songFor = (track) => (musica[track] ? track : LIKE[track] ?? 'prato');
 /** Frasi di riserva, sostituite da quelle consegnate. */
 export const commentary = {
