@@ -8,7 +8,12 @@ export const DT = 1 / 60;
 export const LAPS = 3;
 export const SPIN = 1.1;          // secondi di capriola
 export const COUNTDOWN = 3.6;
-const TOP = 33;             // velocità massima di base, m/s
+/**
+ * Velocità massima di base, m/s. Sterzo, derapata, freno, razzi, muri e colpo d'occhio del computer sono tarati su 33:
+ * `K` li fa crescere insieme, così cambiando solo TOP le curve si fanno con le stesse linee, soltanto più in fretta.
+ */
+export const TOP = 43;
+export const K = TOP / 33;
 /** Per ogni livello di caos: file di scatole, secondi prima che tornino, durata della sorpresa, attesa del computer. */
 const CAOS = [
   { at: [0.13, 0.45, 0.78], back: 5, roll: 0.9, wait: 1.3, w: { fulmine: 0, capogiro: 0.3, vernice: 0.5, razzo: 0.6, bomba: 0.5 } },
@@ -16,12 +21,12 @@ const CAOS = [
   { at: [0.07, 0.22, 0.38, 0.54, 0.7, 0.86], back: 1.6, roll: 0.45, wait: 0.5, w: { razzo: 1.5, bomba: 1.6, fulmine: 1.6, pacco: 1.4, soffio: 1.3, scudo: 0.8 } },
 ];
 const BOX_LAT = [-6, -2, 2, 6];
-const ROCKET_SPEED = 60;
+const ROCKET_SPEED = 60 * K;     // più di un kart in turbo, altrimenti non prende nessuno
 const GRAVITY = 22;
 export const RAMP = { len: 4.6, h: 1.4 };
 export const BLAST = 7.5;        // raggio della bomba
 export const GLUE = 4.5;         // raggio della colla
-const GLUE_SPEED = 19, GLUE_TIME = 1.6;
+const GLUE_SPEED = 19 * K, GLUE_TIME = 1.6;
 /** Bomba lasciata per terra: secondi prima che scoppi da sola, secondi in cui chi la posa è al sicuro, a che distanza scatta. */
 export const FUSE = 4, SAFE = 1;
 const TRIP = 3;
@@ -223,7 +228,7 @@ export const gap = (track, a, b) => { const L = track.length; return ((((a - b) 
 
 function drive(race, k) {
   const { track } = race, HALF_AI = AI_LAT * track.wide;
-  const look = 9 + k.v * 0.42, bend = track.curv[(k.idx + Math.round(look)) % track.N];
+  const look = 9 + k.v * 0.42 / K, bend = track.curv[(k.idx + Math.round(look)) % track.N];
   let lat = clamp(k.aiLat + bend * 110 * track.wide, -HALF_AI, HALF_AI);
   if (race.rule.steer) lat = race.rule.steer(race, k, lat);
   else if (k.done === null) lat = clamp(mood(race, k, lat, race.karts.filter((o) => o !== k && o.done === null && o.spin <= 0 && !mates(k, o)).map((o) => ({ o, g: gap(track, o.dist, k.dist), side: o.lat - k.lat })).filter((x) => Math.abs(x.g) < 14)), -HALF_AI - 1, HALF_AI + 1);
@@ -258,7 +263,7 @@ function drive(race, k) {
   }
   // Con il capogiro il computer sbanda, senza finire per forza contro la barriera.
   const s = clamp(-err * 2.6, -1, 1);
-  return { s: k.dizzy > 0 ? clamp(s * 0.6 + Math.sin(race.time * 6) * 0.5, -1, 1) : s, g: !(Math.abs(err) > 0.75 && k.v > 18), b: false };
+  return { s: k.dizzy > 0 ? clamp(s * 0.6 + Math.sin(race.time * 6) * 0.5, -1, 1) : s, g: !(Math.abs(err) > 0.75 && k.v > 18 * K), b: false };
 }
 const AI_LAT = 5.5; // quanto si allarga il computer su una strada di larghezza normale
 /** Il computer prova la scorciatoia ogni tanto, più spesso se è indietro. Restituisce il punto da seguire, o null. */
@@ -296,7 +301,7 @@ function aided(race, k, input) {
   if (!k.aid || (!k.aid.gas && !k.aid.steer)) return input;
   const out = { s: input.s, g: input.g || (!!k.aid.gas && !input.b), b: input.b };
   if (k.aid.steer && k.spin <= 0) {
-    const { track } = race, c = k.cut === null ? null : track.cuts[k.cut], m = c && track.along(c, k.x, k.z)[0] + 12, p = c ? { x: c.x + c.fx * m, z: c.z + c.fz * m } : track.at(k.dist + 9 + k.v * 0.42, clamp(k.lat, -6 * track.wide, 6 * track.wide));
+    const { track } = race, c = k.cut === null ? null : track.cuts[k.cut], m = c && track.along(c, k.x, k.z)[0] + 12, p = c ? { x: c.x + c.fx * m, z: c.z + c.fz * m } : track.at(k.dist + 9 + k.v * 0.42 / K, clamp(k.lat, -6 * track.wide, 6 * track.wide));
     const road = clamp(-wrap(Math.atan2(p.x - k.x, p.z - k.z) - k.h) * 2.4, -1, 1) * mirror(race, k);
     // Mani ferme: guida la strada. Vicino al bordo l'aiuto cresce.
     const w = Math.abs(input.s) < 0.1 ? 0.85 : 0.3 + 0.45 * (c ? 0.3 : clamp((Math.abs(k.lat) - track.half + 4) / 4, 0, 1));
@@ -327,9 +332,9 @@ function slipstream(race, k) {
 }
 /** Un ostacolo mobile poco più avanti: il computer resta dritto per schivarlo. */
 const blockedAhead = (race, k) => race.movers.some((m) => { const g = gap(race.track, m.d, k.dist); return g > 0 && g < 45; });
-/** Fine della derapata: più è durata, più spinge. */
+/** Fine della derapata: più è durata, più spinge. Gli stessi metri a ogni TOP, altrimenti si arriva lunghi alla curva dopo. */
 function release(race, k) {
-  if (k.charge > SLIDE.small) { k.boost = Math.max(k.boost, k.charge > SLIDE.huge ? 1.7 : k.charge > SLIDE.big ? 1.1 : 0.6); emit(race, 'boost', k); }
+  if (k.charge > SLIDE.small) { k.boost = Math.max(k.boost, (k.charge > SLIDE.huge ? 1.7 : k.charge > SLIDE.big ? 1.1 : 0.6) / K); emit(race, 'boost', k); }
   if (k.charge > SLIDE.big) emit(race, 'slide', k);
   k.drift = 0; k.charge = 0; k.let = 0;
 }
@@ -362,7 +367,7 @@ function moveKart(race, k, input) {
   if (!track.flat) max *= clamp(1 - track.rise[k.idx] * Math.cos(k.h - Math.atan2(track.tx[k.idx], track.tz[k.idx])) * 0.8, 0.86, 1.14); // in salita si fatica, in discesa si vola
   if (k.small > 0) max *= 0.74;
   if ((k.paint > 0 || fx.specchio) && k.auto) max *= 0.9;
-  if (k.pull > 0) max = Math.max(max, 39 * track.pace);
+  if (k.pull > 0) max = Math.max(max, 39 * K * track.pace);
   if (k.glued > 0) max = Math.min(max, GLUE_SPEED);
 
   if (k.spin > 0) {
@@ -373,11 +378,11 @@ function moveKart(race, k, input) {
     const hand = !!k.aid?.hand && !k.auto && k.done === null, quick = k.v > full * HAND.speed && !flying && k.glued <= 0; k.held = input.b ? k.held + DT : 0;
     if (hand) {
       if (!input.b) k.spent = k.slid = false; // dopo una botta contro il muro bisogna rilasciare, prima di derapare ancora
-      if (!k.drift && !k.spent && input.b && quick && !k.off && Math.abs(s) > HAND.steer) { k.drift = Math.sign(s); k.slid = true; k.charge = 0; k.let = 0; k.vy = HAND.hop; k.air = 0; emit(race, 'drift', k); }
+      if (!k.drift && !k.spent && input.b && quick && !k.off && Math.abs(s) > HAND.steer) { k.drift = Math.sign(s); k.slid = true; k.charge = 0; k.let = 0; k.vy = HAND.hop * K; k.air = 0; emit(race, 'drift', k); }
       else if (k.drift) { k.let = s * k.drift < -HAND.turn ? k.let + DT : 0; if (!input.b || k.v < TOP * 0.4 || k.let > HAND.after) release(race, k); } // chi gira deciso dall'altra parte cambia verso: il volante comanda sempre
     }
     // Derapata automatica: parte da sola entrando in curva a tutta velocità. Finisce raddrizzando, frenando o quando la curva è finita.
-    const bend = k.cut !== null ? 0 : track.curv[(k.idx + Math.round((4 + k.v * 0.2) / track.step)) % track.N], side = Math.sign(s);
+    const bend = k.cut !== null ? 0 : track.curv[(k.idx + Math.round((4 + k.v * 0.2 / K) / track.step)) % track.N], side = Math.sign(s);
     if (!hand && !k.drift && !flying && !k.off && k.glued <= 0 && !input.b && input.g && !input.calm && Math.abs(s) > SLIDE.steer && bend * side > SLIDE.bend && k.v > full * SLIDE.speed && !(k.auto && blockedAhead(race, k))) { k.drift = side; k.charge = 0; k.let = 0; emit(race, 'drift', k); }
     if (k.drift && !hand) {
       k.let = s * k.drift < 0.1 || (bend * k.drift < SLIDE.out && track.curv[k.idx] * k.drift < SLIDE.out) ? k.let + DT : 0;
@@ -388,20 +393,20 @@ function moveKart(race, k, input) {
     else if (gas && !brake) {
       const rate = k.v > max ? (k.glued > 0 ? 5 : 1.9) : k.boost > 0 || k.pull > 0 ? 4.5 : k.tow > 0.3 ? 2.2 : 0.95 * c.accel;
       k.v += (max - k.v) * rate * DT;
-    } else if (brake) k.v = Math.max(-9, k.v - 42 * DT);
+    } else if (brake) k.v = Math.max(-9, k.v - 42 * K * DT);
     else k.v -= k.v * 0.9 * DT;
 
-    const speed = Math.abs(k.v), grip = clamp(speed / 9, 0, 1) * (1 - 0.3 * clamp(speed / TOP, 0, 1));
+    const speed = Math.abs(k.v), rush = clamp(speed / TOP, 0, 1), grip = clamp(speed / 9, 0, 1) * (1 + (0.7 * K - 1) * rush); // da lanciati si gira meno, ma lo stesso raggio a ogni TOP
     let turn = s * 1.95 * c.turn * fx.sterzo * grip * Math.sign(k.v || 1);
     if (k.drift) {
       const inward = s * k.drift;             // -1 allarga, +1 stringe
-      turn = k.drift * (hand ? Math.max(0.06, 0.58 + 0.72 * inward) : 0.12 + 1.5 * inward) * c.turn * Math.min(1.15, fx.sterzo);
-      k.charge += DT * (0.75 + 0.45 * Math.max(0, inward));
+      turn = k.drift * (hand ? Math.max(0.06, 0.58 + 0.72 * inward) : 0.12 + 1.5 * inward) * K * c.turn * Math.min(1.15, fx.sterzo);
+      k.charge += DT * K * (0.75 + 0.45 * Math.max(0, inward));
     }
     if (!track.flat) turn *= 1 + clamp(-track.tilt[k.idx] * Math.sign(turn) * 1.2, 0, 0.25); // la curva inclinata tiene il kart
     k.h = wrap(k.h - turn * (flying ? 0.35 : 1) * DT);
   }
-  k.dir = wrap(k.dir + wrap(k.h - k.dir) * Math.min(1, (k.spin > 0 ? 0 : flying ? (fx.gravita * track.gravity < 1 ? 1.6 : 0) : (k.drift ? 3.4 : 9) * (k.drift ? Math.sqrt(grab) : grab)) * DT));
+  k.dir = wrap(k.dir + wrap(k.h - k.dir) * Math.min(1, (k.spin > 0 ? 0 : flying ? (fx.gravita * track.gravity < 1 ? 1.6 : 0) : (k.drift ? 3.4 : 9) * K * (k.drift ? Math.sqrt(grab) : grab)) * DT));
 
   k.x += (Math.sin(k.dir) * k.v + k.px) * DT;
   k.z += (Math.cos(k.dir) * k.v + k.pz) * DT;
@@ -413,7 +418,7 @@ function moveKart(race, k, input) {
     const side = Math.sign(k.lat), over = Math.abs(k.lat) - (track.wall - 1.2), i = k.idx;
     k.x += track.tz[i] * side * over; k.z -= track.tx[i] * side * over;
     const th = Math.atan2(track.tx[i], track.tz[i]), rel = wrap(k.dir - th);
-    const into = -Math.sin(rel) * side * k.v; // velocità contro la barriera
+    const into = -Math.sin(rel) * side * k.v / K; // velocità contro la barriera
     if (into > 0) {
       const lost = track.cuts.some((c) => { const [m] = track.along(c, k.x, k.z); return side === c.side && m > -12 && m < 26; }); if (lost && into > 7 && k.missed !== k.lap) { k.missed = k.lap; k.want = null; emit(race, 'cutmiss', k); }
       rebound(race, k, th, side, into);
@@ -444,12 +449,12 @@ function jump(race, k) {
     const g = gap(track, k.dist, r.d);
     if (g >= 0 && g <= RAMP.len && Math.abs(k.lat - r.lat) < r.w / 2 + 0.6) ground = (g / RAMP.len) * RAMP.h;
   }
-  if (ground > 0 && k.y <= ground + 0.05) { k.y = ground; k.vy = clamp(k.v * 0.3, 0, 10.5); k.air = 0; }
+  if (ground > 0 && k.y <= ground + 0.05) { k.y = ground; k.vy = clamp(k.v * 0.3, 0, 10.5 * K); k.air = 0; } // con la gravità di sotto: a ogni TOP si vola alti e lontani uguale, così si atterra prima della curva
   else if (k.y > 0 || k.vy > 0) {
-    k.vy -= GRAVITY * track.gravity * rulesFor(race, k).gravita * DT; k.y += k.vy * DT; k.air += DT; lasts(k, 'air');
+    k.vy -= GRAVITY * K * K * track.gravity * rulesFor(race, k).gravita * DT; k.y += k.vy * DT; k.air += DT; lasts(k, 'air');
     if (k.y <= 0) {
       // Un salto vero regala una spinta all'atterraggio.
-      if (k.air > 0.45 && k.spin <= 0) { k.boost = Math.max(k.boost, 0.55); emit(race, 'land', k); }
+      if (k.air > 0.45 / K && k.spin <= 0) { k.boost = Math.max(k.boost, 0.55); emit(race, 'land', k); }
       k.y = 0; k.vy = 0; k.air = 0;
     }
   }
@@ -473,14 +478,14 @@ function follow(race, k) {
   const edge = mouth(s) - 0.9;
   if (Math.abs(n) > edge && Math.abs(k.lat) > track.half + 1.5) {
     const side = Math.sign(n), over = Math.abs(n) - edge; k.x -= -c.fz * side * over; k.z -= c.fx * side * over; n -= side * over;
-    const rel = wrap(k.dir - c.h), into = -Math.sin(rel) * side * k.v;
+    const rel = wrap(k.dir - c.h), into = -Math.sin(rel) * side * k.v / K;
     if (into > 0) { if (into > 7) { emit(race, 'bump', k); k.scrapes++; } k.v *= 1 - Math.min(0.4, into * 0.02); k.dir = wrap(c.h + (Math.abs(rel) > Math.PI / 2 ? Math.PI : 0)); k.h = wrap(k.h + wrap(k.dir - k.h) * (k.auto ? 0.15 : FREE.pull)); if (!k.auto) { k.spent = true; if (into > WALLS.graze) { k.drift = 0; k.charge = 0; } } }
   }
   k.rough = Math.abs(n) > CUT.clean && Math.abs(k.lat) > track.half + 0.4;
   if (c.pads.some((f) => Math.abs(s - c.len * f) < 3) && Math.abs(n) < CUT.padWide && k.pad <= 0 && k.y < 0.3) { k.boost = Math.max(k.boost, 1.1); k.pad = 1; emit(race, 'boost', k, { pad: true }); }
   const at = clamp(s / c.len, 0, 1) * (c.d1 - c.d0) + c.d0, i = Math.round(at / track.step) % track.N; let di = i - k.idx; if (di > track.N / 2) di -= track.N; else if (di < -track.N / 2) di += track.N;
   k.base += di; k.idx = i; k.dist = k.base * track.step; k.lat = (k.x - track.x[i]) * -track.tz[i] + (k.z - track.z[i]) * track.tx[i];
-  if (s > c.len - 1) { k.cut = k.want = null; place(race, k); const sec = race.time - k.cutAt; if (k.scrapes < 3 && sec < c.len / 15) emit(race, 'cut', k, { sec }); } // chi l'ha fatta tutta strisciando non l'ha centrata
+  if (s > c.len - 1) { k.cut = k.want = null; place(race, k); const sec = race.time - k.cutAt; if (k.scrapes < 3 && sec < c.len / (15 * K)) emit(race, 'cut', k, { sec }); } // chi l'ha fatta tutta strisciando non l'ha centrata
   else if (s < -6) { k.cut = k.want = null; place(race, k); }
 }
 
@@ -599,7 +604,7 @@ export function step(race, inputs) {
       if (g > -2 && g < tg) { tg = g; target = k; }
     }
     r.target = target?.slot ?? null;
-    if (target) r.lat += clamp(target.lat - r.lat, -16 * DT, 16 * DT);
+    if (target) r.lat += clamp(target.lat - r.lat, -16 * K * DT, 16 * K * DT);
     const p = track.at(r.d, r.lat);
     r.x = p.x; r.z = p.z; r.h = p.h;
     if (target && (target.x - r.x) ** 2 + (target.z - r.z) ** 2 < 6.5) { hit(race, target, undefined, race.karts[r.owner]); emit(race, 'boom', target, { x: r.x, z: r.z }); return false; }

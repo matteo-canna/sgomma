@@ -1,6 +1,6 @@
 // Che cosa si sente in gara. Qui si decide solo quale suono e quanto forte: a farlo uscire pensa audio.js.
 // `voiceOf` risponde ai fatti (scatola presa, razzo usato), `makeEar` guarda lo stato (roulette, micce, salti, gomme).
-import { SLIDE, threat } from './sim.js';
+import { SLIDE, TOP, threat } from './sim.js';
 
 /** Fatti che riguardano tutti: si sentono sempre, chiunque li abbia causati. */
 const ALWAYS = new Set(['go', 'mini', 'miniwarn', 'miniend', 'crownback', 'lastcall', 'timeup', 'crown', 'spudboom', 'zap', 'boom', 'whistle', 'post', 'puff', 'golden', 'save', 'goal', 'thud', 'reset']);
@@ -53,7 +53,7 @@ export function makeEar() {
       for (const k of people) {
         const p = was.get(k.slot), level = k.drift ? (k.charge > SLIDE.huge ? 3 : k.charge > SLIDE.big ? 2 : k.charge > SLIDE.small ? 1 : 0) : 0, now = { v: k.v, y: k.y, level, item: k.item, rolling: !!k.item && k.roll > 0, shield: k.shield > 0, small: k.small > 0, dizzy: k.dizzy > 0, paint: k.paint > 0, glued: k.glued > 0, place: k.place };
         was.set(k.slot, now); if (!p || k.done !== null) continue;
-        const say = (name) => cues.push({ name, loud: 1 }), fast = Math.abs(k.v) / 33;
+        const say = (name) => cues.push({ name, loud: 1 }), fast = Math.abs(k.v) / TOP;
         // Oggetti: la roulette gira, si ferma, e lo scudo avvisa quando sta per finire.
         if (now.rolling) beat(cues, live, `roll${k.slot}`, 'giostra', ROLL, dt); else if (now.item && (p.rolling || !p.item)) say('pronto-oggetto');
         if (now.shield) { if (k.shield < 2) beat(cues, live, `scudo${k.slot}`, 'scudocala', 0.4, dt); } else if (p.shield && k.safe <= 0) say('scudofine');
@@ -69,7 +69,7 @@ export function makeEar() {
         if (k.wrong > 0.7 && !race.crown) beat(cues, live, `verso${k.slot}`, 'contromano', 0.7, dt);
         if (k.y <= 0.05) {
           if (k.drift || k.spin > 0) top('gomme', 0.3 + fast);
-          else if ((p.v - k.v) / dt > 26 && k.v > 5 && !(k.bounced > 0)) top('freni', 0.3 + fast);
+          else if ((p.v - k.v) / dt > TOP * 0.79 && k.v > 5 && !(k.bounced > 0)) top('freni', 0.3 + fast);
           if (k.off) top('erba', fast * 1.4);
         }
         if (k.tow > 0.3 || k.boost > 0 || k.y > 0.4) top('aria', Math.max(k.tow * 0.7, k.boost > 0 ? 0.9 : 0, k.y > 0.4 ? 0.5 : 0) * Math.min(1, fast));
