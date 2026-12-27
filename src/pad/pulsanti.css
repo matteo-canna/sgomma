@@ -13,14 +13,11 @@
 :is(#toHome,#prefsClose,#menu,#school,#mix,#prizes,#clip,#card,#skip,#bar .slab,.foot .slab:not(:only-child),#tuned):not(:where(#match > header *))::after { inset:0 auto 0 0; height:40px; margin-block:auto; }
 /* Annulla e Conferma, uno accanto all'altro: stessa misura, stesso logo. */
 #dress .foot { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; } #dress .foot button { --flag:none; min-height:48px; justify-content:center; padding:6px 14px 6px 56px; font-size:17px; font-stretch:108%; } #dress .foot button::after { inset:0 auto 0 0; height:44px; margin-block:auto; }
-@media (max-width:360px) { #dress .foot button { padding:6px 10px 6px 46px; font-size:13.5px; } .vetro .go { font-size:18px; } #dress .foot button::after { height:40px; } :is(.go,.slab):not(:where(#home nav *,#match > header *))::before { background-position:calc(100% + 38px) 100%,0 0; } }
+@media (max-width:360px) { .entry .doors :is(.go,.slab) { font-size:18px; } .entry .doors small { font-size:12px; } .entry .doors :disabled { flex-direction:column; align-items:flex-start; justify-content:center; gap:1px; } #dress .foot button { padding:6px 10px 6px 46px; font-size:13.5px; } .vetro .go { font-size:18px; } #dress .foot button::after { height:40px; } :is(.go,.slab):not(:where(#home nav *,#match > header *))::before { background-position:calc(100% + 38px) 100%,0 0; } }
 /* Chi si è già segnato pronto: la targa si spegne e resta il filo verde. */
 #match .foot .on { color:var(--t); } #match .foot .on::before { background:rgb(127 224 160/.14); box-shadow:inset 0 0 0 1px #7fe0a0; } 
 
-/* La prima pagina: i pulsanti stanno a metà schermo. */
-#start0 { position:relative; } #start0 .slab { font-size:22px; }
-#start0 .doors { position:absolute; left:var(--pad); right:var(--padr); top:50%; margin:0; padding-inline:4%; gap:30px; translate:0 -50%; }
-@media (orientation:landscape) and (max-height:520px) { #start0 .doors { left:0; right:0; width:min(420px,60vw); margin-inline:auto; gap:22px; } :is(.go,.slab):not(:where(#home nav *,#match > header *)) { min-height:46px; font-size:20px; } #start0:not([hidden]) { display:block; } #start0 h1 { position:absolute; left:50%; top:8px; width:min(200px,52dvh); margin:0 !important; translate:-50% 0; } }
-
-/* La home col telefono coricato: titolo più piccolo e kart in quel che resta, così non esce dal bordo; a destra il sistema solare e, sotto, i pulsanti. */
-@media (orientation:landscape) and (max-height:520px) { #home:not([hidden]) { height:100dvh; min-height:0; grid-template-rows:auto auto auto minmax(0,1fr); padding-bottom:max(12px,env(safe-area-inset-bottom)); } #home h1 { width:min(100%,46dvh); } #home #hello { margin-top:0; } #home .mine { height:100%; min-height:0; } #home .doors { grid-row:1/5; } }
+/* La prima pagina e la home: titolo in alto, i due pulsanti a metà schermo. */
+.entry { position:relative; } .entry .doors { grid-template-columns:minmax(0,1fr); } .entry .doors .slab { font-size:22px; } .entry .doors :disabled { --flag:none; justify-content:space-between; }
+.entry .doors { position:absolute; left:var(--pad); right:var(--padr); top:50%; margin:0; padding-inline:4%; gap:30px; translate:0 -50%; }
+@media (orientation:landscape) and (max-height:520px) { .entry .doors { left:0; right:0; width:min(420px,60vw); margin-inline:auto; gap:22px; } :is(.go,.slab):not(:where(#home nav *,#match > header *)) { min-height:46px; font-size:20px; } .entry:not([hidden]) { display:block; } .entry h1 { position:absolute; left:50%; top:8px; width:min(200px,52dvh); margin:0 !important; translate:-50% 0; } #hello { position:absolute; left:var(--pad); right:var(--padr); bottom:max(10px,env(safe-area-inset-bottom)); margin:0; } }
