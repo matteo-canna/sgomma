@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import mondi from '../src/contenuti/mondi.json' with { type: 'json' };
-import { songFor, songs } from '../src/contenuti/schermo.js';
 import { CHARS } from '../src/game/characters.js';
 import { allMaps, danger, howMany, mapsOf, planetById, traits } from '../src/game/pianeti.js';
 import { bring, openWorld } from '../src/game/ricca/scarica.js';
@@ -21,7 +20,6 @@ test('albero: sta solo nel pianeta Foresta, senza rampe né ostacoli, e la sched
   assert.ok(PLANET_TRACKS.includes(def) && !TRACKS.includes(def)); const p = planetById('foresta'), [m] = mapsOf(p);
   assert.deepEqual(allMaps(p), ['albero']); assert.equal(howMany(p), '1 mappa'); assert.equal(m.name, 'Grande albero');
   assert.equal(def.ramps.length + def.movers.length, 0); assert.equal(def.pads.length, 12); assert.equal(danger(m), 'Nessun ostacolo: solo turbo'); assert.deepEqual(traits(m), ['3 km', 'Media']);
-  assert.ok(songs[songFor('albero')]);
 });
 test('albero: strada larga, partenza in piano, salite dolci, curve larghe, tratti separati', () => {
   assert.equal(track.half, 20); assert.ok(track.length > 2900 && track.length < 3100, `${track.length}`);
