@@ -6,7 +6,7 @@ export const LEVELS = [
   { id: 'tosto', skill: [0.968, 0.03], wait: 0.6, cut: 1.5, leash: [0.93, 1.08] },
 ];
 /** Il carattere va col pilota: chi gioca impara a riconoscerlo. */
-export const NATURE = { volpe: 'furbo', gatto: 'furbo', camaleonte: 'furbo', orso: 'grintoso', leone: 'grintoso', elefante: 'grintoso', pinguino: 'prudente', panda: 'prudente', gufo: 'prudente', rana: 'pasticcione', maiale: 'pasticcione', coniglio: 'pasticcione' };
+export const NATURE = { volpe: 'furbo', gatto: 'furbo', camaleonte: 'furbo', unicorno: 'furbo', orso: 'grintoso', leone: 'grintoso', elefante: 'grintoso', squalo: 'grintoso', pinguino: 'prudente', panda: 'prudente', gufo: 'prudente', mucca: 'prudente', rana: 'pasticcione', maiale: 'pasticcione', coniglio: 'pasticcione', scimmia: 'pasticcione' };
 
 /** Il carattere costa o rende qualcosa: qui si rimette in pari, solo per il computer. */
 export const EDGE = { furbo: 0.999, grintoso: 0.9985, prudente: 1.004, pasticcione: 1.0015 };

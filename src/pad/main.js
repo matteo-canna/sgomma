@@ -111,7 +111,7 @@ $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const 
 $('cupsClose').onclick = () => { show('wait'); render(); };
 $('modes').replaceChildren(...Object.entries(MODES).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.style.backgroundImage = `url(${img(`modo-${id}`)})`; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
 $('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
-$('bots').replaceChildren(...Array.from({ length: 12 }, (_, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.onclick = () => { link.send({ t: 'bots', k }); buzz(15); }; return b; }));
+$('bots').replaceChildren(...Array.from({ length: 16 }, (_, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.onclick = () => { link.send({ t: 'bots', k }); buzz(15); }; return b; }));
 $('level').replaceChildren(...['facile', 'normale', 'tosto'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'level', k }); buzz(15); }; return b; }));
 $('skip').onclick = () => { link.send({ t: 'skip' }); buzz(15); };
 $('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
@@ -220,7 +220,7 @@ function render() {
   if (!entered) return show('join');
   if (!st?.you) {
     if (tab !== 'race') openTab('race'); const c = charById(char) ?? CHARS[0]; dressStage($('me'), c, $('name').value, c.name);
-    if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? 'È in corso un torneo: entri appena finisce.' : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 12: entri dopo questa gara.'); } else wait('Entro in gara…', '');
+    if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? 'È in corso un torneo: entri appena finisce.' : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 16: entri dopo questa gara.'); } else wait('Entro in gara…', '');
     return;
   }
   const { you, phase } = st, c = dyed(you.char);

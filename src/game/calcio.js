@@ -29,12 +29,12 @@ export function setupMatch(race) {
   lineUp(race);
 }
 /** Dove si parte, dal più vicino al centro: metri di lato e di distanza. */
-const SPOTS = [[-9, 17], [9, 27], [0, 40], [-21, 31], [21, 34], [0, 29]];
+const SPOTS = [[-9, 17], [9, 27], [0, 40], [-21, 31], [21, 34], [0, 29], [-15, 42], [15, 42]];
 /** Tutti ai propri posti, sfalsati, col muso verso il centro. */
 function lineUp(race) {
   const n = [0, 0];
   for (const k of race.karts) {
-    const i = n[k.team]++, a = ahead(k.team), [sx, sz] = SPOTS[i % 6], x = sx * a, z = -a * sz, h = a > 0 ? 0 : Math.PI;
+    const i = n[k.team]++, a = ahead(k.team), [sx, sz] = SPOTS[i % SPOTS.length], x = sx * a, z = -a * sz, h = a > 0 ? 0 : Math.PI;
     Object.assign(k, { x, z, ox: x, oz: z, h, oh: h, dir: h, v: 0, px: 0, pz: 0, y: 0, oy: 0, vy: 0, leap: 0, drift: 0, charge: 0, spin: 0, boost: 0, glued: 0, steer: 0, still: 0, back: 0, off: false });
   }
 }
@@ -203,7 +203,7 @@ function think(race, k) {
   if (lead || near) {
     if (along < -1) { const back = Math.min(10, Math.abs(side) * 1.15); x = bx - ax * back; z = bz - az * back; } // dietro al pallone: ci si allinea e si spinge
     else { const s = Math.sign(side) || 1; x = bx - ax * 10 - az * s * 7.5; z = bz - az * 10 + ax * s * 7.5; } // davanti: gli si gira attorno
-  } else if (wing) { const s = wing % 2 ? 1 : -1; x = s * (wing > 2 ? 12 : 23); z = clamp(bz - a * (wing > 2 ? 24 : 9), -L + 8, L - 8); if (Math.hypot(x - k.x, z - k.z) < 5) { calm = true; x = bx; z = bz; } }
+  } else if (wing) { const s = wing % 2 ? 1 : -1; x = s * (wing > 4 ? 28 : wing > 2 ? 12 : 23); z = clamp(bz - a * (wing > 4 ? 34 : wing > 2 ? 24 : 9), -L + 8, L - 8); if (Math.hypot(x - k.x, z - k.z) < 5) { calm = true; x = bx; z = bz; } }
   else { x = bx * 0.42; z = -a * L * 0.86 + (bz + a * L) * 0.36; if (Math.hypot(x - k.x, z - k.z) < 6) { calm = true; x = bx; z = bz; } }
   x = clamp(x, -W + 2.5, W - 2.5); z = clamp(z, -L + 2.5, L + 4);
   for (const g of race.glues) if (race.karts[g.owner].team !== k.team && Math.hypot(g.x - k.x, g.z - k.z) < 13 && !lead) x += g.x > k.x ? -5 : 5;

@@ -5,7 +5,7 @@ export const LEVELS = [1.5, 1.3, 1.15, 1, 0.85, 0.65];
  * Tetto ai pixel della grafica ricca: su schermi grandi o 4K, e con lo schermo diviso, il costo resta
  * quello di una finestra normale. `detail` è il livello qui sopra.
  */
-export const pixelRatio = (detail, w, h, views, screen) => Math.min(screen, detail * Math.min(1, Math.sqrt((views > 6 ? 2.1e6 : views > 2 ? 2.4e6 : 4.2e6) / (w * h * LEVELS[0] ** 2))));
+export const pixelRatio = (detail, w, h, views, screen) => Math.min(screen, detail * Math.min(1, Math.sqrt((views > 12 ? 1.9e6 : views > 6 ? 2.1e6 : views > 2 ? 2.4e6 : 4.2e6) / (w * h * LEVELS[0] ** 2))));
 
 /** Millisecondi di scheda grafica per fotogramma: oltre `BUSY` si alleggerisce, sotto `EASY` si prova a tornare su. */
 const BUSY = 10.5, EASY = 8.8;

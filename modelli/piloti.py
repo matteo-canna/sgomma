@@ -1,4 +1,4 @@
-# I dodici piloti. Corpo, guanti e sciarpa nascono dalla stessa creta; testa, colori e coda sono di ciascuno.
+# I sedici piloti. Corpo, guanti e sciarpa nascono dalla stessa creta; testa, colori e coda sono di ciascuno.
 #   Blender -b -P modelli/piloti.py -- volpe orso …  (senza nomi: tutti)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from attrezzi import *
@@ -180,6 +180,60 @@ def _():
     def spiral(i): t = i / 26; a = -1.57 + max(0, t - 0.3) * 13.5; r = 0.36 * (1 - max(0, t - 0.3) / 0.7) ** 0.8 + 0.05; return (0.0, 0.0 + 0.0 * t, -0.9 * t / 0.3) if t < 0.3 else (0.02 * i / 26, 0.41 + r * math.sin(a), -0.9 - r * math.cos(a))
     P = [spiral(i) for i in range(27)]
     return dict(head=head, color=color, smooth=0.5, face=eyes('#ff9a1c', '#8fcb1c', e, 0.8, 0.62, 0.0, 0.66), fur=('#a8e01e', '#f4ffc0', '#63b012'), body_paint=lambda c, q, on: blend(c, skin(c, q), on), scarf='#8a3fe0', tail=(lambda p: chain(p, P, [0.12 - 0.0034 * i for i in range(27)], 0.02), lambda q: skin(blend(fill(q, '#a8e01e'), lin('#63b012'), step(0.2, 0.7, np.sin(q[2] * 14 + q[1] * 9)) * 0.7), q), (-0.25, -0.25, -1.55), (0.25, 0.95, 0.2), 1500), wide=0.94)
+
+@who('squalo')
+def _():
+    base = lambda p: join(skull(p, (0.57, 0.5, 0.52)), horn([p[0], p[1] * 1.15, p[2]], (0, 0.02, 0.32), (0, 0.06, 0.82), 0.36, 0.13), 0.16); jaw = lambda p: ell(p, (0, -0.27, 0.34), (0.3, 0.13, 0.3)); lip = lambda q: q[1] + 0.2 - 0.5 * q[0] ** 2 - 0.05 * q[2]; e = (0.33, 0.13, 0.33)
+    fin = lambda p: both(horn([p[0] * 2.4, p[1], p[2]], (0, 0.34, -0.02), (0, 0.98, -0.46), 0.33, 0.05), -ell(p, (0, 0.72, -0.86), (0.6, 0.42, 0.36)), 0.03); side_fin = lambda ax: horn([ax[0], (ax[1] + 0.06 - 0.2 * (ax[0] - 0.5)) * 2.2, ax[2]], (0.48, 0, -0.08), (0.94, 0, -0.42), 0.17, 0.03)
+    def head(p):
+        ax = side(p); d = join(base(p), jaw(p), 0.06); d = join(d, fin(p), 0.07); d = join(d, side_fin(ax), 0.06); d = cut(d, both(np.maximum(np.abs(lip(p)) - 0.03, 0.12 - p[2]), -(np.minimum(base(p), jaw(p)) + 0.075), 0.01), 0.02)
+        for i in range(3): d = cut(d, ell(ax, (0.57 - 0.012 * i, -0.02, 0.06 - 0.1 * i), (0.07, 0.13 - 0.012 * i, 0.016)), 0.012)
+        return socket(p, cut(d, ell(ax, (0.075, 0.13, 0.93), (0.025, 0.016, 0.05)), 0.015), e)
+    def color(q):
+        x, y, z = q; a = np.abs(x); ax = [a, y, z]; c = blend(fill(q, '#4f86a8'), lin('#2c5674'), step(0.05, 0.6, y) * 0.6 + step(0.0, 0.6, -z) * 0.3); c = blend(c, lin('#f4fbff'), step(0.02, -0.03, y + 0.09 - 0.12 * a - 0.09 * np.maximum(0, z - 0.3)) * step(-0.45, -0.2, z) * step(0.56, 0.5, a)); c = blend(c, lin('#7a1f33'), step(0.035, 0.022, np.abs(lip(q))) * step(0.14, 0.2, z) * step(-0.012, -0.03, np.minimum(base(q), jaw(q)))); return blend(c, lin('#ff9fa8'), step(0.12, 0.03, np.hypot(a - 0.42, y + 0.06)) * step(0.1, 0.25, z) * 0.45)
+    teeth = []
+    for i in range(9):
+        u = (i - 4) * 0.066; zt = 0.7 - 1.5 * u * u; teeth += [tube(CREAM, (u, -0.165 + 0.5 * u * u + 0.05 * zt - 0.012, zt - 0.05), 0.034, 0.07, (math.pi / 2, 0, 0), 4, 0.003, 0.004)]
+    P = [(0.02 * math.sin(i), 0.03 * i, -0.13 * i) for i in range(6)]
+    def tail(p): d = chain(p, P, [0.17, 0.15, 0.13, 0.11, 0.095, 0.085]); t = [p[0] * 2.6, p[1], p[2]]; d = join(d, horn(t, P[5], (0, 0.72, -1.05), 0.17, 0.03), 0.05); return join(d, horn(t, P[5], (0, -0.2, -0.88), 0.14, 0.03), 0.05)
+    return dict(head=head, color=color, smooth=0.36, face=[*eyes('#1d9fc4', '#3a6c8c', e, 0.94, 0.5, -0.35, 0.68), *teeth], fur=('#4f86a8', '#f4fbff', '#3a6c8c'), scarf='#ffc21f', tail=(tail, lambda q: blend(fill(q, '#4f86a8'), lin('#2c5674'), step(-0.5, -1.0, q[2])), (-0.3, -0.35, -1.25), (0.3, 0.85, 0.25), 900), wide=1.08)
+
+@who('unicorno')
+def _():
+    f = (1, 1, 1.8); muzzle = lambda p: join(ell(p, (0, -0.2, 0.46), (0.205, 0.165, 0.33)), ell(p, (0, -0.02, 0.34), (0.17, 0.2, 0.22)), 0.08); hole = lambda ax: horn(ax, (0.4, 0.46, 0.06), (0.5, 0.76, 0.0), 0.095, 0.02, f); RAIN = ('#ff5fa8', '#ffb52e', '#38c8d8', '#9a62f2')
+    LOCKS = [((0.04, 0.5, 0.16), (0.36, 0.2, 0.46), 0.15), ((-0.05, 0.52, 0.14), (-0.24, 0.33, 0.52), 0.14), ((0, 0.55, 0.0), (0.16, 0.78, -0.12), 0.14), ((0, 0.5, -0.2), (-0.14, 0.66, -0.5), 0.16), ((0, 0.35, -0.42), (0.13, 0.4, -0.78), 0.17), ((0, 0.12, -0.5), (-0.12, 0.08, -0.84), 0.17), ((0, -0.12, -0.46), (0.1, -0.22, -0.8), 0.16)]; mane = lambda p: tufts(p, ell(p, (0, 0.2, -0.32), (0.17, 0.44, 0.27)), LOCKS, 0.05)
+    def head(p): ax = side(p); d = join(skull(p, (0.54, 0.5, 0.52)), muzzle(p), 0.08); d = cut(d, ell(ax, (0.085, -0.155, 0.755), (0.017, 0.026, 0.03)), 0.02); d = join(d, cut(horn(ax, (0.36, 0.38, -0.04), (0.52, 0.86, -0.08), 0.17, 0.02, f), hole(ax), 0.03), 0.05); return socket(p, join(d, mane(p), 0.02))
+    def color(q):
+        x, y, z = q; a = np.abs(x); ax = [a, y, z]; c = blend(fill(q, '#fffafc'), lin('#e4d4ea'), step(0.0, 0.6, -z) * 0.7); c = blend(c, lin('#f3dff0'), near(ell(q, (0, -0.22, 0.56), (0.25, 0.17, 0.27)), 0.03, 0.0) * step(0.45, 0.62, z)); c = blend(c, lin('#b07aa8'), near(ell(ax, (0.085, -0.155, 0.755), (0.017, 0.026, 0.03)), 0.015, 0.0)); c = blend(c, lin('#ff9cc0'), near(hole(ax), 0.02, 0.0) * step(0.44, 0.5, y)); c = blend(c, lin('#ff8fb4'), step(0.14, 0.03, np.hypot(a - 0.38, y + 0.1)) * step(0.1, 0.25, z) * 0.6)
+        best = ell(q, (0, 0.2, -0.32), (0.17, 0.44, 0.27)); hair = np.repeat(lin(RAIN[3])[None], len(x), 0)
+        for i, (A, B, r) in enumerate(LOCKS): h = horn(q, A, B, r, 0.012); hair = np.where((h < best)[:, None], lin(RAIN[i % 4]), hair); best = np.minimum(best, h)
+        c = blend(c, hair, near(best, 0.03, 0.01)); return smile(c, q, -0.285, 1.3, 0.13, 0.55, '#8a4a80')
+    H = lambda t: (0, 0.44 + 0.62 * t, 0.36 + 0.2 * t); spire = [tube(GOLD, H(i / 9), 0.098 * (1 - i / 9.6), 0.082, (0.31, 0, 0), 14, 0.014, 0.098 * (1 - (i + 0.75) / 9.6)) for i in range(9)]
+    P = [(0.06 * math.sin(i * 0.8), 0.1 + 0.16 * math.sin(i * 0.5) - 0.02 * i, -0.12 * i) for i in range(9)]; S_ = lambda p, k: chain([p[0] - 0.09 * math.cos(k * 1.57), p[1] - 0.09 * math.sin(k * 1.57), p[2]], P, [0.06, 0.1, 0.13, 0.145, 0.145, 0.13, 0.1, 0.06, 0.015])
+    def tail(p): d = S_(p, 0); [d := join(d, S_(p, k), 0.02) for k in (1, 2, 3)]; return d
+    def tail_color(q): D = np.stack([S_(q, k) for k in range(4)]); return np.stack([lin(h) for h in RAIN])[D.argmin(0)]
+    return dict(head=head, color=color, face=[*eyes('#8a4fd8', '#eec4dc', (0.21, 0.13, 0.4), mood=0.0, shut=0.88), *spire], fur=('#fffafc', '#ffffff', '#ead9ee'), scarf='#38b8e0', tail=(tail, tail_color, (-0.45, -0.4, -1.15), (0.45, 0.6, 0.2), 1300), wide=0.96)
+
+@who('scimmia')
+def _():
+    muzzle = lambda p: ell(p, (0, -0.18, 0.4), (0.34, 0.215, 0.25)); mask = lambda ax: ell(ax, (0.17, 0.11, 0.34), (0.24, 0.25, 0.26)); ears = lambda ax: ell(ax, (0.68, 0.06, -0.02), (0.225, 0.25, 0.11)); inner = lambda ax: ell(ax, (0.69, 0.055, 0.075), (0.14, 0.165, 0.07))
+    def head(p): ax = side(p); d = join(skull(p, (0.56, 0.52, 0.52)), muzzle(p), 0.05); d = join(d, ell(p, (0, -0.31, 0.38), (0.21, 0.08, 0.19)), 0.03); d = join(d, ell(ax, (0.18, 0.31, 0.4), (0.17, 0.05, 0.08)), 0.06); d = cut(d, ell(ax, (0.04, -0.075, 0.635), (0.022, 0.026, 0.035)), 0.015); d = tufts(p, d, [((0, 0.5, 0.12), (0.05, 0.86, 0.12), 0.11), ((0.09, 0.5, 0.08), (0.24, 0.78, 0.0), 0.09), ((-0.09, 0.5, 0.08), (-0.18, 0.78, 0.02), 0.09)]); return socket(p, join(d, cut(ears(ax), inner(ax), 0.03), 0.05))
+    def color(q):
+        x, y, z = q; a = np.abs(x); ax = [a, y, z]; c = blend(fill(q, '#6b3d22'), lin('#42230f'), step(0.0, 0.6, -z) * 0.6); skin = np.minimum(np.minimum(muzzle(q), mask(ax)), ell(q, (0, -0.31, 0.38), (0.21, 0.08, 0.19))); c = blend(c, lin('#f6c795'), near(skin, 0.03, 0.006) * step(0.16, 0.24, z)); c = blend(c, lin('#f2b48c'), near(inner(ax), 0.02, 0.0)); c = blend(c, lin('#7a3c22'), near(ell(ax, (0.04, -0.075, 0.635), (0.022, 0.026, 0.035)), 0.014, 0.0)); c = blend(c, lin('#ff8f7a'), step(0.12, 0.03, np.hypot(a - 0.31, y + 0.12)) * step(0.2, 0.3, z) * 0.45); return smile(c, q, -0.28, 1.3, 0.22, 0.42)
+    def spiral(i): t = i / 22; a = -1.57 + max(0, t - 0.35) * 9.5; r = 0.2 * (1 - max(0, t - 0.35) * 0.9); return (0.0, 0.25 * t, -0.95 * t / 0.35) if t < 0.35 else (0.0, 0.4 + r * math.sin(a) + 0.5 * (t - 0.35), -0.95 - r * math.cos(a))
+    P = [spiral(i) for i in range(23)]
+    return dict(head=head, color=color, face=eyes('#7a4a1c', '#a8683c', (0.2, 0.12, 0.45), mood=0.05, shut=0.9), fur=('#6b3d22', '#f0c092', '#4e2a14'), scarf='#2fae5a', tail=(lambda p: chain(p, P, [0.075] * 23, 0.02), lambda q: blend(fill(q, '#6b3d22'), lin('#42230f'), step(-0.2, 0.2, q[1]) * 0.3), (-0.22, -0.25, -1.4), (0.22, 1.1, 0.2), 1100), wide=1.0)
+
+@who('mucca')
+def _():
+    muzzle = lambda p: ell(p, (0, -0.2, 0.42), (0.32, 0.19, 0.26)); ear = lambda ax: horn([ax[0], ax[1], (ax[2] + 0.05) * 1.5], (0.48, 0.22, 0), (0.92, 0.06, 0.06), 0.13, 0.05); hole = lambda ax: horn([ax[0], ax[1], (ax[2] - 0.07) * 1.5], (0.56, 0.19, 0), (0.86, 0.08, 0.05), 0.085, 0.03); hollow = lambda ax: ell(ax, (0.11, -0.13, 0.655), (0.042, 0.05, 0.05))
+    def head(p): ax = side(p); d = join(skull(p, (0.56, 0.52, 0.53)), muzzle(p), 0.06); d = join(d, ell(p, (0, -0.33, 0.36), (0.18, 0.08, 0.18)), 0.03); d = cut(d, hollow(ax), 0.02); d = join(d, cut(ear(ax), hole(ax), 0.02), 0.05); return socket(p, tufts(p, d, [((0, 0.5, 0.14), (0.06, 0.52, 0.46), 0.11), ((-0.08, 0.5, 0.12), (-0.14, 0.48, 0.44), 0.09), ((0.09, 0.5, 0.1), (0.2, 0.52, 0.4), 0.08), ((0, 0.52, 0.05), (0.03, 0.74, 0.06), 0.1)]))
+    def spots(c, q, on): x, y, z = q; return blend(c, lin('#2b2430'), step(0.2, 0.3, np.sin(x * 6.3 + 0.9 + np.sin(y * 4)) * np.sin(y * 5.7 + 0.5) + 0.55 * np.sin(z * 6 + x * 3 + 1.2) - 0.1) * on)
+    def color(q):
+        x, y, z = q; a = np.abs(x); ax = [a, y, z]; c = blend(fill(q, '#fffaf2'), lin('#ded0c4'), step(0.0, 0.6, -z) * 0.6); c = spots(c, q, step(0.05, -0.08, z)); c = blend(c, lin('#2b2430'), step(1.05, 0.96, np.hypot((x - 0.27) / 0.25, (y - 0.14) / 0.3) + 0.04 * np.sin(y * 21 + x * 13)) * step(0.05, 0.15, z)); c = blend(c, lin('#2b2430'), near(ear(ax), 0.02, 0.0) * step(0.52, 0.6, a)); c = blend(c, lin('#ffb3c4'), near(hole(ax), 0.02, 0.0)); c = blend(c, lin('#ffb0c0'), near(np.minimum(muzzle(q), ell(q, (0, -0.33, 0.36), (0.18, 0.08, 0.18))), 0.025, 0.005) * step(0.2, 0.28, z)); c = blend(c, lin('#b04a6a'), near(hollow(ax), 0.015, 0.0)); return smile(c, q, -0.295, 1.0, 0.2, 0.44, '#9c3a58')
+    horns = [orb(CREAM, ((0.28 + 0.24 * math.sin(k / 6)) * s, 0.44 + 0.4 * (k / 9) ** 1.25, -0.02 + 0.005 * k), (0.088 * (1 - k / 13),) * 3, n=10, k=7) for s in (1, -1) for k in range(10)]
+    P = [(0.03 * math.sin(i), 0.02 + 0.03 * i - 0.012 * i * i, -0.1 * i) for i in range(9)]
+    return dict(head=head, color=color, face=[*eyes('#4a7a3a', '#e8c8b4', mood=0.05, shut=0.88), *horns], fur=('#fffaf2', '#ffd5dc', '#2b2430'), body_paint=spots, scarf='#e8353c', tail=(lambda p: tufts(p, chain(p, P, [0.055] * 9), [(P[8], (0.1 * math.cos(i * 1.26), P[8][1] - 0.02 + 0.1 * math.sin(i * 1.26), P[8][2] - 0.28), 0.085) for i in range(5)], 0.04), lambda q: blend(fill(q, '#fffaf2'), lin('#2b2430'), step(-0.78, -0.84, q[2])), (-0.25, -0.8, -1.2), (0.25, 0.4, 0.2), 800), wide=1.14)
 
 # ================================================================== pezzi comuni
 def body(w):

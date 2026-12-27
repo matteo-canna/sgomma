@@ -16,7 +16,7 @@ function race(chars, { track = 'prato', level = 1, seed = 3, laps = 2 } = {}) {
 }
 const avg = (f, n = 8) => { let s = 0; for (let i = 0; i < n; i++) s += f(i * 97 + 5); return s / n; };
 
-test('computer: ogni pilota ha un carattere, tre per tipo', () => { assert.deepEqual(Object.keys(NATURE).sort(), CHARS.map((c) => c.id).sort()); for (const t of ['furbo', 'grintoso', 'prudente', 'pasticcione']) assert.equal(Object.values(NATURE).filter((x) => x === t).length, 3); });
+test('computer: ogni pilota ha un carattere, quattro per tipo', () => { assert.deepEqual(Object.keys(NATURE).sort(), CHARS.map((c) => c.id).sort()); for (const t of ['furbo', 'grintoso', 'prudente', 'pasticcione']) assert.equal(Object.values(NATURE).filter((x) => x === t).length, 4); });
 test('computer: facile è più lento di normale, tosto è più svelto', () => {
   const t = LEVELS.map((_, level) => avg((seed) => race(['volpe', 'orso', 'rana', 'pinguino'], { level, seed }).first)); console.log('tempi', t.map((x) => x.toFixed(1)).join(' / ')); assert.ok(t[0] > t[1] + 2.5, `${t}`); assert.ok(t[2] < t[1] - 1, `${t}`);
 });

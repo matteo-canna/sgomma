@@ -12,12 +12,12 @@ import { hue } from '../../colori.js';
 export const wardrobe = (karts) => [...new Set(['kart', ...karts.flatMap(({ char, look }) => [char, look?.body, look?.hat && 'cappelli'])].filter(Boolean))];
 export const dressReady = (karts) => Promise.all(wardrobe(karts).map(load));
 /** La rana ha gli occhi in cima alla testa: il cappello sta dietro, più piccolo. */
-const FIT = { rana: { y: 0.2, z: -0.2, s: 0.78 } };
+const FIT = { rana: { y: 0.2, z: -0.2, s: 0.78 }, squalo: { y: 0.1, z: 0.12, s: 0.8 }, unicorno: { y: 0.05, z: -0.05, s: 0.97 } };
 const HATS = { coroncina: 'Coroncina', cilindro: 'Cilindro', elica: 'Berretto', cuoco: 'Cuoco', pirata: 'Pirata', mago: 'Mago', casco: 'Casco', fiore: 'Fiore' };
 const NEAR = 30; // metri entro cui un kart si vede a dettaglio pieno, a schermo intero
 
 /** Palpebre: tinta di ogni pilota e posto degli occhi, come in modelli/piloti.py. Una calotta sola per i due occhi, che gira sul loro asse. */
-const LIDS = { volpe: ['#d9600f'], orso: ['#74401f'], rana: ['#2f9f42', 0.31, 0.4, 0.2, 1.05, 0.22], pinguino: ['#26365f', 0.205, 0.115, 0.395], leone: ['#e0a02a'], maiale: ['#f07ba6'], gatto: ['#8450dc', 0.215, 0.115, 0.42, 1.04], coniglio: ['#f0dfc8', 0.205, 0.115, 0.39], panda: ['#2b2f39'], elefante: ['#7f9fc6'], gufo: ['#a8632a', 0.215, 0.115, 0.42, 1.2, 0.22], camaleonte: ['#8fcb1c', 0.44, 0.15, 0.33, 0.8, 0.62] }, lidGeo = new Map();
+const LIDS = { volpe: ['#d9600f'], orso: ['#74401f'], rana: ['#2f9f42', 0.31, 0.4, 0.2, 1.05, 0.22], pinguino: ['#26365f', 0.205, 0.115, 0.395], leone: ['#e0a02a'], maiale: ['#f07ba6'], gatto: ['#8450dc', 0.215, 0.115, 0.42, 1.04], coniglio: ['#f0dfc8', 0.205, 0.115, 0.39], panda: ['#2b2f39'], elefante: ['#7f9fc6'], gufo: ['#a8632a', 0.215, 0.115, 0.42, 1.2, 0.22], camaleonte: ['#8fcb1c', 0.44, 0.15, 0.33, 0.8, 0.62], squalo: ['#3a6c8c', 0.33, 0.13, 0.33, 0.94, 0.5], unicorno: ['#eec4dc', 0.21, 0.13, 0.4], scimmia: ['#a8683c', 0.2, 0.12, 0.45], mucca: ['#e8c8b4'] }, lidGeo = new Map();
 function lids(id) {
   const [tone, x = 0.215, y = 0.115, z = 0.42, k = 1, yaw = 0.3] = LIDS[id];
   if (!lidGeo.has(id)) lidGeo.set(id, mergeGeometries([1, -1].map((s) => new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.157 * k, 0.188 * k, 0.142 * k).rotateY(yaw * s).translate(x * s, 0, 0))));
@@ -121,7 +121,8 @@ export function dress(k, id, look = {}) {
   const c = hue(id, look.color), metal = painted(c.color), { parts, plain: fur } = driver, own = model('kart').parts;
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
-  k.body.add(add(piece(garage ? own.Motore : chassis(), metal, NEAR), true), add(piece(parts.Corpo, fur, NEAR), true), lamps(garage), add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, 0.68, -1.912, [0, Math.PI, 0])));
+  const glow = lamps(garage), tag = add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, 0.68, -1.912, [0, Math.PI, 0]));
+  k.body.add(add(piece(garage ? own.Motore : chassis(), metal, NEAR), true), add(piece(parts.Corpo, fur, NEAR), true), glow, tag);
   if (garage) k.body.add(add(piece(garage, painted(c.color, false, look.body), NEAR), true));
   if (look.sticker) for (const g of [...fender, nose(garage ? look.body : '', garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
   k.sw = new THREE.Group(); k.sw.position.set(0, 1.05, 0.5); k.sw.rotation.x = -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));
@@ -145,5 +146,6 @@ export function dress(k, id, look = {}) {
   k.roll = () => { k.wheels.forEach((w, i) => { w.updateMatrix(); w.spin.updateMatrix(); four.setMatrixAt(i, m.multiplyMatrices(w.matrix, w.spin.matrix)); }); four.instanceMatrix.needsUpdate = true; }; k.roll(); k.add(four);
   // Fiamme a due strati, abbastanza accese da far scattare il bagliore.
   k.flames = [1, -1].flatMap((s) => flameGeo.map((g, i) => { const f = put(g, flameMat[i], 0.5 * s, 0.99, -2.08, [-Math.PI / 2 - 0.2, 0, 0]); f.visible = false; k.body.add(f); return f; }));
-  k.trifles = [k.sw, k.lids, ...k.scarf]; k.rich = true; return k;
+  k.trifles = [k.sw, k.lids, ...k.scarf]; k.specks = [glow, tag]; // dettagli che nei riquadri piccoli si vedono solo da vicino
+  k.rich = true; return k;
 }

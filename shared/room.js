@@ -4,7 +4,7 @@
 // `room` è un adattatore: { list(role, pid?) -> socket[] }
 // `info` descrive una connessione: { role: 'host' | 'pad', pid?: string }
 
-export const MAX_PADS = 16; // dodici che giocano e qualcuno in tribuna
+export const MAX_PADS = 20; // sedici che giocano e qualcuno in tribuna
 export const MAX_BYTES = 4096;
 export const CLOSE = { BAD: 4000, KEY: 4003, NO_ROOM: 4004, FULL: 4005, REPLACED: 4006 };
 
@@ -84,4 +84,4 @@ export function limiter(perSecond) {
     return true;
   };
 }
-export const RATE = { host: 900, pad: 90 };
+export const RATE = { host: 1200, pad: 90 };

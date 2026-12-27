@@ -32,9 +32,9 @@ const WALLS = { graze: 5, least: 2.5, gain: 0.75, most: 15, keep: 0.35, cost: 0.
 export const WAKE = { near: 3, far: 17, wide: 1.9, push: 0.15, time: 0.7 };
 /** Lo sterzo può superare 1: è la sensibilità scelta sul telefono. */
 export const STEER_MAX = 1.3;
-export const POINTS = [10, 7, 5, 3, 2, 1, 1, 1, 1, 1, 1, 1];
+export const POINTS = [10, 7, 5, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
 /** Quanti kart al massimo in una gara, fra persone e computer. */
-export const MAX_KARTS = 12;
+export const MAX_KARTS = 16;
 /** Probabilità relativa di ogni oggetto: [per chi è primo, per chi è ultimo]. */
 const CHANCES = {
   banana: [20, 3], colla: [13, 2], soffio: [11, 6], molla: [6, 11], scudo: [25, 7], bomba: [15, 14], vernice: [12, 11], capogiro: [8, 11], razzo: [6, 17], turbo: [6, 19], calamita: [0, 13], fulmine: [0, 9],

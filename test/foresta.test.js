@@ -8,7 +8,7 @@ import { makeTrack } from '../src/game/track.js';
 import { TRACKS, trackById, variant } from '../src/game/tracks.js';
 
 const def = trackById('foresta'), track = makeTrack(def), seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
-const CHARS = ['volpe', 'orso', 'rana', 'pinguino', 'leone', 'maiale', 'gatto', 'coniglio', 'elefante', 'panda', 'gufo', 'camaleonte'];
+const CHARS = ['volpe', 'orso', 'rana', 'pinguino', 'leone', 'maiale', 'gatto', 'coniglio', 'elefante', 'panda', 'gufo', 'camaleonte', 'squalo', 'unicorno', 'scimmia', 'mucca'];
 const crew = (n, humans = 0, aid) => Array.from({ length: n }, (_, i) => ({ char: CHARS[i], name: CHARS[i], human: i < humans, aid: i < humans ? aid : undefined }));
 
 for (const def of TRACKS) test(`${def.id}: strada larga, partenza in piano, salite dolci`, () => {
@@ -53,12 +53,12 @@ test('derapata a mano: dritto lo stesso tasto frena, e da piano non fa derapare'
   const slow = fast(); slow.k.v = 30 * HAND.speed * 0.6; assert.ok(!run(slow.race, 0.1, { s: 0.6 * slow.side, g: true, b: true }).some((e) => e.type === 'drift'));
 });
 
-test('dodici kart: ognuno ha il suo posto in griglia e i suoi punti', () => {
-  assert.equal(MAX_KARTS, 12); assert.equal(CHARS.length, 12); assert.ok(POINTS.length >= MAX_KARTS); for (let i = 1; i < POINTS.length; i++) assert.ok(POINTS[i] <= POINTS[i - 1] && POINTS[i] > 0);
-  for (const t of TRACKS) { const race = makeRace(makeTrack(t), crew(12), { rng: seeded(3) }); race.karts.forEach((a, i) => race.karts.forEach((b, j) => { if (j > i) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 3, `${t.id}: ${i} e ${j} si toccano`); })); assert.ok(race.karts.every((k) => Math.abs(k.lat) < race.track.half - 1)); }
+test('sedici kart: ognuno ha il suo posto in griglia e i suoi punti', () => {
+  assert.equal(MAX_KARTS, 16); assert.equal(CHARS.length, 16); assert.ok(POINTS.length >= MAX_KARTS); for (let i = 1; i < POINTS.length; i++) assert.ok(POINTS[i] <= POINTS[i - 1] && POINTS[i] > 0);
+  for (const t of TRACKS) { const race = makeRace(makeTrack(t), crew(16), { rng: seeded(3) }); race.karts.forEach((a, i) => race.karts.forEach((b, j) => { if (j > i) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 3, `${t.id}: ${i} e ${j} si toccano`); })); assert.ok(race.karts.every((k) => Math.abs(k.lat) < race.track.half - 1)); }
 });
-for (const id of ['foresta', 'prato', 'vulcano']) test(`dodici computer su ${id}: finiscono tutti, senza restare fermi e senza capriole sul muro`, () => {
-  for (const seed of [11, 47]) { const race = makeRace(makeTrack(trackById(id)), crew(12), { rng: seeded(seed) }); let n = 0; while (!race.over && race.time < 260) { step(race, []); for (const e of race.events.splice(0)) assert.notEqual(e.by, 'schianto'); n++; } assert.ok(race.over && race.karts.every((k) => k.done !== null), `${id} ${seed}`); assert.deepEqual(race.karts.map((k) => k.place).sort((a, b) => a - b), Array.from({ length: 12 }, (_, i) => i + 1)); }
+for (const id of ['foresta', 'prato', 'vulcano']) test(`sedici computer su ${id}: finiscono tutti, senza restare fermi e senza capriole sul muro`, () => {
+  for (const seed of [11, 47]) { const race = makeRace(makeTrack(trackById(id)), crew(16), { rng: seeded(seed) }); let n = 0; while (!race.over && race.time < 260) { step(race, []); for (const e of race.events.splice(0)) assert.notEqual(e.by, 'schianto'); n++; } assert.ok(race.over && race.karts.every((k) => k.done !== null), `${id} ${seed}`); assert.deepEqual(race.karts.map((k) => k.place).sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i + 1)); }
 });
 test('da soli, senza computer: la gara si corre lo stesso', () => { const race = makeRace(track, crew(1, 1, { gas: true, steer: true, hand: true }), { rng: seeded(8), laps: 1 }); while (!race.over && race.time < 120) { step(race, [{ s: 0, g: true, b: false }]); race.events.length = 0; } assert.ok(race.karts[0].done !== null); assert.equal(race.karts[0].place, 1); });
 test('foresta: la telecamera dell\'arrivo sta oltre il bordo della strada e guarda il kart alla quota giusta', () => {

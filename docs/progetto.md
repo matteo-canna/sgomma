@@ -79,4 +79,11 @@
 - **Rampe:** se una pista cambia forma, scivolano da sole fino al punto dritto più vicino.
 - **Dodici riquadri:** da cinque in su niente ombre vere, meno oggetti lontani e scelta degli oggetti un fotogramma su quattro. Dodici riquadri costano circa 1,8 volte i disegni e 1,6 volte i triangoli di quattro (Foresta: 1450 e 3,2 milioni contro 800 e 1,9). La fluidità vera va provata sul Mac.
 - **Record:** con le piste cambiate i vecchi tempi si azzerano (`PISTE` in `campionato.js`); punti e titoli restano.
-- **Telefoni:** `MAX_PADS` 16 e più messaggi al secondo per lo schermo. Sulla sola rete Wi-Fi, senza internet, il ponte sta nell'app installata, che accetta 8 telefoni per stanza fino alla 2.0.1: il gioco apre due stanze gemelle (`doppia.js`) e chi trova piena la prima passa da solo alla seconda.
+- **Telefoni:** `MAX_PADS` 20 e più messaggi al secondo per lo schermo. Sulla sola rete Wi-Fi, senza internet, il ponte sta nell'app installata, che accetta 8 telefoni per stanza fino alla 2.0.1: il gioco apre due stanze gemelle (`doppia.js`) e chi trova piena la prima passa da solo alla seconda.
+
+## Sedici piloti (2.4)
+- **Quattro piloti nuovi:** squalo, unicorno, scimmia e mucca, in `modelli/piloti.py` come gli altri, con texture da 768 (`lato=768`). Per farci stare tutto, i rilievi più pesanti sono stati salvati di nuovo a qualità 85.
+- **Colori:** 18 in tutto, provati anche per chi confonde rosso e verde (`test/colori.test.js`).
+- **Schermo:** da 13 in su la griglia è 4 per 4. Da cinque riquadri in su non si disegnano i kart dietro la telecamera o oltre 170 metri, e targa e fari solo da vicino. Sedici riquadri costano circa 2,4 volte i disegni di quattro (Foresta: 1900 contro 760).
+- **Sala:** file da sei, al massimo tre.
+- **Equilibrio:** 1120 gare da quattro kart: ogni pilota vince fra il 22 e il 29%.
