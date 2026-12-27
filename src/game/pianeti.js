@@ -11,9 +11,12 @@ export const mapsOf = (p) => p.mappe.map((m) => ({ ...trackById(m.id), ...m }));
 /** Le caratteristiche di una mappa, prese da com'è fatta davvero. */
 export function traits(m) {
   const t = trackById(m.id), ramps = t.ramps.length;
-  return [`${String(m.km).replace('.', ',')} km`, ['', 'Facile', 'Media', 'Difficile'][m.difficile], ramps > 1 ? `${ramps} rampe` : 'Una rampa', t.grip < 0.8 && 'Scivolosa', (t.gravity ?? 1) < 1 && 'Poca gravità', t.cuts?.length && 'Scorciatoia', t.bridges && 'Ponte'].filter(Boolean);
+  return [`${String(m.km).replace('.', ',')} km`, ['', 'Facile', 'Media', 'Difficile'][m.difficile], ramps > 1 ? `${ramps} rampe` : ramps === 1 && 'Una rampa', t.grip < 0.8 && 'Scivolosa', (t.gravity ?? 1) < 1 && 'Poca gravità', t.cuts?.length && 'Scorciatoia', t.bridges && 'Ponte'].filter(Boolean);
 }
-export const danger = (m) => `Attenti a ${MOVER_NAMES[trackById(m.id).mover]}`;
+export const danger = (m) => { const { mover } = trackById(m.id); return mover ? `Attenti a ${MOVER_NAMES[mover]}` : 'Nessun ostacolo: solo turbo'; };
+export const howMany = (p, one = 'mappa', more = 'mappe') => `${p.mappe.length} ${p.mappe.length === 1 ? one : more}`;
+/** Il pianeta di una pista. */
+export const homeOf = (id) => PLANETS.find((p) => p.mappe.some((m) => m.id === id));
 
 /** Un GP corre tutte le mappe del pianeta, dalla prima all'ultima. */
 export const allMaps = (p) => p.mappe.map((m) => m.id);
