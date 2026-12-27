@@ -44,6 +44,6 @@ export function makeReplay(race) {
 export function goalCam(race, side) { let at = null; return (cam, t, w, h) => { const b = race.ball; cam.fov = w / h < 1.2 ? 62 : 48; at ??= b.x > 0 ? -25 : 25; cam.position.set(at, 4.6, side * 40); cam.lookAt(b.x, b.y * 0.8, b.z); cam.updateProjectionMatrix(); }; }
 /** Telecamera a bordo pista, un po' oltre il traguardo: aspetta chi arriva e lo segue. */
 export function finishCam(track, star) {
-  const side = star.lat > 0 ? -1 : 1, p = track.at(7, side * 11.5), q = track.at(1, side * 8);
-  return (cam, t, w, h) => { const d = Math.hypot(star.x - p.x, star.z - p.z); cam.fov = Math.max(13, Math.min(56, 820 / Math.max(13, d))) * (w / h < 1.2 ? 1.2 : 1); cam.position.set(p.x + (q.x - p.x) * 0.2, 1.7, p.z + (q.z - p.z) * 0.2); cam.lookAt(star.x, 1.15 + star.y * 0.6, star.z); cam.updateProjectionMatrix(); };
+  const side = star.lat > 0 ? -1 : 1, wide = Math.max(1, track.wide), p = track.at(7, side * 11.5 * wide), q = track.at(1, side * 8 * wide);
+  return (cam, t, w, h) => { const d = Math.hypot(star.x - p.x, star.z - p.z); cam.fov = Math.max(13, Math.min(56, 820 / Math.max(13, d))) * (w / h < 1.2 ? 1.2 : 1); cam.position.set(p.x + (q.x - p.x) * 0.2, 1.7, p.z + (q.z - p.z) * 0.2); cam.lookAt(star.x, 1.15 + star.y * 0.6 + (track.flat ? 0 : track.over(track.find(star.x, star.z), star.x, star.z)), star.z); cam.updateProjectionMatrix(); };
 }

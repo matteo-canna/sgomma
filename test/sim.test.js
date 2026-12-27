@@ -71,11 +71,11 @@ test('derapata: non parte sul dritto, piano, sterzando dalla parte sbagliata o f
   const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.v = 33; none(race, { s: 0.4, g: true, b: false });
 });
 test('freno: frena e basta', () => { const { race, k, side } = fast(); const v = k.v; run(race, 0.4, () => [{ s: 0.5 * side, g: true, b: true }]); assert.ok(k.v < v - 12); assert.equal(k.drift, 0); });
-test('derapando contro il muro si fa la capriola e si riparte dritti; senza derapare no', () => {
+test('contro la barriera si rimbalza e basta: mai una capriola, nemmeno derapando', () => {
   for (const drift of [1, 0]) {
     const { race, k, side } = fast(), i = k.idx, d = track.wall - 1.4; Object.assign(k, { x: k.x + track.tz[i] * side * d, z: k.z - track.tx[i] * side * d, h: k.h + side * 0.5, dir: k.dir + side * 0.5, drift: drift * side, charge: 1 });
-    const ev = run(race, 0.1, () => [{ s: 0, g: true, b: false }]); assert.equal(ev.some((e) => e.type === 'hit' && e.by === 'schianto'), !!drift);
-    if (drift) { assert.ok(k.spin > 0); run(race, 2.6, () => [{ s: 0, g: true, b: false }]); assert.ok(k.spin === 0 && k.v > 8, `v ${k.v}`); }
+    const v = k.v, ev = run(race, 0.4, () => [{ s: 0, g: true, b: false }]); assert.ok(!ev.some((e) => e.type === 'hit')); assert.equal(k.spin, 0);
+    assert.equal(ev.filter((e) => e.type === 'bump' && e.wall === -side).length, 1); assert.equal(k.drift, 0); assert.ok(k.v > v * 0.6, `${v} -> ${k.v}`); assert.ok(Math.abs(k.lat) < track.wall - 2, `lat ${k.lat}`);
   }
 });
 /** Due kart sul rettilineo: `gap` metri fra loro lungo la pista, `lat` di lato; le velocità; quanto dura la prova. */

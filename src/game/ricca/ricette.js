@@ -23,6 +23,22 @@ const DAY = {
     edge: [{ p: 'Cespuglio', a: 'natura', n: 250, s: [0.55, 0.65], c: GREENS, odd: ODD, wind: true }, { p: 'Sasso', a: 'natura', n: 62, s: [0.45, 0.8] }],
     rings: [{ dome: 2, low: '#8fb070', n: 30, far: [0, 80], s: [62, 50], sy: [26, 26], y: -6, c: ['#82b45c', '#73a653', '#98c26a'], trees: ['Quercia', 'Pino'], tc: ['#5c9e46', '#6bab4a', '#4f9152'] }, { dome: 5, low: '#e2ecf6', n: 22, far: [210, 60], s: [90, 60], sy: [75, 75], y: -8, c: ['#8fb9e6', '#a3c7ee', '#86aee0'] }],
   },
+  foresta: {
+    // Bosco fitto a metà mattina: il sole passa fra le chiome, l'aria è piena di polline e in fondo alla gola c'è il fiume.
+    atlas: ['autunno', 'giungla'], sun: [-0.5, 0.5, 0.71], light: { hemi: ['#d2ecff', '#7f9a62', 1.05], sun: ['#ffe8b4', 3.8], env: 0.58, fog: ['#c2e0d4', 130, 760], floor: '#6d8a55' },
+    sky: { low: '#e6f6e8', mid: '#7ecbf2', high: '#3a88d8', halo: '#fff0b8' }, luce: { rim: ['#fbffb4', 1.9], glow: '#fbf3b8', mist: 0.34, rays: 1, disc: 0.0016, waves: 1.25 },
+    ground: { kind: 'erba', c: ['#3f7436', '#5c9447', '#86b45c'], lo: [0.74, 0.88, 0.74], hi: [1.12, 1.08, 0.88], dry: [1.3, 1.02, 0.62], stripe: 0 }, soil: ['#83603c', '#a98455'],
+    road: { kind: 'asfalto', c: ['#625c58', '#7f766d'], line: '#fff6dc', rough: 0.84 }, curb: ['#fff4d8', '#d8542a'], tyres: ['#fff4d8', '#d8542a'],
+    ads: [['#d8542a', '#fff4d8', 'SGOMMA'], ['#ffd21f', '#1d2b18', 'TURBO!'], ['#2f7d46', '#fff4d8', 'GHIANDA BAR'], ['#fff4d8', '#7a4a26', 'TANA TOUR']],
+    gate: { beam: '#4a3220', trim: '#d8542a', post: '#e6cfa0', ball: '#ffcf1f' }, tent: ['#2f7d46', '#fff4d8'], flags: ['#ffd21f', '#d8542a', '#2f7d46', '#fff4d8'], balloons: ['#ff7a4a', '#ffd21f', '#4cc46a', '#ff8fc0', '#3d8bff'], dust: ['#a88a5c', '#4f9a35'],
+    pool: { look: 'acqua', c: ['#58d4c4', '#1b7f92'], foam: 0.6, clear: 0.5 },
+    tufts: { n: 24000, c: ['#6fae4c', '#5c9a40', '#88bd5a', '#4f8a3a'], flowers: ['#ffffff', '#ffd84a', '#b48cff', '#ff8fb8'] }, litter: { n: 2600, c: ['#c98a3a', '#a8b04a', '#d9a94a', '#8f6a34'], s: 0.15 },
+    wood: { n: 660, spread: 50, near: 0.62, of: [{ p: 'Pino', a: 'natura', w: 1, c: ['#3f8f4e', '#4fa05a', '#357f48'], s: [1, 0.8] }, { p: 'Quercia', a: 'natura', w: 0.8, c: ['#6db445', '#5aa33c', '#84c04c', '#4f9440'], odd: ['#e0b63a', '#d98a35'], s: [1, 0.75] }, { p: 'Gigante', a: 'giungla', w: 0.16, c: ['#5aa646', '#4a9644', '#74b850'], wind: true, out: 5, s: [1, 0.5] }] },
+    edge: [{ p: 'Felce', a: 'giungla', n: 230, s: [0.7, 0.8], c: ['#6cc04a', '#58ac44', '#86d05a'], wind: true }, { p: 'Cespuglio', a: 'natura', n: 140, s: [0.6, 0.7], c: ['#5aa33c', '#6db445', '#4f9440'], wind: true }, { p: 'Amanita', n: 60, s: [0.7, 1.2] }, { p: 'Sasso', a: 'natura', n: 70, s: [0.7, 1.4] }],
+    fence: 'Steccato', marks: [{ p: 'Amanita', n: 9, s: 5.2, r: 4 }, { p: 'Gigante', a: 'giungla', n: 5, s: 1.9, r: 9, c: ['#5fae48', '#4f9c46', '#76b850'] }],
+    rings: [{ dome: 2, low: '#5a8f4e', n: 34, far: [-6, 76], s: [62, 50], sy: [30, 34], y: -6, c: ['#5da04c', '#4f9246', '#72b058'], trees: ['Quercia', 'Pino'], tc: ['#4a9444', '#5aa24a', '#3f8648'] }, { dome: 5, low: '#c0dcd6', n: 22, far: [200, 60], s: [90, 60], sy: [84, 84], y: -8, c: ['#8fc2c4', '#a2cfd0', '#84b6c0'] }],
+    air: { kind: 'lucciola', n: 170, c: ['#fff6b0'], size: 0.06, fall: -0.04, wind: [0.5, 0.2], flutter: 1.2, hot: 1.1 },
+  },
   deserto: {
     // Tramonto: il sole sta basso in fondo al rettilineo di partenza.
     atlas: ['deserto'], sun: [0.13, 0.27, 0.95], light: { hemi: ['#c9c6f0', '#c98f58', 1.0], sun: ['#ffc885', 5.0], env: 0.55, fog: ['#f3b67c', 160, 920], floor: '#b07a52' },

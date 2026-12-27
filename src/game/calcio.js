@@ -65,7 +65,7 @@ export function contain(o, r, high = false) {
 function moveKart(race, k, input) {
   const c = k.stats, on = race.time >= 0 && race.play !== 'kick' && race.ended === null;
   k.ox = k.x; k.oz = k.z; k.oh = k.h; k.oy = k.y;
-  for (const t of ['boost', 'safe', 'roll', 'shield', 'small', 'paint', 'dizzy', 'pad', 'glued', 'gust', 'slid']) k[t] = Math.max(0, k[t] - DT);
+  for (const t of ['boost', 'safe', 'roll', 'shield', 'small', 'paint', 'dizzy', 'pad', 'glued', 'gust']) k[t] = Math.max(0, k[t] - DT);
   if (k.own && (k.ownFor -= DT) <= 0) k.own = null;
   const flip = mirror(race, k), fx = rulesFor(race, k), s = on ? clamp(input.s, -1.3, 1.3) * flip : 0, flying = k.y > 0.05;
   k.steer += (clamp(input.s, -1, 1) * flip - k.steer) * 0.42;
