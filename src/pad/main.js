@@ -539,6 +539,8 @@ async function open() {
     login: async () => { const p = await accounts.openLogin(); if (!p) return; wearProfile(p); if (isCode(code)) enter(code); else home(); },
     profile: async () => { const made = await customize(me); if (!made) return; try { wearProfile(await accounts.save(made)); home(); } catch { $('net').textContent = 'Profilo non salvato: controlla la rete e riprova.'; $('net').hidden = false; setTimeout(() => { $('net').hidden = true; }, 4000); } },
     prefs, multi: () => door(),
+    // Il profilo resta: per rientrare basta il PIN. Le scelte non ancora salvate si fermano qui, o finirebbero su chi entra dopo.
+    leave: async () => { clearTimeout(keeping); me = null; begin(); await accounts.logout(); },
   });
   let p = null; try { p = await accounts.current(); } catch (e) { console.warn('Profilo non letto:', e.message); }
   if (!p) return begin(); wearProfile(p); if (isCode(code)) enter(code); else home();
