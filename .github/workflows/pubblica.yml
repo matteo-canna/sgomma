@@ -1,0 +1,40 @@
+# Pubblica da sola il sito e il pacchetto con cui si aggiornano le app, quando in main arriva una versione più nuova di quella online.
+# Serve il segreto CLOUDFLARE_API_TOKEN (Settings, Secrets and variables, Actions). Senza, si ferma prima di pubblicare e lo dice.
+name: Pubblica
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pubblica
+  cancel-in-progress: false
+env:
+  SITO: https://sgomma.matteo-parkfinder.workers.dev
+jobs:
+  sito:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: C'è qualcosa da pubblicare?
+        id: serve
+        env:
+          CHIAVE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: node scripts/da-pubblicare.mjs
+      - run: npm ci
+        if: steps.serve.outputs.si == 'true'
+      - run: npm test
+        if: steps.serve.outputs.si == 'true'
+      - name: Pubblica
+        if: steps.serve.outputs.si == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run deploy
+      - name: Controlla che online ci sia la versione nuova, intera
+        if: steps.serve.outputs.si == 'true'
+        run: node scripts/da-pubblicare.mjs verifica
