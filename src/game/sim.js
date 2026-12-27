@@ -338,8 +338,8 @@ function moveKart(race, k, input) {
   if (!track.flat) max *= clamp(1 - track.rise[k.idx] * Math.cos(k.h - Math.atan2(track.tx[k.idx], track.tz[k.idx])) * 0.8, 0.86, 1.14); // in salita si fatica, in discesa si vola
   if (k.small > 0) max *= 0.74;
   if ((k.paint > 0 || fx.specchio) && k.auto) max *= 0.9;
-  if (k.pull > 0) max = Math.max(max, 39);
-  if (k.leap > 0) max = Math.max(max, LEAP_SPEED);
+  if (k.pull > 0) max = Math.max(max, 39 * track.pace);
+  if (k.leap > 0) max = Math.max(max, LEAP_SPEED * track.pace);
   if (k.glued > 0) max = Math.min(max, GLUE_SPEED);
 
   if (k.spin > 0) {

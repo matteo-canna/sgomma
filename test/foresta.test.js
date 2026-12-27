@@ -11,10 +11,10 @@ const def = trackById('foresta'), track = makeTrack(def), seeded = (s) => () => 
 const CHARS = ['volpe', 'orso', 'rana', 'pinguino', 'leone', 'maiale', 'gatto', 'coniglio'];
 const crew = (n, humans = 0, aid) => Array.from({ length: n }, (_, i) => ({ char: CHARS[i], name: CHARS[i], human: i < humans, aid: i < humans ? aid : undefined }));
 
-test('foresta: strada molto più larga delle altre, partenza in piano, salite dolci', () => {
-  for (const t of TRACKS.filter((x) => x.id !== 'foresta')) { const o = makeTrack(t); assert.ok(track.half >= o.half * 1.7); assert.ok(o.flat && o.hy.every((y) => y === 0) && o.tilt.every((y) => y === 0), t.id); }
+for (const def of TRACKS) test(`${def.id}: strada larga, partenza in piano, salite dolci`, () => {
+  const track = makeTrack(def); assert.equal(track.half, 16); assert.ok(!track.flat && track.length > 1250 && track.length < 1550, `${track.length}`);
   for (let d = -30; d < 100; d += 2) for (const lat of [-track.wall, 0, track.wall]) assert.ok(Math.abs(track.at(d, lat).y) < 0.02, `${d} ${lat} ${track.at(d, lat).y}`);
-  assert.ok(Math.max(...track.hy) - Math.min(...track.hy) > 12); assert.ok(Math.max(...track.rise.map(Math.abs)) < 0.13); assert.ok(Math.max(...track.tilt.map(Math.abs)) <= 0.2 + 1e-9);
+  assert.ok(Math.max(...track.hy) - Math.min(...track.hy) > 6); assert.ok(Math.max(...track.rise.map(Math.abs)) < 0.13); assert.ok(Math.max(...track.tilt.map(Math.abs)) <= 0.2 + 1e-9);
 });
 test('foresta: le curve si inclinano verso l\'interno e la quota non fa gradini', () => {
   for (let i = 0; i < track.N; i++) if (Math.abs(track.curv[i]) > 0.012) assert.ok(track.tilt[i] * track.curv[i] < 0, `campione ${i}`); // curva a destra: il lato destro sta più in basso

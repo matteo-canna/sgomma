@@ -197,14 +197,14 @@ export function makeScene(canvas) {
   // Sulle piste con i saliscendi la simulazione ragiona in altezza dalla strada: qui si aggiunge la quota. `o` ricorda dov'era, così la ricerca costa niente.
   function foot(o, x, z) { const T = race.track; if (T.flat) return 0; if (o.gt !== T || Math.abs(T.x[o.gi] - x) + Math.abs(T.z[o.gi] - z) > 60) { o.gt = T; o.gi = T.find(x, z); } else o.gi = T.locate(x, z, o.gi); return T.over(o.gi, x, z); }
   /** Appoggia `m` sulla strada, inclinato come lei; `y` = quanto sta sopra, `r` = verso dove guarda. */
-  function settle(m, x, y, z, r) { m.position.set(x, foot(m, x, z) + y, z); const [a, b] = race.track.flat ? [0, 0] : race.track.lean(m.gi, r); m.rotation.set(a, r, b, 'YXZ'); }
+  function settle(m, x, y, z, r) { m.position.set(x, foot(m, x, z) + y, z); const [a, b] = race.track.flat ? [0, 0] : race.track.lean(m.gi, r, x, z); m.rotation.set(a, r, b, 'YXZ'); }
   const live = new Map(), booms = [];
   const cams = Array.from({ length: 4 }, () => Object.assign(new THREE.PerspectiveCamera(68, 1, 0.3, 1000), { fresh: true, yaw: 0 }));
 
   // Di notte ogni kart illumina la strada davanti a sé.
   let ray = null;
   const headlights = () => {
-    ray ??= [new THREE.PlaneGeometry(15, 28).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.085, 15), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55, map: canvasTexture(128, 192, (x, w, h) => {
+    ray ??= [new THREE.PlaneGeometry(15, 28).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0, 14).rotateX(-0.02).translate(0, 0.085, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55, map: canvasTexture(128, 192, (x, w, h) => {
       const d = x.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let l = 0; const far = 1 - j / h; for (const s of [-1, 1]) { const at = 64 + s * (9 + far * 13), wide = 7 + far * 26; l += Math.exp(-(((i - at) / wide) ** 2)); } l *= Math.min(1, far * 9) * Math.max(0, 1 - far) ** 1.1 * Math.min(1, i / 14, (w - i) / 14); d.data.set([255, 232, 178, Math.min(255, l * 215)], (j * w + i) * 4); } x.putImageData(d, 0, 0);
     }) })]; return new THREE.Mesh(...ray);
   };
@@ -270,7 +270,7 @@ export function makeScene(canvas) {
       const head = lerpA(k.oh, k.h, alpha); m.head0 = head;
       m.slide = (m.slide ?? 0) + (k.drift * 0.34 - (m.slide ?? 0)) * 0.16;
       // Colpito: una capriola in avanti e un giro su sé stesso, attorno al centro del kart e non alle ruote.
-      const roll = k.spin > 0 ? 1 - k.spin / SPIN : 0, flip = roll * roll * (3 - 2 * roll) * Math.PI * 2, mid = 0.95 * m.scale.x; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, head - m.slide), soft = m.lx === undefined ? 1 : 1 - Math.exp(-14 * dt); m.lx = (m.lx ?? 0) + (a - (m.lx ?? 0)) * soft; m.lz = (m.lz ?? 0) + (b - (m.lz ?? 0)) * soft; } m.rotation.set(flip + (m.lx ?? 0), head - m.slide + flip, m.lz ?? 0, 'YXZ'); m.home.copy(m.position); m.shadow.visible = !flip;
+      const roll = k.spin > 0 ? 1 - k.spin / SPIN : 0, flip = roll * roll * (3 - 2 * roll) * Math.PI * 2, mid = 0.95 * m.scale.x; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, head - m.slide, X, Z), soft = m.lx === undefined ? 1 : 1 - Math.exp(-14 * dt); m.lx = (m.lx ?? 0) + (a - (m.lx ?? 0)) * soft; m.lz = (m.lz ?? 0) + (b - (m.lz ?? 0)) * soft; } m.rotation.set(flip + (m.lx ?? 0), head - m.slide + flip, m.lz ?? 0, 'YXZ'); m.home.copy(m.position); m.shadow.visible = !flip;
       if (flip) { const f = Math.sin(flip) * mid; m.position.x -= Math.sin(m.rotation.y) * f; m.position.z -= Math.cos(m.rotation.y) * f; m.position.y += mid * (1 - Math.cos(flip)) + Math.sin(roll * Math.PI) * 1.5; }
       m.body.rotation.z += (k.steer * 0.1 * Math.min(1, k.v / 20) - (k.nudge ?? 0) * 0.3 - m.body.rotation.z) * 0.2;
       m.body.position.y = Math.abs(k.v) > 1 ? Math.sin(t * 38 + i) * (k.off ? 0.09 : 0.018) : Math.sin(t * 24 + i) * 0.012;
@@ -334,7 +334,7 @@ export function makeScene(canvas) {
     cam.yaw = lerpA(cam.yaw, want, 1 - Math.exp(-(race.ball ? 6 : 8) * dt));
     const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : 7.6) + k.v * 0.03 + (race.ball ? 2 : 0);
     // In salita si guarda verso la cima, in discesa verso il fondo; sulle curve inclinate anche l'orizzonte si piega un po'.
-    let up = 0; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, cam.yaw), soft = cam.slope === undefined ? 1 : 1 - Math.exp(-5 * dt); cam.slope = (cam.slope ?? 0) + (-a - (cam.slope ?? 0)) * soft; cam.bank = (cam.bank ?? 0) + (b - (cam.bank ?? 0)) * soft; up = cam.slope; }
+    let up = 0; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, cam.yaw, m.home.x, m.home.z), soft = cam.slope === undefined ? 1 : 1 - Math.exp(-5 * dt); cam.slope = (cam.slope ?? 0) + (-a - (cam.slope ?? 0)) * soft; cam.bank = (cam.bank ?? 0) + (b - (cam.bank ?? 0)) * soft; up = cam.slope; }
     const at = m.home, lift = m.low + m.up * 0.55;
     cam.position.set(at.x - fx * back, (high ? 5.9 : 4.0) + lift - up * back * 0.7 + (race.ball ? 0.9 : 0), at.z - fz * back);
     { const j = shake * 0.35 + (k.off && k.v > 10 ? 0.03 : 0); cam.position.x += (Math.random() - 0.5) * j; cam.position.y += (Math.random() - 0.5) * j; }

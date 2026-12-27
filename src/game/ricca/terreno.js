@@ -18,7 +18,7 @@ function riverOf(track) {
 }
 
 /** `grid` = la griglia delle distanze dalla pista (survey), `noise` = rumore morbido fra 0 e 1, `calm` = posti da tenere in piano. */
-export function* makeTerrain(track, grid, noise, { cx, cz, span, calm = [] }) {
+export function* makeTerrain(track, grid, noise, { cx, cz, span, calm = [], lake = null, steep = [1.42, 0.72, 1.05] }) {
   const n = grid.n, wall = track.wall, river = riverOf(track), H = new Float32Array(n * n), wet = river ? new Float32Array(n * n) : null, every = 9;
   const onBridge = (d) => track.bridges.some((b) => { const q = ((d % track.length) + track.length) % track.length; return q > b.d0 && q < b.d1; });
   for (let j = 0; j < n; j++) {
@@ -32,6 +32,10 @@ export function* makeTerrain(track, grid, noise, { cx, cz, span, calm = [] }) {
       const wild = 17 * (noise(x * 0.013, z * 0.013) - 0.3) + 5 * (noise(x * 0.045 + 9, z * 0.045) - 0.5); y = mix(y, wild, S((d - wall - 12) / 70));
       for (const c of calm) y = mix(FLAT, y, S((Math.hypot(x - c.x, z - c.z) - c.r) / 30));
       if (river) { const s = river.shore(x, z) + (noise(x * 0.09, z * 0.09) - 0.5) * 4; wet[k] = Math.min(-s / 12, (span * 0.47 - Math.max(Math.abs(x - cx), Math.abs(z - cz))) / 20); y = mix(river.level, y, S((s - 1.5) / GORGE)); }
+      // Mare, laghi, lava: dove c'è acqua il terreno è piatto, alla quota più bassa; la riva scende da sola.
+      if (lake) y = mix(y, FLAT, S((lake[k] + 0.75) / 0.72) * S((d - wall - 2) / 12));
+      // Sotto le scorciatoie si resta un po' più giù: il sentiero ci passa sopra con le sue sponde.
+      const c = track.trail(x, z, d, 15); if (c) y = mix(y, Math.min(y, c.y - DROP), c.w);
       H[k] = mix(FLAT, y, S((span * 0.5 - Math.max(Math.abs(x - cx), Math.abs(z - cz))) / 45));
     }
   }
@@ -41,7 +45,7 @@ export function* makeTerrain(track, grid, noise, { cx, cz, span, calm = [] }) {
   const ground = (x, z) => {
     if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) > span / 2) return FLAT;
     const d = grid.dist(x, z); if (d > wall + 12) return raw(x, z);
-    const i = who(x, z), lat = Math.abs((x - track.x[i]) * -track.tz[i] + (z - track.z[i]) * track.tx[i]), road = track.over(i, x, z); if (lat <= wall + 1.05) return road;
+    const i = who(x, z), lat = Math.abs((x - track.x[i]) * -track.tz[i] + (z - track.z[i]) * track.tx[i]), road = track.over(i, x, z); if (lat <= wall + 1.05 || (track.trail(x, z, lat)?.w ?? 0) > 0.6) return road;
     return onBridge(i * track.step) ? raw(x, z) : Math.max(raw(x, z), road + bankAt(lat - wall - 1));
   };
   yield;
@@ -52,6 +56,6 @@ export function* makeTerrain(track, grid, noise, { cx, cz, span, calm = [] }) {
   yield;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(tone, 3)); g.setIndex(ix); g.computeVertexNormals();
   // Dove è ripido affiora la terra.
-  const up = g.attributes.normal; for (let k = 0; k < m * m; k++) { const t = S((0.93 - up.getY(k)) / 0.16); tone.set([mix(1, 1.42, t), mix(1, 0.72, t), mix(1, 1.05, t)], k * 3); }
+  const up = g.attributes.normal; for (let k = 0; k < m * m; k++) { const t = S((0.93 - up.getY(k)) / 0.16); tone.set(steep.map((v) => mix(1, v, t)), k * 3); }
   return { ground, raw, wet, geometry: g, onBridge, level: river?.level ?? 0 };
 }

@@ -5,8 +5,9 @@ import { TRACKS } from './tracks.js';
 
 export const HALF = 9;        // mezza larghezza dell'asfalto, se la pista non dice la sua
 export const WALL = HALF + 7; // barriera, oltre il bordo d'erba
+const ease = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
 const LEAN = 0.2;             // quanto si può inclinare al massimo una curva: 20 cm per ogni metro di lato
-export const CUT = { lat: 9, half: 3.7, clean: 2.4, padWide: 1.5 }; // scorciatoie: da dove partono, mezza larghezza, fascia centrale dove si corre a piena velocità, quanto è larga da ogni lato la striscia turbo
+export const CUT = { half: 3.7, clean: 2.4, padWide: 1.5 }; // scorciatoie: partono dal bordo della strada; mezza larghezza, fascia centrale dove si corre a piena velocità, quanto è larga da ogni lato la striscia turbo
 
 
 export function makeTrack(def = TRACKS[0]) {
@@ -20,17 +21,22 @@ export function makeTrack(def = TRACKS[0]) {
   }
   // Ammorbidisce le curve più strette, così la barriera interna non si accavalla.
   for (let pass = 0; pass < 3; pass++) {
-    const src = raw.map((p) => [...p]), M = raw.length, W = 26;
+    const src = raw.map((p) => [...p]), M = raw.length, W = def.soft ?? 26;
     for (let i = 0; i < M; i++) {
       let sx = 0, sz = 0;
       for (let k = -W; k <= W; k++) { const q = src[(i + k + M) % M]; sx += q[0]; sz += q[1]; }
       raw[i] = [sx / (2 * W + 1), sz / (2 * W + 1)];
     }
   }
-  const cum = [0];
-  for (let i = 0; i < raw.length; i++) {
-    const a = raw[i], b = raw[(i + 1) % raw.length];
-    cum.push(cum[i] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+  const cum = [0], measure = () => { cum.length = 1; for (let i = 0; i < raw.length; i++) { const a = raw[i], b = raw[(i + 1) % raw.length]; cum.push(cum[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } }; measure();
+  // Esse: `waves` = [quante, metri di lato]. Si spengono verso la partenza e dove passa una scorciatoia, così quelle restano come sono.
+  if (def.waves) {
+    const [n, a] = def.waves, all = cum.at(-1), S = ease, src = raw.map((p) => [...p]), M = raw.length;
+    for (let i = 0; i < M; i++) {
+      const d = cum[i], f = d / all, p = src[(i - 3 + M) % M], q = src[(i + 3) % M], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; let on = Math.min(S((d - 130) / 90), S((all - 75 - d) / 90)); for (const c of def.cuts ?? []) on = Math.min(on, Math.max(c.from < 0.3 ? 0 : S((c.from - 0.02 - f) / 0.06), S((f - c.to - 0.02) / 0.06)));
+      const o = a * on * Math.sin(f * n * Math.PI * 2); raw[i] = [src[i][0] - (q[1] - p[1]) / l * o, src[i][1] + (q[0] - p[0]) / l * o];
+    }
+    measure();
   }
   const length = cum.at(-1), N = Math.round(length), step = length / N;
   const x = new Float64Array(N), z = new Float64Array(N), tx = new Float64Array(N), tz = new Float64Array(N), curv = new Float64Array(N);
@@ -60,6 +66,11 @@ export function makeTrack(def = TRACKS[0]) {
 
   const track = { N, step, length, x, z, tx, tz, curv, hy, tilt, rise, flat: !def.hills, half, wall, wide: half / HALF, pace: def.pace ?? 1, id: def.id, base: def.base ?? def.id, name: def.name, theme: def.theme, grip: def.grip, gravity: def.gravity ?? 1, mover: def.mover, night: !!def.night };
   for (const k of ['pads', 'ramps', 'movers']) track[k] = def[k].map((o) => ({ ...o, d: o.f * length }));
+  // Una rampa in curva porterebbe dritti contro la barriera: scivola fino al punto dritto più vicino, lontano dalle altre.
+  for (const r of track.ramps) {
+    const bent = (d) => { let m = 0; for (let q = -4; q < 32; q += 2) m = Math.max(m, Math.abs(curv[((Math.round((d + q) / step) % N) + N) % N])); return m; }, free = (d) => d > 40 && d < length - 60 && track.ramps.every((o) => o === r || Math.abs(o.d - d) > 45);
+    if (bent(r.d) < 0.0115) continue; let best = r.d, bd = Infinity; for (let q = 0; q < 170; q += 4) for (const d of [r.d + q, r.d - q]) { const c = bent(d); if (free(d) && c < bd && bd > 0.0115) { bd = c; best = d; } } r.d = best; r.f = best / length;
+  }
 
   const side = (lat) => Math.max(-wall - 1, Math.min(wall + 1, lat)); // oltre la barriera il terreno resta alla quota del bordo
   /** Ponti: tratti dove sotto la strada c'è il vuoto. */
@@ -71,14 +82,24 @@ export function makeTrack(def = TRACKS[0]) {
     return { x: x[i] + (x[j] - x[i]) * f - hz * lat, z: z[i] + (z[j] - z[i]) * f + hx * lat, h: Math.atan2(hx, hz), y: hy[i] + (hy[j] - hy[i]) * f + (tilt[i] + (tilt[j] - tilt[i]) * f) * side(lat) };
   };
   /** Quota della strada in (px, pz), sapendo che il campione più vicino è `i`. */
-  track.over = (i, px, pz) => { const dx = px - x[i], dz = pz - z[i]; return hy[i] + (dx * tx[i] + dz * tz[i]) * rise[i] + side(dx * -tz[i] + dz * tx[i]) * (tilt[i] + (dx * tx[i] + dz * tz[i]) * twist[i]); };
+  track.over = (i, px, pz) => {
+    const dx = px - x[i], dz = pz - z[i], lat = dx * -tz[i] + dz * tx[i], road = hy[i] + (dx * tx[i] + dz * tz[i]) * rise[i] + side(lat) * (tilt[i] + (dx * tx[i] + dz * tz[i]) * twist[i]);
+    const c = track.flat ? null : track.trail(px, pz, Math.abs(lat)); return c ? road + (c.y - road) * c.w : road;
+  };
+  /** Nel corridoio di una scorciatoia, oltre la barriera, la quota non è quella della strada ma va dritta da un capo all'altro. `w` = quanto conta (0-1); null fuori. */
+  track.trail = (px, pz, lat, more = 6) => {
+    for (const c of track.cuts) { const [s, n] = track.along(c, px, pz); if (s < -4 || s > c.len + 4 || Math.abs(n) > CUT.half + more) continue; const w = ease((lat - wall - 0.5) / 7) * ease((CUT.half + more - Math.abs(n)) / Math.max(1, more - 3)); if (w > 0) return { c, w, y: c.y0 + (c.y1 - c.y0) * ease(s / c.len), rise: (c.y1 - c.y0) / c.len }; }
+    return null;
+  };
   /** Come si inclina qualcosa che guarda nel verso `h` sopra il campione `i`: [beccheggio, rollio]. */
-  track.lean = (i, h) => { const a = h - Math.atan2(tx[i], tz[i]), c = Math.cos(a), s = Math.sin(a); return [-Math.atan(rise[i] * c - tilt[i] * s), Math.atan(-rise[i] * s - tilt[i] * c)]; };
+  track.lean = (i, h, px, pz) => {
+    if (px !== undefined && track.cuts.length && !track.flat) { const t = track.trail(px, pz, Math.abs((px - x[i]) * -tz[i] + (pz - z[i]) * tx[i])); if (t && t.w > 0.5) { const a = h - t.c.h; return [-Math.atan(t.rise * Math.cos(a)), Math.atan(-t.rise * Math.sin(a))]; } }
+    const a = h - Math.atan2(tx[i], tz[i]), c = Math.cos(a), s = Math.sin(a); return [-Math.atan(rise[i] * c - tilt[i] * s), Math.atan(-rise[i] * s - tilt[i] * c)]; };
   /** Il campione più vicino in tutta la pista. */
   track.find = (px, pz) => { let best = 0, bd = Infinity; for (let i = 0; i < N; i += 4) { const d = (px - x[i]) ** 2 + (pz - z[i]) ** 2; if (d < bd) { bd = d; best = i; } } return track.locate(px, pz, best, 5); };
 
   /** Scorciatoie: un corridoio dritto da un bordo interno all'altro. `len` è più corta di `d1 - d0`: lì sta il guadagno. */
-  track.cuts = (def.cuts ?? []).map(({ from, to, side, pads = [0.34] }) => { const d0 = from * length, d1 = to * length, p = track.at(d0, side * CUT.lat), q = track.at(d1, side * CUT.lat), len = Math.hypot(q.x - p.x, q.z - p.z), fx = (q.x - p.x) / len, fz = (q.z - p.z) / len; return { d0, d1, side, pads, x: p.x, z: p.z, fx, fz, len, h: Math.atan2(fx, fz) }; });
+  track.cuts = (def.cuts ?? []).map(({ from, to, side, pads = [0.34] }) => { const d0 = from * length, d1 = to * length, p = track.at(d0, side * half), q = track.at(d1, side * half), len = Math.hypot(q.x - p.x, q.z - p.z), fx = (q.x - p.x) / len, fz = (q.z - p.z) / len; return { d0, d1, side, pads, x: p.x, z: p.z, y0: p.y, y1: q.y, fx, fz, len, h: Math.atan2(fx, fz) }; });
   /** Dove si è rispetto a una scorciatoia: [metri percorsi, metri dal centro]. */
   track.along = (c, x, z) => [(x - c.x) * c.fx + (z - c.z) * c.fz, (x - c.x) * -c.fz + (z - c.z) * c.fx];
   track.inCut = (x, z, more = 0) => track.cuts.some((c) => { const [s, n] = track.along(c, x, z); return s > -7 - more && s < c.len + 7 + more && Math.abs(n) < CUT.half + more; });

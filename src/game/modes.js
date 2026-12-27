@@ -83,7 +83,10 @@ const corona = {
 
 const placeStars = (race, n) => {
   const { track } = race;
-  race.scheme = n; race.stars = race.schemes[n].map((s) => ({ id: race.nextId++, d: s.f * track.length, lat: s.lat * track.wide, punti: s.punti, off: 0, ...pos(track, s.f * track.length, s.lat * track.wide) }));
+  race.scheme = n;
+  // Sulle strade larghe ogni stella piccola ne ha una seconda dall'altra parte, poco più avanti.
+  const twin = track.wide > 1.3 ? race.schemes[n].filter((s) => s.punti === 1).map((s) => ({ ...s, f: (s.f + 0.018) % 1, lat: s.lat > 0 ? s.lat - 6 : s.lat + 6 })) : [];
+  race.stars = [...race.schemes[n], ...twin].map((s) => ({ id: race.nextId++, d: s.f * track.length, lat: s.lat * track.wide, punti: s.punti, off: 0, ...pos(track, s.f * track.length, s.lat * track.wide) }));
 };
 const pos = (track, d, lat) => { const p = track.at(d, lat); return { x: p.x, z: p.z }; };
 const stelle = {
