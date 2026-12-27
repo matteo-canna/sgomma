@@ -14,6 +14,7 @@
     "serve": "npm run build:app && node server/cli.js",
     "dist:mac": "npm run build:app && electron-builder --mac --universal",
     "deploy": "npm run build:app && cf deploy",
+    "pubblica": "node scripts/pubblica.mjs",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
