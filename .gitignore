@@ -7,6 +7,7 @@ app-web
 .env*
 .dev.vars*
 public/aggiornamento
+public/mondi/*.pezzo
 __pycache__/
 *.dmg
 *.blockmap

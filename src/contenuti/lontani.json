@@ -1,0 +1,187 @@
+{
+ "autunno": {
+  "file": "autunno-0453c124.pezzo",
+  "size": 575243,
+  "sha256": "0453c12401b9aab99b6b07b0ea01b52a3eba637535c2ce763f94ebf46ff66ec3"
+ },
+ "barca": {
+  "file": "barca-08210621.pezzo",
+  "size": 461015,
+  "sha256": "08210621f05249477198e0df64c70506297fd92853fa449087fb555e39010c5b"
+ },
+ "camaleonte": {
+  "file": "camaleonte-13cf7a0f.pezzo",
+  "size": 542378,
+  "sha256": "13cf7a0f81f0a15d6603fc390437f6f5a3ee7e6227e829d9e69e56a8234d711b"
+ },
+ "cappelli": {
+  "file": "cappelli-2d8a593d.pezzo",
+  "size": 800984,
+  "sha256": "2d8a593df0b8670919cce17d567837d3cfbd345fe47c78a1f9cb3558c298c5c2"
+ },
+ "carrello": {
+  "file": "carrello-3166da7f.pezzo",
+  "size": 417317,
+  "sha256": "3166da7ffa9fa1d4ebd23cff761876fdcd5f8f91b6ea9b5d7e8917e9a23c5928"
+ },
+ "ciliegi": {
+  "file": "ciliegi-133608d7.pezzo",
+  "size": 719425,
+  "sha256": "133608d739194c5755c6ddf28c107538a2b4d33357b0264a9594d1ad4a6b5c8e"
+ },
+ "circo": {
+  "file": "circo-647f34da.pezzo",
+  "size": 815259,
+  "sha256": "647f34da24add38352a95755c655ed692556fb98cfb1950eb4d2f8e89eb99693"
+ },
+ "classico": {
+  "file": "classico-15f3ad58.pezzo",
+  "size": 1392085,
+  "sha256": "15f3ad583d89afc04827d50d8b59f8525b68fa6eef66bedafcc9e2de34e19e0e"
+ },
+ "coniglio": {
+  "file": "coniglio-5a3412d1.pezzo",
+  "size": 638113,
+  "sha256": "5a3412d1574a722ad96144813cddd8c696dcc84b2f48117b987d39fd928ab217"
+ },
+ "deserto": {
+  "file": "deserto-f13e1041.pezzo",
+  "size": 705764,
+  "sha256": "f13e1041d75e075402a484e99ad8774ff48f2823898e245aec336ccb3480046a"
+ },
+ "divano": {
+  "file": "divano-0af0f322.pezzo",
+  "size": 806172,
+  "sha256": "0af0f322dda3cc3c0a5b0ee7c21e70a867564d12712dea5a8f5b9d8fdc762165"
+ },
+ "elefante": {
+  "file": "elefante-5d58014b.pezzo",
+  "size": 525536,
+  "sha256": "5d58014b59aeabbc00090dcd0ff67b9b05ce83a70b205913d51c9c3a6a042535"
+ },
+ "formaggio": {
+  "file": "formaggio-3b2adcc2.pezzo",
+  "size": 605452,
+  "sha256": "3b2adcc2c7de0055c72ef38216cba34609ef594540cf5cbc88c43216e59e22e7"
+ },
+ "gatto": {
+  "file": "gatto-85320ed9.pezzo",
+  "size": 635723,
+  "sha256": "85320ed949f9ef3791c9f0d0097cabc19730972da88f475959d09ccd83621695"
+ },
+ "ghiaccio": {
+  "file": "ghiaccio-77262bfc.pezzo",
+  "size": 649702,
+  "sha256": "77262bfcc90ed06185797a6e89ba13e41ebaa31a64511cb8450fbb500a282964"
+ },
+ "giungla": {
+  "file": "giungla-d723fb46.pezzo",
+  "size": 803704,
+  "sha256": "d723fb46917f8a2f0f93ff6258a0c4cca84e87c5fae3a1f4c26f2603fae0e3d4"
+ },
+ "gufo": {
+  "file": "gufo-dcae48c1.pezzo",
+  "size": 624104,
+  "sha256": "dcae48c1413f7133db78ac7e67fc77c72cc0c14fd6e97768edb6e02e5c5a2f24"
+ },
+ "leone": {
+  "file": "leone-36927884.pezzo",
+  "size": 637560,
+  "sha256": "36927884e782fc36bcfc3686ce35b7ec1a035d68c39e1d7f3d015509d1b8af5c"
+ },
+ "maiale": {
+  "file": "maiale-578a3e90.pezzo",
+  "size": 508651,
+  "sha256": "578a3e900555c8a766355caa784e0b8a8b2724eb737ae22866d41d8f0db5c1b7"
+ },
+ "merenda": {
+  "file": "merenda-cc51e62f.pezzo",
+  "size": 739919,
+  "sha256": "cc51e62f4fef3dcac080c5e90ef73dc4f8fc854d8821c662bec685ddd65d2ef3"
+ },
+ "mucca": {
+  "file": "mucca-c568e3ee.pezzo",
+  "size": 473961,
+  "sha256": "c568e3eec2e6ecb4c77e7f51f651c74027676863a9c1df5315746caef8c7bb03"
+ },
+ "notte": {
+  "file": "notte-559619df.pezzo",
+  "size": 422229,
+  "sha256": "559619df973e09f3ca82ffdfa00a322f19ec9c596f7cb571630b9185ef835971"
+ },
+ "orso": {
+  "file": "orso-ec9f4452.pezzo",
+  "size": 588443,
+  "sha256": "ec9f445234f1104904f508ee9fd5dfe050e272c285f70372d68d56743c20c66c"
+ },
+ "panda": {
+  "file": "panda-be1bad6d.pezzo",
+  "size": 604593,
+  "sha256": "be1bad6d22076c2e17142c72c5d97c5b2e1d0684a1a69614cf4b31c491adb9e0"
+ },
+ "pinguino": {
+  "file": "pinguino-26c811a7.pezzo",
+  "size": 603668,
+  "sha256": "26c811a793afee3a46565b38b90d6beb8e8bc46c30998bf65e1f6be4223e86af"
+ },
+ "rana": {
+  "file": "rana-30ad360c.pezzo",
+  "size": 482568,
+  "sha256": "30ad360c44809278bcb2aff681f132c498a413fefeff42514de1122fd004b0a5"
+ },
+ "razzino": {
+  "file": "razzino-0e8714e9.pezzo",
+  "size": 427989,
+  "sha256": "0e8714e9fd409081a0212292c050c5fb0a679e461c76432a5b945d144fcf77cb"
+ },
+ "sapone": {
+  "file": "sapone-4b8689a4.pezzo",
+  "size": 642035,
+  "sha256": "4b8689a462ddb276c35499356b91b8f0493e43b9536174cf69035da9c642c3b7"
+ },
+ "scarpa": {
+  "file": "scarpa-b9cb706f.pezzo",
+  "size": 574922,
+  "sha256": "b9cb706f965818cdb5c42bc62c4ecd100e97eed8ded1667e30e070ac28aba0f0"
+ },
+ "scimmia": {
+  "file": "scimmia-198f6200.pezzo",
+  "size": 417815,
+  "sha256": "198f620088d1dea8f4c57aff496825266c2f5ec14dc9a901b447df0719b6dbb0"
+ },
+ "spiaggia": {
+  "file": "spiaggia-a79d6544.pezzo",
+  "size": 701101,
+  "sha256": "a79d6544087cb0728218050497d3d970a8e0ce1e4f34582e7db653349b88eb2e"
+ },
+ "squalo": {
+  "file": "squalo-3017b017.pezzo",
+  "size": 446986,
+  "sha256": "3017b017d24fc0ee7fb5774fe95f9c59809930afd590f0509bc0a42d8b02c56e"
+ },
+ "unicorno": {
+  "file": "unicorno-f18d6ee5.pezzo",
+  "size": 502951,
+  "sha256": "f18d6ee569ac9e38b4a8edf37d3b8fd7c8fbd1957c2555d38e69f46a174ac6cf"
+ },
+ "vasca": {
+  "file": "vasca-d7818699.pezzo",
+  "size": 420957,
+  "sha256": "d7818699789676e12efd06427add184a5ed5b6a924bdb168f7a12c8474cf29dd"
+ },
+ "volpe": {
+  "file": "volpe-360665fa.pezzo",
+  "size": 672197,
+  "sha256": "360665fa2d63d845eea8836ab1bcb18465d6014d37a608a395a7ab1d07031aa0"
+ },
+ "vulcano": {
+  "file": "vulcano-26adb04e.pezzo",
+  "size": 563976,
+  "sha256": "26adb04e91499f580f3d27c52337a9d0235a1ac75a7494567574ab7f13e776e9"
+ },
+ "pianeta-foresta": {
+  "file": "pianeta-foresta-dc3a3762.pezzo",
+  "size": 648129,
+  "sha256": "dc3a376224120939795536c2c2960cf186055eaa7b6affa4b2aac4682d600e71"
+ }
+}

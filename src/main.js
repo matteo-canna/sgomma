@@ -33,7 +33,8 @@ import { COUNTDOWN, DT, LAPS, MAX_KARTS, POINTS, STEER_MAX, bestow, gap, makeRac
 import { CUP_RACES, addBonus, addCupRace, addRace, addTeamRace, cupDone, formTeams, newCup, packSeries, pickTrack, ranking, teamPoints, turnover, unpackSeries } from './game/series.js';
 import { makeTrack } from './game/track.js';
 import { MOVER_NAMES, PLANET_TRACKS, STADIUM, TRACKS, trackById, variant } from './game/tracks.js';
-import { FAR, bring, isFar } from './game/ricca/scarica.js';
+import { FAR, bring, isFar, isWorld } from './game/ricca/scarica.js';
+import { atlasesOf } from './game/ricca/ricette.js';
 import { makeStand } from './game/tribuna.js';
 import { cleanLook, randomLook } from './garage.js';
 import { directHost } from './direct.js';
@@ -112,8 +113,11 @@ function choose(k) {
   if (phase !== 'lobby' || isSoon(k)) return; if (k === 'gp') { if (mode !== 'gara') setMode('gara'); return goStep('pianeti'); } const list = FAMILIES[k] ?? (MODES[k] ? [k] : null); if (!list) return;
   if (!list.includes(mode)) setMode(list[0]); goStep('classica');
 }
-/** I mondi grandi si scaricano appena c'è un momento, così al via sono già qui. */
-const fetchAhead = () => { for (const id of FAR) bring(id).catch(() => {}); };
+/** Piloti, kart, mappe e pianeti si scaricano in sottofondo appena c'è un momento, tre alla volta, così al via sono già qui. Prima i piloti, per ultimi i mondi grandi. */
+async function fetchAhead() {
+  const rank = (id) => (CHARS.some((c) => c.id === id) ? 0 : id === 'classico' || id.startsWith('pianeta-') ? 1 : isWorld(id) ? 3 : 2), left = [...FAR].sort((a, b) => rank(a) - rank(b));
+  await Promise.all([0, 1, 2].map(async () => { while (left.length) await bring(left.shift()).catch(() => {}); }));
+}
 if (PUBLIC_URL) setTimeout(fetchAhead, 4000);
 function confirmPlanet() { const id = topPlanet(); if (phase !== 'lobby' || stage !== 'pianeti' || !id) return; gp = { p: id, l: allMaps(planetById(id)) }; goStep('pronti'); }
 const choosing = () => phase === 'lobby' && stage === 'pronti' && !starting;
@@ -396,9 +400,16 @@ function startRace(asCup = false, plan = null) {
 }
 /** Le mappe grandi di questa partita: se mancano si scaricano qui, al buio col tracciato. Senza rete non si parte, e si dice perché. */
 async function worldsHere(plan) {
-  const ids = (plan?.gare ?? [planned()]).map((g) => trackById(forced)?.id ?? g?.pista).filter((id, i, all) => id && isFar(id) && all.indexOf(id) === i);
+  const ids = (plan?.gare ?? [planned()]).map((g) => trackById(forced)?.id ?? g?.pista).filter((id, i, all) => id && isWorld(id) && all.indexOf(id) === i);
   for (const id of ids) { const { name } = trackById(id); let last = -1; try { await bring(id, (part) => { const n = Math.floor(part * 100); if (n === last) return; const first = last < 0; last = n; if (first) curtain.title(name, `Scarico la mappa: ${n}%`, id); else curtain.note(`Scarico la mappa: ${n}%`); }); } catch (e) { console.warn('Mappa non scaricata:', id, e); setTimeout(() => notice('dispetto', `${name} non è arrivata`, 'La prima volta serve internet: controllate la rete e riprovate'), 600); return false; } }
   return true;
+}
+/** Modelli della mappa e piloti in gara, se non sono ancora sul Mac. Senza rete si parte lo stesso: la mappa resta spoglia e i piloti semplici. */
+async function piecesHere(track, drivers) {
+  const maps = atlasesOf(track).filter(isFar), late = (ms) => new Promise((ok) => setTimeout(ok, ms)); let lost = false;
+  const parts = maps.map(() => 0), tell = (i) => (part) => { parts[i] = part; const n = Math.floor(parts.reduce((s, x) => s + x, 0) / parts.length * 100); if (n < 100) curtain.note(`Scarico la mappa: ${n}%`); };
+  await Promise.all([...maps.map((id, i) => bring(id, tell(i)).catch(() => { lost = true; })), Promise.race([late(6000), Promise.all(drivers.filter(isFar).map((id) => bring(id).catch(() => {})))])]);
+  if (lost) setTimeout(() => notice('dispetto', 'Mappa senza decorazioni', 'La prima volta serve internet: poi resta sul Mac'), 600);
 }
 async function launch(asCup, plan) {
   if (!free()) return;
@@ -415,6 +426,7 @@ async function launch(asCup, plan) {
   const id = trackById(forced)?.id ?? set?.pista ?? pickTrack(TRACK_IDS, votes(), played), again = played.filter((x) => x === id).length;
   const pitch = !!MODES[now].arena; if (pitch) { home = track.arena ? home : track; track = trackOf(STADIUM.id); } else { track = trackOf(id, forced ? '' : ['', '~specchio', '~notte'][again % 3]); played.push(id); if (played.length > 12) played.shift(); }
   await curtain.title(track.name, cupOn() ? `${isGp() ? cup.plan.nome : 'Torneo'}: gara ${cup.race + 1} di ${cup.of}` : MODES[now].name, pitch ? '' : track.base);
+  await piecesHere(track, ps.map((p) => p.char)); if (!free()) return;
   await scene.ready(track); if (!free()) return; // il mondo si costruisce dietro la bandiera, senza fermare sigla e telefoni
   for (const p of players.values()) p.vote = null;
   const rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id));

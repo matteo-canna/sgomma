@@ -6,10 +6,11 @@ import { insist } from './insisti.js';
 import { isFar, openWorld } from './scarica.js';
 import { unpack } from './stretto.js';
 
-const files = import.meta.glob('./modelli/*.{json,webp}', { query: '?url', import: 'default', eager: true }), url = (name) => files[`./modelli/${name}`];
+// Nel pacchetto stanno solo questi tre; gli altri li raccoglie scripts/lontani.mjs (gli stessi nomi in NEAR).
+const files = import.meta.glob('./modelli/{kart,natura,folla}[.-]*', { query: '?url', import: 'default', eager: true }), url = (name) => files[`./modelli/${name}`];
 const asked = new Map(), ready = new Map(), images = new THREE.TextureLoader();
 export const model = (id) => ready.get(id) ?? null;
-export const exists = (id) => !!url(`${id}.gz.json`);
+export const exists = (id) => isFar(id) || !!url(`${id}.gz.json`);
 /** Carica una volta sola; finché non ha finito, si corre con il modello semplice. */
 export function load(id) {
   if (!asked.has(id)) asked.set(id, read(id).then((m) => { ready.set(id, m); return m; }).catch((e) => { asked.delete(id); console.warn('Modello non caricato:', id, e); return null; }));
@@ -21,7 +22,7 @@ function shape({ size, l, p, n, u, i }) {
   const g = new THREE.BufferGeometry(); for (const [name, a, k, items] of [['position', p, size / 32767, 3], ['normal', n, 1 / 127, 3], ['uv', u, 1 / 65535, 2]]) g.setAttribute(name, new THREE.BufferAttribute(Float32Array.from(a, (x) => x * k), items));
   g.setIndex(new THREE.BufferAttribute(i, 1)); g.cut = l; return g;
 }
-/** I modelli segnati in contenuti/mondi.json non stanno nel pacchetto delle app: arrivano dal sito in un file solo e restano sul Mac. */
+/** I modelli segnati in contenuti/lontani.json non stanno nel pacchetto delle app: arrivano dal sito in un file solo e restano sul Mac. */
 async function read(id) {
   const far = isFar(id) ? await openWorld(id) : null, at = (name) => (far ? URL.createObjectURL(new Blob([far[name]], { type: 'image/webp' })) : url(name));
   const tex = async (kind, srgb) => { const from = at(`${id}-${kind}.webp`), t = await insist(() => images.loadAsync(from)); if (far) URL.revokeObjectURL(from); t.flipY = false; t.anisotropy = 8; t.userData.atlas = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };

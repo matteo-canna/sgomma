@@ -1,9 +1,12 @@
-// I mondi modellati a mano non stanno nel pacchetto dell'app: si scaricano dal sito la prima volta e restano sul Mac, così poi si corre anche senza rete.
-import list from '../../contenuti/mondi.json' with { type: 'json' };
+// I mondi, le mappe, i piloti, i kart e i pianeti non stanno nel pacchetto dell'app: si scaricano dal sito la prima volta e restano sul Mac, così poi si corre anche senza rete.
+import worlds from '../../contenuti/mondi.json' with { type: 'json' };
+import pieces from '../../contenuti/lontani.json' with { type: 'json' }; // lo scrive scripts/lontani.mjs
 import { insist } from './insisti.js';
 
-const SITE = (import.meta.env?.VITE_PUBLIC_URL ?? '').replace(/\/$/, ''), STORE = 'sgomma-mondi', STALL = 15000, coming = new Map(), kept = new Map();
+const list = { ...worlds, ...pieces }, SITE = (import.meta.env?.VITE_PUBLIC_URL ?? '').replace(/\/$/, ''), STORE = 'sgomma-mondi', STALL = 15000, coming = new Map(), kept = new Map();
 export const isFar = (id) => !!list[id];
+/** Una mappa che senza il suo file non si può correre: strada e terreno stanno lì dentro. */
+export const isWorld = (id) => !!worlds[id];
 export const FAR = Object.keys(list);
 const shelf = () => globalThis.caches?.open(STORE).catch(() => null) ?? null;
 
@@ -35,6 +38,6 @@ export function bring(id, tell = () => {}) {
 }
 /** I file di un mondo: { nome: byte }. */
 export async function openWorld(id) {
-  const all = await new Response(new Blob([await bring(id)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(all).getUint32(0, true);
+  const got = await bring(id), zip = got[0] === 0x1f && got[1] === 0x8b, all = zip ? await new Response(new Blob([got]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : got.buffer.slice(got.byteOffset, got.byteOffset + got.byteLength), n = new DataView(all).getUint32(0, true);
   let at = 4 + n; return Object.fromEntries(JSON.parse(new TextDecoder().decode(new Uint8Array(all, 4, n))).map(([name, size]) => [name, all.slice(at, at += size)]));
 }

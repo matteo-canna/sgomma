@@ -15,6 +15,7 @@
     "dist:mac": "npm run build:app && electron-builder --mac --universal",
     "deploy": "node scripts/pubblica.mjs",
     "pubblica": "node scripts/pubblica.mjs",
+    "pretest": "node scripts/lontani.mjs",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

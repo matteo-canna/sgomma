@@ -1,6 +1,6 @@
 # Il kart di serie: un kart da corsa credibile, con vernice, carbonio, motore in vista e gomme scritte.
 # La vernice prende il colore del personaggio dentro il gioco. Posti fissi, li usa anche src/game/ricca/kart.js: ruote, volante, scarichi, targa, fari.
-# Non sta nel pacchetto delle app: dopo Blender e `node scripts/stringi.mjs` i quattro file classico* si spostano da src/game/ricca/modelli in una cartella e `node scripts/mondo.mjs classico <cartella>` ne fa il file da scaricare.
+# Dopo Blender: `node scripts/stringi.mjs`. Al resto pensa scripts/lontani.mjs.
 #   python modelli/classico.py -- lato=2048 fili=4        (con prova=cartella: solo le foto del modello pieno, senza stampare)
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from attrezzi import *
