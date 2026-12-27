@@ -22,8 +22,9 @@ export const solar = (box) => Object.assign((t = 0, ids = []) => {
 /**
  * `box`: dove mettere lo spazio, dietro a tutto. Una schermata è una funzione che restituisce { x, y, r, clip, more }:
  * centro e raggio del pianeta in primo piano, `more` quelli degli altri per nome (chi non c'è aspetta fuori dallo schermo), in punti, e la finestra da cui si vede [sinistra, sopra, larghezza, altezza, angoli]. Si richiama quando cambia la finestra.
+ * `rest`: quando è vero il disegno si ferma, per lasciare la grafica a chi ci sta sopra.
  */
-export function makeCosmo(box, { map = 2048, most = 1.5, fine = true } = {}) {
+export function makeCosmo(box, { map = 2048, most = 1.5, fine = true, rest = () => false } = {}) {
   const win = document.createElement('div'), canvas = document.createElement('canvas'), name = document.createElement('p'); win.className = 'cosmo'; win.setAttribute('aria-hidden', 'true'); name.className = 'behind'; win.append(name, canvas); box.prepend(win);
   const planet = makePlanets(canvas, { map, fine }), { at, ids } = planet, full = () => [0, 0, innerWidth, innerHeight, 0], copy = () => Object.fromEntries(ids.map((id) => [id, { ...at[id] }])); let who = ids[0];
   const where = (f) => { const o = f(time, ids), r = Math.max(1, o.r ?? 1), main = ids.indexOf(who); return { sun: o.sun, at: Object.fromEntries(ids.map((id, i) => [id, i === main && !o.sun ? { x: o.x, y: o.y, r } : o.more?.[id] ?? { x: i < main ? -1.4 * r : innerWidth + 1.4 * r, y: o.y, r }])), clip: o.clip ?? full() }; };
@@ -34,7 +35,7 @@ export function makeCosmo(box, { map = 2048, most = 1.5, fine = true } = {}) {
   }
   function set(o) { for (const id of ids) Object.assign(at[id], { z: 0 }, o.at[id]); clip = o.clip; }
   function draw(now) {
-    asked = 0; if (!on || document.hidden) return; const real = (now - last) / 1000 || 0, dt = Math.min(0.05, real); last = now;
+    asked = 0; if (!on || document.hidden) return; const real = (now - last) / 1000 || 0, dt = Math.min(0.05, real); last = now; if (k >= 1 && !grow && rest()) return ask(); // coperto da una finestra: resta fermo l'ultimo disegno
     if (place.live && !calm.matches) { time += dt; to = where(place); if (k >= 1) set(to); } // qui i pianeti si muovono: l'arrivo si ricalcola a ogni immagine
     if (k < 1) {
       k = Math.min(1, k + Math.min(0.3, real) / sec); const e = curve(k), c = slow(Math.min(1, k * 1.15)); for (const id of ids) { const a = from.at[id], b = to.at[id]; at[id].x = mix(a.x, b.x, e); at[id].y = mix(a.y, b.y, e); at[id].z = mix(a.z ?? 0, b.z ?? 0, e); at[id].r = Math.exp(mix(Math.log(a.r), Math.log(b.r), e)); } clip = from.clip.map((v, i) => mix(v, to.clip[i], c)); if (k >= 1) arrive();

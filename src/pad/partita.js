@@ -1,14 +1,13 @@
 // Prima della partita: che cosa si gioca, quale pianeta, chi è pronto. Decide il Mac: qui si mostra e si chiede.
-import { FAMILIES, PLANETS, isSoon, howMany, mapsOf, planetById } from '../game/pianeti.js';
-import { MODES } from '../game/modes.js';
+import { PLANETS, howMany, mapsOf, planetById } from '../game/pianeti.js';
 import { hue } from '../colori.js';
 import { holdable, openMaps } from '../schede.js';
-import { ARENA, drawing } from '../tracciati.js';
+import { drawing } from '../tracciati.js';
 
 const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.500"/><path d="M3.500 21c.6-5 4-7 8.500-7s7.900 2 8.500 7z"/></svg>', GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h10M19 18h2M12 6a3 3 0 106 0 3 3 0 10-6 0M6 12a3 3 0 106 0 3 3 0 10-6 0M13 18a3 3 0 106 0 3 3 0 10-6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const esc = (t) => { const e = document.createElement('i'); e.textContent = t; return e.innerHTML; };
-const soon = (k) => (isSoon(k) ? ' disabled' : ''), late = (k) => (isSoon(k) ? ' <small>Coming soon</small>' : ''); // quello che per ora non si gioca
-/** `act`: { send(messaggio), profile(), prefs(), cups(), battle(), look(pista), swell(quanto) } */
+const LATER = ['Sfida', 'Battaglia', 'Tornei', 'Allenamento']; // sul telefono per ora si sceglie solo il GP: il resto si vede, in grigio
+/** `act`: { send(messaggio), profile(), prefs(), look(pista), swell(quanto) } */
 export function makeMatch(act) {
   const box = document.createElement('main'); box.id = 'match'; box.className = 'screen'; box.hidden = true;
   box.innerHTML = `<header><button type="button" class="slab undo" aria-label="Indietro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><span></span><button type="button" class="slab" data-k="profile">${PERSON}Profilo</button><button type="button" class="slab" data-k="prefs">${GEAR}Impostazioni</button></header><div id="matchBody"></div><div class="foot"><p role="status"></p><button type="button" class="go"></button></div>`;
@@ -25,8 +24,8 @@ export function makeMatch(act) {
   const STEPS = {
     scelta() {
       if (!st.cap) { body.innerHTML = `<h2></h2><p>Sta scegliendo che cosa si gioca. Può farlo anche chi è al Mac.</p>${crew()}`; body.firstChild.textContent = `Comanda ${st.boss}`; names(); return; }
-      body.innerHTML = `<h1 class="sr">Che cosa si gioca?</h1><div class="kinds"><button type="button" data-k="gp" class="gp"><b>GP</b><small>Un pianeta, tutte le sue piste, una coppa</small></button><button type="button" data-k="singola"><b>Singola gara</b>${drawing('ciliegi', true)}</button><button type="button" data-k="battaglia"${soon('battaglia')}><b>Battaglia</b>${ARENA}${late('battaglia')}</button></div><div class="other">${FAMILIES.altre.map((k) => `<button type="button" data-k="${k}">${MODES[k].name}</button>`).join('')}<button type="button" data-k="cups"${soon('cups')}>Tornei${late('cups')}</button><button type="button" data-k="school"${soon('school')}>Allenamento${late('school')}</button></div>`;
-      all('[data-k]', (k) => { if (k === 'cups') return act.cups(); if (k === 'school') return act.send({ t: 'school' }); if (k === 'battaglia') act.battle(); act.send({ t: 'kind', k }); });
+      body.innerHTML = `<h1 class="sr">Che cosa si gioca?</h1><div class="kinds"><button type="button" data-k="gp" class="go gp"><i class="sky"></i><span><b>GP</b><small>Un pianeta, tutte le sue piste, una coppa</small></span></button>${LATER.map((n) => `<button type="button" class="go" disabled>${n}<small>Coming soon</small></button>`).join('')}</div>`;
+      all('[data-k]', (k) => act.send({ t: 'kind', k }));
     },
     pianeti() {
       const { v, mine, top } = st.planets; body.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${mine === p.id}"><span><b></b><small></small></span></button>`).join('')}</div><p class="say"></p><p class="dim">Tieni premuto un pianeta per vedere le piste.</p>`; body.querySelector('.say').textContent = mine ? `Hai votato ${planetById(mine).nome}.` : 'Tocca un pianeta per votarlo.';
