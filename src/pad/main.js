@@ -26,6 +26,8 @@ import { drawCard } from './card.js';
 import { makeSpin } from './giostra.js';
 import { findAccounts, makeEntrance } from './ingresso.js';
 import { customize, tidy } from './profilo.js';
+import { FAMILIES, familyOf } from '../game/pianeti.js';
+import { makeMatch } from './partita.js';
 import { makeShow } from './plancia.js';
 import { makeVoice } from './voce.js';
 import { FEEL, feel, makeLead, makeTilt } from './steer.js';
@@ -42,7 +44,7 @@ let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, 
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs']) $(s).hidden = s !== id; if (id !== 'prefs') $('body').append($('options')); for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; entrance?.awake(); if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs', 'match']) $(s).hidden = s !== id; if (id !== 'prefs') { $('body').append($('options')); $('squads').before($('chaos')); $('vote').before($('rivals')); } for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; entrance?.awake(); if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 /** Tutto il telefono prende il colore di chi guida, barra di sistema compresa. */
@@ -112,6 +114,7 @@ $('cup').onclick = () => show('cups');
 const SHORT = { gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stelle', pazza: 'Pazza', patata: 'Patata' };
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${t ? `<span>${t.gare.map((g) => `<i style="background-image:url(${img(g.pista)})">${SHORT[g.modo]}</i>`).join('')}</span>` : ''}<b></b><small></small>`; b.querySelector('b').textContent = t?.nome ?? 'Torneo libero'; b.lastChild.textContent = t ? t.descrizione : '4 gare nella modalità scelta, sulle piste che votate voi.'; b.onclick = () => { link.send({ t: 'start', cup: true, plan: i - 1 }); keepAwake(); show('wait'); }; return b; }));
 $('cupsClose').onclick = () => { show('wait'); render(); };
+$('menu').onclick = () => { playing = false; link.send({ t: 'step', k: 'scelta' }); buzz(15); };
 $('modes').replaceChildren(...Object.entries(MODES).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.style.backgroundImage = `url(${img(`modo-${id}`)})`; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
 $('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
 $('bots').replaceChildren(...Array.from({ length: 16 }, (_, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.onclick = () => { link.send({ t: 'bots', k }); buzz(15); }; return b; }));
@@ -226,14 +229,14 @@ function render() {
   if (!entered) return accounts ? undefined : show('join');
   if (!st?.you) {
     if (tab !== 'race') openTab('race'); const c = charById(char) ?? CHARS[0]; dressStage($('me'), c, $('name').value, c.name);
-    if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? 'È in corso un torneo: entri appena finisce.' : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 16: entri dopo questa gara.'); } else wait('Entro in gara…', '');
+    if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? `È in corso un ${st.cup.gp ? 'GP' : 'torneo'}: entri appena finisce.` : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 16: entri dopo questa gara.'); } else wait('Entro in gara…', '');
     return;
   }
   const { you, phase } = st, c = dyed(you.char);
   document.documentElement.style.setProperty('--me', c.color); stage.style.setProperty('--deep', c.dark);
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
-    if ($('drive').hidden) { was = phase; display.clear(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
+    if ($('drive').hidden) { match.shut(); if ($('dress') && !$('dress').hidden) $('dress').querySelector('.foot .slab').click(); was = phase; display.clear(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
     if ($('face').dataset.k !== you.char) { $('face').dataset.k = you.char; $('face').innerHTML = FACES[you.char]; }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
     $('gas').querySelector('span').textContent = aid.gas ? 'Auto' : 'Gas'; $('gas').classList.toggle('auto', aid.gas); $('brake').querySelector('span').textContent = aid.hand ? 'Derapa' : 'Freno'; $('brake').classList.toggle('slide', aid.hand);
@@ -244,6 +247,9 @@ function render() {
     return;
   }
   if (was !== phase) { if (phase === 'end') openTab('race'); was = phase; }
+  if (!$('prefs').hidden) return paintHost(); // sta guardando le impostazioni
+  if (phase === 'lobby' && st.step && st.step !== 'classica') { match.paint(st); if ($('match').hidden) show('match'); return; }
+  match.shut();
   dressStage($('me'), c, you.name, c.name); $('dye').hidden = tab !== 'race' || !(phase === 'lobby' || phase === 'end');
   if (tab !== 'garage' && (spin.ready() || (st.tones?.[you.char] && !$('dye').hidden))) spin.show(you.char, { ...look, color: st.tones?.[you.char] ?? you.char }); // la foto ha il colore di serie: con un altro serve il kart vero
   if (!spin.ready() || spin.shown() !== you.char) spin.hide(tab !== 'garage');
@@ -253,25 +259,30 @@ function render() {
   else if (you.wait) wait(st.training ? 'Allenamento in corso' : 'Gara in corso', 'Corri dalla prossima!');
   else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : `Vota una pista o aspetta: il via lo dà ${st.boss}.`);
 }
+/** Caos, bravura e numero dei computer: li cambia solo chi comanda. */
+function paintHost() {
+  for (const [id, k] of [['level', st?.level], ['caos', st?.caos]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k); for (const b of $('audio').lastElementChild.children) b.setAttribute('aria-pressed', b.dataset.k === st?.vol);
+  if (st?.bots) for (const b of $('bots').children) { const k = Number(b.dataset.k); b.setAttribute('aria-pressed', k === st.bots.n); b.disabled = k > st.bots.most; }
+  paintAids(); paintCtl();
+}
 function wait(title, text) {
   $('waitTitle').textContent = title; $('waitText').textContent = text;
   const free = st?.phase === 'lobby' || st?.phase === 'end';
-  $('start').hidden = !(st?.you && st.cap && free); $('start').textContent = st?.cup && !st.cup.done ? 'Prossima gara' : st?.phase === 'end' ? 'Rivincita' : 'Inizia la gara';
-  $('cup').hidden = $('start').hidden || !!(st.cup && !st.cup.done);
+  $('start').hidden = !(st?.you && st.cap && free); $('start').textContent = st?.cup && !st.cup.done ? 'Prossima gara' : st?.cup?.gp ? 'Un altro GP' : st?.phase === 'end' ? 'Rivincita' : 'Inizia la gara';
+  $('cup').hidden = $('start').hidden || !!st.cup;
   $('audio').hidden = $('start').hidden; for (const b of $('audio').lastElementChild.children) b.setAttribute('aria-pressed', b.dataset.k === st?.vol);
   paintCtl();
-  const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), pairs = TEAMS.has(st?.mode);
+  const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), gp = !!st?.cup?.gp, pairs = TEAMS.has(st?.mode);
   $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); paintAids();
   const boss = !$('start').hidden;
-  const now = !!(free && st?.you && st?.mode), may = boss && !locked; if (!may) playing = false; $('now').hidden = !now; $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
+  const now = !!(free && st?.you && st?.mode), may = boss && !locked && !gp && (st.phase !== 'lobby' || FAMILIES[familyOf(st.mode)].length > 1); if (!may) playing = false; $('now').hidden = !now || (gp && !locked); $('menu').hidden = !boss || locked; $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
   if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<img src="${img(`modo-${st.mode}`)}" alt=""><span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
   $('grid').hidden = !(st?.phase === 'lobby' && st.you); if (!$('grid').hidden) { const n = st.bots?.n ?? 3, key = [...st.taken.map((c) => c + dyed(c).color), n].join(); if ($('grid').dataset.k !== key) { const had = ($('grid').dataset.k ?? '').split(','); $('grid').dataset.k = key; $('grid').firstChild.innerHTML = Array.from({ length: Math.max(4, st.taken.length) }, (_, i) => { const c = charById(st.taken[i]) && dyed(st.taken[i]); return c ? `<i class="${had.includes(c.id + c.color) ? '' : 'new'}${c.id === st.you.char ? ' me' : ''}" style="--c:${c.color}">${FACES[c.id]}</i>` : '<i class="free"></i>'; }).join(''); $('grid').lastChild.textContent = st.taken.length > 11 ? 'Griglia al completo!' : `${st.taken.length === 1 ? 'Per ora ci sei tu.' : `Siete in ${st.taken.length}.`} ${n ? `In più ${n === 1 ? 'un kart' : `${n} kart`} del computer.` : 'Nessun kart del computer.'}`; } }
-  $('play').hidden = !may || !playing; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.id === st?.mode);
-  for (const b of $('level').children) b.setAttribute('aria-pressed', b.dataset.k === st?.level);
-  $('rivals').hidden = !boss || !st?.bots; if (st?.bots) for (const b of $('bots').children) { const k = Number(b.dataset.k); b.setAttribute('aria-pressed', k === st.bots.n); b.disabled = k > st.bots.most; }
-  $('chaos').hidden = !boss || (!playing && !locked); for (const b of $('caos').children) b.setAttribute('aria-pressed', b.dataset.k === st?.caos); $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
+  $('play').hidden = !may || !playing; for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.id === st?.mode); b.hidden = st?.phase === 'lobby' && !!st.mode && familyOf(b.dataset.id) !== familyOf(st.mode); }
+  paintHost(); $('rivals').hidden = !boss || !st?.bots;
+  $('chaos').hidden = !boss || (!playing && !locked); $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
   $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }
-  $('school').hidden = !boss || locked; $('skip').hidden = !(st?.film && st.you);
+  $('school').hidden = !boss || locked || gp; $('skip').hidden = !(st?.film && st.you);
   $('dare').hidden = !st?.dare; $('dare').classList.toggle('ok', !!st?.dare?.ok); $('dare').textContent = st?.dare ? (st.dare.ok ? `${st.dare.n}: sfida riuscita! +1 punto per la serata` : `Sfida «${st.dare.n}»: ${st.dare.now ? `${st.dare.now} su ${st.dare.of}, quasi fatta!` : 'sarà per la prossima!'}`) : '';
   $('found').hidden = !(found.length && st?.phase === 'end'); $('found').innerHTML = found.length ? `${cardArt(found[0])}<div><small>${found.length > 1 ? `${found.length} figurine nuove` : 'Figurina nuova'}</small><b></b></div>` : ''; if (found.length) $('found').querySelector('b').textContent = found.map((c) => c.nome).slice(0, 2).join(', ');
   $('honor').hidden = !st?.honors?.length; $('honor').lastChild.textContent = st?.honors?.join(', ') ?? ''; paintClip();
@@ -279,10 +290,10 @@ function wait(title, text) {
   $('mix').hidden = !boss || locked || !pairs; $('squads').hidden = !(seat && st.squads && !locked);
   if (st?.squads) for (const b of $('squads').querySelectorAll('button')) { const t = Number(b.dataset.t), q = st.squads[t]; b.setAttribute('aria-pressed', st.you?.team === t); b.firstChild.textContent = q.n; b.lastChild.textContent = q.who.join(q.who.length > 2 ? ', ' : ' e ') || 'Computer'; }
   paintQuote();
-  $('vote').hidden = !(st?.you && st.votes);
+  $('vote').hidden = !(st?.you && st.votes) || gp;
   if (st?.votes) for (const b of $('tracks').children) { b.setAttribute('aria-pressed', st.vote === b.dataset.id); b.lastChild.textContent = st.votes[b.dataset.id] || ''; }
   const rank = st?.rank?.length > 1 ? st.rank : null;
-  $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? 'Torneo finito' : `Torneo ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(', ')}` : '';
+  $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? `${st.cup.gp ? 'GP' : 'Torneo'} finito` : `${st.cup.gp ? 'GP' : 'Torneo'} ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(', ')}` : '';
   $('results').hidden = !st?.res;
   $('results').replaceChildren(...(st?.res ?? []).map((r, i) => {
     const li = document.createElement('li'); li.classList.toggle('me', r.slot === st.you?.slot); li.style.setProperty('--n', i); if (r.team !== null) li.dataset.team = r.team;
@@ -527,8 +538,15 @@ let keeping = 0;
 function keep() { if (!accounts || !me) return; clearTimeout(keeping); keeping = setTimeout(async () => { try { me = await accounts.save({ char, look }); entrance.greet(me); } catch (e) { console.warn('Profilo non salvato:', e.message); } }, 1200); }
 function home() { tint(hue(char, look.color)); show('home'); }
 function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) ? 'Per entrare in questa partita serve un profilo.' : ''); show('start0'); }
-function prefs() { $('prefsBody').append($('options')); $('options').hidden = false; $('audio').hidden = $('change').hidden = $('wire').hidden = true; paintAids(); paintCtl(); show('prefs'); $('prefsBody').scrollTop = 0; }
-$('prefsClose').onclick = () => { $('options').hidden = true; $('change').hidden = $('wire').hidden = false; tilt = makeTilt(); home(); };
+/** Le impostazioni, dalla home o dalla partita. Chi comanda qui trova anche quelle della partita. */
+function prefs() {
+  const inside = !!link && !!st?.you, boss = inside && st.cap; $('prefsBody').append($('options')); $('options').hidden = false; $('change').hidden = $('wire').hidden = !inside; $('audio').hidden = !boss;
+  if (boss) { $('prefsBody').prepend($('rivals'), $('chaos')); $('rivals').hidden = $('chaos').hidden = false; } paintHost(); show('prefs'); $('prefsBody').scrollTop = 0;
+}
+$('prefsClose').onclick = () => { $('options').hidden = true; $('change').hidden = $('wire').hidden = false; tilt = makeTilt(); if (link && st) { $('prefs').hidden = true; show('wait'); render(); } else home(); };
+/** Nome, pilota, colore e kart. In partita il Mac li vede subito; se il pilota ce l'ha già un altro, il Mac tiene quello di prima. */
+const profile = () => customize({ ...me, char, look, save: async (made) => { wearProfile(await accounts.save(made)); if (link) hello(); } });
+const match = makeMatch({ send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, profile: () => (accounts && me ? profile() : (kind = 'char', openTab('garage'), show('wait'))), prefs, cups: () => show('cups'), battle: () => { playing = true; } });
 $('toHome').onclick = () => home();
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);
@@ -540,7 +558,7 @@ async function open() {
   entrance = makeEntrance({
     register: async () => { await accounts.openRegister({ customize }); begin(); },
     login: async () => { const p = await accounts.openLogin(); if (!p) return; wearProfile(p); home(); },
-    profile: async () => { const made = await customize(me); if (!made) return; try { wearProfile(await accounts.save(made)); home(); } catch { $('net').textContent = 'Profilo non salvato: controlla la rete e riprova.'; $('net').hidden = false; setTimeout(() => { $('net').hidden = true; }, 4000); } },
+    profile: async () => { if (await profile()) home(); },
     prefs, multi: () => (isCode(code) ? enter(code) : door()), // chi viene dal QR non riscrive il codice
     // Il profilo resta: per rientrare basta il PIN. Le scelte non ancora salvate si fermano qui, o finirebbero su chi entra dopo.
     leave: async () => { clearTimeout(keeping); me = null; begin(); await accounts.logout(); },

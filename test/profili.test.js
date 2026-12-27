@@ -65,8 +65,13 @@ test('profili: chi prova lo stesso PIN su tutti viene fermato, chi gioca da un\'
 test('profili: si modifica solo col proprio token', async () => {
   const s = setup(), a = await s.join(), b = await s.join({ name: 'Luca' }), { token } = await s.login(a.id, '4821'), next = { char: 'mucca', look: { ...LOOK, color: 'bianco' } };
   for (const t of [undefined, 'x', 'f'.repeat(64), a.id]) { const r = await s.call('PUT', '/io', next, { token: t }); assert.equal(r.status, 401); assert.equal(r.errore, 'permesso'); }
-  const r = await s.call('PUT', '/io', { ...next, id: b.id, name: 'Ladro', hash: 'x', salt: 'x' }, { token }); assert.equal(r.status, 200); assert.deepEqual(r.profilo, { id: a.id, name: 'Anna', ...next });
+  const r = await s.call('PUT', '/io', { ...next, id: b.id, hash: 'x', salt: 'x' }, { token }); assert.equal(r.status, 200); assert.deepEqual(r.profilo, { id: a.id, name: 'Anna', ...next });
   assert.equal((await s.login(b.id, '4821')).profilo.char, 'volpe'); assert.equal((await s.login(a.id, '4821')).profilo.char, 'mucca');
+});
+test('profili: il nome si cambia, ma non con quello di un altro, e quello vecchio torna libero', async () => {
+  const s = setup(), a = await s.join(); await s.join({ name: 'Luca' }); const { token } = await s.login(a.id, '4821'), put = (name) => s.call('PUT', '/io', { char: 'volpe', look: LOOK, name }, { token });
+  assert.equal((await put('LUCA')).errore, 'nomeDoppio'); assert.equal((await put('<b>')).errore, 'nome'); assert.equal((await put('ANNA')).profilo.name, 'ANNA'); assert.equal((await put('Nina')).profilo.name, 'Nina'); assert.equal((await s.login(a.id, '4821')).profilo.name, 'Nina');
+  assert.equal((await s.call('POST', '', { ...ANNA, name: 'Nina' })).errore, 'nomeDoppio'); assert.ok(await s.join()); assert.equal((await put(undefined)).profilo.name, 'Nina');
 });
 test('profili: chi esce non modifica più; i token scadono e ne restano cinque', async () => {
   const s = setup(), { id } = await s.join(), t = []; for (let i = 0; i < 6; i++) { t.push((await s.login(id, '4821')).token); s.wait(1000); }

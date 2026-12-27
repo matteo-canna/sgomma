@@ -109,3 +109,12 @@
 - **Schermate** (`src/pad/ingresso.js`): prima schermata (Accedi, Registrati), home (Profilo, Impostazioni, Cambia giocatore, Single player, Multiplayer). Chi è già in una partita ci torna da Opzioni, «Esci dalla partita». `profilo.js` è la personalizzazione. Niente ospiti: chi arriva dal QR senza profilo si registra e accede. Dopo l'accesso si apre sempre la home, anche dal QR: Multiplayer porta a quella partita senza riscrivere il codice. Solo chi stava guidando e ricarica la pagina entro un minuto torna subito in gara.
 - **Registrazione, lista e PIN** stanno in `src/pad/accesso.js`: vedi sopra.
 - **Demo:** `public/demo.mp4`, 8 secondi senza audio. Non entra nel pacchetto di aggiornamento, perché le app installate rifiutano i video: lì si vede la foto.
+
+## Prima della partita: chi comanda, GP e pianeti (2.7)
+- **Passi:** `scelta` (GP, Singola gara, Battaglia e le altre), `pianeti` (voto), `pronti` (pagina finale), `classica` (la sala di prima, col voto della pista). Li tiene il Mac (`stage` in `main.js`) e valgono solo in sala; i telefoni li mostrano (`pad/partita.js`), il Mac li ha nella plancia (`partita.js`).
+- **Chi comanda:** `captain()`, il primo collegato fra chi ha un posto, più il Mac. Il controllo è sul Mac: i messaggi degli altri si ignorano.
+- **Pianeti:** `contenuti/pianeti.json` e `game/pianeti.js`. Un pianeta ha mappe, piloti e kart; se piloti e kart non sono scritti valgono tutti. Le caratteristiche delle mappe si leggono dalle piste vere, tranne i chilometri e la difficoltà, scritti a mano (i chilometri li controlla `test/pianeti.test.js`). **Piloti e kart di un pianeta per ora si contano soltanto:** limitare la scelta si farà col secondo pianeta.
+- **Voto:** vale anche quello del Mac. A pari merito decide chi comanda. Con un pianeta solo si può confermare senza voti.
+- **GP:** è un torneo con un programma (`cup.plan.gp`): mappe tutte diverse, prima quelle non corse di recente, sempre «Tutti contro tutti».
+- **Via:** chi comanda può partire anche se non tutti sono pronti, così un telefono in tasca non blocca la serata.
+- **Impostazioni e Profilo** ci sono sempre in alto a destra. Nelle Impostazioni chi comanda trova anche caos, computer e bravura. Dal Profilo si cambia anche il nome (`PUT /profili/io` con `name`): il server dentro le app Mac installate prima della 2.7 lo ignora, e senza internet resta il nome vecchio.

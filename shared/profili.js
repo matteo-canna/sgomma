@@ -8,7 +8,7 @@
 //   POST /profili          { name, pin, char, look }  registra (non fa entrare)
 //   POST /profili/entra    { id, pin }                -> { token, profilo }
 //   GET  /profili/io       col token                  -> { profilo }
-//   PUT  /profili/io       col token, { char, look }  -> { profilo }
+//   PUT  /profili/io       col token, { char, look, name? }  -> { profilo }
 //   POST /profili/esci     col token
 //   POST /profili/mac      { mac }                    i giocatori a cui questo Mac può azzerare il PIN, e il suo gruppo
 //   POST /profili/gruppo   { mac, nome, password, crea }  crea un gruppo di Mac, o ci entra
@@ -152,7 +152,9 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
 
   async function change(request) {
     const { p: { id } } = await owner(request), body = await readBody(request); if (!isChar(body.char)) no(400, 'pilota');
-    const p = { ...store.get(`p:${id}`), char: body.char, look: cleanLook(body.look) }; store.put(`p:${id}`, p); return reply({ profilo: full(p) });
+    const old = store.get(`p:${id}`), name = body.name === undefined ? old.name : cleanName(body.name) ?? no(400, 'nome'), was = nameKey(old.name), key = nameKey(name);
+    if (key !== was) { if (store.get(`n:${key}`)) no(409, 'nomeDoppio'); store.delete(`n:${was}`); store.put(`n:${key}`, id); }
+    const p = { ...old, name, char: body.char, look: cleanLook(body.look) }; store.put(`p:${id}`, p); return reply({ profilo: full(p) });
   }
 
   /** Risponde a una richiesta sotto /profili. `who` = indirizzo di chi chiede. */

@@ -41,10 +41,10 @@ export async function current() {
   try { const profilo = tidy((await ask('GET', '/io', undefined, s.token)).profilo); if (session.get()?.token === s.token) session.set({ ...s, profilo }); return profilo; }
   catch (e) { if (e.code !== 'permesso') return tidy(s.profilo); if (session.get()?.token === s.token) session.set(null); return null; }
 }
-/** Cambia pilota e aspetto di chi è entrato. Se non riesce lancia un errore il cui `message` si può mostrare. */
-export async function save({ char, look }) {
+/** Cambia pilota, aspetto e, se c'è, il nome di chi è entrato. Se non riesce lancia un errore il cui `message` si può mostrare. */
+export async function save({ char, look, name }) {
   const s = session.get(); if (!s?.token) throw new Trouble('permesso');
-  try { const profilo = tidy((await ask('PUT', '/io', { char, look: cleanLook(look) }, s.token)).profilo); session.set({ ...s, profilo }); return profilo; }
+  try { const profilo = tidy((await ask('PUT', '/io', { char, look: cleanLook(look), ...(name && { name }) }, s.token)).profilo); session.set({ ...s, profilo }); return profilo; }
   catch (e) { if (e.code === 'permesso') session.set(null); throw e; }
 }
 /** Esce subito da questo telefono; al server lo si dice, ma non lo si aspetta per forza. */

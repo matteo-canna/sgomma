@@ -19,6 +19,9 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Gara Pazza:** ogni 15 secondi una regola assurda per tutti.
 - **Patata Bollente:** due minuti; chi ha la patata la passa toccando un altro, prima che scoppi.
 - **Kart-Calcio:** due squadre allo stadio, da due a otto kart l'una, un pallone gigante, tre minuti. In parità c'è il gol d'oro.
+- **Chi comanda:** il Mac e il primo telefono collegato. Solo loro scelgono modalità, mappe e il via; se quel telefono esce, passa al successivo.
+- **GP:** si vota un pianeta, chi comanda conferma, e nella pagina finale ognuno si segna pronto. Sono 4, 8 o tutte le gare del pianeta, con una coppa alla fine. Tenendo premuto un pianeta si vedono le schede delle sue mappe. Per ora c'è solo il pianeta Base, con tutte le mappe di oggi.
+- **Singola gara e Battaglia:** passano ancora dalla sala con il voto della pista.
 - **Tornei:** quello libero di 4 gare o quelli già pronti (23), compresi i Tredici Mondi, con piste e modalità miste. Chi arriva ultimo ha una penitenza.
 - **Fino a sedici:** persone, computer o un misto, da 1 a 16 kart. Ogni persona ha il suo riquadro sullo schermo; i kart del computer si scelgono da 0 a 15 prima di ogni gara. A squadre si va da due contro due a otto contro otto.
 - **Computer:** facile, normale o tosto. Ogni pilota ha il suo carattere: furbo, grintoso, prudente o pasticcione.

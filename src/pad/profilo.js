@@ -15,11 +15,14 @@ export function tidy({ char, look } = {}) { const c = charById(char) ? char : CH
 let box = null, spin = null;
 function build() {
   box = document.createElement('main'); box.id = 'dress'; box.className = 'screen'; box.hidden = true;
-  box.innerHTML = '<div class="stage"><i class="rays"></i><img class="kart" alt=""><canvas aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div><div class="picks"><div class="seg" role="group" aria-label="Che cosa cambi"></div><div class="tiles"></div></div><div class="foot"><button type="button" class="slab">Annulla</button><button type="button" class="go">Conferma</button></div>';
+  box.innerHTML = '<div class="stage"><i class="rays"></i><img class="kart" alt=""><canvas aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div><div class="picks"><label class="rename">Nome<input maxlength="12" autocomplete="off" enterkeyhint="done"></label><p role="alert"></p><div class="seg" role="group" aria-label="Che cosa cambi"></div><div class="tiles"></div></div><div class="foot"><button type="button" class="slab">Annulla</button><button type="button" class="go">Conferma</button></div>';
   document.body.prepend(box); spin = makeSpin(box.querySelector('canvas'), box.querySelector('.stage'));
 }
-/** Apre la schermata sopra a tutto. Restituisce { char, look }, o null se si annulla. */
-export function customize({ name = '', ...from } = {}) {
+/**
+ * Apre la schermata sopra a tutto. Restituisce { char, look }, o null se si annulla.
+ * Con `save` si cambia anche il nome: riceve { char, look, name }; se lancia un errore si resta qui e lo si legge.
+ */
+export function customize({ name = '', save = null, ...from } = {}) {
   if (!box) build(); let { char, look } = tidy(from), kind = 'color';
   const q = (s) => box.querySelector(s), seg = q('.seg'), tiles = q('.tiles'), tag = q('.tag');
   const paint = () => {
@@ -30,6 +33,10 @@ export function customize({ name = '', ...from } = {}) {
     LISTS[kind].forEach((x, i) => tiles.children[i].setAttribute('aria-pressed', x.id === now)); spin.show(char, look);
   };
   seg.replaceChildren(...KINDS.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = label; b.onclick = () => { kind = k; paint(); }; return b; }));
+  const field = q('.rename'), oops = q('.rename + p'), input = field.querySelector('input'), ok = q('.foot .go'); field.hidden = !save; oops.hidden = true; input.value = name; input.oninput = () => { oops.hidden = true; tag.querySelector('b').textContent = input.value; };
   box.hidden = false; spin.awake(true); paint();
-  return new Promise((done) => { const end = (v) => { spin.awake(false); box.hidden = true; done(v); }; q('.foot .go').onclick = () => end({ char, look: cleanLook(look) }); q('.foot .slab').onclick = () => end(null); });
+  return new Promise((done) => { const end = (v) => { spin.awake(false); box.hidden = true; done(v); }; ok.onclick = async () => {
+    const made = { char, look: cleanLook(look) }; if (!save) return end(made); const n = input.value.trim(); if (!n) { oops.textContent = 'Scrivi il tuo nome.'; oops.hidden = false; return; }
+    ok.disabled = true; try { await save({ ...made, name: n }); end({ ...made, name: n }); } catch (e) { oops.textContent = e.message; oops.hidden = false; q('.picks').scrollTop = 0; } ok.disabled = false;
+  }; q('.foot .slab').onclick = () => end(null); });
 }
