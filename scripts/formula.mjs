@@ -33,7 +33,7 @@ const INFO = {
 };
 const tracks = [], planet = [], shapes = JSON.parse(fs.readFileSync(at('tracciati.json'), 'utf8'));
 for (const [id, [name, hard, hills, text]] of Object.entries(INFO)) {
-  const r = raw[id], def = { id, name, theme: id, half: r.half, wall: r.wall, pace: 1.28, bank: id === 'zandvoort' ? 16 : id === 'madrid' ? 12 : 8, soft: 8, grip: 1, points: r.points, hills: hills ? [[0, 0], [0.045, 0], ...hills, [0.94, 0]] : [[0, 0], [0.94, 0]], pads: [], ramps: [], movers: [], town: r.half < 12 };
+  const r = raw[id], def = { id, name, theme: id, half: r.half, wall: r.wall, pace: 1.28, bank: id === 'zandvoort' ? 16 : id === 'madrid' ? 12 : 8, soft: 8, grip: 1, points: r.points, hills: hills ? [[0, 0], [0.045, 0], ...hills, [0.94, 0]] : [[0, 0], [0.94, 0]], pads: [], ramps: [], movers: [], north: r.north, town: r.half < 12 };
   let t = makeTrack(def); const L = t.length, near = (d) => Math.abs(t.curv[((Math.round(d / t.step) % t.N) + t.N) % t.N]);
   if (id === 'suzuka') { // l'incrocio: il primo passaggio sta sotto, il secondo sopra
     let best = null; for (let i = 0; i < t.N; i += 2) for (let j = i + 200; j < t.N; j += 2) { const q = Math.hypot(t.x[i] - t.x[j], t.z[i] - t.z[j]); if (!best || q < best[0]) best = [q, i, j]; }

@@ -81,7 +81,7 @@ export function variant(def, twist = '') {
   const out = { ...def, base: def.id, id: def.id + twist };
   if (twist === '~notte') return ['notte', 'ghiaccio', 'formaggio', 'foresta'].includes(def.id) ? variant(def, '~specchio') : { ...out, name: `${def.name} di notte`, night: true };
   const flip = (l) => l.map((o) => ({ ...o, lat: -(o.lat ?? 0) })), cuts = def.cuts?.map((c) => ({ ...c, side: -c.side }));
-  return { ...out, name: `${def.name} allo specchio`, points: def.points.map(([x, z]) => [-x, z]), pads: flip(def.pads), ramps: flip(def.ramps), movers: flip(def.movers), ...(def.waves ? { waves: [def.waves[0], -def.waves[1]] } : {}), ...(cuts ? { cuts } : {}), ...(def.bridges ? { bridges: def.bridges.map((b) => ({ ...b, lake: [-b.lake[0], b.lake[1], b.lake[2]] })) } : {}) };
+  return { ...out, flipped: !def.flipped, name: `${def.name} allo specchio`, points: def.points.map(([x, z]) => [-x, z]), pads: flip(def.pads), ramps: flip(def.ramps), movers: flip(def.movers), ...(def.waves ? { waves: [def.waves[0], -def.waves[1]] } : {}), ...(cuts ? { cuts } : {}), ...(def.bridges ? { bridges: def.bridges.map((b) => ({ ...b, lake: [-b.lake[0], b.lake[1], b.lake[2]] })) } : {}) };
 }
 /** Lo stadio del Kart-Calcio. Non è una pista: l'anello serve solo a schierare i kart in sala e sul podio. */
 export const STADIUM = { id: 'campo', name: 'Stadio', theme: 'prato', grip: 1, mover: null, points: [[-15, -20], [-15, 0], [-15, 20], [-11, 32], [0, 37], [11, 32], [15, 20], [15, 0], [15, -20], [11, -32], [0, -37], [-11, -32]], pads: [], ramps: [], movers: [], arena: FIELD };

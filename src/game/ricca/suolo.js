@@ -29,9 +29,9 @@ export function* soilLook({ kind, c }) {
 }
 
 /** Fondo stradale largo 18 metri e lungo 16, con le sue righe. */
-export function* roadLook({ kind, c, line, joint, wide = 1 }) {
+export function* roadLook({ kind, c, line, joint, wide = 1, plain = false }) { // `plain`: da circuito, senza righe in mezzo e con la striscia di gomma sulla traiettoria
   const M = 1024, coarse = yield* layers$(M, [[4, 0.5], [16, 0.35]], 21), grit = seeded(9), [tar, worn] = c.map(rgb), H = kind === 'asfalto' ? null : new Float32Array(M * M), gap = joint ? rgb(joint) : [30, 30, 34]; let paint;
-  const rut = (x) => { const u = x / M; return Math.exp(-(((u - 0.29) / 0.09) ** 2)) + Math.exp(-(((u - 0.71) / 0.09) ** 2)); };
+  const rut = (x) => { const u = x / M; if (plain) return 1.15 * Math.exp(-(((u - 0.5) / 0.2) ** 2)); return Math.exp(-(((u - 0.29) / 0.09) ** 2)) + Math.exp(-(((u - 0.71) / 0.09) ** 2)); };
   if (kind === 'ghiaccio') paint = (x, y, i) => { const v = coarse[i]; H[i] = v * 0.6; return mix(tar, worn, CLIP(0.5 + v * 1.3)).map((q) => q * (0.97 + grit() * 0.05) * (1 + rut(x) * 0.05)); };
   else if (kind === 'assi') { const fib = yield* layers$(M, [[6, 0.4], [40, 0.4], [180, 0.4]], 71), r = seeded(17), own = Array.from({ length: 16 }, () => r()); paint = (x, y, i) => { const v = y % 64, row = y >> 6, e = Math.min(v, 64 - v), g = fib[(((y * 7) % M) * M) + (((x >> 4) + row * 97) % M)]; H[i] = CLIP(e / 4) + g * 0.25; const nail = (Math.abs(x - 90) < 5 || Math.abs(x - 934) < 5 || Math.abs(x - 512) < 5) && Math.abs(v - 32) < 5; return mix(tar, worn, CLIP(own[row] * 0.7 + 0.15 + g)).map((q) => q * (e < 2.5 ? 0.42 : nail ? 0.5 : 1) * (1 - rut(x) * 0.08)); }; }
   else if (kind === 'lastre' || kind === 'mosaico') {
@@ -42,7 +42,7 @@ export function* roadLook({ kind, c, line, joint, wide = 1 }) {
   if (kind === 'asfalto') { x.globalAlpha = 0.06; x.fillStyle = '#23252c'; for (const [a, b, w, h] of [[150, 120, 190, 130], [640, 610, 230, 90], [420, 850, 120, 110]]) x.fillRect(a, b, w, h); }
   if (kind === 'asfalto' || kind === 'ghiaccio') { const ice = kind === 'ghiaccio'; x.globalAlpha = ice ? 0.75 : 0.35; x.strokeStyle = ice ? '#f2fbff' : '#24262d'; x.lineWidth = ice ? 3 : 2.5; for (let i = 0; i < (ice ? 26 : 7); i++) { let a = r() * M, b = r() * M; x.beginPath(); x.moveTo(a, b); for (let k = 0; k < 6; k++) { a += (r() - 0.5) * (ice ? 120 : 70); b += r() * (ice ? 60 : 40); x.lineTo(a, b); } x.stroke(); } }
   // Sulle strade larghe le righe restano della stessa misura e le corsie diventano tre.
-  const lw = Math.round(22 / wide), side = Math.round(26 / wide), mids = wide > 1.4 ? [M / 3, (M * 2) / 3] : [M / 2], at = [side, M - side - lw, ...mids.map((v) => Math.round(v - lw / 2))];
+  const lw = Math.round(22 / wide), side = Math.round(26 / wide), mids = plain ? [] : wide > 1.4 ? [M / 3, (M * 2) / 3] : [M / 2], at = [side, M - side - lw, ...mids.map((v) => Math.round(v - lw / 2))];
   x.globalAlpha = 0.95; x.fillStyle = line; at.forEach((a, i) => (i < 2 ? x.fillRect(a, 0, lw, M) : x.fillRect(a, 130, lw, 420))); x.globalAlpha = 0.3; x.fillStyle = c[0]; for (let i = 0; i < 700; i++) { const a = at[i % at.length] + r() * lw; x.fillRect(a, r() * M, 2 + r() * 5, 2 + r() * 5); } x.globalAlpha = 1;
   if (H) return { map, normal: yield* normalMap$(M, H, kind === 'ghiaccio' ? 6 : 3), bump: { ghiaccio: 0.25, assi: 0.7, lastre: 0.9, mosaico: 0.7 }[kind] };
   const normal = yield* normalMap$(256, yield* layers$(256, [[64, 0.6], [120, 1]], 31), 1.5); normal.repeat.set(9, 8); return { map, normal, bump: 0.45 };

@@ -9,7 +9,7 @@ const bankAt = (q) => { for (let i = 1; i < BANK.length; i++) if (q <= BANK[i][0
 
 /** Il fiume: esce dal laghetto dentro il circuito, passa sotto il ponte e se ne va serpeggiando. Restituisce quanti metri mancano alla riva (negativo = in acqua). */
 function riverOf(track) {
-  const b = track.bridges[0]; if (!b) return null;
+  const b = track.bridges.find((q) => q.lake); if (!b) return null;
   const [lx, lz, lr] = b.lake, m = track.at((b.d0 + b.d1) / 2), far = Math.hypot(m.x - lx, m.z - lz), ux = (m.x - lx) / far, uz = (m.z - lz) / far;
   return { level: m.y - b.deep, shore(x, z) {
     const dx = x - lx, dz = z - lz, u = dx * ux + dz * uz, out = Math.max(0, u - far - 34), v = -dx * uz + dz * ux - Math.sin(out * 0.024) * Math.min(1, out / 60) * 26;

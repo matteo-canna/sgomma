@@ -65,7 +65,7 @@ export function makeTrack(def = TRACKS[0]) {
   }
 
   if (def.start) { const k = Math.round(def.start / step); for (const a of [x, z, tx, tz, curv, hy, tilt, rise, twist]) { const b = a.slice(); for (let i = 0; i < N; i++) a[i] = b[(i + k) % N]; } }
-  const track = { N, step, length, x, z, tx, tz, curv, hy, tilt, rise, flat: !def.hills, half, wall, wide: half / HALF, pace: def.pace ?? 1, id: def.id, base: def.base ?? def.id, name: def.name, theme: def.theme, grip: def.grip, gravity: def.gravity ?? 1, mover: def.mover, night: !!def.night };
+  const track = { N, step, length, x, z, tx, tz, curv, hy, tilt, rise, flat: !def.hills, half, wall, wide: half / HALF, pace: def.pace ?? 1, id: def.id, base: def.base ?? def.id, name: def.name, theme: def.theme, grip: def.grip, gravity: def.gravity ?? 1, mover: def.mover, night: !!def.night, north: def.north ?? 0, flipped: !!def.flipped, town: !!def.town };
   for (const k of ['pads', 'ramps', 'movers']) track[k] = def[k].map((o) => ({ ...o, d: o.f * length }));
   // Una rampa in curva porterebbe dritti contro la barriera: scivola fino al punto dritto più vicino, lontano dalle altre.
   for (const r of track.ramps) {

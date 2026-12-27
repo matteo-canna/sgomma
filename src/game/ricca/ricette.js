@@ -1,4 +1,6 @@
 // Le ricette dei dieci mondi: luce, cielo, suolo, strada, arredi, aria. Le legge mondo.js.
+import { FORMULA } from './formula.js';
+
 const GREENS = ['#79c043', '#69b03f', '#8fd04c', '#5fa83c', '#82c84a'], ODD = ['#ffb03b', '#ff9fc0', '#ffd24a'], FIRE = ['#f0572b', '#ff8a2a', '#e8392b', '#ffb632', '#d9481f'], PINK = ['#ff9ec6', '#ffb6d5', '#ff86b6', '#ffc9df'], WARM = ['#ff5a4a', '#ffd21f', '#3d8bff', '#ff8fc0', '#4cc46a'];
 
 const BASE = {
@@ -220,6 +222,7 @@ const nightly = (r) => ({
 });
 const ready = Object.fromEntries(Object.entries(DAY).map(([id, r]) => [id, { ...BASE, ...r, id }]));
 ready.albero = { ...ready.autunno, id: 'albero', atlas: ['autunno', 'giungla'], sun: [0.6455, 0.6157, -0.452], light: { hemi: ['#f6e2dc', '#a8794e', 1.15], sun: ['#ffd7a4', 4.1], env: 0.55, fog: ['#dcb8ac', 260, 1500], floor: '#a88a50' }, sky: { low: '#eac4b0', mid: '#c4aab4', high: '#a096b8', halo: '#ffd2a0' }, luce: { rim: ['#ffb858', 1.6], glow: '#ffcf96', mist: 0.34, rays: 1, disc: 0.003, smoke: '#ffe0b8', waves: 1.3, shafts: ['#ffd9a0', 0.85, 0.7] } };
+Object.assign(ready, FORMULA);
 export const recipeOf = (track) => (track.night ? nightly(ready[track.theme]) : ready[track.theme]);
 /** Tutti i modelli che servono a una pista. */
 export const atlasesOf = (track) => ['natura', 'folla', ...(recipeOf(track).atlas ?? [])];
