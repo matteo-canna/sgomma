@@ -14,9 +14,9 @@ export function entitle(cosmo, name) { if (cosmo.name.textContent === name) retu
  * `box`: dove mettere lo spazio, dietro a tutto. Una schermata è una funzione che restituisce { x, y, r, clip, more }:
  * centro e raggio del pianeta in primo piano, `more` quelli degli altri per nome (chi non c'è aspetta fuori dallo schermo), in punti, e la finestra da cui si vede [sinistra, sopra, larghezza, altezza, angoli]. Si richiama quando cambia la finestra.
  */
-export function makeCosmo(box, { map = 2048, most = 1.5 } = {}) {
+export function makeCosmo(box, { map = 2048, most = 1.5, fine = true } = {}) {
   const win = document.createElement('div'), canvas = document.createElement('canvas'), name = document.createElement('p'); win.className = 'cosmo'; win.setAttribute('aria-hidden', 'true'); name.className = 'behind'; win.append(name, canvas); box.prepend(win);
-  const planet = makePlanets(canvas, { map }), { at, ids } = planet, full = () => [0, 0, innerWidth, innerHeight, 0], copy = () => Object.fromEntries(ids.map((id) => [id, { ...at[id] }])); let who = ids[0];
+  const planet = makePlanets(canvas, { map, fine }), { at, ids } = planet, full = () => [0, 0, innerWidth, innerHeight, 0], copy = () => Object.fromEntries(ids.map((id) => [id, { ...at[id] }])); let who = ids[0];
   const where = (f) => { const o = f(), r = Math.max(1, o.r), main = ids.indexOf(who); return { at: Object.fromEntries(ids.map((id, i) => [id, i === main ? { x: o.x, y: o.y, r } : o.more?.[id] ?? { x: i < main ? -1.4 * r : innerWidth + 1.4 * r, y: o.y, r }])), clip: o.clip ?? full() }; };
   let place = () => ({ x: innerWidth / 2, y: innerHeight / 2, r: innerHeight / 3 }), from = null, to = null, k = 1, sec = 1, curve = slow, clip = full(), cut = '', on = false, asked = 0, last = 0, swell = 1, wide = 1, grow = 0, arrive = () => {};
   function fit() {

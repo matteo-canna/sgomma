@@ -1,10 +1,11 @@
-// I pianeti in 3D: terra, mare e nuvole disegnati una volta sola, più i tracciati veri delle piste come linee di luce.
-// Per usare un modello di Blender basta mettere il file in src/pianeti/<id del pianeta>.glb (centro nell'origine, polo nord in alto): vedi docs/progetto.md.
+// I pianeti in 3D. Chi ha un modello di Blender in src/pianeti/<id>/ usa quello (pianeta-modello.js); gli altri hanno terra, mare e nuvole dipinti una volta sola e le piste come linee di luce.
 import * as THREE from 'three';
+import { DAYLIGHT, hasModel, loadModel } from './pianeta-modello.js';
 import SHAPES from './contenuti/tracciati.json' with { type: 'json' };
 
 /** Dove sta ogni pista sul suo pianeta (latitudine, longitudine) e il colore della terra lì intorno. I nomi che non sono piste danno solo il colore. */
 export const PLACES = { foresta: { albero: [16, 24, '#c4692c'], a: [44, -20, '#8c3f22'], b: [-12, -22, '#d39a3a'], c: [-30, 34, '#7a4a24'], d: [48, 62, '#5d6b34'], e: [8, 76, '#a8451f'], f: [-26, 96, '#cf8a34'], g: [34, 118, '#93481f'], h: [-6, 140, '#6a6a30'], i: [28, 172, '#d07c2e'], j: [-40, 160, '#8a3b20'], k: [6, -150, '#c98b35'], l: [40, -108, '#71401f'], m: [-20, -84, '#b9541f'] } };
+const PLACES_IDS = Object.keys(PLACES);
 const dir = (lat, lon) => { const a = lat * Math.PI / 180, o = lon * Math.PI / 180; return [Math.cos(a) * Math.sin(o), Math.sin(a), Math.cos(a) * Math.cos(o)]; };
 const NOISE = `vec3 h3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453)*2.-1.;}
 float gn(vec3 p){vec3 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(mix(dot(h3(i),f),dot(h3(i+vec3(1,0,0)),f-vec3(1,0,0)),u.x),mix(dot(h3(i+vec3(0,1,0)),f-vec3(0,1,0)),dot(h3(i+vec3(1,1,0)),f-vec3(1,1,0)),u.x),u.y),mix(mix(dot(h3(i+vec3(0,0,1)),f-vec3(0,0,1)),dot(h3(i+vec3(1,0,1)),f-vec3(1,0,1)),u.x),mix(dot(h3(i+vec3(0,1,1)),f-vec3(0,1,1)),dot(h3(i+vec3(1,1,1)),f-vec3(1,1,1)),u.x),u.y),u.z);}
@@ -34,14 +35,18 @@ function lines(w, places) {
 }
 const VS = 'varying vec2 u;varying vec3 n;varying vec3 o;void main(){u=uv;o=normal;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 
-const BLENDER = import.meta.glob('./pianeti/*.glb', { eager: true, query: '?url', import: 'default' });
-/** `map`: larghezza della mappa. I pianeti si misurano in punti dello schermo: `at[id]` = { x, y, r }. */
-export function makePlanets(canvas, { map = 2048 } = {}) {
+/** Di quanti gradi si guarda da sotto una pista modellata, così alberi e cascate si vedono di fianco; e di quanti gradi dondola il pianeta. */
+const TILT = 24, SWAY = 22;
+/** `map`: larghezza della mappa. `fine`: tutto il dettaglio e le ombre. I pianeti si misurano in punti dello schermo: `at[id]` = { x, y, r }. */
+export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -6000, 6000), scene = new THREE.Scene(), sun = new THREE.Vector3(-0.72, 0.42, 0.56).normalize();
-  const ball = new THREE.SphereGeometry(1, 160, 96), t = { value: 0 }, at = {}, globes = []; let sky = null; // la mappa parte a -180°: la sfera di three a -90°
-  function add(id) {
-  let land; [land, sky] = bake(gl, map, PLACES[id], sky); const uni = { land: { value: land.texture }, sky: { value: sky.texture }, ink: { value: lines(map, PLACES[id]) }, sun: { value: sun }, t, glow: { value: 1 } }, body = new THREE.Group(), blender = BLENDER[`./pianeti/${id}.glb`];
+  const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -6000, 6000), scene = new THREE.Scene(), sun = new THREE.Vector3(-0.58, 0.5, 0.64).normalize();
+  const ball = new THREE.SphereGeometry(1, 160, 96), t = { value: 0 }, at = {}, globes = []; let sky = null, pace = 0; // la mappa parte a -180°: la sfera di three a -90°
+  const day = new THREE.DirectionalLight(DAYLIGHT, 0), haze = new THREE.HemisphereLight('#a9c6ff', '#5b3a22', 0), many = PLACES_IDS.some(hasModel); if (many) scene.add(day, day.target, haze);
+  if (many && fine) { gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; day.castShadow = true; day.shadow.mapSize.set(2048, 2048); day.shadow.radius = 2; }
+  /** Il pianeta dipinto: terra, mare e nuvole in una mappa, sopra una sfera. */
+  function classic(id, body) {
+  let land; [land, sky] = bake(gl, map, PLACES[id], sky); const uni = { land: { value: land.texture }, sky: { value: sky.texture }, ink: { value: lines(map, PLACES[id]) }, sun: { value: sun }, t, glow: { value: 1 } };
   const ground = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: `varying vec2 u;varying vec3 n;varying vec3 o;uniform sampler2D land,sky,ink;uniform vec3 sun;uniform float t,glow;
     void main(){vec2 q=vec2(u.x+.25,u.y);vec4 a=texture2D(land,q);vec2 e=vec2(1./1400.,0.);float hx=texture2D(land,q+e).a-texture2D(land,q-e).a,hy=texture2D(land,q+e.yx*2.).a-texture2D(land,q-e.yx*2.).a;
     vec3 N=normalize(n);vec3 T=normalize(cross(vec3(0.,1.,.02),N));vec3 B=cross(N,T);vec3 M=normalize(N-(T*hx+B*hy)*1.5*step(.2,a.a));float day=dot(N,sun),l=max(dot(M,sun),0.),lit=smoothstep(-.1,.34,day);
@@ -49,29 +54,42 @@ export function makePlanets(canvas, { map = 2048 } = {}) {
     vec3 R=reflect(-sun,N);col+=vec3(1.,.93,.82)*pow(max(R.z,0.),42.)*.5*(1.-step(.2,a.a))*lit;col=mix(col,vec3(1.)*(l*1.08+.02)*mix(vec3(1.,.82,.7),vec3(1.),smoothstep(0.,.4,day)),c*.8);
     float road=texture2D(ink,q).r;col+=road*mix(vec3(1.,.86,.62),vec3(1.),lit)*mix(1.25,.5,lit)*glow*(1.-c*.5);
     float rim=pow(1.-max(N.z,0.),3.2);col+=vec3(.32,.6,.95)*rim*(smoothstep(-.35,.6,day)*1.05+.03);gl_FragColor=vec4(pow(col,vec3(1./2.1)),1.);}` }));
-  body.add(ground); scene.add(body);
-  const air = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform vec3 sun;void main(){float r=length(p);float a=r<1.?0.:exp(-(r-1.)*26.)*.62+exp(-(r-1.)*7.)*.12;float d=smoothstep(-.55,.9,dot(normalize(p),normalize(sun.xy)));gl_FragColor=vec4(vec3(.36,.62,1.)*a*(d*1.1+.04),a*d);}' })); air.position.z = -2; scene.add(air);
-  if (blender) import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().load(blender, (g) => { const b = new THREE.Box3().setFromObject(g.scene), s = b.getSize(new THREE.Vector3()); g.scene.scale.setScalar(2 / Math.max(s.x, s.y, s.z)); body.remove(ground); body.add(g.scene); scene.add(new THREE.DirectionalLight('#fff', 3).translateOnAxis(sun, 5), new THREE.HemisphereLight('#9fc4ff', '#0a0c10', 0.35)); })).catch((e) => console.error('Il pianeta di Blender non si carica: resta quello di serie.', e));
-  globes.push({ body, air, at: at[id] = { x: 0, y: 0, r: 1 }, places: PLACES[id], lon: 28, lat: 10, goal: null });
+  body.add(ground);
   }
-  for (const id of Object.keys(PLACES)) add(id);
+  function add(id) {
+  const body = new THREE.Group(), modeled = hasModel(id), uni = { sun: { value: sun } }, globe = { body, model: null, born: modeled ? 0 : 1, at: at[id] = { x: 0, y: 0, r: 1 }, places: PLACES[id], home: Object.values(PLACES[id])[0], tilt: modeled ? TILT : 0, sway: 0, alone: Object.keys(PLACES[id]).filter((k) => SHAPES[k]).length === 1, lon: modeled ? 40 : 28, lat: 10, goal: null }; scene.add(body); globes.push(globe);
+  if (modeled) loadModel(id, gl, { fine }).then((m) => { body.add(m.body); globe.model = m; globe.lat = globe.home[0] - TILT; }).catch((e) => { console.error('Il modello del pianeta non si carica: resta quello dipinto.', e); globe.tilt = 0; globe.born = 1; classic(id, body); }); else classic(id, body);
+  const air = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform vec3 sun;void main(){float r=length(p);float a=exp(-abs(r-1.02)*26.)*.62+exp(-abs(r-1.02)*7.)*.12;float d=smoothstep(-.55,.9,dot(normalize(p),normalize(sun.xy)));gl_FragColor=vec4(vec3(.36,.62,1.)*a*(d*1.1+.04),a*d);}' })); air.position.z = -2; scene.add(air);
+  globe.air = air;
+  }
+  for (const id of PLACES_IDS) add(id);
   // Stelle: poche, ferme, di grandezze diverse.
   const n = 420, pos = new Float32Array(n * 3), mag = new Float32Array(n); for (let i = 0; i < n; i++) { pos.set([(i * 0.754877) % 1, -((i * 0.56984) % 1), 0], i * 3); mag[i] = ((i * 0.381966) % 1) ** 5; }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('mag', new THREE.BufferAttribute(mag, 1)); const su = { k: { value: 1 }, a: { value: 1 } };
   const stars = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: su, transparent: true, depthWrite: false, vertexShader: 'attribute float mag;varying float m;uniform float k;void main(){m=mag;gl_PointSize=(1.1+mag*2.2)*k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float m;uniform float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.86,.92,1.),(.16+m*.8)*a*smoothstep(.5,.1,d));}' })); stars.frustumCulled = false; stars.position.z = -5000; scene.add(stars);
+  /** La luce segue il pianeta in primo piano, e all'inizio sorge. Se il computer fatica si spengono le ombre, poi metà degli alberi. */
+  function sunrise(g, dt) {
+    const r = g.at.r, e = g.born * g.born * (3 - 2 * g.born); day.intensity = 4.7 * e; haze.intensity = 1.5 * e; day.target.position.copy(g.body.position); day.position.copy(g.body.position).addScaledVector(sun, r * 2);
+    if (day.castShadow && day.shadow.size !== r) { day.shadow.size = r; const c = day.shadow.camera, w = r * 1.3; c.left = c.bottom = -w; c.right = c.top = w; c.near = r * 0.4; c.far = r * 3.6; c.updateProjectionMatrix(); day.shadow.normalBias = r * 0.004; day.shadow.bias = -0.0006; }
+    pace = dt > 0.024 && dt < 0.05 ? pace + 1 : Math.max(0, pace - 0.5); if (pace > 90) { pace = 0; if (day.castShadow) day.castShadow = false; else for (const o of globes) o.model?.thin(); }
+  }
   let speed = 6, wide = 1, dim = 1; const wrap = (d) => ((d + 540) % 360) - 180;
   return {
-    at, ids: Object.keys(PLACES), speed: (v) => { speed = v; }, /** Quanto si vedono le stelle: dietro ai testi devono quasi sparire. */ stars: (v) => { dim = v; },
+    at, ids: PLACES_IDS, speed: (v) => { speed = v; }, /** Quanto si vedono le stelle: dietro ai testi devono quasi sparire. */ stars: (v) => { dim = v; },
     /** Porta una pista davanti, sul suo pianeta; gli altri, e tutti senza nome, girano da soli. */
     look(id) { for (const g of globes) g.goal = g.places[id] ?? null; },
     resize(w, h, k) { cam.right = wide = w; cam.bottom = -h; cam.updateProjectionMatrix(); stars.scale.set(w, h, 1); gl.setPixelRatio(1); gl.setSize(Math.round(w * k), Math.round(h * k), false); su.k.value = k; },
     frame(dt) {
-      t.value += dt; su.a.value += (dim - su.a.value) * (1 - Math.exp(-dt * 4)); const a = 1 - Math.exp(-dt * 3.2);
+      let lit = null; t.value += dt; su.a.value += (dim - su.a.value) * (1 - Math.exp(-dt * 4)); const a = 1 - Math.exp(-dt * 3.2);
       for (const g of globes) {
-        if (g.goal) { g.lon += wrap(g.goal[1] - g.lon) * a; g.lat += (g.goal[0] - g.lat) * a; } else { g.lon -= speed * dt; g.lat += (12 - g.lat) * a * 0.5; }
-        const { x, y, r } = g.at; g.body.rotation.set(g.lat * Math.PI / 180, -g.lon * Math.PI / 180, 0); for (const o of [g.body, g.air]) { o.visible = x + r * 1.3 > 0 && x - r * 1.3 < wide; o.position.x = x; o.position.y = -y; o.scale.setScalar(r); } // chi è fuori dallo schermo non si disegna
+        // Un pianeta modellato con una pista sola dondola e la mostra sempre; con più piste fa il giro, più piano davanti alla prima. Nel tuffo la vista si raddrizza, così si scende sulla pista.
+        if (g.goal) { g.lon += wrap(g.goal[1] - g.lon) * a; g.lat += (g.goal[0] - g.tilt * Math.min(1, Math.max(0, 1.35 - g.at.r / wide)) - g.lat) * a; }
+        else if (!g.tilt) { g.lon -= speed * dt; g.lat += (12 - g.lat) * a * 0.5; }
+        else { if (g.alone) { g.sway += speed * dt / SWAY; g.lon += wrap(g.home[1] + 3 + SWAY * Math.cos(g.sway) - g.lon) * a; } else g.lon -= speed * dt * (1.75 - 1.3 * Math.cos((g.lon - g.home[1]) * Math.PI / 180)); g.lat += (g.home[0] - g.tilt - g.lat) * a * 0.5; }
+        if (g.model && g.born < 1) g.born = Math.min(1, g.born + dt / 1.4); const { x, y, r } = g.at; g.body.rotation.set(g.lat * Math.PI / 180, -g.lon * Math.PI / 180, 0); for (const o of [g.body, g.air]) { o.visible = x + r * 1.3 > 0 && x - r * 1.3 < wide; o.position.x = x; o.position.y = -y; o.scale.setScalar(r); } // chi è fuori dallo schermo non si disegna
+        if (g.model && g.body.visible) { g.model.update(t.value, sun, g.body.position, r, gl.domElement.width / wide); if (!lit || r > lit.at.r) lit = g; }
       }
-      gl.render(scene, cam);
+      if (lit) sunrise(lit, dt); gl.render(scene, cam);
     },
   };
 }
