@@ -1,5 +1,5 @@
 // Prima della partita: che cosa si gioca, quale pianeta, chi è pronto. Decide il Mac: qui si mostra e si chiede.
-import { FAMILIES, PLANETS, mapsOf, planetById } from '../game/pianeti.js';
+import { FAMILIES, PLANETS, howMany, mapsOf, planetById } from '../game/pianeti.js';
 import { MODES } from '../game/modes.js';
 import { hue } from '../colori.js';
 import { holdable, openMaps } from '../schede.js';
@@ -28,8 +28,8 @@ export function makeMatch(act) {
       all('[data-k]', (k) => { if (k === 'cups') return act.cups(); if (k === 'school') return act.send({ t: 'school' }); if (k === 'battaglia') act.battle(); act.send({ t: 'kind', k }); });
     },
     pianeti() {
-      const { v, mine, top } = st.planets; const n = v[top ?? PLANETS[0].id]; body.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" aria-pressed="${mine === p.id}"><span class="globe"></span></button>`).join('')}</div><p class="say"></p><p class="dim">Tieni premuto il pianeta per vedere le piste.</p>`; body.querySelector('.say').textContent = mine ? `Hai votato. ${n} ${n === 1 ? 'voto' : 'voti'} in tutto.` : 'Tocca il pianeta per votarlo.';
-      PLANETS.forEach((p, i) => { const b = body.querySelectorAll('.planets button')[i]; b.setAttribute('aria-label', `Vota ${p.nome}`); holdable(b, () => act.send({ t: 'planet', k: p.id }), () => { navigator.vibrate?.(20); closeMaps = openMaps(p); }); });
+      const { v, mine, top } = st.planets; body.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${mine === p.id}"><span><b></b><small></small></span></button>`).join('')}</div><p class="say"></p><p class="dim">Tieni premuto un pianeta per vedere le piste.</p>`; body.querySelector('.say').textContent = mine ? `Hai votato ${planetById(mine).nome}.` : 'Tocca un pianeta per votarlo.';
+      PLANETS.forEach((p, i) => { const b = body.querySelectorAll('.planets button')[i]; b.setAttribute('aria-label', `Vota ${p.nome}`); b.querySelector('b').textContent = p.nome; b.querySelector('small').textContent = v[p.id] ? `${v[p.id]} ${v[p.id] === 1 ? 'voto' : 'voti'}` : howMany(p, 'pista', 'piste'); holdable(b, () => act.send({ t: 'planet', k: p.id }), () => { navigator.vibrate?.(20); closeMaps = openMaps(p); }); });
       foot.hidden = false; go.hidden = !st.cap; go.disabled = !top; go.textContent = top ? `Conferma ${planetById(top).nome}` : 'Aspetto i voti'; go.onclick = () => act.send({ t: 'confirm' }); note.textContent = st.cap ? '' : `Poi conferma ${st.boss}, o chi è al Mac.`;
     },
     pronti() {
