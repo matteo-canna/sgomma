@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { test } from 'node:test';
 import { FAMILIES, PLANETS, about, allMaps, danger, familyOf, homeOf, isSoon, leading, mapsOf, toggleMap, traits } from '../src/game/pianeti.js';
 import { MODE_IDS } from '../src/game/modes.js';
@@ -25,6 +25,15 @@ test('modalità: ognuna sta in una famiglia sola', () => { assert.deepEqual(Obje
 test('pianeti: ognuno ha il suo aspetto in 3D, con un posto per ogni sua pista', async () => {
   const text = await readFile(new URL('../src/pianeta3d.js', import.meta.url), 'utf8'), PLACES = new Function(`return ${text.match(/export const PLACES = (\{[^]*?\} \});/)[1]}`)();
   assert.deepEqual(Object.keys(PLACES), PLANETS.map((p) => p.id)); for (const p of PLANETS) for (const m of p.mappe) assert.equal(PLACES[p.id][m.id]?.length, 3, m.id);
+});
+test('pianeti modellati: file completi, leggeri e di un tipo che le app installate accettano', async () => {
+  const root = new URL('../src/pianeti/', import.meta.url), ok = (await readFile(new URL('../electron/aggiorna.js', import.meta.url), 'utf8')).match(/const FILE = (\/.*\/);/)[1], FILE = new Function(`return ${ok}`)(); const ids = await readdir(root); assert.ok(ids.includes('foresta'));
+  for (const id of ids) {
+    assert.ok(PLANETS.some((p) => p.id === id), id); const files = (await readdir(new URL(`${id}/`, root))).sort(); assert.deepEqual(files, ['mappa.webp', 'pianeta.json', 'rilievo-mappa.webp', 'rilievo.webp', 'terra.webp']); let sum = 0; for (const f of files) { assert.match(`assets/${f}`, FILE); sum += (await stat(new URL(`${id}/${f}`, root))).size; } assert.ok(sum < 800 * 1024, `${id}: ${sum} byte`);
+    const d = JSON.parse(await readFile(new URL(`${id}/pianeta.json`, root), 'utf8')), short = (x) => { const b = Buffer.from(x, 'base64'); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+    for (const [k, m] of [...Object.entries(d.modelli), ['fissi', d.fissi], ['cascate', d.cascate]]) { const n = short(m.v).length / 3; let i = 0, top = 0; for (const x of short(m.i)) { i += x; assert.ok(i >= 0, k); top = Math.max(top, i); } assert.equal(top, n - 1, `${k}: triangoli e punti non tornano`); }
+    for (const [k, r] of Object.entries(d.posti)) { assert.ok(d.modelli[k], k); assert.equal(short(r).length % 9, 0, k); }
+  }
 });
 test('tracciati: ogni disegno combacia con la pista vera', () => {
   const all = [...TRACKS, ...PLANET_TRACKS]; assert.deepEqual(Object.keys(SHAPES), all.map((t) => t.id));
