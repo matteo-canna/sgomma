@@ -53,14 +53,14 @@ let cosmo = null, scene = '';
 let still = () => null, spots = () => ({}), entitle = () => {}; const globe = (sel) => still(document.querySelector(sel)), wideView = () => innerWidth > innerHeight;
 const horizon = (up) => () => (wideView() ? { x: innerWidth * 0.26, y: innerHeight * (up < -0.2 ? 2.6 : 1.62 - up), r: innerHeight * 0.95 } : { x: innerWidth / 2, y: innerHeight * (1.36 - up), r: innerHeight * 0.6 });
 const ball = (sel) => () => { const b = globe(sel); return b?.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.min(b.width, b.height) / 2 } : horizon(0)(); };
-const SKY = { start0: horizon(0.24), home: horizon(0.12), door: horizon(0), join: horizon(-0.3), wait: horizon(-0.3), cups: horizon(-0.3), prefs: horizon(-0.3), stop: horizon(0.1), attesa: horizon(0), pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, pronti: ball('#match .globe'),
-  scelta: () => { const b = globe('#match .gp'); return b?.width ? { x: b.left + b.width / 2, y: b.top + b.height * 0.49, r: b.height * 0.335, clip: [b.left, b.top, b.width, b.height, 4] } : horizon(0)(); } };
-/** La schermata che si vede decide dove sta il pianeta. In gara si spegne. */
+const SKY = { start0: horizon(0.24), home: () => ({ x: innerWidth / 2, y: innerHeight * 2.4, r: innerHeight * 0.6 }), door: horizon(-0.14), join: horizon(-0.65), wait: horizon(-0.65), cups: horizon(-0.65), prefs: horizon(-0.65), stop: horizon(0.1), attesa: horizon(0), pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, pronti: ball('#match .globe'),
+  scelta: () => { const b = globe('#match .gp .sky'); return b?.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.min(b.width, b.height) * 0.41, clip: [b.left, b.top, b.width, b.height, 8] } : horizon(0)(); } };
+/** La schermata che si vede decide dove sta il pianeta. In gara si spegne; nella home resta sotto lo schermo e si vedono solo le stelle. */
 function sky(id = scene) {
   const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : st?.step ?? 'attesa') : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
-  const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, planetById(st.planets?.top)?.nome ?? 'GP'); if (key === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive'; sky.at = key; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: key === 'pronti' ? st.gp?.p : PLANETS[0].id, snap: first, speed: key === 'scelta' ? 14 : key === 'pianeti' ? 9 : 4, stars: { start0: 0.7, home: 0.6, scelta: 0.7, pianeti: 0.45, attesa: 0.25, door: 0.25 }[key] ?? 0.1 });
+  const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, planetById(st.planets?.top)?.nome ?? 'GP'); if (key === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive'; sky.at = key; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: key === 'pronti' ? st.gp?.p : PLANETS[0].id, snap: first, speed: key === 'scelta' ? 14 : key === 'pianeti' ? 9 : 4, stars: { start0: 0.7, home: 1, scelta: 0.7, pianeti: 0.45, attesa: 0.25, door: 0.25 }[key] ?? 0.1 });
 }
-setTimeout(() => import('../cosmo.js').then((m) => { ({ still, spots, entitle } = m); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
+setTimeout(() => import('../cosmo.js').then((m) => { ({ still, spots, entitle } = m); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false, rest: () => $('dress')?.hidden === false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 /** Tutto il telefono prende il colore di chi guida, barra di sistema compresa. */
@@ -566,7 +566,7 @@ function prefs() {
 $('prefsClose').onclick = () => { $('options').hidden = true; $('change').hidden = $('wire').hidden = false; tilt = makeTilt(); if (link && st) { $('prefs').hidden = true; show('wait'); render(); } else home(); };
 /** Nome, pilota, colore e kart. In partita il Mac li vede subito; se il pilota ce l'ha già un altro, il Mac tiene quello di prima. */
 const profile = () => customize({ ...me, char, look, save: async (made) => { wearProfile(await accounts.save(made)); if (link) hello(); } });
-const match = makeMatch({ look: (id) => cosmo?.look(id), swell: (v) => cosmo?.swell(v),  send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, profile: () => (accounts && me ? profile() : (kind = 'char', openTab('garage'), show('wait'))), prefs, cups: () => show('cups'), battle: () => { playing = true; } });
+const match = makeMatch({ look: (id) => cosmo?.look(id), swell: (v) => cosmo?.swell(v),  send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, profile: () => (accounts && me ? profile() : (kind = 'char', openTab('garage'), show('wait'))), prefs, });
 $('toHome').onclick = () => home();
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);

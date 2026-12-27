@@ -40,7 +40,7 @@ jobs:
           xattr -dr com.apple.quarantine /Applications/Sgomma.app
           open /Applications/Sgomma.app
           for i in $(seq 1 40); do curl -sf http://localhost:4747/versione.json && break; sleep 2; done
-          echo; curl -sf http://localhost:4747/ | grep -q '<title>Sgomma' && pgrep -fl 'Sgomma.app' | head -3
+          echo; curl -sf http://localhost:4747/ | grep -q '<title>Formula Folle' && pgrep -fl 'Sgomma.app' | head -3
       - uses: actions/upload-artifact@v4
         with: { name: Sgomma-mac, path: Sgomma-mac.dmg }
       - name: Mette l'app fra le Release

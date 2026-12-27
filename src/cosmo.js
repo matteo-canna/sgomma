@@ -13,11 +13,12 @@ export function entitle(cosmo, name) { if (cosmo.name.textContent === name) retu
 /**
  * `box`: dove mettere lo spazio, dietro a tutto. Una schermata è una funzione che restituisce { x, y, r, clip, more }:
  * centro e raggio del pianeta in primo piano, `more` quelli degli altri per nome (chi non c'è aspetta fuori dallo schermo), in punti, e la finestra da cui si vede [sinistra, sopra, larghezza, altezza, angoli]. Si richiama quando cambia la finestra.
+ * `rest`: quando è vero il disegno si ferma, per lasciare la grafica a chi ci sta sopra.
  */
-export function makeCosmo(box, { map = 2048, most = 1.5, fine = true } = {}) {
+export function makeCosmo(box, { map = 2048, most = 1.5, fine = true, rest = () => false } = {}) {
   const win = document.createElement('div'), canvas = document.createElement('canvas'), name = document.createElement('p'); win.className = 'cosmo'; win.setAttribute('aria-hidden', 'true'); name.className = 'behind'; win.append(name, canvas); box.prepend(win);
   const planet = makePlanets(canvas, { map, fine }), { at, ids } = planet, full = () => [0, 0, innerWidth, innerHeight, 0], copy = () => Object.fromEntries(ids.map((id) => [id, { ...at[id] }])); let who = ids[0];
-  const where = (f) => { const o = f(), r = Math.max(1, o.r), main = ids.indexOf(who); return { at: Object.fromEntries(ids.map((id, i) => [id, i === main ? { x: o.x, y: o.y, r } : o.more?.[id] ?? { x: i < main ? -1.4 * r : innerWidth + 1.4 * r, y: o.y, r }])), clip: o.clip ?? full() }; };
+  const where = (f) => { const o = f(), r = Math.max(1, o.r ?? 1), main = ids.indexOf(who); return { at: Object.fromEntries(ids.map((id, i) => [id, i === main ? { x: o.x, y: o.y, r } : o.more?.[id] ?? { x: i < main ? -1.4 * r : innerWidth + 1.4 * r, y: o.y, r }])), clip: o.clip ?? full() }; };
   let place = () => ({ x: innerWidth / 2, y: innerHeight / 2, r: innerHeight / 3 }), from = null, to = null, k = 1, sec = 1, curve = slow, clip = full(), cut = '', on = false, asked = 0, last = 0, swell = 1, wide = 1, grow = 0, arrive = () => {};
   function fit() {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); planet.resize(w, h, Math.min(dpr, most, 2200 / Math.max(w, h)));
@@ -25,7 +26,7 @@ export function makeCosmo(box, { map = 2048, most = 1.5, fine = true } = {}) {
   }
   function set(o) { for (const id of ids) Object.assign(at[id], o.at[id]); clip = o.clip; }
   function draw(now) {
-    asked = 0; if (!on || document.hidden) return; const real = (now - last) / 1000 || 0, dt = Math.min(0.05, real); last = now;
+    asked = 0; if (!on || document.hidden) return; const real = (now - last) / 1000 || 0, dt = Math.min(0.05, real); last = now; if (k >= 1 && !grow && rest()) return ask(); // coperto da una finestra: resta fermo l'ultimo disegno
     if (k < 1) {
       k = Math.min(1, k + Math.min(0.3, real) / sec); const e = curve(k), c = slow(Math.min(1, k * 1.15)); for (const id of ids) { const a = from.at[id], b = to.at[id]; at[id].x = mix(a.x, b.x, e); at[id].y = mix(a.y, b.y, e); at[id].r = Math.exp(mix(Math.log(a.r), Math.log(b.r), e)); } clip = from.clip.map((v, i) => mix(v, to.clip[i], c)); if (k >= 1) arrive();
     }
@@ -38,8 +39,8 @@ export function makeCosmo(box, { map = 2048, most = 1.5, fine = true } = {}) {
   return {
     win, name,
     /** Si sposta alla schermata. `id`: il pianeta in primo piano. `snap`: senza movimento. `dive`: ci si tuffa. Restituisce una promessa: è arrivato. */
-    go(f, { id = who, snap = false, dive = false, time = 1.15, speed = 4, stars = 1 } = {}) {
-      place = f; if (at[id]) who = id; from = { at: copy(), clip }; to = where(f); curve = dive ? fall : slow; sec = time; swell = 1; planet.speed(speed); planet.stars(stars); arrive(); grow = 60;
+    go(f, { id = who, snap = false, dive = false, time: secs = 1.15, speed = 4, stars = 1 } = {}) {
+      place = f; if (at[id]) who = id; from = { at: copy(), clip }; to = where(f); curve = dive ? fall : slow; sec = secs; swell = 1; planet.speed(speed); planet.stars(stars); arrive(); grow = 60;
       if (snap || calm.matches || !on) { k = 1; set(to); ask(); return Promise.resolve(); } k = 0; ask(); return new Promise((ok) => { arrive = ok; });
     },
     /** Porta una pista davanti; senza nome il pianeta gira da solo. */

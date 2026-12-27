@@ -52,7 +52,7 @@ export async function logout() { const s = session.get(); session.set(null); if 
 // ---------------------------------------------------------------- schermate
 /** Una finestra sopra il resto, ma sotto la personalizzazione (z-index 8): per questo non usa showModal, che scavalcherebbe tutto. Segue la tastiera del telefono, che altrimenti coprirebbe il fondo. */
 function open(kind, label, html) {
-  const box = document.createElement('dialog'), view = window.visualViewport; box.className = `accesso ${kind}`; box.setAttribute('aria-label', label); box.innerHTML = html; document.body.append(box);
+  const box = document.createElement('dialog'), view = window.visualViewport; box.className = `accesso ${kind}`; box.setAttribute('aria-label', label); box.innerHTML = kind === 'sheet' ? html : `<div class="vetro">${html}</div>`; document.body.append(box);
   const fit = () => { box.style.height = view ? `${view.height}px` : ''; box.style.top = view ? `${view.offsetTop}px` : ''; };
   view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit); fit();
   // Sotto non si tocca niente finché è aperta; Esc vale come Indietro.
@@ -77,7 +77,7 @@ const paint = (el, char, color) => { const c = hue(char, color); el.style.setPro
 /** Il pannello con nome e PIN. `first` = ciò che c'era già scritto; `go(name, pin)` lancia un errore se bisogna restare qui. */
 function panel(first, go) {
   return new Promise((done) => {
-    const w = open('sheet', 'Registrati', `<form novalidate><header><h2>Registrati</h2><button type="button" class="shut" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+    const w = open('sheet', 'Registrati', `<form class="vetro" novalidate><header><h2>Registrati</h2><button type="button" class="shut" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
       <label for="accName">Come ti chiami?</label><input id="accName" maxlength="${NAME}" autocomplete="nickname" autocapitalize="words" enterkeyhint="next" placeholder="Il tuo nome" aria-describedby="accNote" autofocus>
       <div class="row"><label for="accPin">Scegli un PIN</label><button type="button" class="eye" aria-pressed="false">Mostra</button></div>${PIN('accPin')}
       <p class="hint">4 o 6 cifre. Ricordalo bene: serve per entrare.</p><p id="accNote" role="alert"></p><button class="go">Avanti</button></form>`);
