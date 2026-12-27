@@ -10,6 +10,7 @@ import { GARAGE, cleanLook, stickerSvg } from '../garage.js';
 import { MODES, TEAMS } from '../game/modes.js';
 import season from '../contenuti/campionato.json' with { type: 'json' };
 import { makeFetch } from './filmato.js';
+import { twinRoom } from '../doppia.js';
 import { howLong, warning, watchQuota } from '../limite.js';
 import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
@@ -477,15 +478,17 @@ let offline = false; const quota = watchQuota(() => location.origin, (q) => {
 }, { every: 1e12 });
 setInterval(() => { if (offline) quota.tick(); }, 15000);
 /** Entra nella stanza. Chi ha già giocato ha nome e pilota salvati: va dritto in partita. */
-function enter(c) {
+/** `twin`: la stanza era piena, si prova la gemella (c'è solo senza internet). */
+function enter(c, twin = false) {
   voice.wake(); voice.play('code'); code = c; history.replaceState(null, '', `${location.pathname}?r=${c}`); $('room').blur(); link?.close(); st = null; lastMsg = Date.now();
   if (store('sgomma.name') && charById(char)) { entered = true; $('waitTitle').textContent = 'Entro in partita…'; if (tilting && !hearing) addEventListener('pointerup', () => { if (tilting && !hearing) askTilt(); }, { once: true }); show('wait'); render(); } else { show('join'); paintChars(); }
-  link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000,
+  link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${twin ? twinRoom(code) : code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000,
     onstate: ({ on, final, code: c }) => {
       offline = !on && !final; if (on || quota.current()?.stato !== 'finito') $('net').textContent = 'Mi ricollego…'; $('net').hidden = on || !!final; if (offline) quota.check(true);
       if (on) { lastMsg = Date.now(); last = ''; if (entered) hello(); }
       if (!final) return;
-      if (c === 4005) fail('Partita piena', 'Troppi telefoni collegati a questa partita.');
+      if (c === 4005 && !twin) return enter(code, true);
+      if (c === 4005 || (twin && c === 4004)) fail('Partita piena', 'Troppi telefoni collegati a questa partita.');
       else if (c === 4004) { entered = false; $('room').value = ''; door(`Nessuna partita con il codice ${code}. Controlla che sia lo stesso scritto sul Mac.`, true); }
       else if (c === 4006) fail('Aperto altrove', 'Il telecomando è aperto in un\'altra scheda di questo telefono.');
       else door('Il collegamento non riesce. Riprova.', true);

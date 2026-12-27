@@ -37,6 +37,7 @@ import { makeStand } from './game/tribuna.js';
 import { cleanLook, randomLook } from './garage.js';
 import { directHost } from './direct.js';
 import { img } from './img.js';
+import { twinRoom, twoRooms } from './doppia.js';
 import { connect, randomCode } from './net.js';
 import { howLong, warning, watchQuota } from './limite.js';
 import { calm, makeCurtain, makeHall } from './sala.js';
@@ -787,7 +788,7 @@ async function join(origin, padOrigin, label, firstMs) {
   await showQr(`${padOrigin}/pad?r=${code}`);
   return new Promise((done) => {
     let settled = false; const settle = (ok) => { if (!settled) { settled = true; done(ok); } };
-    link = connect(`${origin.replace(/^http/, 'ws')}/ws/${code}?role=host&key=${key}`, {
+    const url = (room) => `${origin.replace(/^http/, 'ws')}/ws/${room}?role=host&key=${key}`, first = {
       maxFirstMs: firstMs, onmessage: onNet,
       onstate: ({ on, final, code: c }) => {
         offNet = !on && settled; $('net').hidden = !offNet; $('net').textContent = lost(quota.current()); if (!on) quota.check(true);
@@ -797,7 +798,9 @@ async function join(origin, padOrigin, label, firstMs) {
         else if (final) settle(false);
         refresh();
       },
-    });
+    };
+    // Senza internet: due stanze gemelle, vedi doppia.js. La seconda non parla mai a schermo: se manca, si gioca con la prima.
+    link = inApp && origin === location.origin ? twoRooms((n, o) => connect(url(n ? twinRoom(code) : code), n ? { ...o, onstate: () => {} } : { ...first, ...o }), onNet) : connect(url(code), first);
   });
 }
 async function showQr(url) {
