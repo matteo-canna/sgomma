@@ -46,7 +46,7 @@ const plates = new Map();
 function plate(n) {
   if (!plates.has(n)) {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-    x.fillStyle = '#fff3dc'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#16181d'; x.font = "104px 'Lilita One', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 64, 72);
+    x.fillStyle = '#fff3dc'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#16181d'; x.font = "104px 'Folle', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 64, 72);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; plates.set(n, std('#c9c4bc', { map: t, roughness: 0.6 })) /* non bianca: col sole addosso il numero si leggerebbe male */;
   }
   return plates.get(n);

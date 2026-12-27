@@ -665,7 +665,7 @@ function drawMap() {
     if (k.team === 1) { const q = R * 1.3; x.moveTo(cx, cy - q); x.lineTo(cx + q, cy); x.lineTo(cx, cy + q); x.lineTo(cx - q, cy); x.closePath(); } else x.arc(cx, cy, R, 0, 7);
     x.lineJoin = 'round'; if (k.human) { x.strokeStyle = k.team === null ? '#ffffff' : TEAM_COLORS[k.team]; x.lineWidth = px * 0.026; x.stroke(); }
     x.fillStyle = shade(k.char).color; x.fill();
-    if (k.human) { x.font = `600 ${Math.round(R * 1.5)}px 'Saira Variable'`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = R * 0.3; x.strokeStyle = 'rgb(7 10 16/.75)'; x.strokeText(k.name[0].toUpperCase(), cx, cy + R * 0.08); x.fillStyle = '#fff'; x.fillText(k.name[0].toUpperCase(), cx, cy + R * 0.08); }
+    if (k.human) { x.font = `600 ${Math.round(R * 1.5)}px 'Folle'`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = R * 0.3; x.strokeStyle = 'rgb(7 10 16/.75)'; x.strokeText(k.name[0].toUpperCase(), cx, cy + R * 0.08); x.fillStyle = '#fff'; x.fillText(k.name[0].toUpperCase(), cx, cy + R * 0.08); }
   }
   if (race.ball) drawBall(x, X, Y, px);
 }

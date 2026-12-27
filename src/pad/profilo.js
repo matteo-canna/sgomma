@@ -34,8 +34,10 @@ export function customize({ name = '', save = null, ...from } = {}) {
   };
   seg.replaceChildren(...KINDS.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = label; b.onclick = () => { kind = k; paint(); }; return b; }));
   const field = q('.rename'), oops = q('.rename + p'), input = field.querySelector('input'), ok = q('.foot .go'); field.hidden = !save; oops.hidden = true; input.value = name; input.oninput = () => { oops.hidden = true; tag.querySelector('b').textContent = input.value; };
+  // Dietro si vede la pagina di prima, ma non si tocca.
+  const under = [...document.body.children].filter((x) => x !== box && !x.inert); for (const x of under) x.inert = true;
   box.hidden = false; spin.awake(true); paint();
-  return new Promise((done) => { const end = (v) => { spin.awake(false); box.hidden = true; done(v); }; ok.onclick = async () => {
+  return new Promise((done) => { const end = (v) => { spin.awake(false); box.hidden = true; for (const x of under) x.inert = false; done(v); }; ok.onclick = async () => {
     const made = { char, look: cleanLook(look) }; if (!save) return end(made); const n = input.value.trim(); if (!n) { oops.textContent = 'Scrivi il tuo nome.'; oops.hidden = false; return; }
     ok.disabled = true; try { await save({ ...made, name: n }); end({ ...made, name: n }); } catch (e) { oops.textContent = e.message; oops.hidden = false; q('.picks').scrollTop = 0; } ok.disabled = false;
   }; q('.foot .slab').onclick = () => end(null); });
