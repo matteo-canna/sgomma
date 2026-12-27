@@ -16,6 +16,7 @@
   <main id="door" class="screen" hidden>
     <div class="stage" id="hall"><i class="rays"></i><h1>Sgomma</h1><img class="kart" alt=""></div>
     <div class="fields">
+      <button type="button" class="slab" id="toHome" hidden>Indietro</button>
       <h2>Entra in una partita</h2>
       <button type="button" class="go" id="shoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM14 14h2v2"/></svg>Inquadra il QR</button>
       <form id="typed"><label for="room">Oppure scrivi il codice</label><div><input id="room" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="doorNote"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div></form>
@@ -104,6 +105,8 @@
       <button type="button" data-k="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h10M19 18h2M12 6a3 3 0 106 0 3 3 0 10-6 0M6 12a3 3 0 106 0 3 3 0 10-6 0M13 18a3 3 0 106 0 3 3 0 10-6 0"/></svg>Opzioni</button>
     </nav>
   </main>
+
+  <main id="prefs" class="screen" hidden><header><h2>Impostazioni</h2><button type="button" class="slab" id="prefsClose">Fatto</button></header><div id="prefsBody"></div></main>
 
   <main id="cups" class="screen" hidden>
     <div class="fields"><h2>Che torneo facciamo?</h2><div id="cupList"></div></div>

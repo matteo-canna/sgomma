@@ -104,3 +104,8 @@
 - **Personaggi:** online si controlla che esistano davvero. Il server dell'app Mac controlla solo la forma, perché non conosce quelli arrivati dopo con gli aggiornamenti; il telefono sostituisce ciò che non conosce.
 - **Telefono:** `src/pad/accesso.js` crea le sue schermate da solo ed esporta `openRegister`, `openLogin`, `current`, `save` e `logout`.
 - **Per provare:** `npm run dev`, oppure `SGOMMA_PROFILI=/percorso/profili.json npm run serve`. Senza quella variabile i profili restano in memoria.
+
+## Ingresso del telefono con i profili
+- **Schermate** (`src/pad/ingresso.js`): prima schermata (Accedi, Registrati), home (Profilo, Impostazioni, Single player, Multiplayer). `profilo.js` è la personalizzazione. Niente ospiti: chi arriva dal QR senza profilo si registra, accede e poi entra in quella partita.
+- **Registrazione, lista e PIN** stanno in `src/pad/accesso.js`: vedi sopra.
+- **Demo:** `public/demo.mp4`, 8 secondi senza audio. Non entra nel pacchetto di aggiornamento, perché le app installate rifiutano i video: lì si vede la foto.
