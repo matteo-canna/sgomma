@@ -12,7 +12,7 @@ const { version } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 
 fs.rmSync(path.join(from, 'aggiornamento'), { recursive: true, force: true }); // copiato da public: il pacchetto non contiene se stesso
 fs.writeFileSync(path.join(from, 'versione.json'), JSON.stringify({ version }));
 const files = {};
-for (const name of fs.readdirSync(from, { recursive: true }).sort()) { const f = path.join(from, name); if (fs.statSync(f).isFile() && !path.basename(f).startsWith('.') && !name.endsWith('.mp4')) /* le app installate rifiutano i video: il telefono mostra la foto */ files[name] = fs.readFileSync(f).toString('base64'); }
+for (const name of fs.readdirSync(from, { recursive: true }).sort()) { const f = path.join(from, name); if (fs.statSync(f).isFile() && !path.basename(f).startsWith('.') && !/\.mp[34]$/.test(name)) /* le app installate rifiutano video e audio: la sigla la prendono dal sito */ files[name] = fs.readFileSync(f).toString('base64'); }
 const data = gzipSync(JSON.stringify(files), { level: 9 }), sha256 = createHash('sha256').update(data).digest('hex'), file = `sgomma-${version}-${sha256.slice(0, 8)}.pacchetto`;
 // Cloudflare rifiuta i file oltre 25 MiB: meglio fermarsi qui che a pubblicazione iniziata.
 const LIMIT = 25 * 1024 * 1024;
