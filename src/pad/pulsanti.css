@@ -1,0 +1,20 @@
+/* I pulsanti del telefono: targhe gialle da corsa, inclinate, con il bordo bianco e la bandiera a scacchi consumata a destra.
+   Restano com'erano le scritte in alto (Profilo, Impostazioni, freccia) e le liste. Il disegno sta in ::before, gli scacchi in ::after: il testo non si deforma. */
+:is(.go,.slab):not(:where(#home nav *,#match > header *)) { overflow:visible; justify-content:flex-start; padding-inline:24px 16px; white-space:nowrap; background:none; box-shadow:none; color:#0b0b0b; font-style:italic; font-weight:800; font-stretch:122%; letter-spacing:-.01em; text-align:left; }
+:is(.go,.slab):not(:where(#home nav *,#match > header *))::before { content:''; position:absolute; z-index:-2; inset:0 5px; border-radius:4px 13px 9px 4px; background:linear-gradient(180deg,#ffe94a,#ffd400 45%,#ffb300); box-shadow:inset -2px 5px 0 #fff,0 6px 18px rgb(0 0 0/.35); transform:skewX(-7deg); }
+:is(.go,.slab):not(:where(#home nav *,#match > header *))::after { inset:5px 7px 0 auto; width:min(42%,110px); transform:skewX(-7deg); transition:none; border-radius:0 9px 8px 0; opacity:.3; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 0 106 60'%3E%3Cpath fill-rule='evenodd' d='M0 0h20v20h-20zM8 14l1 2l5 1l0-2zM9 14l1 1l3 1l0-1zM13 9l1 3l5 1l0-3zM10 13l1 1l3 1l0-1zM8 5l1 1l3 1l0-1zM9 13l1 3l2 1l0-3zM7 8l1 3l3 1l0-3zM1 14l1 1l2 1l0-1zM0 40h20v20h-20zM1 44l1 3l3 1l0-3zM1 53l1 2l5 1l0-2zM8 50l1 3l3 1l0-3zM4 51l1 2l4 1l0-2zM1 51l1 2l2 1l0-2zM11 45l1 3l5 1l0-3zM14 42l1 2l4 1l0-2zM13 44l1 1l4 1l0-1zM-4 37l2 1l1 2l-3-1zM-3 26l2 1l1 2l-3-1zM-3 55l2 1l1 2l-3-1zM3 25l2 1l1 2l-3-1zM-4 2l2 1l1 2l-3-1zM20 20h20v20h-20zM34 31l1 1l2 1l0-1zM24 35l1 2l2 1l0-2zM27 32l1 2l5 1l0-2zM22 30l1 3l3 1l0-3zM25 26l1 2l2 1l0-2zM24 1l2 1l1 2l-3-1zM27 49l2 1l1 2l-3-1zM17 9l2 1l1 2l-3-1zM21 46l2 1l1 2l-3-1zM40 0h20v20h-20zM42 1l1 2l2 1l0-2zM53 8l1 3l3 1l0-3zM40 40h20v20h-20zM49 44l1 3l5 1l0-3zM44 52l1 2l3 1l0-2zM46 8l2 1l1 2l-3-1zM46 27l2 1l1 2l-3-1zM40 1l2 1l1 2l-3-1zM60 20h20v20h-20zM80 0h20v20h-20zM80 40h20v20h-20z'/%3E%3C/svg%3E") 100% 0/auto 100% no-repeat; }
+:is(.go,.slab):not(:where(#home nav *,#match > header *)):active:not(:disabled)::after { transform:skewX(-7deg); }
+:is(.go,.slab):not(:where(#home nav *,#match > header *)):active:not(:disabled)::before { filter:brightness(.88); }
+:is(.go,.slab):disabled { opacity:.5; } :is(.go,.slab) small { color:inherit; font-weight:600; }
+
+/* Quelli piccoli: scritta al centro, senza scacchi, che non ci starebbero. */
+:is(#toHome,#prefsClose,#menu,#school,#mix,#prizes,#clip,#card,#skip,#bar .slab,.foot .slab:not(:only-child),#tuned):not(:where(#match > header *)) { justify-content:center; padding-inline:18px; text-align:center; font-stretch:108%; }
+:is(#toHome,#prefsClose,#menu,#school,#mix,#prizes,#clip,#card,#skip,#bar .slab,.foot .slab:not(:only-child),#tuned)::after { content:none; }
+/* Chi si è già segnato pronto: la targa si spegne e resta il filo verde. */
+#match .foot .on { color:var(--t); } #match .foot .on::before { background:rgb(127 224 160/.14); box-shadow:inset 0 0 0 1px #7fe0a0; } #match .foot .on::after { content:none; }
+
+/* La prima pagina: i pulsanti stanno a metà schermo. */
+#start0 { position:relative; } #start0 .slab { min-height:62px; font-size:22px; }
+#start0 .doors { position:absolute; left:var(--pad); right:var(--padr); top:50%; margin:0; gap:16px; translate:0 -50%; }
+@media (orientation:landscape) and (max-height:520px) { #start0 .doors { left:0; right:0; width:min(420px,60vw); margin-inline:auto; gap:12px; } #start0 .slab { min-height:50px; font-size:20px; } #start0 { display:block; } #start0 .lead { max-width:none; margin-top:6px; font-size:17px; } }
+@media (max-height:700px) and (orientation:portrait) { #start0 .slab { min-height:56px; } }

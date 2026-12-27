@@ -1,5 +1,6 @@
 import { fonts } from '../caratteri.js';
 import './telefono.css';
+import './pulsanti.css';
 import { drawing } from '../tracciati.js';
 import { ITEMS } from '../art.js';
 import { FACES } from '../volti.js';
