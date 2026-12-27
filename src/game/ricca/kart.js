@@ -5,13 +5,13 @@ import { CHARS } from '../characters.js';
 import { CLOCK, enrich, put, std, tint } from './base.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { stickerSvg } from '../../garage.js';
-import { DARK, fuse, lighten, load, model, painted, piece } from './modelli.js';
-import { hue } from '../../colori.js';
+import { DARK, fuse, lighten, load, model, painted, painted9, piece } from './modelli.js';
+import { hue, teamOf } from '../../colori.js';
 
 /** Il kart di serie è «classico», che si scarica dal sito; le carrozzerie del garage montano ancora il telaio «kart». Finché classico non è arrivato si corre con quello. */
-const chassisOf = (look) => (look?.body || !model('classico') ? 'kart' : 'classico'), PATIENCE = 1500;
+const chassisOf = (look) => (teamOf(look?.color) && model('monoposto') ? 'monoposto' : look?.body || !model('classico') ? 'kart' : 'classico'), PATIENCE = 1500;
 /** Gli atlanti che servono a vestire questi kart: { char, look }. */
-export const wardrobe = (karts) => [...new Set(['kart', ...karts.flatMap(({ char, look }) => [char, look?.body, look?.hat && 'cappelli'])].filter(Boolean))];
+export const wardrobe = (karts) => [...new Set(['kart', ...karts.flatMap(({ char, look }) => [char, teamOf(look?.color) ? 'monoposto' : look?.body, look?.hat && 'cappelli'])].filter(Boolean))];
 export const dressReady = (karts) => Promise.all([...wardrobe(karts).map(load), karts.some((k) => !k.look?.body) && !model('classico') && Promise.race([load('classico'), new Promise((r) => setTimeout(r, PATIENCE))])]);
 /** La rana ha gli occhi in cima alla testa: il cappello sta dietro, più piccolo. */
 const FIT = { rana: { y: 0.2, z: -0.2, s: 0.78 }, squalo: { y: 0.1, z: 0.12, s: 0.8 }, unicorno: { y: 0.05, z: -0.05, s: 0.97 } };
@@ -32,8 +32,11 @@ const frames = {}, lights = {};
 const chassis = (base) => frames[base] ??= fuse([model(base).parts.Scocca, model(base).parts.Motore]);
 /** Fari: metà distanza, altezza, avanti, raggio, spessore. Le carrozzerie del garage hanno i loro. */
 const HEAD = { kart: [0.37, 0.57, 1.985, 0.1, 0.06], classico: [0.325, 0.545, 2.05, 0.066, 0.03] };
+/** La monoposto: ruote [mezza carreggiata, avanti, altezza, larghezza, grandezza], testa del pilota, volante, targa, scarico. */
+const MONO = { wheels: [[1.06, 1.95, 0.48, 0.8, 1], [1.03, -1.75, 0.49, 1.12, 1.02]], head: [0.62, 0.02, -0.06], sw: [0.88, 0.36, -0.5], tag: [1.13, -2.95, 0.6], jet: [0.0, 0.64, -2.5] };
 /** Fari e fanalini in un solo pezzo, più accesi del bianco: fanno scattare il bagliore. */
 const lamps = (garage, base) => {
+  if (base === 'monoposto') return new THREE.Mesh(lights.mono ??= mergeGeometries([tint(new THREE.BoxGeometry(0.11, 0.13, 0.03).translate(0, 0.47, -2.5), (q, c) => c.setRGB(2.9, 0.08, 0.06)), ...[1, -1].map((s) => tint(new THREE.BoxGeometry(0.014, 0.24, 0.012).translate(0.673 * s, 1.06, -2.994), (q, c) => c.setRGB(2.4, 0.08, 0.06)))]), GLOW);
   const key = garage ? 'garage' : base, at = garage ? null : HEAD[base]; if (!lights[key]) {
     const list = []; for (const s of [1, -1]) { list.push(tint(new THREE.BoxGeometry(0.3, 0.11, 0.05).translate(0.78 * s, 0.58, -1.965), (q, c) => c.setRGB(2.6, 0.09, 0.07))); if (at) list.push(tint(new THREE.SphereGeometry(1, 14, 10).scale(at[3], at[3], at[4]).translate(at[0] * s, at[1], at[2]), (q, c) => c.setRGB(1.9, 1.75, 1.35))); }
     lights[key] = mergeGeometries(list);
@@ -92,8 +95,8 @@ export function torch(k) {
       fragmentShader: 'varying vec2 p; uniform float uT; void main(){ float a=max(0.,1.-dot(p,p)); gl_FragColor=vec4(vec3(1.,.36,.07)*a*a*(.42+.07*sin(uT*53.)),1.); }' }),
   };
   for (const f of k.flames) k.body.remove(f);
-  k.flames = [1, -1].map((s) => { const f = put(fire.jet, fire.hot, 0.5 * s, 0.99, -2.06, [-Math.PI / 2 - 0.12, 0, 0]); k.body.add(f); return f; });
-  const g = put(fire.pool, fire.warm, 0, 0.02, -3); k.shadow.add(g); k.flames.push(g); // appesa all'ombra: resta a terra anche nei salti
+  k.flames = [1, -1].map((s) => { const f = put(fire.jet, fire.hot, k.jet ? 0.1 * s : 0.5 * s, k.jet ? k.jet[1] : 0.99, k.jet ? k.jet[2] : -2.06, [-Math.PI / 2 - 0.12, 0, 0]); k.body.add(f); return f; });
+  const g = put(fire.pool, fire.warm, 0, 0.02, k.jet ? -2.6 : -3); k.shadow.add(g); k.flames.push(g); // appesa all'ombra: resta a terra anche nei salti
   for (const f of k.flames) f.visible = false;
 }
 
@@ -121,15 +124,15 @@ export function ghost(k) {
 export function dress(k, id, look = {}) {
   k.shadow.material.opacity = 0.55;
   const driver = model(id), base = chassisOf(look); if (!model(base) || !driver) return enrich(k);
-  const suit = look.body ? model(look.body) : null, hats = look.hat ? model('cappelli') : null, garage = suit?.parts.Scocca;
-  const c = hue(id, look.color), metal = painted(c.color, false, base), { parts, plain: fur } = driver, own = model(base).parts;
+  if (chassisOf(look) === 'monoposto') look = { ...look, body: null, sticker: null }; const suit = look.body ? model(look.body) : null, hats = look.hat ? model('cappelli') : null, garage = suit?.parts.Scocca;
+  const c = hue(id, look.color), mono = base === 'monoposto', team = mono ? teamOf(look.color) : null, metal = mono ? painted9(team) : painted(c.color, false, base), { parts, plain: fur } = driver, own = model(base).parts;
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
-  const glow = lamps(garage, base), tag = add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, 0.68, -1.912, [0, Math.PI, 0]));
-  k.body.add(add(piece(garage ? own.Motore : chassis(base), metal, NEAR), true), add(piece(parts.Corpo, fur, NEAR), true), glow, tag);
+  const glow = lamps(garage, base), tag = add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, mono ? MONO.tag[0] : 0.68, mono ? MONO.tag[1] : -1.912, [mono ? 0.25 : 0, Math.PI, 0])); if (mono) tag.scale.setScalar(MONO.tag[2]);
+  k.body.add(add(piece(garage ? own.Motore : chassis(base), metal, NEAR), true), glow, tag); if (!mono) k.body.add(add(piece(parts.Corpo, fur, NEAR), true)); // nella monoposto il pilota è scolpito con la tuta
   if (garage) k.body.add(add(piece(garage, painted(c.color, false, look.body), NEAR), true));
   if (look.sticker) for (const g of [...fender, nose(garage ? look.body : base, garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
-  k.sw = new THREE.Group(); k.sw.position.set(0, 1.05, 0.5); k.sw.rotation.x = -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));
+  k.sw = new THREE.Group(); k.sw.position.set(0, mono ? MONO.sw[0] : 1.05, mono ? MONO.sw[1] : 0.5); k.sw.rotation.x = mono ? MONO.sw[2] : -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));
   k.head = new THREE.Group(); k.head.position.set(0, 1.86, -0.25); k.head.add(add(piece(parts.Testa, fur, NEAR), true)); k.lids = lids(id); k.head.add(k.lids); k.blink = 1 + Math.random() * 3;
   k.look = 0; k.mood = 'calmo'; k.feel = (mood, dt, side = 0) => { // occhi che si stringono, si chiudono, si voltano verso chi passa
     k.blink -= dt; if (k.blink < -0.13) k.blink = 1.6 + Math.random() * 3.4; const to = k.blink < 0 ? 1.5 : MOODS[mood] ?? 0, f = 1 - Math.exp(-dt * (k.blink < 0 || mood === 'botta' ? 38 : 13)); k.lids.rotation.x += (to - 0.55 - k.lids.rotation.x) * f; k.lids.visible = k.lids.rotation.x > -0.5; k.look += (side - k.look) * (1 - Math.exp(-dt * 7)); k.mood = mood;
@@ -140,16 +143,17 @@ export function dress(k, id, look = {}) {
     if (look.hat === 'elica') { k.prop = piece(hats.parts.Elica, felt, NEAR, 0, 0.95, 0); worn.add(k.prop); }
     if (fit) { worn.position.set(0, fit.y, fit.z); worn.scale.setScalar(fit.s); } k.head.add(worn);
   }
-  k.tail = null; if (parts.Coda) { k.tail = new THREE.Group(); k.tail.position.set(0.3, 0.98, -0.95); k.tail.rotation.y = -0.75; k.tail.add(add(piece(parts.Coda, fur, NEAR), true)); k.body.add(k.tail); }
-  k.scarf = [0, 1].map((i) => { const g = new THREE.Group(); g.position.set(-0.1 - i * 0.12, 1.49, -0.64); g.add(add(piece(parts.Sciarpa, fur, NEAR, 0, 0, 0, [0, i ? 0.25 : -0.1, 0]))); g.scale.setScalar(1 - i * 0.14); return g; });
-  k.body.add(k.sw, k.head, ...k.scarf);
+  k.tail = null; if (parts.Coda && !mono) { k.tail = new THREE.Group(); k.tail.position.set(0.3, 0.98, -0.95); k.tail.rotation.y = -0.75; k.tail.add(add(piece(parts.Coda, fur, NEAR), true)); k.body.add(k.tail); }
+  k.scarf = (mono ? [] : [0, 1]).map((i) => { const g = new THREE.Group(); g.position.set(-0.1 - i * 0.12, 1.49, -0.64); g.add(add(piece(parts.Sciarpa, fur, NEAR, 0, 0, 0, [0, i ? 0.25 : -0.1, 0]))); g.scale.setScalar(1 - i * 0.14); return g; });
+  const crew = new THREE.Group(); crew.add(k.head); if (mono) { crew.scale.setScalar(MONO.head[0]); crew.position.set(0, MONO.head[1], MONO.head[2]); } k.body.add(k.sw, crew, ...k.scarf); k.shadow.scale.z = mono ? 1.35 : 1;
   // Le quattro ruote sono un disegno solo: `roll` ne aggiorna le posizioni a ogni fotogramma.
-  const rim = own.Ruota, four = new THREE.InstancedMesh(rim, painted(c.color, true, base), 4); four.customDepthMaterial = DARK.plain; lighten(four, NEAR); four.frustumCulled = false; four.castShadow = four.receiveShadow = true; four.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  for (const [x, z] of [[1, 1.2], [-1, 1.2], [1.08, -1.1], [-1.08, -1.1]]) { const w = new THREE.Object3D(), back = z < 0; w.position.set(x, back ? 0.47 : 0.43, z); if (back) w.scale.setScalar(1.09); w.spin = new THREE.Object3D(); w.front = !back; w.y0 = w.position.y; k.wheels.push(w); }
+  const rim = own.Ruota, four = new THREE.InstancedMesh(rim, mono ? painted9(team, true) : painted(c.color, true, base), 4); four.customDepthMaterial = DARK.plain; lighten(four, NEAR); four.frustumCulled = false; four.castShadow = four.receiveShadow = true; four.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  if (mono) for (const [i, [x, z, y, wide, big]] of MONO.wheels.entries()) for (const s of [1, -1]) { const w = new THREE.Object3D(); w.position.set(x * s, y, z); w.scale.set(wide, big, big); w.spin = new THREE.Object3D(); w.front = !i; w.y0 = y; k.wheels.push(w); }
+  else for (const [x, z] of [[1, 1.2], [-1, 1.2], [1.08, -1.1], [-1.08, -1.1]]) { const w = new THREE.Object3D(), back = z < 0; w.position.set(x, back ? 0.47 : 0.43, z); if (back) w.scale.setScalar(1.09); w.spin = new THREE.Object3D(); w.front = !back; w.y0 = w.position.y; k.wheels.push(w); }
   const m = new THREE.Matrix4();
   k.roll = () => { k.wheels.forEach((w, i) => { w.updateMatrix(); w.spin.updateMatrix(); four.setMatrixAt(i, m.multiplyMatrices(w.matrix, w.spin.matrix)); }); four.instanceMatrix.needsUpdate = true; }; k.roll(); k.add(four);
   // Fiamme a due strati, abbastanza accese da far scattare il bagliore.
-  k.flames = [1, -1].flatMap((s) => flameGeo.map((g, i) => { const f = put(g, flameMat[i], 0.5 * s, 0.99, -2.08, [-Math.PI / 2 - 0.2, 0, 0]); f.visible = false; k.body.add(f); return f; }));
+  k.jet = mono ? MONO.jet : null; k.flames = [1, -1].flatMap((s) => flameGeo.map((g, i) => { const f = put(g, flameMat[i], 0.5 * s, 0.99, -2.08, [-Math.PI / 2 - 0.2, 0, 0]); f.visible = false; k.body.add(f); return f; }));
   k.trifles = [k.sw, k.lids, ...k.scarf]; k.specks = [glow, tag]; // dettagli che nei riquadri piccoli si vedono solo da vicino
   k.rich = true; return k;
 }

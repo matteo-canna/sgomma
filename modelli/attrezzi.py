@@ -143,6 +143,20 @@ def spread(a, times=10):
         for d, x in ((1, 0), (-1, 0), (1, 1), (-1, 1)): v = np.roll(w, d, x); t += np.roll(a[..., :3], d, x) * v[..., None]; n += v
         new = (w == 0) & (n > 0); a[new, :3] = t[new] / n[new, None]; a[new, 3] = 1
     return a.reshape(-1, 4)
+ZONES = {}  # materiale -> numero della zona della livrea (1-9), oppure un'uscita di nodi che la calcola
+def zones(atlas, jobs, everything):
+    """Una quarta immagine, senza perdita: per ogni punto, a quale parte della livrea appartiene (valore * 25). Il gioco la legge e mette il colore della squadra."""
+    im = bpy.data.images.new(atlas + '-zon', SIZE, SIZE, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.generated_color = (0, 0, 0, 0); S.cycles.samples = 1
+    for name, d in MATS.items():
+        t = d['m'].node_tree; v = ZONES.get(name, 0); [t.links.remove(l) for l in list(d['em'].inputs[0].links)]
+        if hasattr(v, 'links'): t.links.new(v, d['em'].inputs[0])
+        else: d['em'].inputs[0].default_value = (v / 10, v / 10, v / 10, 1)
+        t.links.new(d['em'].outputs[0], d['out']); d['tex'].image = im; t.nodes.active = d['tex']
+    for low, high, _, near in jobs:
+        [setattr(o, 'hide_render', o not in (low, high)) for o in everything]; bpy.ops.object.select_all(action='DESELECT'); low.select_set(True); (high and high.select_set(True)); bpy.context.view_layer.objects.active = low; bpy.context.view_layer.update()
+        bpy.ops.object.bake(type='EMIT', use_clear=False, use_selected_to_active=bool(high), cage_extrusion=low.get('gabbia', 0.022), max_ray_distance=low.get('gabbia', 0.022) * 2.7, margin=0)
+    a = np.empty(SIZE * SIZE * 4, np.float32); im.pixels.foreach_get(a); a = spread(a, 6).reshape(SIZE, SIZE, 4)[::2, ::2] if SIZE > 1024 else spread(a, 6).reshape(SIZE, SIZE, 4); n = len(a); z = np.round(a[..., 0] * 10) * 25 / 255; out = bpy.data.images.new(atlas + '-zone', n, n); out.colorspace_settings.name = 'Non-Color'
+    out.pixels.foreach_set(np.stack([z, z, z, np.ones_like(z)], -1).astype(np.float32).ravel()); S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.color_mode = 'RGB'; S.render.image_settings.quality = 100; S.view_settings.view_transform = 'Raw'; out.save_render(os.path.join(OUT, f'{atlas}-livrea.webp'), scene=S); say(atlas, 'livrea', sorted(set(np.round(z * 255 / 25).astype(int).ravel().tolist())))
 def triangles():
     for o, high, *_ in JOBS:
         if 'tinta' not in o.data.color_attributes: a = o.data.color_attributes.new('tinta', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.ones(len(o.data.vertices) * 4, np.float32))
@@ -166,6 +180,7 @@ def stamp(atlas):
             bpy.context.view_layer.objects.active = low; s2a = bool(high) and kind != 'ao'; low.hide_render = False; bpy.context.view_layer.update()
             if high and kind == 'ao': high.select_set(False); high.hide_render = True
             bpy.ops.object.bake(type=call, use_clear=False, use_selected_to_active=s2a, cage_extrusion=low.get('gabbia', 0.022), max_ray_distance=low.get('gabbia', 0.022) * 2.7, normal_space='TANGENT', margin=0); check(low, im, kind)
+    if ZONES: zones(atlas, jobs, everything)
     px = {k: np.empty(SIZE * SIZE * 4, np.float32) for k in img}; [img[k].pixels.foreach_get(px[k]) for k in img]; P = {k: spread(v) for k, v in px.items()}; P['nor'][P['nor'][:, 3] == 0, :3] = (0.5, 0.5, 1)
     ao = np.clip(P['ao'][:, :1], 0, 1); c = np.clip(P['col'][:, :3] * (0.3 + 0.7 * ao), 0, 1); srgb = np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
     for name, data, small in (('colore', srgb, 1), ('materia', P['orm'][:, :3], 1 if FINE else 2), ('rilievo', P['nor'][:, :3], 1)):

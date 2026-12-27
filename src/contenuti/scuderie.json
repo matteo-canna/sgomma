@@ -1,0 +1,13 @@
+[
+ { "id": "papaya", "nome": "Papaya", "c": ["#ff8000", "#ff8000", "#1b1d22", "#ff8000", "#ff8000", "#47c7fc", "#17191d", "#ff8000", "#17191d"] },
+ { "id": "argento", "nome": "Freccia d'argento", "c": ["#c3cad0", "#111316", "#111316", "#c3cad0", "#111316", "#27f4d2", "#111316", "#27f4d2", "#c3cad0"], "hud": "#27d3b8" },
+ { "id": "blunotte", "nome": "Blu notte", "c": ["#18306f", "#18306f", "#18306f", "#d8232a", "#18306f", "#ffc906", "#0e1936", "#d8232a", "#ffc906"], "hud": "#2c4fb0" },
+ { "id": "rossa", "nome": "Rossa", "c": ["#e2101c", "#e2101c", "#f6f6f4", "#e2101c", "#e2101c", "#ffd21f", "#17191d", "#e2101c", "#17191d"] },
+ { "id": "cobalto", "nome": "Blu cobalto", "c": ["#1450e4", "#5cb4ff", "#f4f6fa", "#f4f6fa", "#f4f6fa", "#d3202a", "#111316", "#1450e4", "#111316"], "hud": "#5cb4ff" },
+ { "id": "bianca", "nome": "Bianca e blu", "c": ["#f5f6fa", "#f5f6fa", "#f5f6fa", "#1f4fe0", "#1f4fe0", "#1f4fe0", "#111316", "#1f4fe0", "#1f4fe0"], "hud": "#c9d6ff" },
+ { "id": "verde", "nome": "Verde corsa", "c": ["#005a4e", "#005a4e", "#005a4e", "#005a4e", "#005a4e", "#cedc00", "#111316", "#cedc00", "#cedc00"], "hud": "#0a8a76" },
+ { "id": "biancorossa", "nome": "Bianca e rossa", "c": ["#f4f4f2", "#e6002b", "#f4f4f2", "#e6002b", "#17191d", "#e6002b", "#17191d", "#e6002b", "#17191d"], "hud": "#ff8f9f" },
+ { "id": "titanio", "nome": "Titanio", "c": ["#b9bec3", "#b9bec3", "#17191d", "#b9bec3", "#f50537", "#f50537", "#17191d", "#f50537", "#17191d"], "hud": "#aab0b6" },
+ { "id": "azzurra", "nome": "Azzurra e rosa", "c": ["#0a78e0", "#ff87bc", "#0a78e0", "#ff87bc", "#ff87bc", "#111316", "#111316", "#ff87bc", "#111316"], "hud": "#ff87bc" },
+ { "id": "bianconera", "nome": "Bianca e nera", "c": ["#f2f2f0", "#17191d", "#17191d", "#17191d", "#f2f2f0", "#b9bec6", "#111316", "#f2f2f0", "#b9bec6"], "hud": "#f2f2f0" }
+]

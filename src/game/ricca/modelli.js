@@ -26,10 +26,11 @@ function shape({ size, l, p, n, u, i }) {
 async function read(id) {
   const far = isFar(id) ? await openWorld(id) : null, at = (name) => (far ? URL.createObjectURL(new Blob([far[name]], { type: 'image/webp' })) : url(name));
   const tex = async (kind, srgb) => { const from = at(`${id}-${kind}.webp`), t = await insist(() => images.loadAsync(from)); if (far) URL.revokeObjectURL(from); t.flipY = false; t.anisotropy = 8; t.userData.atlas = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const [g, map, stuff, normalMap] = await Promise.all([far ? far[`${id}.gz.json`] : insist(() => fetch(url(`${id}.gz.json`)).then((r) => { if (!r.ok) throw new Error(`risposta ${r.status}`); return r.arrayBuffer(); })), tex('colore', true), tex('materia'), tex('rilievo')]);
+  const [livery, g, map, stuff, normalMap] = await Promise.all([far?.[`${id}-livrea.webp`] ? tex('livrea') : null, far ? far[`${id}.gz.json`] : insist(() => fetch(url(`${id}.gz.json`)).then((r) => { if (!r.ok) throw new Error(`risposta ${r.status}`); return r.arrayBuffer(); })), tex('colore', true), tex('materia'), tex('rilievo')]);
   // Le coordinate della texture sono capovolte rispetto a quelle di three: il rilievo va girato con loro.
   const skin = { map, roughnessMap: stuff, metalnessMap: stuff, normalMap, normalScale: new THREE.Vector2(1, -1), roughness: 1, metalness: 1 };
-  return { parts: Object.fromEntries(Object.entries(unpack(gunzipSync(new Uint8Array(g)))).map(([name, s]) => [name, shape(s)])), skin, plain: rimmed(new THREE.MeshStandardMaterial(skin)) };
+  if (livery) { livery.magFilter = livery.minFilter = THREE.NearestFilter; livery.generateMipmaps = false; livery.anisotropy = 1; livery.needsUpdate = true; } // numeri di zona: non si sfumano
+  return { livery, parts: Object.fromEntries(Object.entries(unpack(gunzipSync(new Uint8Array(g)))).map(([name, s]) => [name, shape(s)])), skin, plain: rimmed(new THREE.MeshStandardMaterial(skin)) };
 }
 
 /** Più pezzi fermi in uno solo, tenendo separate la versione vicina e quella lontana. */
@@ -58,6 +59,15 @@ export function painted(color, many = false, of = 'kart') {
     const { skin } = model(of), m = new THREE.MeshPhysicalMaterial({ ...skin, clearcoat: 0.8, clearcoatRoughness: 0.1, clearcoatMap: skin.roughnessMap }), tone = { value: new THREE.Color(color) };
     m.onBeforeCompile = (s) => { s.uniforms.tone = tone; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tone;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.), tone, texture2D(roughnessMap, vRoughnessMapUv).r);'); };
     m.customProgramCacheKey = () => 'vernice'; paints.set(key, rimmed(m));
+  }
+  return paints.get(key);
+}
+/** Monoposto con i colori della scuderia: una quarta immagine dice la zona di ogni punto. I bordi si sfumano qui, fra i quattro punti vicini. */
+export function painted9(team, many = false, of = 'monoposto') {
+  const key = `${team.id}|${many}|${of}`; if (!paints.has(key)) {
+    const { skin, livery } = model(of), m = new THREE.MeshPhysicalMaterial({ ...skin, clearcoat: 0.9, clearcoatRoughness: 0.07, clearcoatMap: skin.roughnessMap }), zones = { value: team.c.map((c) => new THREE.Color(c)) };
+    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { zones, livery: { value: livery } }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 zones[9]; uniform sampler2D livery; vec3 zoneAt(vec2 p){ int z=int(texture2D(livery,(floor(p)+.5)/vec2(textureSize(livery,0))).r*10.2+.5); return z<1?vec3(1.):zones[min(z,9)-1]; }').replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 q=vMapUv*vec2(textureSize(livery,0))-.5,f=fract(q); vec3 c=mix(mix(zoneAt(q),zoneAt(q+vec2(1.,0.)),f.x),mix(zoneAt(q+vec2(0.,1.)),zoneAt(q+vec2(1.,1.)),f.x),f.y); diffuseColor.rgb*=c; }'); };
+    m.customProgramCacheKey = () => 'livrea'; paints.set(key, rimmed(m));
   }
   return paints.get(key);
 }

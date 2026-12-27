@@ -104,6 +104,11 @@
   "size": 739919,
   "sha256": "cc51e62f4fef3dcac080c5e90ef73dc4f8fc854d8821c662bec685ddd65d2ef3"
  },
+ "monoposto": {
+  "file": "monoposto-06a2b95c.pezzo",
+  "size": 899665,
+  "sha256": "06a2b95cbbca3b4c1dee93f6538ded3c61147c0d8a98b6b05b5524164413745e"
+ },
  "mucca": {
   "file": "mucca-c568e3ee.pezzo",
   "size": 473961,
