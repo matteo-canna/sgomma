@@ -38,7 +38,7 @@ import { cleanLook, randomLook } from './garage.js';
 import { directHost } from './direct.js';
 import { img } from './img.js';
 import { macPrint, makeReset } from './azzera.js';
-import { FAMILIES, STEPS as PATH, leading, lengths, pickMaps, planetById, toggleMap } from './game/pianeti.js';
+import { FAMILIES, STEPS as PATH, allMaps, leading, planetById, toggleMap } from './game/pianeti.js';
 import { makeParty } from './partita.js';
 import { twinRoom, twoRooms } from './doppia.js';
 import { connect, randomCode } from './net.js';
@@ -100,7 +100,7 @@ function setChaos(n) { if (!free()) return; chaos = n % CHAOS.length; ls('sgomma
 function shuffle() { if (!free() || cupOn()) return; const ps = seated().filter((p) => p.on).sort(() => Math.random() - 0.5); ps.forEach((p, i) => { p.side = i % 2; }); newNames(); play('squadra', 'use'); refresh(); }
 const cupOn = () => !!cup && !cupDone(cup), isGp = () => !!cup?.plan?.gp;
 // I passi prima di una partita: scelta, pianeti, pronti; « classica » è la sala con il voto della pista. Li cambiano solo il Mac e il primo telefono collegato.
-let stage = 'scelta', gp = null, macVote = null; // gp = { p: pianeta, l: mappe in ordine, io: scelte a mano }; macVote = il voto dato dal Mac
+let stage = 'scelta', gp = null, macVote = null; // gp = { p: pianeta, l: mappe che si corrono }; macVote = il voto dato dal Mac
 const topPlanet = () => leading([...seated().filter((p) => p.on).map((p) => p.planet), macVote], captain()?.planet ?? macVote);
 function goStep(k) {
   if (phase !== 'lobby' || starting || !PATH.includes(k) || (k === 'pronti' && !gp)) return; if (k === 'scelta') { macVote = null; for (const p of players.values()) p.planet = null; }
@@ -111,11 +111,11 @@ function choose(k) {
   if (phase !== 'lobby') return; if (k === 'gp') { if (mode !== 'gara') setMode('gara'); return goStep('pianeti'); } const list = FAMILIES[k] ?? (MODES[k] ? [k] : null); if (!list) return;
   if (!list.includes(mode)) setMode(list[0]); goStep('classica');
 }
-function plan(n) { gp.l = n ? pickMaps(planetById(gp.p), n, played) : []; gp.io = !n; }
-function confirmPlanet() { const id = topPlanet(); if (phase !== 'lobby' || stage !== 'pianeti' || !id) return; gp = { p: id, l: [], io: false }; plan(lengths(planetById(id))[0]); goStep('pronti'); }
-/** 4, 8 o tutte: le pesca il gioco, e ritoccando il tasto si ripescano. Zero: si parte da niente e si scelgono a mano. */
-function setRaces(n) { if (phase !== 'lobby' || stage !== 'pronti' || starting || ![0, ...lengths(planetById(gp.p))].includes(n)) return; plan(n); play('conferma', 'votato'); refresh(); }
-function setMap(id) { if (phase !== 'lobby' || stage !== 'pronti' || starting) return; const l = toggleMap(planetById(gp.p), gp.l, id); if (l === gp.l) return; gp.l = l; gp.io = true; play('votato', 'use'); refresh(); }
+function confirmPlanet() { const id = topPlanet(); if (phase !== 'lobby' || stage !== 'pianeti' || !id) return; gp = { p: id, l: allMaps(planetById(id)) }; goStep('pronti'); }
+const choosing = () => phase === 'lobby' && stage === 'pronti' && !starting;
+function setMap(id) { if (!choosing() || !allMaps(planetById(gp.p)).includes(id)) return; gp.l = toggleMap(planetById(gp.p), gp.l, id); play('votato', 'use'); refresh(); }
+/** Togliere tutte le mappe serve a chi ne vuole poche: poi si tocca solo quelle. */
+function setMaps(all) { if (!choosing()) return; gp.l = all ? allMaps(planetById(gp.p)) : []; play('conferma', 'votato'); refresh(); }
 /** Il via: dalla pagina finale parte il GP; finito un GP si torna ai pianeti. */
 function go() {
   if (phase === 'end' && isGp() && !cupOn()) { demo(); return goStep('pianeti'); }
@@ -215,7 +215,7 @@ function onPad(pid, d, near = null) {
   else if (d?.t === 'kind' && p === captain()) choose(d.k);
   else if (d?.t === 'step' && p === captain()) { if (phase === 'end' && !cupOn()) demo(); goStep(d.k); }
   else if (d?.t === 'confirm' && p === captain()) confirmPlanet();
-  else if (d?.t === 'races' && p === captain()) setRaces(d.k);
+  else if (d?.t === 'maps' && p === captain()) setMaps(!!d.k);
   else if (d?.t === 'map' && p === captain()) setMap(d.k);
   else if (d?.t === 'start' && p === captain()) { if (d.cup) startRace(true, waiting.tornei[d.plan] ?? null); else go(); }
   else if (d?.t === 'school' && p === captain()) startSchool();
@@ -331,7 +331,7 @@ let turn = Promise.resolve(); const inTurn = (job) => { turn = turn.then(job).ca
 /** La sala si sposta sulla pista in testa ai voti: si vede subito dove si correrà. */
 let heading = null;
 function scenery() {
-  const count = tally(), top = Math.max(...Object.values(count)), best = TRACK_IDS.filter((id) => count[id] === top), id = planned()?.pista ?? (stage === 'pronti' ? (gp.io ? null : gp.l[0]) : top && best.length === 1 ? best[0] : null);
+  const count = tally(), top = Math.max(...Object.values(count)), best = TRACK_IDS.filter((id) => count[id] === top), id = planned()?.pista ?? (stage === 'pronti' ? null : top && best.length === 1 ? best[0] : null);
   if (phase !== 'lobby' || !id || id === track.base || heading) return; heading = id;
   scene.prepare(variant(trackById(id), '')).then(() => scene.ready(trackOf(id))).then(() => inTurn(async () => {
     if (phase === 'lobby') { await curtain.close(trackById(id).name); if (phase === 'lobby') { track = trackOf(id); gather(); setViews(); } await curtain.open(200); }
@@ -766,7 +766,7 @@ addEventListener('keydown', (e) => {
 // Il torneo libero usa la modalità scelta; quelli pronti hanno già piste e modalità.
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b></b><small></small>${t ? `<span>${t.gare.map((g) => `<i style="background-image:url(${img(g.pista)})">${{ gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stelle', pazza: 'Pazza', patata: 'Patata', calcio: 'Calcio' }[g.modo]}</i>`).join('')}</span>` : ''}`; b.querySelector('b').textContent = t?.nome ?? 'Torneo libero'; b.querySelector('small').textContent = t?.descrizione ?? `${CUP_RACES} gare nella modalità scelta, sulle piste che votate voi.`; b.onclick = () => startRace(true, t); return b; }));
 $('school').onclick = () => { unlock(); startSchool(); };
-const paintParty = makeParty($('party'), { kind: (k) => { unlock(); choose(k); }, step: goStep, vote(id) { if (stage !== 'pianeti') return; unlock(); macVote = macVote === id ? null : id; play('votato', 'use'); refresh(); }, confirm: confirmPlanet, races: setRaces, map: setMap, start: () => { unlock(); go(); }, school: () => { unlock(); startSchool(); }, cups: () => openSheet('cups'), season: () => $('seasonOpen').onclick() });
+const paintParty = makeParty($('party'), { kind: (k) => { unlock(); choose(k); }, step: goStep, vote(id) { if (stage !== 'pianeti') return; unlock(); macVote = macVote === id ? null : id; play('votato', 'use'); refresh(); }, confirm: confirmPlanet, maps: setMaps, map: setMap, start: () => { unlock(); go(); }, school: () => { unlock(); startSchool(); }, cups: () => openSheet('cups'), season: () => $('seasonOpen').onclick() });
 $('cupsClose').onclick = closeSheets;
 /** Il Campionato: classifica di sempre, record delle piste e titoli. */
 function paintSeason() {

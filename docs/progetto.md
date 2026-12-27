@@ -115,6 +115,6 @@
 - **Chi comanda:** `captain()`, il primo collegato fra chi ha un posto, più il Mac. Il controllo è sul Mac: i messaggi degli altri si ignorano.
 - **Pianeti:** `contenuti/pianeti.json` e `game/pianeti.js`. Un pianeta ha mappe, piloti e kart; se piloti e kart non sono scritti valgono tutti. Le caratteristiche delle mappe si leggono dalle piste vere, tranne i chilometri e la difficoltà, scritti a mano (i chilometri li controlla `test/pianeti.test.js`). **Piloti e kart di un pianeta per ora si contano soltanto:** limitare la scelta si farà col secondo pianeta.
 - **Voto:** vale anche quello del Mac. A pari merito decide chi comanda. Con un pianeta solo si può confermare senza voti.
-- **GP:** è un torneo con un programma (`cup.plan.gp`): mappe tutte diverse, prima quelle non corse di recente, oppure scelte a mano da chi comanda (`gp.io`, nell'ordine dei tocchi); sempre «Tutti contro tutti».
+- **GP:** è un torneo con un programma (`cup.plan.gp`): tutte le mappe del pianeta, nel suo ordine, tranne quelle tolte da chi comanda; sempre «Tutti contro tutti».
 - **Via:** chi comanda può partire anche se non tutti sono pronti, così un telefono in tasca non blocca la serata.
 - **Impostazioni e Profilo** ci sono sempre in alto a destra. Nelle Impostazioni chi comanda trova anche caos, computer e bravura. Dal Profilo si cambia anche il nome (`PUT /profili/io` con `name`): il server dentro le app Mac installate prima della 2.7 lo ignora, e senza internet resta il nome vecchio.

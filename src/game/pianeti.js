@@ -15,16 +15,10 @@ export function traits(m) {
 }
 export const danger = (m) => `Attenti a ${MOVER_NAMES[trackById(m.id).mover]}`;
 
-/** Quante gare può avere un GP su questo pianeta. */
-export const lengths = (p) => [4, 8].filter((n) => n < p.mappe.length).concat(p.mappe.length);
-/** Le mappe di un GP: tutte diverse, e prima quelle che non si corrono da più tempo. Con tutte, si segue l'ordine del pianeta. */
-export function pickMaps(p, n, recent = [], rng = Math.random) {
-  const ids = p.mappe.map((m) => m.id); if (n >= ids.length) return ids;
-  const age = (id) => recent.lastIndexOf(id), luck = new Map(ids.map((id) => [id, rng()])); // -1 = mai corsa di recente
-  return [...ids].sort((a, b) => age(a) - age(b) || luck.get(a) - luck.get(b)).slice(0, n);
-}
-/** Tocca una mappa: se non c'era va in fondo, se c'era si toglie e le altre scalano. */
-export const toggleMap = (p, list, id) => (list.includes(id) ? list.filter((x) => x !== id) : p.mappe.some((m) => m.id === id) ? [...list, id] : list);
+/** Un GP corre tutte le mappe del pianeta, dalla prima all'ultima. */
+export const allMaps = (p) => p.mappe.map((m) => m.id);
+/** Toglie o rimette una mappa; l'ordine resta quello del pianeta. */
+export const toggleMap = (p, list, id) => allMaps(p).filter((x) => (x === id) !== list.includes(x));
 /** Il pianeta in testa ai voti. A pari merito decide chi comanda; senza voti non c'è, tranne quando la scelta è una sola. */
 export function leading(votes, boss = null, ids = PLANETS.map((p) => p.id)) {
   if (ids.length === 1) return ids[0]; const n = ids.map((id) => votes.filter((v) => v === id).length), top = Math.max(...n); if (!top) return null;
