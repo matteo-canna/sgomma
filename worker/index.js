@@ -40,8 +40,9 @@ export class Room extends DurableObject {
     }
     if (conn.role === 'host') {
       if (!storedKey) await this.ctx.storage.put('key', conn.key);
+      if (conn.mac) await this.ctx.storage.put('mac', conn.mac);
       await this.ctx.storage.setAlarm(Date.now() + TTL);
-    }
+    } else this.ctx.waitUntil(this.played(conn.pid).catch(() => {}));
     const info = conn.role === 'host' ? { role: 'host' } : { role: 'pad', pid: conn.pid };
     this.ctx.acceptWebSocket(server, conn.role === 'host' ? ['host'] : ['pad', `pad:${conn.pid}`]);
     server.serializeAttachment(info);
@@ -49,6 +50,9 @@ export class Room extends DurableObject {
     onOpen(this.room, server, info);
     return new Response(null, { status: 101, webSocket: client });
   }
+
+  /** Dice ai profili su quale Mac sta giocando questo telefono. Se non riesce, si gioca lo stesso. */
+  async played(pid) { const mac = await this.ctx.storage.get('mac'); if (mac) await this.ctx.exports.Profiles.getByName('tutti').played(pid, mac); }
 
   webSocketMessage(ws, raw) {
     this.count(1);
@@ -91,6 +95,7 @@ export class Profiles extends DurableObject {
     list: (prefix) => [...this.ctx.storage.kv.list({ prefix })],
   }, { isChar: (id) => typeof id === 'string' && !!charById(id), cleanLook });
 
+  played(pid, mac) { return this.answer.played(pid, mac); }
   fetch(request) { return this.answer(request, request.headers.get('cf-connecting-ip') ?? ''); }
 }
 

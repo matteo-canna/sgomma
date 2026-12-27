@@ -31,3 +31,5 @@
 .accesso li span { display:block; padding:8px 0 5px; background:var(--c); border:3px solid var(--ink); border-radius:16px 16px 0 0; } .accesso li .volto { height:74px; margin:auto; } .accesso li b { display:block; padding:7px 6px 0; font:400 19px/1.15 'Lilita One',sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (orientation:landscape) and (max-height:520px) { .accesso.page:not(.list) { display:grid; grid-template-columns:36% minmax(0,1fr); } .accesso.page:not(.list):has(.foot) { grid-template-rows:1fr auto; } .accesso.page:not(.list) .stage { grid-row:1/-1; height:100%; } .accesso.page:not(.list) .fields { overflow:auto; align-content:center; } .accesso ul { grid-template-columns:repeat(4,minmax(0,1fr)); } .accesso .pin i { height:50px; } }
 @media (prefers-reduced-motion:reduce) { .accesso,.accesso * { animation:none !important; } }
+/* PIN dimenticato */
+.accesso .lost { min-height:44px; border:0; background:none; font-weight:800; text-decoration:underline; text-underline-offset:4px; }

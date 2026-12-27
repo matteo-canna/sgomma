@@ -86,7 +86,14 @@
     <h2>Campionato</h2>
     <p id="seasonEmpty">La prima gara apre il campionato: punti, vittorie e titoli restano da una serata all'altra.</p>
     <div id="seasonGrid"><div class="plate"><h3>Classifica di sempre</h3><ol id="seasonTable"></ol></div><div class="plate"><h3>Record delle piste</h3><ol id="seasonTimes"></ol></div><div class="plate"><h3>Titoli</h3><ol id="seasonTitles"></ol></div></div>
-    <div class="row"><button id="seasonClose" class="slab">Indietro</button><button id="seasonNew" class="slab">Ricomincia il campionato</button></div>
+    <div class="row"><button id="seasonClose" class="slab">Indietro</button><button id="lostPin" class="slab">PIN dimenticato</button><button id="seasonNew" class="slab">Ricomincia il campionato</button></div>
+  </section>
+  <section id="pins" class="sheet" role="dialog" aria-label="PIN dimenticato" hidden>
+    <h2>PIN dimenticato</h2>
+    <p role="status"></p>
+    <ol></ol>
+    <div class="plate" hidden><b></b><p></p></div>
+    <button id="pinsClose" class="slab">Indietro</button>
   </section>
 
   <div id="version"></div>

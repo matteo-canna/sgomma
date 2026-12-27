@@ -21,13 +21,14 @@ function words(code, { restano, secondi } = {}) {
   return {
     nome: 'Questo nome non va bene: usa lettere e numeri, al massimo 12.', nomeDoppio: 'Questo nome è già preso: scegline un altro.',
     pin: 'Il PIN deve avere 4 o 6 cifre.', pinErrato: `PIN sbagliato. ${restano === 1 ? 'Ti resta un tentativo.' : `Ti restano ${restano} tentativi.`}`, attesa: `Troppi tentativi. Riprova tra ${span(secondi ?? 60)}.`,
-    assente: 'Questo profilo non c\'è più.', permesso: 'Devi accedere di nuovo con il tuo PIN.', pieno: 'Non c\'è più posto per altri giocatori.', limite: 'Il gioco online di oggi è finito: riprova domani.',
+    assente: 'Questo profilo non c\'è più.', permesso: 'Devi accedere di nuovo con il tuo PIN.', pieno: 'Non c\'è più posto per altri giocatori.', nuovoPin: 'Codice giusto! Ora scegli un PIN nuovo.', limite: 'Il gioco online di oggi è finito: riprova domani.',
     vecchia: 'L\'app sul Mac è da aggiornare: questa versione non ha i profili.', rete: 'Non riesco a collegarmi. Controlla la rete e riprova.',
   }[code] ?? 'Qualcosa non ha funzionato. Riprova.';
 }
 async function ask(method, path = '', body, token) {
-  let r, data; try {
-    r = await fetch(`/profili${path}`, { method, cache: 'no-store', signal: AbortSignal.timeout(8000), headers: { ...(body && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, ...(body && { body: JSON.stringify(body) }) });
+  let r, data, me = null; try { me = localStorage.getItem('sgomma.pid'); } catch { /* si fa senza */ }
+  try {
+    r = await fetch(`/profili${path}`, { method, cache: 'no-store', signal: AbortSignal.timeout(8000), headers: { ...(me && { 'x-telefono': me }), ...(body && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, ...(body && { body: JSON.stringify(body) }) });
     data = await r.json().catch(() => null);
   } catch { throw new Trouble('rete'); }
   if (r.ok && data) return data;
@@ -80,7 +81,7 @@ function panel(first, go) {
     const w = open('sheet', 'Registrati', `<form novalidate><header><h2>Registrati</h2><button type="button" class="shut" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
       <label for="accName">Come ti chiami?</label><input id="accName" maxlength="${NAME}" autocomplete="nickname" autocapitalize="words" enterkeyhint="next" placeholder="Il tuo nome" aria-describedby="accNote" autofocus>
       <div class="row"><label for="accPin">Scegli un PIN</label><button type="button" class="eye" aria-pressed="false">Mostra</button></div>${PIN('accPin')}
-      <p class="hint">4 o 6 cifre. Ricordalo bene: serve per entrare e non si può recuperare.</p><p id="accNote" role="alert"></p><button class="go">Avanti</button></form>`);
+      <p class="hint">4 o 6 cifre. Ricordalo bene: serve per entrare.</p><p id="accNote" role="alert"></p><button class="go">Avanti</button></form>`);
     const name = w.$('#accName'), pin = pinField(w.box), note = w.$('#accNote'), ok = w.$('.go'), eye = w.$('.eye'); let busy = false;
     name.value = first.name ?? ''; pin.input.value = first.pin ?? ''; pin.show(false); if (first.trouble) { tell(note, first.trouble); (first.at === 'pin' ? pin.input : name).focus(); }
     const end = (v) => { w.close(); done(v); }, leave = () => { if (!busy) end(null); };
@@ -128,18 +129,22 @@ export const openRegister = ({ customize }) => single(async () => {
 /** Il PIN di un profilo scelto. Restituisce il profilo, o null per tornare alla lista. */
 function pinPage(p) {
   return new Promise((done) => {
-    const w = open('page', `Accedi: ${p.name}`, `<div class="stage">${BACK}<i class="rays"></i><h2></h2><span class="face"></span></div><form class="fields" novalidate><label for="accPin">Il tuo PIN</label>${PIN('accPin')}<p id="accNote" role="alert"></p><button class="go">Entra</button></form>`);
+    const w = open('page', `Accedi: ${p.name}`, `<div class="stage">${BACK}<i class="rays"></i><h2></h2><span class="face"></span></div><form class="fields" novalidate><label for="accPin">Il tuo PIN</label>${PIN('accPin')}<p id="accNote" role="alert"></p><button class="go">Entra</button><button type="button" class="lost">PIN dimenticato?</button></form>`);
     paint(w.box, p.char, p.color); w.$('h2').textContent = p.name; w.$('.face').innerHTML = FACES[p.char];
-    const pin = pinField(w.box), note = w.$('#accNote'), ok = w.$('.go'), cells = w.$('.pin'); let busy = false, until = 0, clock = null;
+    const pin = pinField(w.box), note = w.$('#accNote'), ok = w.$('.go'), cells = w.$('.pin'), lost = w.$('.lost'); let busy = false, until = 0, clock = null, code = null; // `code` = il codice del Mac, già accettato
     const end = (v) => { clearInterval(clock); w.close(); done(v); }, leave = () => { if (!busy) end(null); };
     const tick = () => { const left = Math.ceil((until - Date.now()) / 1000); ok.disabled = pin.input.disabled = left > 0; if (left > 0) tell(note, words('attesa', { secondi: left })); else { clearInterval(clock); tell(note, 'Puoi riprovare.', false); pin.input.focus(); } };
+    lost.onclick = () => { tell(note, 'Sul Mac dove hai già giocato apri Campionato, poi PIN dimenticato. Scrivi qui il codice che compare.', false); pin.input.focus(); };
     pin.input.addEventListener('input', () => tell(note, '')); w.$('.back').onclick = leave; w.box.oncancel = (e) => { e.preventDefault(); leave(); };
     w.$('form').onsubmit = async (e) => {
       e.preventDefault(); if (busy || until > Date.now()) return; if (!pin.ok()) { tell(note, words('pin')); pin.input.focus(); return; }
       busy = ok.disabled = true; tell(note, 'Un attimo…', false); const old = session.get()?.token;
-      try { const r = await ask('POST', '/entra', { id: p.id, pin: pin.input.value }), profilo = tidy(r.profilo); session.set({ token: r.token, profilo }); if (old) ask('POST', '/esci', undefined, old).catch(() => {}); end(profilo); }
+      try { const r = await ask('POST', '/entra', code ? { id: p.id, pin: code, nuovo: pin.input.value } : { id: p.id, pin: pin.input.value }), profilo = tidy(r.profilo); session.set({ token: r.token, profilo }); if (old) ask('POST', '/esci', undefined, old).catch(() => {}); end(profilo); }
       catch (x) {
-        busy = ok.disabled = false; tell(note, x instanceof Trouble ? x.message : words()); if (!['pinErrato', 'attesa'].includes(x.code)) return;
+        busy = ok.disabled = false; tell(note, x instanceof Trouble ? x.message : words(), x.code !== 'nuovoPin');
+        if (x.code === 'nuovoPin') { code = pin.input.value; w.$('label').textContent = 'Il tuo nuovo PIN'; ok.textContent = 'Salva ed entra'; lost.hidden = true; pin.clear(); pin.input.focus(); return; }
+        if (code && ['pinErrato', 'attesa'].includes(x.code)) { code = null; w.$('label').textContent = 'Il tuo PIN'; ok.textContent = 'Entra'; lost.hidden = false; tell(note, 'Il codice è scaduto: fanne un altro dal Mac.'); pin.clear(); return; }
+        if (!['pinErrato', 'attesa'].includes(x.code)) return;
         pin.clear(); cells.classList.remove('wrong'); void cells.offsetWidth; cells.classList.add('wrong'); if (x.code === 'attesa') { until = Date.now() + x.more.secondi * 1000; clearInterval(clock); clock = setInterval(tick, 500); tick(); } else pin.input.focus();
       }
     };

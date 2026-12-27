@@ -3,8 +3,9 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import WebSocket from 'ws';
 import { fileStore, startServer } from '../server/local.js';
-import { FREE, HOURLY, WAITS, cleanName, isPin, makeProfiles, nameKey } from '../shared/profili.js';
+import { FREE, HOURLY, WAITS, cleanName, digest, isPin, makeProfiles, nameKey } from '../shared/profili.js';
 import { cleanLook } from '../src/garage.js';
 import { charById } from '../src/game/characters.js';
 
@@ -14,10 +15,10 @@ const holds = (v, secret) => (v && typeof v === 'object' ? Object.entries(v).som
 /** Un archivio in memoria con l'orologio in mano, e le stesse regole di quello online. */
 function setup() {
   let t = 1e12; const store = fileStore(), answer = makeProfiles(store, { now: () => t, rounds: 10, isChar: (id) => !!charById(id), cleanLook });
-  const call = async (method, path = '', body, { token, who = 'casa', type = 'application/json', raw } = {}) => {
-    const r = await answer(new Request(`http://x/profili${path}`, { method, headers: { ...((body || raw) && { 'content-type': type }), ...(token && { authorization: `Bearer ${token}` }) }, ...((body || raw) && { body: raw ?? JSON.stringify(body) }) }), who); return { status: r.status, text: JSON.stringify(await r.clone().json()), ...(await r.json()) };
+  const call = async (method, path = '', body, { token, phone, who = 'casa', type = 'application/json', raw } = {}) => {
+    const r = await answer(new Request(`http://x/profili${path}`, { method, headers: { ...((body || raw) && { 'content-type': type }), ...(token && { authorization: `Bearer ${token}` }), ...(phone && { 'x-telefono': phone }) }, ...((body || raw) && { body: raw ?? JSON.stringify(body) }) }), who); return { status: r.status, text: JSON.stringify(await r.clone().json()), ...(await r.json()) };
   };
-  return { store, call, wait: (ms) => { t += ms; }, join: async (o = {}, more) => (await call('POST', '', { ...ANNA, ...o }, more)).profilo, login: (id, pin, more) => call('POST', '/entra', { id, pin }, more) };
+  return { store, call, played: answer.played, wait: (ms) => { t += ms; }, join: async (o = {}, more) => (await call('POST', '', { ...ANNA, ...o }, more)).profilo, login: (id, pin, more) => call('POST', '/entra', { id, pin }, more) };
 }
 const dump = (store) => JSON.stringify(store.list(''));
 
@@ -82,6 +83,28 @@ test('profili: il server controlla tutto ciò che riceve', async () => {
   assert.equal(dump(s.store), '[]'); assert.deepEqual((await s.join({ look: { color: 'nero', hat: '<b>', altro: 1 } })).look, LOOK);
 });
 test('profili: nomi e PIN', () => { assert.equal(cleanName('  Anna   Bi '), 'Anna Bi'); assert.equal(cleanName('Dodici lette'), 'Dodici lette'); assert.equal(nameKey('Nicolò'), nameKey('NICOLO')); assert.ok(isPin('0000') && isPin('123456') && !isPin('12345')); });
+const MAC = 'a'.repeat(64), OTHER = 'b'.repeat(64);
+test('PIN dimenticato: lo azzera solo un Mac su cui si è giocato dopo l\'accesso', async () => {
+  const s = setup(), a = await s.join(), b = await s.join({ name: 'Luca' }), phone = 'telefono-di-anna', print = await digest(MAC), list = async (mac) => (await s.call('POST', '/mac', { mac })).profili.map((p) => p.name);
+  await s.played(phone, print); assert.deepEqual(await list(MAC), []); // quel telefono non è ancora di nessuno
+  const { token } = await s.login(a.id, '4821', { phone }); await s.played(phone, print); assert.deepEqual(await list(MAC), ['Anna']); assert.deepEqual(await list(OTHER), []); assert.equal((await s.call('POST', '/mac', { mac: print })).profili.length, 0); // l'impronta non è il segreto
+  for (const [mac, id] of [[OTHER, a.id], [MAC, b.id], [MAC, 'x']]) { const r = await s.call('POST', '/azzera', { mac, id }); assert.equal(r.status, 403); assert.equal(r.codice, undefined); } assert.equal((await s.call('POST', '/azzera', { mac: 'corto', id: a.id })).status, 400);
+  const c = (await s.call('POST', '/azzera', { mac: MAC, id: a.id })).codice; assert.match(c, /^\d{6}$/); assert.ok(!holds(s.store.list(''), c)); assert.ok(!holds(s.store.list(''), MAC));
+  let r = await s.login(a.id, c); assert.equal(r.errore, 'nuovoPin'); assert.equal(r.token, undefined); assert.equal((await s.call('POST', '/entra', { id: a.id, pin: c, nuovo: '12' })).errore, 'pin'); assert.equal((await s.call('GET', '/io', null, { token })).status, 200);
+  r = await s.call('POST', '/entra', { id: a.id, pin: c, nuovo: '9090' }); assert.equal(r.status, 200); assert.deepEqual(r.profilo, a); assert.equal((await s.call('GET', '/io', null, { token })).status, 401); assert.equal((await s.call('GET', '/io', null, { token: r.token })).status, 200);
+  assert.equal((await s.login(a.id, c)).errore, 'pinErrato'); assert.equal((await s.login(a.id, '4821')).errore, 'pinErrato'); assert.equal((await s.login(a.id, '9090')).status, 200);
+});
+test('PIN dimenticato: il codice scade, sblocca chi aspettava, e il PIN vecchio lo annulla', async () => {
+  const s = setup(), { id } = await s.join(), phone = 'telefono-1'; await s.login(id, '4821', { phone }); await s.played(phone, await digest(MAC)); const make = async () => (await s.call('POST', '/azzera', { mac: MAC, id })).codice;
+  let c = await make(); s.wait(10 * 60e3 + 1); assert.equal((await s.login(id, c)).errore, 'pinErrato'); for (let i = 0; i < 4; i++) await s.login(id, '0000'); assert.equal((await s.login(id, '4821')).errore, 'attesa');
+  c = await make(); assert.equal((await s.login(id, c)).errore, 'nuovoPin'); assert.equal((await s.login(id, '4821')).status, 200); assert.equal((await s.login(id, c)).errore, 'pinErrato');
+  c = await make(); for (let i = 0; i < FREE; i++) await s.login(id, '0000'); assert.equal((await s.login(id, c)).errore, 'attesa'); // anche il codice ha i tentativi contati
+});
+test('PIN dimenticato: chi esce dal telefono non lo lega più a sé', async () => { const s = setup(), { id } = await s.join(), phone = 'telefono-1', { token } = await s.login(id, '4821', { phone }); await s.call('POST', '/esci', null, { token, phone }); await s.played(phone, await digest(MAC)); assert.deepEqual((await s.call('POST', '/mac', { mac: MAC })).profili, []); });
+test('PIN dimenticato: l\'app Mac può chiederlo da un altro indirizzo, il resto no', async () => {
+  const answer = makeProfiles(fileStore(), { rounds: 10 }), go = (method, path, body) => answer(new Request(`http://x/profili${path}`, { method, headers: { 'content-type': 'application/json' }, body })), cors = (r) => r.headers.get('access-control-allow-origin');
+  for (const p of ['/mac', '/azzera']) { assert.equal((await go('OPTIONS', p)).status, 204); assert.equal(cors(await go('OPTIONS', p)), '*'); assert.equal(cors(await go('POST', p, JSON.stringify({ mac: MAC }))), '*'); } assert.equal(cors(await go('GET', '')), null); assert.equal(cors(await go('POST', '/entra', '{}')), null); assert.equal((await go('OPTIONS', '/entra')).status, 404);
+});
 test('profili: col server locale le stesse API, e restano dopo la chiusura', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'sgomma-')), file = join(dir, 'dati', 'profili.json'); try {
     const on = () => startServer({ root: dir, port: 0, profiles: file }), go = (s, method, path, body, token) => fetch(`http://127.0.0.1:${s.port}/profili${path}`, { method, headers: { ...(body && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) });
@@ -89,4 +112,9 @@ test('profili: col server locale le stesse API, e restano dopo la chiusura', asy
     assert.ok(!holds(JSON.parse(await readFile(file, 'utf8')), '4821')); s = await on(); assert.equal((await go(s, 'PUT', '/io', { char: 'orso', look: LOOK })).status, 401); assert.equal((await (await go(s, 'PUT', '/io', { char: 'orso', look: LOOK }, token)).json()).profilo.char, 'orso'); assert.equal((await go(s, 'POST', '', { ...ANNA, name: 'x'.repeat(5000) })).status, 413); s.close();
     await writeFile(file, '{rotto'); s = await on(); assert.deepEqual(await (await go(s, 'GET', '')).json(), { profili: [] }); s.close(); assert.ok((await readdir(join(dir, 'dati'))).includes('profili.json.rovinato'));
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+test('PIN dimenticato: col server locale il Mac si riconosce dalla stanza in cui si gioca', async () => {
+  const s = await startServer({ root: tmpdir(), port: 0, profiles: '' }), url = `127.0.0.1:${s.port}`, post = async (path, body, h) => (await fetch(`http://${url}/profili${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(body) })).json(), join_ = (q) => new Promise((ok) => { const w = new WebSocket(`ws://${url}/ws/ABCDEF?${q}`); w.on('message', () => ok(w)); });
+  const { profilo } = await post('', ANNA); await post('/entra', { id: profilo.id, pin: '4821' }, { 'x-telefono': 'telefono-1' }); await join_(`role=host&key=chiave-prova-1&mac=${await digest(MAC)}`); await join_('role=pad&pid=telefono-1');
+  let all = []; for (let i = 0; i < 50 && !all.length; i++) { await new Promise((ok) => setTimeout(ok, 10)); all = (await post('/mac', { mac: MAC })).profili; } assert.deepEqual(all.map((p) => p.name), ['Anna']); s.close();
 });

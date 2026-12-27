@@ -82,7 +82,7 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
       const refused = admit(room, conn, view.key);
       if (refused) return ws.close(refused, 'refused');
       if (!state) rooms.set(conn.code, (state = view));
-      if (conn.role === 'host') state.key = conn.key;
+      if (conn.role === 'host') { state.key = conn.key; state.mac = conn.mac ?? state.mac; } else if (state.mac) answer.played(conn.pid, state.mac).catch(() => {});
       const info = conn.role === 'host' ? { role: 'host' } : { role: 'pad', pid: conn.pid };
       state.socks.set(ws, info);
       req.socket.setNoDelay(true);

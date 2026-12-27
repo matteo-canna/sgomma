@@ -1,7 +1,7 @@
 // I profili dei giocatori: registrazione, accesso, modifiche. Nessuna dipendenza: la usano sia il Durable Object sia il server locale.
 //
 // `store` è un adattatore senza attese: { get(k), put(k, v), delete(k), list(prefisso) -> [[k, v], …] }
-//   p:<id> il profilo   n:<nome> chi ha quel nome   t:<impronta del token> chi è entrato   f:<id> i PIN sbagliati
+//   p:<id> il profilo   n:<nome> chi ha quel nome   t:<impronta del token> chi è entrato   f:<id> i PIN sbagliati   d:<impronta del telefono> chi ci gioca
 //
 //   GET  /profili          la lista pubblica: id, nome, colore, personaggio
 //   POST /profili          { name, pin, char, look }  registra (non fa entrare)
@@ -9,6 +9,10 @@
 //   GET  /profili/io       col token                  -> { profilo }
 //   PUT  /profili/io       col token, { char, look }  -> { profilo }
 //   POST /profili/esci     col token
+//   POST /profili/mac      { mac }                    i giocatori a cui questo Mac può azzerare il PIN
+//   POST /profili/azzera   { mac, id }                -> { codice, secondi }
+// PIN dimenticato: lo azzera solo un Mac su cui quel giocatore ha già giocato dopo l'accesso. `mac` è il segreto del Mac; qui ne resta l'impronta.
+// Il codice vale al posto del PIN per poco tempo, e solo per sceglierne uno nuovo: POST /profili/entra { id, pin: codice, nuovo }.
 // Gli errori sono { errore: 'codice', … }: le parole per chi gioca stanno in src/pad/accesso.js.
 
 export const PATH = '/profili', MAX_NAME = 12;
@@ -17,13 +21,14 @@ const MAX_BODY = 2048, MAX_PROFILES = 500, MAX_TOKENS = 5, TOKEN_LIFE = 180 * 86
 const ROUNDS = 20000;
 /** Dopo FREE errori di fila si aspetta, ogni volta di più. Dopo un giorno senza errori si riparte da zero. */
 export const FREE = 5, WAITS = [60e3, 5 * 60e3, 15 * 60e3, 60 * 60e3];
-const FORGET = 86400e3;
+const FORGET = 86400e3, RESET = 10 * 60e3, MAX_MACS = 5;
 /** In un'ora, dallo stesso indirizzo: PIN sbagliati su qualunque profilo, e registrazioni. Larghi, perché in salotto l'indirizzo è uno per tutti. */
 export const HOURLY = { wrong: 60, join: 40 };
 
 const enc = new TextEncoder(), hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+const isPhone = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v), isMac = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 const random = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
-const digest = async (text) => hex(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+export const digest = async (text) => hex(await crypto.subtle.digest('SHA-256', enc.encode(text)));
 async function hashPin(pin, salt, rounds) {
   const key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: rounds }, key, 256));
@@ -49,6 +54,8 @@ class Refused extends Error { constructor(status, errore, more = {}) { super(err
 const no = (...a) => { throw new Refused(...a); };
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
+/** L'app Mac chiede da un altro indirizzo. Qui non si usano cookie: chi non ha il segreto del Mac non ottiene niente. */
+const open = (r) => { for (const [k, v] of [['origin', '*'], ['headers', 'content-type'], ['methods', 'POST']]) r.headers.set(`access-control-allow-${k}`, v); return r; };
 /** Legge il corpo senza fidarsi della lunghezza dichiarata. */
 async function readBody(request) {
   if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) no(415, 'dati'); // così un altro sito non può mandare un modulo al posto tuo
@@ -85,14 +92,35 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
     return reply({ profilo: full(p) }, 201);
   }
 
-  async function enter({ id, pin }, who) {
+  /** Ricorda quale telefono è di chi: così, quando entra in una stanza, si sa su quale Mac gioca. */
+  async function phone(request, id) { const v = request.headers.get('x-telefono'); if (!isPhone(v)) return; const key = `d:${await digest(v)}`; if (id === null) store.delete(key); else if (store.get(key) !== id) store.put(key, id); }
+  /** Un telefono è entrato nella stanza di questo Mac. */
+  async function played(pid, mac) {
+    if (!isPhone(pid) || !isMac(mac)) return; const id = store.get(`d:${await digest(pid)}`), p = id && store.get(`p:${id}`);
+    if (p && !p.macs?.includes(mac)) store.put(`p:${id}`, { ...p, macs: [...(p.macs ?? []), mac].slice(-MAX_MACS) });
+  }
+  const knownTo = async ({ mac }) => { if (!isMac(mac)) no(400, 'dati'); const print = await digest(mac); return store.list('p:').map(([, p]) => p).filter((p) => p.macs?.includes(print)); };
+  async function resetPin(body) {
+    const p = (await knownTo(body)).find((x) => x.id === body.id); if (!p) no(403, 'macNuovo');
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0'), salt = random(16), hash = await hashPin(code, salt, rounds);
+    store.put(`p:${p.id}`, { ...store.get(`p:${p.id}`), reset: { salt, hash, rounds, until: now() + RESET } }); store.delete(`f:${p.id}`); return reply({ codice: code, secondi: RESET / 1000 });
+  }
+
+  async function enter(request, { id, pin, nuovo }, who) {
     const p = typeof id === 'string' && /^[0-9a-f]{16}$/.test(id) ? store.get(`p:${id}`) : null; if (!p) no(404, 'assente'); if (!isPin(pin)) no(400, 'pin');
     const t = now(), key = `f:${id}`; let f = store.get(key); if (!f || t - f.at > FORGET) f = { n: 0, until: 0 };
     if (t < f.until) no(429, 'attesa', { secondi: Math.ceil((f.until - t) / 1000) });
     // Il tentativo si conta prima di controllarlo: mandarne cento insieme non serve a nulla.
     const undo = hourly('wrong', who), n = f.n + 1, wait = n < FREE ? 0 : WAITS[Math.min(n - FREE, WAITS.length - 1)]; store.put(key, { n, until: t + wait, at: t });
-    if (!same(await hashPin(pin, p.salt, p.rounds), p.hash)) no(wait ? 429 : 401, wait ? 'attesa' : 'pinErrato', wait ? { secondi: wait / 1000 } : { restano: FREE - n });
+    const r = p.reset?.until > t ? p.reset : null, right = same(await hashPin(pin, p.salt, p.rounds), p.hash), code = !right && !!r && same(await hashPin(pin, r.salt, r.rounds), r.hash);
+    if (!right && !code) no(wait ? 429 : 401, wait ? 'attesa' : 'pinErrato', wait ? { secondi: wait / 1000 } : { restano: FREE - n });
     store.delete(key); undo();
+    if (code) { // il codice del Mac non fa entrare: serve solo a scegliere un PIN nuovo, e chi era dentro altrove esce
+      if (nuovo === undefined) no(409, 'nuovoPin'); if (!isPin(nuovo)) no(400, 'pin');
+      const salt = random(16), hash = await hashPin(nuovo, salt, rounds), last = store.get(`p:${id}`); if (last.reset?.hash !== r.hash) no(401, 'pinErrato', { restano: FREE - 1 }); // un codice vale una volta
+      store.put(`p:${id}`, { ...last, salt, hash, rounds, reset: undefined }); for (const [k, x] of store.list('t:')) if (x.id === id) store.delete(k);
+    } else if (p.reset) store.put(`p:${id}`, { ...store.get(`p:${id}`), reset: undefined });
+    await phone(request, id);
     const token = random(32), print = await digest(token), mine = store.list('t:').filter(([, x]) => x.id === id).sort((a, b) => a[1].at - b[1].at);
     for (const [k] of mine.slice(0, Math.max(0, mine.length - MAX_TOKENS + 1))) store.delete(k);
     store.put(`t:${print}`, { id, at: t }); return reply({ token, profilo: full(p) });
@@ -104,17 +132,21 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
   }
 
   /** Risponde a una richiesta sotto /profili. `who` = indirizzo di chi chiede. */
-  return async function handle(request, who = '') {
+  async function handle(request, who = '') {
     const what = `${request.method} ${new URL(request.url).pathname.slice(PATH.length).replace(/\/$/, '')}`;
     try {
       if (what === 'GET ') return reply({ profili: store.list('p:').map(([, p]) => card(p)).sort((a, b) => a.name.localeCompare(b.name, 'it')) });
       if (what === 'POST ') return await register(await readBody(request), who);
-      if (what === 'POST /entra') return await enter(await readBody(request), who);
-      if (what === 'GET /io') return reply({ profilo: full((await owner(request)).p) });
+      if (what === 'POST /entra') return await enter(request, await readBody(request), who);
+      if (what === 'GET /io') { const { p } = await owner(request); await phone(request, p.id); return reply({ profilo: full(p) }); }
       if (what === 'PUT /io') return await change(request);
-      if (what === 'POST /esci') { store.delete((await owner(request)).key); return reply({}); }
+      if (what === 'POST /esci') { store.delete((await owner(request)).key); await phone(request, null); return reply({}); }
+      if (what === 'POST /mac') return open(reply({ profili: (await knownTo(await readBody(request))).map(card).sort((a, b) => a.name.localeCompare(b.name, 'it')) }));
+      if (what === 'POST /azzera') return open(await resetPin(await readBody(request)));
+      if (/^OPTIONS \/(mac|azzera)$/.test(what)) return open(new Response(null, { status: 204 }));
       return reply({ errore: 'assente' }, 404);
-    } catch (e) { if (e instanceof Refused) return reply(e.body, e.status); throw e; }
-  };
+    } catch (e) { if (e instanceof Refused) return /\/(mac|azzera)$/.test(what) ? open(reply(e.body, e.status)) : reply(e.body, e.status); throw e; }
+  }
+  return Object.assign(handle, { played });
 }
 export const isProfiles = (pathname) => pathname === PATH || pathname.startsWith(`${PATH}/`);
