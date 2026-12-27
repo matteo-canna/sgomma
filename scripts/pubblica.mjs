@@ -4,6 +4,7 @@ import { execSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import './lontani.mjs';
 import { fingerprint, nextVersion } from './impronta.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), file = `${root}package.json`, kept = readFileSync(file, 'utf8'), site = process.env.SITO ?? 'https://sgomma.matteo-parkfinder.workers.dev';

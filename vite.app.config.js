@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import './scripts/lontani.mjs';
 import pkg from './package.json' with { type: 'json' };
 
 // Le stesse pagine, impacchettate per l'app Mac e per il server locale.

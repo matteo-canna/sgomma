@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { dress, dressReady } from './kart.js';
+import { load, model } from './modelli.js';
 
 /** Ombra morbida sotto le ruote. */
 function softShadow() {
@@ -26,7 +27,7 @@ export function makeShowroom(canvas, { keep = false } = {}) {
     stage, cam, renderer, get kart() { return kart; },
     /** Mostra un kart vestito; se nel frattempo ne è stato chiesto un altro, vince l'ultimo. */
     async show(char, look = {}) {
-      const mine = ++turn; await dressReady([{ char, look }]); if (mine !== turn) return false;
+      const mine = ++turn; await dressReady([{ char, look }]); if (mine !== turn || !model(char)) return false; if (!look.body && !model('classico')) load('classico').then((m) => { if (m && mine === turn) { stage.remove(kart); kart = build(char, look); for (let i = 0; i < 12; i++) kart.feel?.('calmo', 0.1); stage.add(kart); } }); // arriva dopo: si cambia il kart già in mostra
       if (kart) stage.remove(kart); kart = build(char, look); for (let i = 0; i < 12; i++) kart.feel?.('calmo', 0.1); stage.add(kart); return true;
     },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },

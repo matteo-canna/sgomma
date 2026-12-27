@@ -1,8 +1,9 @@
 // Un pianeta modellato in Blender: terreno con il suo rilievo, alberi, tronchi, strada, cascate e nuvole. I file stanno in src/pianeti/<id>/, solo json e webp perché le app installate rifiutano i .glb: vedi docs/progetto.md.
 import * as THREE from 'three';
 
-const DATA = import.meta.glob('./pianeti/*/pianeta.json', { import: 'default' }), PICS = import.meta.glob('./pianeti/*/*.webp', { eager: true, query: '?url', import: 'default' });
-export const hasModel = (id) => `./pianeti/${id}/pianeta.json` in DATA;
+import { isFar, openWorld } from './game/ricca/scarica.js';
+
+export const hasModel = (id) => isFar(`pianeta-${id}`); // si scarica dal sito, come le mappe: scripts/lontani.mjs
 
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), shorts = (s) => new Int16Array(bytes(s).buffer);
 const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2), SUN = new THREE.Color('#fff0d8'), V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -15,7 +16,7 @@ function unpack({ s = 1, v, c, u, i }, flat = false) {
   if (u) { const b = bytes(u), uv = new Float32Array(n * 2); for (let k = 0; k < n; k++) { uv[k * 2] = b[k] / 255; uv[k * 2 + 1] = b[k + n] / 255; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
   const out = flat ? g.toNonIndexed() : g; out.computeVertexNormals(); return out;
 }
-const picture = (url) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(url)); i.src = url; });
+const picture = (data, name) => new Promise((ok, no) => { const i = new Image(), url = URL.createObjectURL(new Blob([data], { type: 'image/webp' })), end = (f) => () => { URL.revokeObjectURL(url); f(); }; i.onload = end(() => ok(i)); i.onerror = end(() => no(new Error(name))); i.src = url; });
 /** Il rilievo è un'immagine in grigio: qui torna numeri, addolciti perché 256 grigi non facciano gradini. */
 function relief(img, [lo, hi], wrap) {
   const w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); const p = x.getImageData(0, 0, w, h).data; let a = new Float32Array(w * h), b = new Float32Array(w * h); for (let i = 0; i < a.length; i++) a[i] = lo + p[i * 4] / 255 * (hi - lo);
@@ -37,7 +38,7 @@ function dress(mat, uni, { head = '', vhead = '', vert = '', map = '', end = '' 
 
 /** Carica il pianeta. `fine`: tutto il dettaglio (Mac); altrimenti metà bosco e un terreno più semplice (telefono). */
 export async function loadModel(id, gl, { fine = true } = {}) {
-  const pic = (n) => PICS[`./pianeti/${id}/${n}.webp`], [d, land, near, high, hill] = await Promise.all([DATA[`./pianeti/${id}/pianeta.json`](), ...['terra', 'mappa', 'rilievo', 'rilievo-mappa'].map((n) => picture(pic(n)))]);
+  const all = await openWorld(`pianeta-${id}`), d = JSON.parse(new TextDecoder().decode(all['pianeta.json'])), [land, near, high, hill] = await Promise.all(['terra', 'mappa', 'rilievo', 'rilievo-mappa'].map((n) => picture(all[`${n}.webp`], n)));
   const body = new THREE.Group(), clouds = new THREE.Group(), uni = { uSun: { value: V(0, 0, 1) }, uMid: { value: V(0, 0, 0) }, uT: { value: 0 } }, trees = [];
   const tex = (img, repeat) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat) t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
   // La mappa sta su un quadrato teso sulla sfera: B il suo centro, E e N l'est e il nord.

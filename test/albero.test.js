@@ -4,10 +4,14 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { NEAR, pour } from '../scripts/lontani.mjs';
+import pieces from '../src/contenuti/lontani.json' with { type: 'json' };
 import mondi from '../src/contenuti/mondi.json' with { type: 'json' };
+import { atlasesOf } from '../src/game/ricca/ricette.js';
 import { CHARS } from '../src/game/characters.js';
 import { allMaps, danger, howMany, mapsOf, planetById, traits } from '../src/game/pianeti.js';
-import { bring, openWorld } from '../src/game/ricca/scarica.js';
+import { bring, isWorld, openWorld } from '../src/game/ricca/scarica.js';
+import { unpack } from '../src/game/ricca/stretto.js';
 import { makeRace, step } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
 import { PLANET_TRACKS, TRACKS, trackById, variant } from '../src/game/tracks.js';
@@ -43,4 +47,15 @@ test('mondi: senza rete lo dice, un file rovinato si rifiuta, e poi riprovando a
   globalThis.fetch.mock.mockImplementation(reply(Buffer.from('<!doctype html>'))); await assert.rejects(bring('albero'), /incompleto/);
   globalThis.fetch.mock.mockImplementation(reply(file)); asked = 0; const [a, b] = await Promise.all([bring('albero', (n) => parts.push(n)), bring('albero')]); assert.equal(asked, 1); assert.equal(a, b); assert.equal(parts.at(-1), 1);
   const all = await openWorld('albero'), info = JSON.parse(new TextDecoder().decode(all['albero.json'])); assert.equal(Object.keys(all).filter((n) => n.startsWith('strato')).length, info.strati.length); assert.ok(all['albero.bin'].byteLength > 1e6); for (const f of info.foto) if (f.f !== 'cascata') assert.ok(all[f.f], f.f);
+});
+test('file da scaricare: elenco aggiornato, interi, e per ogni pilota, mappa, kart e pianeta', async () => {
+  const kept = JSON.stringify(pieces), now = pour(); assert.equal(JSON.stringify(now), kept, 'lancia `npm test` e carica anche src/contenuti/lontani.json');
+  for (const [id, p] of Object.entries(pieces)) { const data = readFileSync(new URL(`../public/mondi/${p.file}`, import.meta.url)); assert.equal(data.length, p.size, id); assert.equal(createHash('sha256').update(data).digest('hex'), p.sha256, id); assert.ok(data.length < 4e6, id); }
+  for (const c of CHARS) assert.ok(pieces[c.id], c.id); for (const t of TRACKS) for (const a of atlasesOf(makeTrack(t))) assert.ok(pieces[a] || NEAR.includes(a), `${t.id}: ${a}`); for (const id of ['classico', 'vasca', 'cappelli', 'pianeta-foresta']) assert.ok(pieces[id], id);
+  assert.ok(isWorld('albero')); for (const t of TRACKS) assert.ok(!isWorld(t.id), `${t.id}: senza rete si deve poter correre lo stesso`);
+  const code = readFileSync(new URL('../src/game/ricca/modelli.js', import.meta.url), 'utf8'); assert.ok(code.includes(`{${NEAR.join(',')}}`), 'NEAR e modelli.js non dicono gli stessi nomi');
+});
+test('kart di serie: ci sono i pezzi che il gioco monta', async (t) => {
+  const data = readFileSync(new URL(`../public/mondi/${pieces.classico.file}`, import.meta.url)); t.mock.method(globalThis, 'fetch', async () => new Response(data)); const all = await openWorld('classico'); for (const k of ['colore', 'materia', 'rilievo']) assert.ok(all[`classico-${k}.webp`].byteLength > 1e4, k);
+  const parts = unpack(gunzipSync(new Uint8Array(all['classico.gz.json']))); assert.deepEqual(Object.keys(parts).sort(), ['Motore', 'Ruota', 'Scocca', 'Volante']); for (const [k, p] of Object.entries(parts)) assert.ok(p.l > 0 && p.l < p.i.length, `${k}: manca la versione da lontano`);
 });

@@ -152,7 +152,10 @@ def stamp(atlas):
     everything = [o for j in JOBS for o in j[:2] if o]; only = lambda names: [setattr(o, 'hide_render', o.name not in names) for o in everything]
     jobs = sorted((j for j in JOBS if j[2] == atlas), key=lambda j: j[1] is not None); bpy.ops.object.select_all(action='DESELECT'); [j[0].select_set(True) for j in jobs]; bpy.context.view_layer.objects.active = jobs[0][0]
     for j in jobs: (j[0].data.uv_layers or j[0].data.uv_layers.new(name='UV')) and [j[0].data.uv_layers.remove(u) for u in list(j[0].data.uv_layers)[1:]]; j[0].data.uv_layers[0].name = 'UV'
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.0, area_weight=0.2, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=0.003, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.0, area_weight=0.2, scale_to_bounds=False); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+    for j in jobs:  # `peso`: quanto spazio nella texture prende un pezzo rispetto agli altri
+        if j[0].get('peso', 1) != 1: u = j[0].data.uv_layers[0].data; a = np.empty(len(u) * 2, np.float32); u.foreach_get('uv', a); u.foreach_set('uv', a * j[0]['peso'])
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=0.003, rotate=True); bpy.ops.object.mode_set(mode='OBJECT')
     img = {}
     for kind, call in (('col', 'EMIT'), ('orm', 'EMIT'), ('nor', 'NORMAL'), ('ao', 'AO')):
         im = img[kind] = bpy.data.images.new(f'{atlas}-{kind}', SIZE, SIZE, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.generated_color = (0, 0, 0, 0); mode(kind); S.cycles.samples = 48 if kind == 'ao' else 8
@@ -167,7 +170,7 @@ def stamp(atlas):
     ao = np.clip(P['ao'][:, :1], 0, 1); c = np.clip(P['col'][:, :3] * (0.3 + 0.7 * ao), 0, 1); srgb = np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
     for name, data, small in (('colore', srgb, 1), ('materia', P['orm'][:, :3], 1 if FINE else 2), ('rilievo', P['nor'][:, :3], 1)):
         n = SIZE // small; data = np.clip(data, 0, 1).reshape(n, small, n, small, 3).mean((1, 3)).reshape(-1, 3)
-        im = bpy.data.images.new(name + atlas, n, n); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(np.concatenate([data, np.ones((len(data), 1), np.float32)], 1).astype(np.float32).ravel()); S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.color_mode = 'RGB'; S.render.image_settings.quality = 88; S.view_settings.view_transform = 'Raw'; im.save_render(os.path.join(OUT, f'{atlas}-{name}.webp'), scene=S)
+        im = bpy.data.images.new(name + atlas, n, n); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(np.concatenate([data, np.ones((len(data), 1), np.float32)], 1).astype(np.float32).ravel()); S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.color_mode = 'RGB'; S.render.image_settings.quality = QUALITY.get(name, 88); S.view_settings.view_transform = 'Raw'; im.save_render(os.path.join(OUT, f'{atlas}-{name}.webp'), scene=S)
     say(atlas, 'texture salvate')
 
 # ------------------------------------------------------------------ consegna al gioco
@@ -201,6 +204,7 @@ near = lambda d, a=0.03, b=0.0: step(a, b, d)
 # Le parti con «paint» prendono la tinta del singolo oggetto dentro il gioco; il resto tiene la sua.
 LEAF = mat('foglia', rough=0.82, paint=1.0, attr=True, grain=0.5, grain_scale=38); BARK = mat('corteccia', '#7a4f33', 0.95, grain=1.0, grain_scale=22, wear=0.4); STONE = mat('sasso', rough=0.9, attr=True, grain=0.8, grain_scale=14, wear=0.3); FLUFF = mat('nuvola', rough=1.0, attr=True)
 CLOTH = mat('maglia', '#ffffff', 0.85, paint=1.0, grain=0.4, grain_scale=40); PLUSH = mat('peluche', rough=0.9, attr=True, grain=0.35, grain_scale=36); TYRE = mat('pneumatico', rough=0.72, paint=1.0, attr=True, grain=0.3, grain_scale=30); HOLE = mat('buio', '#17181c', 0.9)
+QUALITY = {}  # qualità delle immagini, se diversa da 88
 KEEP = []; FINE = False  # FINE: la maschera della tinta ha bordi netti e va salvata a piena misura
 def clay(name, f, lo, hi, vox, m, tris, color, atlas, cage=0.045, close=()): h = sculpt(name + '_alto', f, lo, hi, vox, color); give(h, m); l = light(h, name, tris); l['gabbia'] = cage; return job(l, h, atlas, close)
 def thing(name, names, k, quota=0.22): KEEP.append((name, names, k, quota))

@@ -1,5 +1,6 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
 import { defineConfig } from 'vite';
+import './scripts/lontani.mjs';
 import pkg from './package.json' with { type: 'json' };
 
 // Web app + ponte online (Cloudflare).
