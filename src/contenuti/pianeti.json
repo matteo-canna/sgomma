@@ -6,5 +6,39 @@
   "mappe": [
    { "id": "albero", "km": 3, "difficile": 2, "testo": "Strada larga fra le cascate, fino al grande albero. Lunga il doppio." }
   ]
+ },
+ {
+  "id": "formula",
+  "nome": "Formula",
+  "testo": "Il pianeta delle monoposto: i 23 circuiti della stagione 2026.",
+  "monoposto": true,
+  "kart": [
+   "monoposto"
+  ],
+  "mappe": [
+   { "id": "melbourne", "km": 2.9, "difficile": 1, "testo": "Il parco attorno al lago: larga, veloce, perfetta per cominciare." },
+   { "id": "shanghai", "km": 2.9, "difficile": 2, "testo": "La prima curva è una chiocciola che non finisce mai. Poi il rettilineo più lungo." },
+   { "id": "suzuka", "km": 2.9, "difficile": 3, "testo": "Un otto: la pista passa sopra sé stessa. Le esse non perdonano." },
+   { "id": "miami", "km": 2.9, "difficile": 2, "testo": "Palme, tetti color acqua e tre rettilinei da turbo." },
+   { "id": "montreal", "km": 2.6, "difficile": 2, "testo": "L’isola sul fiume: si vola fra i muretti fino al tornante." },
+   { "id": "monaco", "km": 3.2, "difficile": 3, "testo": "Fra i palazzi e gli yacht. Muri vicinissimi, tornante strettissimo." },
+   { "id": "barcellona", "km": 2.7, "difficile": 2, "testo": "Curve lunghe in collina: chi derapa bene va in testa." },
+   { "id": "spielberg", "km": 2.7, "difficile": 1, "testo": "Corta e in montagna: subito una salita, poi giù a tutta." },
+   { "id": "silverstone", "km": 3, "difficile": 2, "testo": "Curvoni veloci uno dopo l’altro: Maggotts, Becketts, Chapel." },
+   { "id": "spa", "km": 3.2, "difficile": 3, "testo": "La più lunga, nel bosco delle Ardenne. Giù, e poi su per l’Eau Rouge." },
+   { "id": "budapest", "km": 2.6, "difficile": 2, "testo": "Una curva tira l’altra, in fondo a una valle assolata." },
+   { "id": "zandvoort", "km": 2.6, "difficile": 3, "testo": "Fra le dune sul mare, con le curve inclinate come in un catino." },
+   { "id": "monza", "km": 3.1, "difficile": 1, "testo": "Il tempio della velocità: rettilinei nel parco e tre varianti." },
+   { "id": "madrid", "km": 2.9, "difficile": 2, "testo": "La novità dell’anno: mezza città e mezza collina, con la curva a catino." },
+   { "id": "baku", "km": 3, "difficile": 3, "testo": "Si passa accanto al castello, poi due chilometri col piede giù." },
+   { "id": "sepang", "km": 2.8, "difficile": 2, "testo": "Al posto del Bahrain: due rettilinei gemelli nella foresta della Malesia." },
+   { "id": "singapore", "km": 2.8, "difficile": 3, "testo": "Di notte fra i grattacieli: tanti angoli retti e nessun respiro." },
+   { "id": "austin", "km": 2.8, "difficile": 2, "testo": "Si parte e c’è un muro da salire: in cima, curva cieca." },
+   { "id": "messico", "km": 2.6, "difficile": 1, "testo": "Un rettilineo infinito e uno stadio pieno di gente da attraversare." },
+   { "id": "interlagos", "km": 2.6, "difficile": 2, "testo": "Si gira a sinistra, su e giù per la collina. La esse della prima curva fa paura." },
+   { "id": "lasvegas", "km": 3.1, "difficile": 2, "testo": "Luci, alberghi e il viale più veloce della notte." },
+   { "id": "lusail", "km": 2.9, "difficile": 2, "testo": "Nel deserto, sotto mille fari: curve medie e veloci senza sosta." },
+   { "id": "yasmarina", "km": 2.9, "difficile": 2, "testo": "L’ultima dell’anno: il porto al tramonto e l’albergo che si illumina." }
+  ]
  }
 ]
