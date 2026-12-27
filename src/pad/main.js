@@ -27,6 +27,7 @@ import { findAccounts, makeEntrance } from './ingresso.js';
 import { customize, tidy } from './profilo.js';
 import { FAMILIES, PLANETS, familyOf, isSoon, planetById } from '../game/pianeti.js';
 import { makeMatch } from './partita.js';
+import { wave } from './sventola.js';
 import { makeShow } from './plancia.js';
 import { makeVoice } from './voce.js';
 import { FEEL, feel, makeLead, makeTilt } from './steer.js';
@@ -215,7 +216,7 @@ $('audio').lastElementChild.replaceChildren(...['pieno', 'basso', 'spento'].map(
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
 for (const [id, key, slot] of [['assist', 'steer', 'sgomma.guida']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
-const voice = makeVoice(store('sgomma.voce') !== '0'); addEventListener('pointerdown', () => voice.wake(), { passive: true });
+wave(); const voice = makeVoice(store('sgomma.voce') !== '0'); addEventListener('pointerdown', () => voice.wake(), { passive: true });
 // Ogni pulsante fa almeno un clic, se toccandolo non è già partito un suono suo. I due tasti di guida pensano da sé.
 let pressedAt = 0; document.addEventListener('click', () => { pressedAt = performance.now(); }, true);
 document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b !== $('item') && b !== $('horn') && voice.since < pressedAt) voice.play('tap'); });
