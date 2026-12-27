@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CHARS as ALL } from '../src/game/characters.js';
-import { DT, IDLE, makeRace, step, threat, useItem } from '../src/game/sim.js';
+import { DT, IDLE, K, TOP, makeRace, step, threat, useItem } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
 import { TRACKS } from '../src/game/tracks.js';
 
@@ -55,11 +55,11 @@ test('sterzare a destra porta a destra', () => {
 const bendAt = (from = 0) => { let i = from; while (Math.abs(track.curv[i % track.N]) < 0.012) i++; return i; };
 const fast = (n = 1, back = 14) => {
   const race = makeRace(track, grid(n)), at = bendAt(100), side = Math.sign(track.curv[at]); go(race);
-  race.karts.forEach((k, i) => { const j = i < n ? at - back - i * 9 : 20 + i * 12, p = track.at(j * track.step); Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, idx: j, base: j, dist: j * track.step, lat: 0, v: i < n ? 33 * k.stats.speed : 0, spin: 0, safe: 0, boost: 0 }); if (i >= n) k.stats = { ...k.stats, speed: 0.01 }; });
+  race.karts.forEach((k, i) => { const j = i < n ? at - back - i * 9 : 20 + i * 12, p = track.at(j * track.step); Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, idx: j, base: j, dist: j * track.step, lat: 0, v: i < n ? TOP * k.stats.speed : 0, spin: 0, safe: 0, boost: 0 }); if (i >= n) k.stats = { ...k.stats, speed: 0.01 }; });
   return { race, k: race.karts[0], side };
 };
 test('derapata: parte da sola in curva a tutta velocità e alla fine spinge', () => {
-  const { race, k, side } = fast(), ev = run(race, 1.6, () => [{ s: 0.45 * side, g: true, b: false }]);
+  const { race, k, side } = fast(), ev = run(race, 1.6 / K, () => [{ s: 0.45 * side, g: true, b: false }]);
   assert.ok(ev.some((e) => e.type === 'drift' && e.slot === 0)); assert.equal(k.drift, side); assert.ok(!ev.some((e) => e.type === 'boost' && e.slot === 0));
   const end = run(race, 0.3, () => [{ s: 0, g: true, b: false }]); assert.equal(k.drift, 0); assert.ok(end.some((e) => e.type === 'boost' && e.slot === 0));
 });
@@ -68,7 +68,7 @@ test('derapata: non parte sul dritto, piano, sterzando dalla parte sbagliata o f
   { const { race, k, side } = fast(); k.v = 18; none(race, { s: 0.45 * side, g: false, b: false }); }
   { const { race, side } = fast(); none(race, { s: -0.45 * side, g: true, b: false }); }
   { const { race, side } = fast(); none(race, { s: 0.45 * side, g: true, b: true }); }
-  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.v = 33; none(race, { s: 0.4, g: true, b: false });
+  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.v = TOP; none(race, { s: 0.4, g: true, b: false });
 });
 test('freno: frena e basta', () => { const { race, k, side } = fast(); const v = k.v; run(race, 0.4, () => [{ s: 0.5 * side, g: true, b: true }]); assert.ok(k.v < v - 12); assert.equal(k.drift, 0); });
 test('contro la barriera si rimbalza e basta: mai una capriola, nemmeno derapando', () => {
@@ -205,8 +205,8 @@ test('pacco finto: lo scudo lo apre senza danni e lo scherzo non riesce', () => 
 test('colla: rallenta senza testacoda, non chi la posa, sparisce da sola e lo scudo la pulisce', () => {
   const { race, a, b, put } = duel(300); use(race, a, 'colla'); assert.equal(race.glues.length, 1);
   run(race, 1, () => [{ s: 0, g: true, b: false }]); assert.equal(a.glued, 0);
-  put(b, race.glues[0].d - 12, 0, 33); const ev = run(race, 0.9, () => [{}, { s: 0, g: true, b: false }].map((x) => ({ s: 0, g: false, b: false, ...x })));
-  assert.equal(ev.filter((e) => e.type === 'glue').length, 1); assert.ok(b.v < 24 && b.spin === 0, `velocità ${b.v}`);
+  put(b, race.glues[0].d - 12, 0, TOP); const ev = run(race, 0.9 / K, () => [{}, { s: 0, g: true, b: false }].map((x) => ({ s: 0, g: false, b: false, ...x })));
+  assert.equal(ev.filter((e) => e.type === 'glue').length, 1); assert.ok(b.v < 24 * K && b.spin === 0, `velocità ${b.v}`);
   run(race, 3, () => [IDLE, { s: 0, g: true, b: false }]); assert.equal(b.glued, 0); assert.ok(b.v > 26, `ripresa ${b.v}`);
   put(b, race.glues[0].d, 0, 20); b.shield = 9; run(race, DT * 2); assert.equal(race.glues.length, 0); assert.ok(b.shield === 0 && b.glued === 0);
   const again = duel(300); use(again.race, again.a, 'colla'); run(again.race, 14.2, () => [{ s: 0, g: true, b: false }]); assert.equal(again.race.glues.length, 0);
@@ -266,10 +266,27 @@ for (const def of TRACKS) test(`pista ${def.id}: col gas automatico non ci si in
   }
 });
 test('tasto tenuto da una curva all\'altra: passando dal centro non si frena', () => {
-  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.aid = thumb; k.v = 26; run(race, 0.5, () => [{ s: 1, g: false, b: true }]); run(race, 0.4, () => [{ s: -1, g: false, b: true }]); const v = k.v; run(race, 0.6, () => [{ s: 0, g: false, b: true }]); assert.ok(k.v > v - 2, `${v} -> ${k.v}`);
+  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.aid = thumb; k.v = 26 * K; run(race, 0.5 / K, () => [{ s: 1, g: false, b: true }]); run(race, 0.4 / K, () => [{ s: -1, g: false, b: true }]); const v = k.v; run(race, 0.6 / K, () => [{ s: 0, g: false, b: true }]); assert.ok(k.v > v - 2, `${v} -> ${k.v}`);
   run(race, 0.1, () => [{ s: 0, g: false, b: false }]); run(race, 0.9, () => [{ s: 0, g: false, b: true }]); assert.ok(k.v < v - 10, 'premuto da dritti frena ancora');
 });
 test('fermi contro il muro col gas automatico: dopo un attimo si torna in pista', () => {
   const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); k.aid = thumb; const x = k.x, z = k.z;
   let back = false; for (let t = 0; t < 6; t += DT) { if (!back) Object.assign(k, { x: x + Math.sin(t * 9), z, v: 8 }); step(race, [{ s: 1, g: false, b: false }]); if (k.safe > 1 && Math.abs(k.lat) < 1) { back = true; break; } } assert.ok(back);
+});
+
+// Quanto si va forte sta in un numero solo (TOP): queste prove tengono d'occhio ciò che si romperebbe cambiandolo.
+test('velocità: si viaggia ad almeno il 30% in più dei 33 m/s di una volta', () => {
+  const race = makeRace(track, grid(1)), k = race.karts[0]; go(race); race.movers = []; race.boxes = []; k.aid = { gas: true, steer: true }; let top = 0; for (let t = 0; t < 12; t += DT) { step(race, [IDLE]); if (k.boost <= 0) top = Math.max(top, k.v); }
+  assert.ok(top > 33 * 1.3 * 0.98 * k.stats.speed, `${top}`); assert.ok(TOP >= 33 * 1.3);
+});
+test('velocità: il razzo raggiunge anche un kart in turbo, su una pista larga', () => {
+  const t = makeTrack(TRACKS.find((d) => d.id === 'foresta')); t.movers = []; const race = makeRace(t, grid(2), { rng: rng(4) }), [a, b] = race.karts; go(race); race.boxes = []; const full = TOP * t.pace * 1.36;
+  race.karts.forEach((k, i) => { const d = [30, 60, 700, 720][i], p = t.at(d); Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, idx: Math.round(d / t.step), base: Math.round(d / t.step), dist: d, lat: 0, v: i < 2 ? full : 0, spin: 0, safe: 0 }); });
+  a.item = 'razzo'; a.roll = 0; useItem(race, a); let struck = false; b.aid = { gas: true, steer: true }; for (let s = 0; s < 4 && !struck; s += DT) { b.boost = 1; step(race, [IDLE, IDLE]); struck = race.events.splice(0).some((e) => e.type === 'hit' && e.slot === 1); } assert.ok(struck);
+});
+for (const def of TRACKS.filter((d) => d.ramps.length)) test(`velocità: su ${def.id} dalle rampe non si vola oltre il tratto dritto`, () => {
+  const t = makeTrack(def); t.movers = []; for (const r of t.ramps) {
+    const race = makeRace(t, grid(1), { rng: rng(6) }), k = race.karts[0]; go(race); race.boxes = []; const d = r.d - 6, p = t.at(d, r.lat); Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, idx: Math.round(d / t.step), base: Math.round(d / t.step), dist: d, lat: r.lat, v: TOP * t.pace, y: 0, vy: 0, boost: 0, spin: 0 });
+    let up = null, far = 0; for (let s = 0; s < 3; s += DT) { step(race, [{ s: 0, g: true, b: false }]); if (up === null && k.y > 0.3) up = k.dist; if (up !== null && k.y <= 0) { far = k.dist - up; break; } } assert.ok(far > 15 && far < 50 / t.gravity, `rampa a ${r.f}: ${far} m`);
+  }
 });
