@@ -22,6 +22,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Tornei:** quello libero di 4 gare o quelli già pronti (23), compresi i Tredici Mondi, con piste e modalità miste. Chi arriva ultimo ha una penitenza.
 - **Fino a sedici:** persone, computer o un misto, da 1 a 16 kart. Ogni persona ha il suo riquadro sullo schermo; i kart del computer si scelgono da 0 a 15 prima di ogni gara. A squadre si va da due contro due a otto contro otto.
 - **Computer:** facile, normale o tosto. Ogni pilota ha il suo carattere: furbo, grintoso, prudente o pasticcione.
+- **Oggetti:** banana, bomba, colla e pacco finto si lasciano dietro al kart; il razzo parte in avanti. Il pacco finto sembra una scatola, ma ha il «?» a testa in giù.
 - **Caos:** calmo, normale o scatenato cambia quante scatole ci sono e cosa esce.
 - **Entrare:** si inquadra il QR del Mac, oppure si apre il sito dal telefono e da lì si inquadra o si scrive il codice di 6 caratteri. Chi ha già giocato va dritto in partita.
 - **Colori:** ognuno sceglie il suo fra quattordici. Due persone non hanno mai lo stesso, tranne nelle modalità a squadre.

@@ -66,7 +66,7 @@
   },
   {
    "nome": "Scorta di Trucchi",
-   "testo": "Usa 100 oggetti in gara fra turbo, scudi, molle e razzi.",
+   "testo": "Usa 100 oggetti in gara fra turbo, scudi, bombe e razzi.",
    "misura": "oggetti",
    "quanto": 100,
    "id": "oggetti"

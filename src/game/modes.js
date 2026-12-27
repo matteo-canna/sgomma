@@ -157,7 +157,7 @@ const patata = {
       if (s.holder === null) { s.wait -= dt; if (s.wait <= 0 && left(race) > 6) serve(race, s); continue; }
       s.lock = Math.max(0, s.lock - dt); s.fuse -= dt; const k = race.karts[s.holder];
       if (s.fuse > 0) continue;
-      const n = Math.min(race.spud.perde, Math.floor(k.pts)); k.pts -= n; k.stat.scoppi = (k.stat.scoppi ?? 0) + 1; k.safe = 0; k.shield = 0; k.leap = 0;
+      const n = Math.min(race.spud.perde, Math.floor(k.pts)); k.pts -= n; k.stat.scoppi = (k.stat.scoppi ?? 0) + 1; k.safe = 0; k.shield = 0;
       Object.assign(s, { holder: null, wait: 2.6 }); say(race, 'spudboom', k, { n }); race.events.push({ type: 'boom', slot: k.slot, x: k.x, z: k.z, big: true }); race.hurt(k, 'patata');
     }
     for (const k of race.karts) if (k.done === null && !holds(race, k)) k.pts += dt * race.spud.guadagno;

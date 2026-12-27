@@ -2,7 +2,7 @@ import { CHARS } from './characters.js';
 import { LAST, MODES, NORMAL, RULES } from './modes.js';
 import { CUT } from './track.js';
 import { MATCH_ITEMS, matchTable, setupMatch, stepMatch, useInMatch } from './calcio.js';
-import { EDGE, LEVELS, NATURE, greed, mood, patience, sees } from './bot.js';
+import { EDGE, LEVELS, NATURE, greed, mood, patience, sees, wary } from './bot.js';
 
 export const DT = 1 / 60;
 export const LAPS = 3;
@@ -13,7 +13,7 @@ const TOP = 33;             // velocità massima di base, m/s
 const CAOS = [
   { at: [0.13, 0.45, 0.78], back: 5, roll: 0.9, wait: 1.3, w: { fulmine: 0, capogiro: 0.3, vernice: 0.5, razzo: 0.6, bomba: 0.5 } },
   { at: [0.13, 0.38, 0.6, 0.84], back: 3.5, roll: 0.9, wait: 1, w: {} },
-  { at: [0.07, 0.22, 0.38, 0.54, 0.7, 0.86], back: 1.6, roll: 0.45, wait: 0.5, w: { razzo: 1.5, bomba: 1.6, fulmine: 1.6, molla: 1.4, soffio: 1.3, scudo: 0.8 } },
+  { at: [0.07, 0.22, 0.38, 0.54, 0.7, 0.86], back: 1.6, roll: 0.45, wait: 0.5, w: { razzo: 1.5, bomba: 1.6, fulmine: 1.6, pacco: 1.4, soffio: 1.3, scudo: 0.8 } },
 ];
 const BOX_LAT = [-6, -2, 2, 6];
 const ROCKET_SPEED = 60;
@@ -21,7 +21,10 @@ const GRAVITY = 22;
 export const RAMP = { len: 4.6, h: 1.4 };
 export const BLAST = 7.5;        // raggio della bomba
 export const GLUE = 4.5;         // raggio della colla
-const GLUE_SPEED = 19, GLUE_TIME = 1.6, LEAP_SPEED = 38;
+const GLUE_SPEED = 19, GLUE_TIME = 1.6;
+/** Bomba lasciata per terra: secondi prima che scoppi da sola, secondi in cui chi la posa è al sicuro, a che distanza scatta. */
+export const FUSE = 4, SAFE = 1;
+const TRIP = 3;
 /** Derapata automatica: quanto vicino alla velocità massima, quanto sterzo e quanto deve curvare la strada. */
 export const SLIDE = { speed: 0.86, steer: 0.28, bend: 0.0085, out: 0.004, small: 0.8, big: 2, huge: 3.3 };
 /** Derapata a mano: da che frazione della velocità massima parte, quanto sterzo serve, saltello, secondi in cui il tasto aspetta lo sterzo prima di frenare. */
@@ -37,7 +40,7 @@ export const POINTS = [10, 7, 5, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
 export const MAX_KARTS = 16;
 /** Probabilità relativa di ogni oggetto: [per chi è primo, per chi è ultimo]. */
 const CHANCES = {
-  banana: [20, 3], colla: [13, 2], soffio: [11, 6], molla: [6, 11], scudo: [25, 7], bomba: [15, 14], vernice: [12, 11], capogiro: [8, 11], razzo: [6, 17], turbo: [6, 19], calamita: [0, 13], fulmine: [0, 9],
+  banana: [20, 3], colla: [13, 2], soffio: [11, 6], pacco: [13, 4], scudo: [25, 7], bomba: [18, 5], vernice: [12, 11], capogiro: [8, 11], razzo: [6, 21], turbo: [6, 24], calamita: [0, 13], fulmine: [0, 9],
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -52,7 +55,7 @@ export const IDLE = Object.freeze({ s: 0, g: false, b: false });
  */
 export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode = 'gara', caos = 1, intro = 0, schemes = [], minis = [], avoid = [], spudRules = null, level = 1 } = {}) {
   const limit = MODES[mode].limit ?? null;
-  const lv = LEVELS[level] ?? LEVELS[1], race = { lv, rubs: new Map(), mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, spudRules, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], peels: [], glues: [], rockets: [], bombs: [], movers: [], zap: 0, events: [], over: false, firstDone: null, nextId: 1 };
+  const lv = LEVELS[level] ?? LEVELS[1], race = { lv, rubs: new Map(), mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, spudRules, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], peels: [], glues: [], rockets: [], bombs: [], fakes: [], movers: [], zap: 0, events: [], over: false, firstDone: null, nextId: 1 };
   entries.forEach((e, i) => {
     // Sulle strade larghe si parte in quattro per fila; sulle altre in due, più stretti se siete in tanti.
     const row = track.wide > 1.4 ? [-3.2, 3.2, -9.6, 9.6] : [-3.6, 3.6], d = -(7 + i * (row.length > 2 ? 2.8 : entries.length > 4 ? 4.3 : 5.5)), lat = row[i % row.length], p = track.at(d, lat);
@@ -60,7 +63,7 @@ export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode 
       slot: i, char: e.char, stats: CHARS.find((c) => c.id === e.char), name: e.name, human: e.human, auto: !e.human, team: e.team ?? null, aid: e.aid ?? null, push: 0,
       x: p.x, z: p.z, h: p.h, dir: p.h, v: 0, px: 0, pz: 0, ox: p.x, oz: p.z, oh: p.h,
       idx: track.locate(p.x, p.z, track.N - Math.round(-d / track.step)), dist: d, lat, lap: 1, place: i + 1,
-      y: 0, oy: 0, vy: 0, air: 0, shield: 0, small: 0, paint: 0, dizzy: 0, pad: 0, glued: 0, leap: 0, tow: 0, towed: false, wake: null, let: 0, held: 0, bounced: 0,
+      y: 0, oy: 0, vy: 0, air: 0, shield: 0, small: 0, paint: 0, dizzy: 0, pad: 0, glued: 0, tow: 0, towed: false, wake: null, let: 0, held: 0, bounced: 0,
       boost: 0, drift: 0, charge: 0, spin: 0, safe: 0, pull: 0, prey: null, gust: 0, pts: 0, ease: 1, own: null, ownFor: 0, cut: null, want: null, tried: -1, worst: 0, stat: {}, item: null, roll: 0, off: false, wrong: 0, stuck: 0,
       done: null, steer: 0, aiLat: (rng() - 0.5) * 8 * track.wide, aiItem: 0, skill: (lv.skill[0] + rng() * lv.skill[1]) * (EDGE[NATURE[e.char]] ?? 1),
     });
@@ -114,7 +117,7 @@ export function blocked(race, k) {
   k.shield = 0; k.safe = Math.max(k.safe, 0.8); emit(race, 'block', k);
   return true;
 }
-/** `by` = causa speciale (ostacolo, molla), `from` = il kart di chi ha colpito. */
+/** `by` = causa speciale (ostacolo, pacco finto), `from` = il kart di chi ha colpito. */
 export function hit(race, k, by, from = null) {
   if (k.spin > 0 || k.safe > 0 || blocked(race, k)) return false;
   k.spin = SPIN; k.safe = 2.6; k.boost = 0; k.drift = 0; k.charge = 0; k.tow = 0;
@@ -126,6 +129,24 @@ export function hit(race, k, by, from = null) {
 /** Allenamento: un colpo finto che scoppia sullo scudo. */
 export function shieldTest(race, k) { hit(race, k); race.events.push({ type: 'boom', slot: k.slot, x: k.x, z: k.z }); }
 
+/** Dove cade ciò che si lascia per terra: appena dietro al kart, lungo la strada che sta facendo e non dove punta il muso (in derapata sono diverse). */
+export const drop = (k, m = 4.2) => ({ x: k.x - Math.sin(k.dir) * m, z: k.z - Math.cos(k.dir) * m, d: k.dist - m, lat: k.lat, owner: k.slot });
+/** Bomba posata: resta lì, non vola. */
+export const plant = (race, k) => race.bombs.push({ id: race.nextId++, ...drop(k), y: k.y + 0.7, vy: 0, arm: SAFE, life: FUSE });
+/** Il Pacco Finto sembra una scatola: chi ci casca gira, e chi l'ha posato riceve una spinta. */
+export function wrapGift(race, k) { race.fakes.push({ id: race.nextId++, ...drop(k), life: 40 }); if (race.fakes.length > 10) race.fakes.shift(); }
+export function openGifts(race) {
+  race.fakes = race.fakes.filter((o) => {
+    o.life -= DT; if (o.life <= 0) return false; const from = race.karts[o.owner];
+    for (const k of race.karts) {
+      if (k === from || mates(k, from) || k.y >= 2 || k.done !== null || k.safe > 0 || k.spin > 0 || (k.x - o.x) ** 2 + (k.z - o.z) ** 2 >= 5.3) continue;
+      if (hit(race, k, 'pacco', from)) { if (from.done === null && from.spin <= 0) from.boost = Math.max(from.boost, 1); emit(race, 'prank', from, { to: k.slot }); }
+      race.events.push({ type: 'boom', slot: k.slot, x: o.x, z: o.z }); return false;
+    }
+    return true;
+  });
+}
+
 export function useItem(race, k) {
   if (race.ball) return useInMatch(race, k);
   if (!k.item || k.roll > 0 || k.spin > 0 || race.time < 0 || k.done !== null) return;
@@ -136,16 +157,16 @@ export function useItem(race, k) {
   if (item === 'turbo') k.boost = Math.max(k.boost, 1.7);
   if (item === 'scudo') k.shield = 9;
   if (item === 'banana') {
-    race.peels.push({ id: race.nextId++, x: k.x - Math.sin(k.h) * 4.2, z: k.z - Math.cos(k.h) * 4.2, d: k.dist - 4.2, lat: k.lat, owner: k.slot, arm: 0.8, life: 45 });
+    race.peels.push({ id: race.nextId++, ...drop(k), arm: 0.8, life: 45 });
     if (race.peels.length > 14) race.peels.shift();
   }
-  if (item === 'molla') { k.leap = k.place === race.karts.length ? 2 : 1; k.vy = 15.4; k.air = 0; k.v = Math.max(k.v, LEAP_SPEED); k.drift = 0; k.charge = 0; k.glued = 0; }
+  if (item === 'pacco') wrapGift(race, k);
   if (item === 'colla') {
-    race.glues.push({ id: race.nextId++, x: k.x - Math.sin(k.h) * 4, z: k.z - Math.cos(k.h) * 4, d: k.dist - 4, lat: k.lat, owner: k.slot, arm: 1.5, life: 14 });
+    race.glues.push({ id: race.nextId++, ...drop(k), arm: 1.5, life: 14 });
     if (k.place === race.karts.length) k.boost = Math.max(k.boost, 0.7);
   }
   if (item === 'razzo') race.rockets.push({ id: race.nextId++, d: k.dist + 3.5, lat: clamp(k.lat, 1 - race.track.half, race.track.half - 1), owner: k.slot, life: 4.2, x: k.x, z: k.z, h: k.h });
-  if (item === 'bomba') race.bombs.push({ id: race.nextId++, d: k.dist + 3, lat: clamp(k.lat, -2 - race.track.half, race.track.half + 2), base: Math.max(0, k.v), v: 26, y: 1.6, vy: 9, owner: k.slot, life: 1.5, x: k.x, z: k.z });
+  if (item === 'bomba') plant(race, k);
   if (item === 'fulmine') {
     race.zap = race.time + 20; emit(race, 'zap', k);
     for (const o of rivals) if (!blocked(race, o)) { o.small = 4.5; o.drift = 0; o.charge = 0; emit(race, 'shrink', o); }
@@ -164,7 +185,7 @@ export function useItem(race, k) {
     }
     // Razzi e bombe vicini cambiano padrone: proseguono verso qualcun altro.
     for (const r of race.rockets) if (r.owner !== k.slot && Math.abs(gap(race.track, r.d, k.dist)) < 16) { r.owner = k.slot; r.life = Math.max(r.life, 2); r.d = Math.max(r.d, k.dist + 4); emit(race, 'block', k); }
-    for (const b of race.bombs) if (b.owner !== k.slot && (b.x - k.x) ** 2 + (b.z - k.z) ** 2 < 196) { b.owner = k.slot; b.lat = clamp(b.lat + (b.lat >= k.lat ? 9 : -9), 2 - race.track.wall, race.track.wall - 2); b.life = Math.min(b.life, 0.5); emit(race, 'block', k); }
+    for (const b of race.bombs) if (b.owner !== k.slot && (b.x - k.x) ** 2 + (b.z - k.z) ** 2 < 196) { b.owner = k.slot; b.arm = SAFE; b.roll = clamp(b.lat + (b.lat >= k.lat ? 9 : -9), 2 - race.track.wall, race.track.wall - 2); b.life = Math.min(b.life, 0.6); emit(race, 'block', k); }
     if (tail && n) k.boost = Math.max(k.boost, 0.8);
   }
   if (item === 'capogiro') {
@@ -195,9 +216,6 @@ function pulling(race, k) {
   if (race.crown?.holder === o.slot) race.rule.struck(race, o, k);
 }
 
-/** In volo con la Molla, abbastanza in alto da scavalcare razzi e scoppi. */
-const above = (k) => k.leap > 0 && k.y > 2;
-
 /** Distanza con segno lungo la pista, ignorando i giri. */
 export const gap = (track, a, b) => { const L = track.length; return ((((a - b) % L) + L * 1.5) % L) - L / 2; };
 
@@ -217,6 +235,10 @@ function drive(race, k) {
     const g = gap(track, o.d, k.dist);
     if (g > -2 && g < 32 && Math.abs(o.lat - lat) < 6 && sees(k, o.id)) lat = o.lat > 0 ? o.lat - 6.5 : o.lat + 6.5;
   }
+  for (const o of [...race.bombs, ...(wary(k) ? race.fakes : [])]) {
+    if (o.owner === k.slot || mates(k, race.karts[o.owner])) continue; const g = gap(track, o.d, k.dist);
+    if (g > 0 && g < 30 && Math.abs(o.lat - lat) < 5 && sees(k, o.id)) lat = o.lat > 0 ? o.lat - 6 : o.lat + 6;
+  }
   for (const m of race.movers) {
     const g = gap(track, m.d, k.dist);
     if (g > 0 && g < 34) { const at = moverLat(m, race.time + g / Math.max(8, k.v)); if (Math.abs(at - lat) < 3.6) lat = at > 0 ? at - 5 : at + 5; }
@@ -227,10 +249,8 @@ function drive(race, k) {
     k.aiItem -= DT;
     if (k.aiItem <= 0) {
       const straight = Math.abs(bend) < 0.012;
-      // Il salto va in linea retta: serve strada dritta fino all'atterraggio (o si è aspettato troppo).
-      const clear = [12, 26, 40, 54].every((m) => Math.abs(track.curv[(k.idx + Math.round(m / track.step)) % track.N]) < 0.014);
       const near = race.karts.some((o) => o !== k && !mates(k, o) && (o.x - k.x) ** 2 + (o.z - k.z) ** 2 < 70) || (threat(race, k)?.d ?? 99) < 14;
-      const ok = { molla: (clear && straight) || k.aiItem < -7, turbo: straight, calamita: !!preyOf(race, k) || k.aiItem < -8, soffio: near || k.aiItem < -12 }[k.item] ?? patience(race, k, threat(race, k)?.d ?? 99) ?? true;
+      const ok = { turbo: straight, calamita: !!preyOf(race, k) || k.aiItem < -8, soffio: near || k.aiItem < -12 }[k.item] ?? patience(race, k, threat(race, k)?.d ?? 99) ?? true;
       if (ok) { useItem(race, k); k.aiItem = (1 + race.rng() * 4) * CAOS[race.caos].wait * race.lv.wait; }
     }
   }
@@ -246,7 +266,7 @@ function shortcut(race, k, look) {
   if (k.cut !== null) { const c = track.cuts[k.cut]; return ahead(c, track.along(c, k.x, k.z)[0] + Math.min(look, 14)); }
   for (const [i, c] of track.cuts.entries()) {
     const g = gap(track, c.d0, k.dist); if (g > 70 || g < -14) { if (k.want === i) k.want = null; continue; }
-    if (k.want === null && k.tried !== k.lap && g > 40) { k.tried = k.lap; if (!race.limit && k.leap <= 0 && race.rng() < [0.06, 0.14, 0.24, 0.4][Math.round(((k.place - 1) / Math.max(1, race.karts.length - 1)) * 3)] * race.lv.cut * greed(k)) k.want = i; }
+    if (k.want === null && k.tried !== k.lap && g > 40) { k.tried = k.lap; if (!race.limit && race.rng() < [0.06, 0.14, 0.24, 0.4][Math.round(((k.place - 1) / Math.max(1, race.karts.length - 1)) * 3)] * race.lv.cut * greed(k)) k.want = i; }
     if (k.want === i) { const m = track.along(c, k.x, k.z)[0]; return m < -46 ? track.at(k.dist + look, -c.side * 4) : ahead(c, m + 13); } // da lontano ci si allarga, poi si segue la sua linea
   }
   return null;
@@ -294,7 +314,7 @@ export function threat(race, k) {
 /** Chi sta nella scia di un altro kart lanciato, dritto dietro di lui, prende velocità. */
 function slipstream(race, k) {
   let lead = null, near = WAKE.far;
-  if (race.time > 0 && k.v > TOP * 0.55 && k.spin <= 0 && !k.off && k.leap <= 0 && k.done === null) for (const o of race.karts) {
+  if (race.time > 0 && k.v > TOP * 0.55 && k.spin <= 0 && !k.off && k.done === null) for (const o of race.karts) {
     if (o === k || o.v < TOP * 0.55 || o.spin > 0 || Math.abs(o.y - k.y) > 1.5 || Math.abs(o.lat - k.lat) > WAKE.wide) continue;
     const g = gap(race.track, o.dist, k.dist); if (g > WAKE.near && g < near) { near = g; lead = o.slot; }
   }
@@ -339,7 +359,6 @@ function moveKart(race, k, input) {
   if (k.small > 0) max *= 0.74;
   if ((k.paint > 0 || fx.specchio) && k.auto) max *= 0.9;
   if (k.pull > 0) max = Math.max(max, 39 * track.pace);
-  if (k.leap > 0) max = Math.max(max, LEAP_SPEED * track.pace);
   if (k.glued > 0) max = Math.min(max, GLUE_SPEED);
 
   if (k.spin > 0) {
@@ -406,7 +425,7 @@ function moveKart(race, k, input) {
   k.stuck = input.g && k.spin <= 0 && Math.abs(k.v) < 2.5 && race.time > 2 ? k.stuck + DT : 0;
   if (k.stuck > 2) {
     k.cut = k.want = null; const p = track.at(k.dist, 0);
-    Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, ox: p.x, oz: p.z, oh: p.h, y: 0, oy: 0, vy: 0, leap: 0, v: 6, stuck: 0, safe: 1.5 });
+    Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, ox: p.x, oz: p.z, oh: p.h, y: 0, oy: 0, vy: 0, v: 6, stuck: 0, safe: 1.5 });
     place(race, k);
   }
 }
@@ -419,14 +438,13 @@ function jump(race, k) {
     const g = gap(track, k.dist, r.d);
     if (g >= 0 && g <= RAMP.len && Math.abs(k.lat - r.lat) < r.w / 2 + 0.6) ground = (g / RAMP.len) * RAMP.h;
   }
-  const rising = k.leap > 0 && k.vy > 0;
-  if (ground > 0 && k.y <= ground + 0.05 && !rising) { k.y = ground; k.vy = clamp(k.v * 0.3, 0, 10.5); k.air = 0; k.leap = 0; }
+  if (ground > 0 && k.y <= ground + 0.05) { k.y = ground; k.vy = clamp(k.v * 0.3, 0, 10.5); k.air = 0; }
   else if (k.y > 0 || k.vy > 0) {
     k.vy -= GRAVITY * track.gravity * rulesFor(race, k).gravita * DT; k.y += k.vy * DT; k.air += DT; lasts(k, 'air');
     if (k.y <= 0) {
       // Un salto vero regala una spinta all'atterraggio.
-      if (k.air > 0.45 && k.spin <= 0) { k.boost = Math.max(k.boost, k.leap === 2 ? 1 : 0.55); emit(race, 'land', k); }
-      k.y = 0; k.vy = 0; k.air = 0; k.leap = 0;
+      if (k.air > 0.45 && k.spin <= 0) { k.boost = Math.max(k.boost, 0.55); emit(race, 'land', k); }
+      k.y = 0; k.vy = 0; k.air = 0;
     }
   }
   if (k.y > 0.3 || race.time < 0 || k.pad > 0) return;
@@ -477,14 +495,6 @@ function collide(race) {
   for (let a = 0; a < ks.length; a++) for (let b = a + 1; b < ks.length; b++) {
     const A = ks[a], B = ks[b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 0.01;
     if (d >= reach || Math.abs(A.y - B.y) > 1.3) continue;
-    // Chi atterra con la Molla schiaccia chi sta sotto; contro uno scudo rimbalza di lato, senza romperlo.
-    const [up, low] = A.leap ? [A, B] : [B, A];
-    if (up.leap && up.vy < 0 && !low.leap) {
-      if (mates(up, low)) continue;
-      if (low.shield > 0) { const side = up.lat >= low.lat ? 1 : -1, i = up.idx; up.px = -track.tz[i] * side * 15; up.pz = track.tx[i] * side * 15; emit(race, 'bump', up, { other: low.slot }); }
-      else hit(race, low, 'molla', up);
-      continue;
-    }
     // Chi è rimpicciolito viene travolto da chi non lo è.
     if ((A.small > 0) !== (B.small > 0) && !mates(A, B)) hit(race, A.small > 0 ? A : B, undefined, A.small > 0 ? B : A);
     // Sportellata: ci si allarga di lato, il più leggero di più. Nessuno gira su sé stesso e nessuno perde velocità; chi viene tamponato prende una spintina.
@@ -562,14 +572,14 @@ export function step(race, inputs) {
     }
     return true;
   });
+  openGifts(race);
   race.bombs = race.bombs.filter((b) => {
-    b.life -= DT; b.v *= 1 - 1.1 * DT; b.d += (b.base + b.v) * DT; b.vy -= GRAVITY * DT; b.y += b.vy * DT;
-    if (b.y < 0.7) { b.y = 0.7; b.vy = Math.abs(b.vy) * 0.45; b.v *= 0.8; }
-    const p = track.at(b.d, b.lat); b.x = p.x; b.z = p.z;
-    const near = race.karts.some((k) => k.slot !== b.owner && !mates(k, race.karts[b.owner]) && (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < 5 && Math.abs(k.y - b.y) < 1.8);
+    b.life -= DT; b.arm -= DT; b.vy -= GRAVITY * DT; b.y += b.vy * DT; if (b.y < 0.7) { b.y = 0.7; b.vy = Math.abs(b.vy) * 0.3; }
+    if (b.roll !== undefined) { b.lat += (b.roll - b.lat) * Math.min(1, 7 * DT); const p = track.at(b.d, b.lat); b.x = p.x; b.z = p.z; } // spazzata dal Soffio
+    const near = race.karts.some((k) => k.slot !== b.owner && !mates(k, race.karts[b.owner]) && (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < TRIP ** 2 && Math.abs(k.y - b.y) < 1.8);
     if (!near && b.life > 0) return true;
-    // Chi la lancia non è al sicuro: troppo vicino, salta anche lui.
-    for (const k of race.karts) if (!above(k) && !mates(k, race.karts[b.owner]) && (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < BLAST ** 2) hit(race, k, undefined, race.karts[b.owner]);
+    // Chi la posa e resta lì vicino, passato il primo secondo, salta anche lui.
+    for (const k of race.karts) if (!(k.slot === b.owner && b.arm > 0) && !mates(k, race.karts[b.owner]) && (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < BLAST ** 2) hit(race, k, undefined, race.karts[b.owner]);
     emit(race, 'boom', race.karts[b.owner], { x: b.x, z: b.z, big: true });
     return false;
   });
@@ -585,7 +595,7 @@ export function step(race, inputs) {
     if (target) r.lat += clamp(target.lat - r.lat, -16 * DT, 16 * DT);
     const p = track.at(r.d, r.lat);
     r.x = p.x; r.z = p.z; r.h = p.h;
-    if (target && !above(target) && (target.x - r.x) ** 2 + (target.z - r.z) ** 2 < 6.5) { hit(race, target, undefined, race.karts[r.owner]); emit(race, 'boom', target, { x: r.x, z: r.z }); return false; }
+    if (target && (target.x - r.x) ** 2 + (target.z - r.z) ** 2 < 6.5) { hit(race, target, undefined, race.karts[r.owner]); emit(race, 'boom', target, { x: r.x, z: r.z }); return false; }
     return r.life > 0;
   });
 

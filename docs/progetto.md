@@ -30,7 +30,7 @@
 - **Piste:** Prato (pecore), Deserto (rotolacampo), Ghiaccio (aderenza ridotta, palle di neve). Una pista nuova è una voce in `src/game/tracks.js`.
 - **Molla:** salto di 1,4 s alto 5 m; scavalca macchie, ostacoli, razzi e scoppi, e manda in testacoda chi sta sotto (con lo scudo si rimbalza di lato). Chi è ultimo riceve più spinta all'atterraggio.
 - **Colla:** macchia rosa di raggio 4,5 m che dura 14 s e porta a 19 m/s. Gemini proponeva 2,5 s di effetto: ridotti a 1,6, così costa circa 29 m contro i 46 di un testacoda.
-- **Oggetti:** turbo, banana (fino alla 0.9.3 era una macchia d'olio), razzo, scudo, bomba, fulmine, vernice, capogiro, molla, colla. Chi è ultimo riceve quelli più forti; le probabilità sono in `CHANCES` dentro `src/game/sim.js`.
+- **Oggetti:** turbo, banana (fino alla 0.9.3 era una macchia d'olio), razzo, scudo, bomba, fulmine, vernice, capogiro, pacco finto (dalla 2.5, al posto della molla), colla, calamita, soffio. Chi è ultimo riceve quelli più forti; le probabilità sono in `CHANCES` dentro `src/game/sim.js`.
 - **Serata:** ognuno vota dal telefono; senza voti si passa alla pista successiva. La classifica resta finché non si preme "Azzera la serata" (dalla 0.3, per 12 ore anche chiudendo il gioco).
 
 ## Versione 0.3
@@ -87,3 +87,9 @@
 - **Schermo:** da 13 in su la griglia è 4 per 4. Da cinque riquadri in su non si disegnano i kart dietro la telecamera o oltre 170 metri, e targa e fari solo da vicino. Sedici riquadri costano circa 2,4 volte i disegni di quattro (Foresta: 1900 contro 760).
 - **Sala:** file da sei, al massimo tre.
 - **Equilibrio:** 1120 gare da quattro kart: ogni pilota vince fra il 22 e il 29%.
+
+## Oggetti che si lasciano dietro (2.5)
+- **Banana, bomba, colla e Pacco Finto** cadono nel punto dove si preme il tasto, appena dietro al kart (`drop` in `sim.js`), lungo la strada percorsa anche in derapata.
+- **Bomba:** resta ferma. Scoppia quando un avversario arriva a 3 m, oppure da sola dopo 4 secondi (`FUSE`); chi la posa è al sicuro solo per il primo secondo.
+- **Pacco Finto:** sembra una scatola, ma ha il punto interrogativo a testa in giù. Chi lo prende fa testacoda e chi l'ha posato riceve una spinta. Fra i computer lo riconoscono solo furbi e prudenti (`wary`).
+- **Probabilità:** gli oggetti da lasciare dietro toccano soprattutto a chi è davanti; chi è ultimo riceve più turbo e razzi.

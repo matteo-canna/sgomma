@@ -113,7 +113,7 @@ export function ghost(k) {
   return () => { for (const [o, m, seen] of was) { o.material = m; o.visible = seen; } };
 }
 
-/** Veste un kart già montato; scudo, stelle e molla rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
+/** Veste un kart già montato; scudo e stelle rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
 export function dress(k, id, look = {}) {
   k.shadow.material.opacity = 0.55;
   const driver = model(id); if (!model('kart') || !driver) return enrich(k);

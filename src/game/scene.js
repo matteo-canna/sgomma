@@ -77,12 +77,10 @@ function makeKart(id, look = {}) {
   const bubble = mesh(once('SphereGeometry2.35, 24, 16', () => new THREE.SphereGeometry(2.35, 24, 16)), new THREE.MeshPhongMaterial({ color: '#58d6ff', emissive: '#1a6f99', transparent: true, opacity: 0.32, shininess: 120, depthWrite: false }), 0, 1.2, 0); bubble.visible = false;
   const stars = new THREE.Group(); stars.position.y = 3.05; stars.visible = false;
   for (let i = 0; i < 4; i++) stars.add(mesh(once('OctahedronGeometry0.24', () => new THREE.OctahedronGeometry(0.24)), new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffd21f' : '#c98bff' }), Math.cos(i * 1.571) * 0.95, 0, Math.sin(i * 1.571) * 0.95));
-  // Molla sotto il kart durante il salto; colla rosa sotto le ruote di chi è rallentato.
-  const spring = new THREE.Group(); spring.visible = false;
-  for (let i = 0; i < 5; i++) { const r = mesh(once('TorusGeometry0.62, 0.11, 8, 20', () => new THREE.TorusGeometry(0.62, 0.11, 8, 20)), mat(i === 4 ? '#ff4d5a' : '#ffd21f'), 0, -0.12 - i * 0.3, 0); r.rotation.set(Math.PI / 2 + 0.16, 0, 0); spring.add(r); }
+  // Colla rosa sotto le ruote di chi è rallentato.
   const goo = mesh(once('CircleGeometry1.9, 20', () => new THREE.CircleGeometry(1.9, 20).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: '#ff5ea8' }), 0, 0.1, 0); goo.visible = false;
-  root.add(body, shadow, bubble, stars, spring, goo);
-  Object.assign(root, { shadow, bubble, stars, spring, goo, body, wheels, sw, head, flames, sparks });
+  root.add(body, shadow, bubble, stars, goo);
+  Object.assign(root, { shadow, bubble, stars, goo, body, wheels, sw, head, flames, sparks });
   return dress(root, id, look);
 }
 
@@ -234,7 +232,7 @@ export function makeScene(canvas) {
   }
   /**
    * Prova generale: un fotogramma minuscolo con tutto acceso, anche ciò che apparirà solo in gara (oggetti, scudo,
-   * molla, turbo, scoppi). La scheda grafica prepara qui i suoi programmi, altrimenti il primo razzo farebbe uno scatto.
+   * turbo, scoppi). La scheda grafica prepara qui i suoi programmi, altrimenti il primo razzo farebbe uno scatto.
    */
   let untried = false, props = null, turn = 0; const fast = [], own = [];
   function rehearse() {
@@ -269,7 +267,6 @@ export function makeScene(canvas) {
       m.body.rotation.x += ((k.y > 0 ? -k.vy * 0.03 : 0) - m.body.rotation.x) * 0.25;
       m.bubble.visible = k.shield > 1.5 || (k.shield > 0 && Math.sin(t * 25) > 0); m.bubble.scale.setScalar(1 + Math.sin(t * 5) * 0.03);
       m.stars.visible = k.dizzy > 0; m.stars.rotation.y = t * 5;
-      m.spring.visible = k.leap > 0; m.spring.scale.y = Math.min(1, up / 1.6);
       m.goo.visible = k.glued > 0 && k.y < 0.5; m.goo.scale.setScalar(0.6 + k.glued * 0.3);
       const head = lerpA(k.oh, k.h, alpha); m.head0 = head;
       m.slide = (m.slide ?? 0) + (k.drift * 0.34 - (m.slide ?? 0)) * 0.16;
@@ -316,7 +313,9 @@ export function makeScene(canvas) {
     for (const o of race.peels) { seen.add(o.id); if (!live.has(o.id)) { const m = peelProto(); settle(m, o.x, 0.04, o.z, o.id * 2.4); stage.add(m); live.set(o.id, m); } live.get(o.id).scale.setScalar(Math.min(1.12, 0.3 + (45 - o.life) * 4, o.life * 2)); }
     for (const o of race.glues) { seen.add(o.id); if (!live.has(o.id)) { const m = glueProto(); settle(m, o.x, 0.06, o.z, o.id); stage.add(m); live.set(o.id, m); } live.get(o.id).scale.setScalar(Math.min(1, o.life / 0.6, (14 - o.life) / 0.25 + 0.15)); }
     for (const r of race.rockets) { seen.add(r.id); if (!live.has(r.id)) { const m = rocketProto(); stage.add(m); live.set(r.id, m); } settle(live.get(r.id), r.x, 0.95, r.z, r.h); }
-    for (const b of race.bombs) { seen.add(b.id); if (!live.has(b.id)) { const m = bombProto(); stage.add(m); live.set(b.id, m); } const m = live.get(b.id); m.position.set(b.x, foot(m, b.x, b.z) + b.y, b.z); m.rotation.x += dt * 5; m.fuse.scale.setScalar(0.7 + Math.random()); m.scale.setScalar(b.life < 0.4 ? 1.25 + Math.sin(t * 50) * 0.2 : 1); }
+    for (const b of race.bombs) { seen.add(b.id); if (!live.has(b.id)) { const m = bombProto(); stage.add(m); live.set(b.id, m); } const m = live.get(b.id); m.position.set(b.x, foot(m, b.x, b.z) + b.y, b.z); m.rotation.y = b.id; m.fuse.scale.setScalar(0.7 + Math.random()); m.scale.setScalar(b.life < 1.3 ? 1.2 + Math.sin(t * 34) * 0.2 : 1); }
+    // Il Pacco Finto è una scatola vera a testa in giù che gira al contrario: chi guarda bene se ne accorge.
+    for (const o of race.fakes) { seen.add(o.id); if (!live.has(o.id)) { const m = new THREE.Mesh(crateGeo, crateMat); m.castShadow = true; m.pop = 0; stage.add(m); live.set(o.id, m); } const m = live.get(o.id); m.pop = Math.min(1, m.pop + dt * 5); m.position.set(o.x, foot(m, o.x, o.z) + 1.5 + Math.sin(t * 2.4 + o.id) * 0.18, o.z); m.rotation.set(Math.PI + 0.35, t * 1.6 + o.id, 0); m.scale.setScalar(m.pop * Math.min(1, o.life * 2)); }
     race.movers.forEach((o, i) => { const m = movers[i]; settle(m, o.x, m.roll ? 0 : Math.abs(Math.sin(t * 7 + i)) * 0.25, o.z, o.h - (Math.PI / 2) * o.dir); if (m.roll) m.roll.rotation.x = (o.lat * o.dir) / (m.r ?? 1.4); });
     for (const [id, m] of live) if (!seen.has(id)) { stage.remove(m); live.delete(id); }
     for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.life -= dt; b.scale.setScalar(1 + (0.45 - b.life) * b.grow); b.material.opacity = Math.max(0, b.life / 0.45); if (b.life <= 0) { stage.remove(b); booms.splice(i, 1); } }

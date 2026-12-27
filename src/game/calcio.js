@@ -1,6 +1,6 @@
 // Kart-Calcio: campo chiuso, pallone gigante, due porte. Niente giri né strada, quindi qui c'è una fisica a parte; colpi, scudi e squadre restano quelli di sim.js.
 // La squadra 0 (gialla) attacca verso +z, la 1 (blu) verso -z.
-import { DT, HAND, IDLE, SLIDE, SPIN, blocked, emit, hit, lasts, mates, mirror, rulesFor } from './sim.js';
+import { blocked, drop, DT, emit, HAND, hit, IDLE, lasts, mates, mirror, openGifts, plant, rulesFor, SLIDE, SPIN, wrapGift } from './sim.js';
 import { BALL, FIELD, PADS } from './campo.js';
 export { BALL, FIELD, PADS };
 
@@ -9,7 +9,7 @@ export const HOLD = { goal: 2.2, kick: 1.1 }; // festa dopo il gol, poi pallone 
 export const FINALE = 30;           // ultimi secondi: scatole più veloci
 const BOX = { at: [[-27, -20], [27, -20], [-27, 20], [27, 20]], gap: 3.4, back: [10, 8, 5], roll: 0.7 };
 /** Solo oggetti che hanno senso senza un giro da fare. [chi vince, chi perde] */
-const ITEMS = { turbo: [16, 24], soffio: [18, 20], molla: [16, 14], bomba: [14, 18], scudo: [18, 12], colla: [18, 12] };
+const ITEMS = { turbo: [16, 24], soffio: [18, 20], pacco: [14, 12], bomba: [14, 18], scudo: [18, 12], colla: [18, 12] };
 export const MATCH_ITEMS = Object.keys(ITEMS);
 /** Quanto sbaglia la mira il computer, per livello. */
 const WOBBLE = [7, 4, 1.6];
@@ -35,7 +35,7 @@ function lineUp(race) {
   const n = [0, 0];
   for (const k of race.karts) {
     const i = n[k.team]++, a = ahead(k.team), [sx, sz] = SPOTS[i % SPOTS.length], x = sx * a, z = -a * sz, h = a > 0 ? 0 : Math.PI;
-    Object.assign(k, { x, z, ox: x, oz: z, h, oh: h, dir: h, v: 0, px: 0, pz: 0, y: 0, oy: 0, vy: 0, leap: 0, drift: 0, charge: 0, spin: 0, boost: 0, glued: 0, steer: 0, still: 0, back: 0, off: false });
+    Object.assign(k, { x, z, ox: x, oz: z, h, oh: h, dir: h, v: 0, px: 0, pz: 0, y: 0, oy: 0, vy: 0, drift: 0, charge: 0, spin: 0, boost: 0, glued: 0, steer: 0, still: 0, back: 0, off: false });
   }
 }
 function centre(race, y) { Object.assign(race.ball, { x: 0, y, z: 0, ox: 0, oy: y, oz: 0, vx: 0, vy: 0, vz: 0, last: [null, null], from: null, restX: 0, restZ: 0, rest: 0 }); }
@@ -72,7 +72,7 @@ function moveKart(race, k, input) {
   const flip = mirror(race, k), fx = rulesFor(race, k), s = on ? clamp(input.s, -1.3, 1.3) * flip : 0, flying = k.y > 0.05;
   k.steer += (clamp(input.s, -1, 1) * flip - k.steer) * 0.42;
   const full = TOP * c.speed * (k.auto ? 0.5 + k.skill * 0.5 : 1) * fx.velocita;
-  let max = full; if (k.boost > 0) max *= 1.38; if (k.leap > 0) max = Math.max(max, 27); if (k.glued > 0) max = Math.min(max, 11);
+  let max = full; if (k.boost > 0) max *= 1.38; if (k.glued > 0) max = Math.min(max, 11);
   // Con la derapata a mano lo stesso tasto fa derapare sterzando e frena andando dritto, come in pista.
   const hand = !!k.aid?.hand && !k.auto, slide = hand && input.b && Math.abs(s) > HAND.steer && k.v > 5, gas = input.g || slide, brake = input.b && !slide;
   if (k.spin > 0) { k.spin = Math.max(0, k.spin - DT); k.v -= k.v * 2.6 * DT; k.drift = 0; }
@@ -98,7 +98,7 @@ function moveKart(race, k, input) {
       k.v *= 1 - Math.min(0.5, into * 0.016);
     }
   }
-  if (k.y > 0 || k.vy > 0) { k.vy -= 22 * DT; k.y += k.vy * DT; lasts(k, 'air'); if (k.y <= 0) { if (k.leap) { k.boost = Math.max(k.boost, 0.5); emit(race, 'land', k); } k.y = 0; k.vy = 0; k.leap = 0; } }
+  if (k.y > 0 || k.vy > 0) { k.vy -= 22 * DT; k.y += k.vy * DT; lasts(k, 'air'); if (k.y <= 0) { k.y = 0; k.vy = 0; } }
   if (on && k.y < 0.3 && k.pad <= 0) for (const [x, z] of PADS) if (Math.abs(k.x - x) < 2.8 && Math.abs(k.z - z) < 3.2) { k.boost = Math.max(k.boost, 0.9); k.pad = 1; emit(race, 'boost', k); }
 }
 
@@ -107,7 +107,6 @@ function collide(race) {
   const ks = race.karts;
   for (let a = 0; a < ks.length; a++) for (let b = a + 1; b < ks.length; b++) {
     const A = ks[a], B = ks[b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 0.01; if (d >= 2.8 || Math.abs(A.y - B.y) > 1.3) continue;
-    const [up, low] = A.leap ? [A, B] : [B, A]; if (up.leap && up.vy < 0 && !low.leap && !mates(up, low)) { hit(race, low, 'molla', up); up.vy = 7; continue; }
     const nx = dx / d, nz = dz / d, m = A.stats.mass + B.stats.mass, wa = B.stats.mass / m, wb = A.stats.mass / m, over = 2.8 - d;
     A.x -= nx * over * wa; A.z -= nz * over * wa; B.x += nx * over * wb; B.z += nz * over * wb; contain(A, KART); contain(B, KART);
     const speed = (k, f) => (Math.sin(k.dir) * nx + Math.cos(k.dir) * nz) * k.v * f, closing = speed(A, 1) + speed(B, -1); if (closing < 1 || race.ended !== null) continue;
@@ -127,7 +126,7 @@ function touch(race, k) {
   const over = reach - d; if (over > 0) { b.x += (dx / flat) * over; b.z += (dz / flat) * over; if (b.y > k.y + 2.4) b.y += over * 0.5; }
   const kv = (Math.sin(k.dir) * k.v + k.px) * nx + (Math.cos(k.dir) * k.v + k.pz) * nz, bv = b.vx * nx + b.vz * nz, closing = kv - bv; if (closing <= 0.2) return;
   const a = ahead(k.team), danger = b.vz * -a, line = FIELD.L - Math.abs(b.z), inbound = danger > 8 && b.z * -a > 0 && line < 30 && Math.abs(b.x + b.vx * (line / danger)) < FIELD.G + 1;
-  const hot = k.boost > 0 || k.leap > 0, want = closing < 5 ? kv * 1.04 + 0.6 : kv * (hot ? 1.5 : 1.28) + 3, add = Math.max(0, want - bv);
+  const hot = k.boost > 0, want = closing < 5 ? kv * 1.04 + 0.6 : kv * (hot ? 1.5 : 1.28) + 3, add = Math.max(0, want - bv);
   b.vx += nx * add; b.vz += nz * add; if (closing >= 5) b.vy = Math.max(b.vy, Math.min(13, closing * (hot ? 0.3 : 0.2))); else if (dy > 1.4 && k.vy > 1) b.vy = Math.max(b.vy, k.vy);
   k.v *= closing >= 5 ? 0.93 : 0.995; b.last[k.team] = { slot: k.slot, t: race.time }; b.from = k.slot;
   if (closing > 6 && race.time - (k.kicked ?? -9) > 0.35) { k.kicked = race.time; say(race, 'kick', k, { force: Math.min(1, closing / 26), hot }); }
@@ -169,9 +168,9 @@ export function useInMatch(race, k) {
   const item = k.item, b = race.ball, foes = race.karts.filter((o) => o.team !== k.team); k.item = null; emit(race, 'use', k, { item });
   if (item === 'turbo') k.boost = Math.max(k.boost, 1.5);
   if (item === 'scudo') k.shield = 9;
-  if (item === 'molla') { k.leap = 1; k.vy = 13.5; k.v = Math.max(k.v, 24); k.drift = 0; k.charge = 0; k.glued = 0; }
-  if (item === 'colla') race.glues.push({ id: race.nextId++, x: k.x - Math.sin(k.h) * 4, z: k.z - Math.cos(k.h) * 4, d: 0, lat: 0, owner: k.slot, arm: 1.5, life: 14 });
-  if (item === 'bomba') race.bombs.push({ id: race.nextId++, x: k.x + Math.sin(k.h) * 3, z: k.z + Math.cos(k.h) * 3, y: 2, vx: Math.sin(k.h) * (Math.max(0, k.v) + 20), vz: Math.cos(k.h) * (Math.max(0, k.v) + 20), vy: 8, owner: k.slot, life: 1.3 });
+  if (item === 'pacco') wrapGift(race, k);
+  if (item === 'colla') race.glues.push({ id: race.nextId++, ...drop(k), arm: 1.5, life: 14 });
+  if (item === 'bomba') plant(race, k);
   if (item === 'soffio') {
     k.gust = 0.8; emit(race, 'gust', k); const push = (o, R, f) => { const x = o.x - k.x, z = o.z - k.z, d = Math.hypot(x, z) || 1; return d < R ? [(x / d) * f, (z / d) * f] : null; };
     for (const o of foes) { const p = push(o, 11, 27); if (p && !blocked(race, o)) { o.px += p[0]; o.pz += p[1]; emit(race, 'blown', o); } }
@@ -182,10 +181,11 @@ function things(race) {
   const hurry = race.golden || race.limit - race.time < FINALE, b = race.ball;
   for (const o of race.boxes) { o.off = Math.max(0, o.off - DT); if (o.off > 0) continue; for (const k of race.karts) if (k.y < 2 && k.done === null && (k.x - o.x) ** 2 + (k.z - o.z) ** 2 < 5.3) { o.off = BOX.back[race.caos] / (hurry ? 2 : 1); if (!k.item) { k.item = give(race, k); k.roll = BOX.roll; k.aiItem = 0.8 + race.rng() * 2; emit(race, 'pickup', k); } break; } }
   race.glues = race.glues.filter((o) => { o.life -= DT; o.arm -= DT; if (o.life <= 0) return false; for (const k of race.karts) { if ((k.slot === o.owner && o.arm > 0) || mates(k, race.karts[o.owner]) || k.y >= 0.5 || k.safe > 0 || (k.x - o.x) ** 2 + (k.z - o.z) ** 2 > 18) continue; if (blocked(race, k)) return false; if (k.glued <= 0) emit(race, 'glue', k); k.glued = 1.2; } return true; });
+  openGifts(race); for (const o of race.fakes) contain(o, 1);
   race.bombs = race.bombs.filter((o) => {
-    o.life -= DT; o.vy -= 22 * DT; o.x += o.vx * DT; o.z += o.vz * DT; o.y += o.vy * DT; if (o.y < 0.7) { o.y = 0.7; o.vy = Math.abs(o.vy) * 0.4; o.vx *= 0.8; o.vz *= 0.8; } const n = contain(o, 0.8); if (n) { const f = o.vx * n.x + o.vz * n.z; if (f < 0) { o.vx -= 1.7 * f * n.x; o.vz -= 1.7 * f * n.z; } }
-    const team = race.karts[o.owner].team, near = race.karts.some((k) => k.team !== team && Math.hypot(k.x - o.x, k.z - o.z) < 2.4 && Math.abs(k.y - o.y) < 2) || Math.hypot(b.x - o.x, b.y - o.y, b.z - o.z) < BALL + 0.8; if (!near && o.life > 0) return true;
-    for (const k of race.karts) if (k.team !== team && !(k.leap && k.y > 2) && Math.hypot(k.x - o.x, k.z - o.z) < 7) hit(race, k, undefined, race.karts[o.owner]);
+    o.life -= DT; o.arm -= DT; o.vy -= 22 * DT; o.y += o.vy * DT; if (o.y < 0.7) { o.y = 0.7; o.vy = Math.abs(o.vy) * 0.3; } contain(o, 0.8);
+    const team = race.karts[o.owner].team, near = race.karts.some((k) => k.team !== team && Math.hypot(k.x - o.x, k.z - o.z) < 3 && Math.abs(k.y - o.y) < 2) || Math.hypot(b.x - o.x, b.y - o.y, b.z - o.z) < BALL + 0.8; if (!near && o.life > 0) return true;
+    for (const k of race.karts) if (k.team !== team && Math.hypot(k.x - o.x, k.z - o.z) < 7) hit(race, k, undefined, race.karts[o.owner]);
     const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz) || 1; if (d < 11 && race.play === 'live') { const f = 30 * (1 - d / 16); b.vx += (dx / d) * f; b.vz += (dz / d) * f; b.vy = Math.max(b.vy, 10); b.last[team] = { slot: o.owner, t: race.time }; b.from = o.owner; }
     emit(race, 'boom', race.karts[o.owner], { x: o.x, z: o.z, big: true }); return false;
   });
@@ -212,8 +212,8 @@ function think(race, k) {
   k.still = Math.abs(k.v) < 3 && !calm && race.play === 'live' && k.spin <= 0 ? (k.still ?? 0) + DT : 0; if (k.still > 0.7) { k.back = 0.75; k.still = 0; }
   if (k.back > 0) { k.back -= DT; return { s: clamp(err * 2, -1, 1), g: false, b: true }; }
   if (k.item && k.roll <= 0 && (k.aiItem -= DT) <= 0) {
-    const late = k.aiItem < -9, aim = Math.abs(err) < 0.3, foe = race.karts.some((o) => { if (o.team === k.team) return false; const fx = o.x - k.x, fz = o.z - k.z, f = Math.hypot(fx, fz); return f > 8 && f < 26 && (fx * Math.sin(k.h) + fz * Math.cos(k.h)) / f > 0.95; });
-    const good = { turbo: aim && along < -1 && dist > 7 && dist < 32, soffio: Math.hypot(b.x - k.x, b.z - k.z) < 10 && (b.z - k.z) * a > 0, molla: aim && dist < 13 && b.y > 3.2, bomba: foe, scudo: true, colla: (b.z - k.z) * a < 0 || k.z * a < -25 }[k.item];
+    const late = k.aiItem < -9, aim = Math.abs(err) < 0.3, chased = [...race.karts.filter((o) => o.team !== k.team), b].some((o) => { const fx = o.x - k.x, fz = o.z - k.z, f = Math.hypot(fx, fz) || 1; return f < 16 && (fx * Math.sin(k.h) + fz * Math.cos(k.h)) / f < -0.7; }), guard = (b.z - k.z) * a < 0 || k.z * a < -25;
+    const good = { turbo: aim && along < -1 && dist > 7 && dist < 32, soffio: Math.hypot(b.x - k.x, b.z - k.z) < 10 && (b.z - k.z) * a > 0, bomba: chased, scudo: true, colla: guard, pacco: guard }[k.item];
     if (good || late) { useInMatch(race, k); k.aiItem = (1 + race.rng() * 2.5) * race.lv.wait; }
   }
   const s = clamp(-err * 2.4, -1, 1);
@@ -250,7 +250,7 @@ export function stepMatch(race, inputs) {
     if (Math.abs(b.z) > FIELD.L + BALL) { score(race); rank(race); if (race.golden) return finish(race); }
   } else {
     race.limit += DT; race.hold -= DT; moveBall(race); // a gioco fermo si ferma anche l'orologio
-    if (race.hold <= 0) { if (race.play === 'goal') { race.play = 'kick'; race.hold = HOLD.kick; lineUp(race); centre(race, 11); race.glues = []; race.bombs = []; say(race, 'reset'); } else { race.play = 'live'; say(race, 'whistle'); } }
+    if (race.hold <= 0) { if (race.play === 'goal') { race.play = 'kick'; race.hold = HOLD.kick; lineUp(race); centre(race, 11); race.glues = []; race.bombs = []; race.fakes = []; say(race, 'reset'); } else { race.play = 'live'; say(race, 'whistle'); } }
   }
   things(race);
   if (race.play === 'live') {

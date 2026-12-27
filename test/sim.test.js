@@ -5,7 +5,7 @@ import { DT, IDLE, makeRace, step, threat, useItem } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
 import { TRACKS } from '../src/game/tracks.js';
 
-const CHARS = ALL.slice(0, 4), track = makeTrack(), ITEMS = ['turbo', 'banana', 'razzo', 'scudo', 'bomba', 'fulmine', 'vernice', 'capogiro', 'molla', 'colla'];
+const CHARS = ALL.slice(0, 4), track = makeTrack(), ITEMS = ['turbo', 'banana', 'razzo', 'scudo', 'bomba', 'fulmine', 'vernice', 'capogiro', 'pacco', 'colla'];
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const grid = (humans = 0) => CHARS.map((c, i) => ({ char: c.id, name: c.name, human: i < humans }));
 const run = (race, sec, input = () => []) => { const ev = []; for (let t = 0; t < sec && !race.over; t += DT) { step(race, input(race)); ev.push(...race.events.splice(0)); } return ev; };
@@ -156,17 +156,18 @@ test('scudo: ferma un colpo solo', () => {
   b.item = 'fulmine'; useItem(race, b); assert.ok(a.small > 0);
 });
 
-test('bomba lanciata in corsa: cade davanti, non addosso a chi la tira', () => {
-  const { race, a, b, put } = pair(); put(b, 300); a.v = 33; a.item = 'bomba'; useItem(race, a);
-  const ev = run(race, 1.7, () => [{ s: 0, g: true, b: false }]), boom = ev.find((e) => e.type === 'boom');
-  assert.ok(boom); assert.ok(!ev.some((e) => e.type === 'hit' && e.slot === 0));
+test('bomba: resta dove la si lascia, dietro al kart, e non fa male a chi se ne va', () => {
+  const { race, a, b, put } = pair(); put(b, 300); put(race.karts[2], 200); put(race.karts[3], 220); a.v = 33; const from = a.dist; a.item = 'bomba'; useItem(race, a); const o = race.bombs[0], at = { x: o.x, z: o.z }; assert.ok(o.d < from);
+  const early = run(race, 3.5, () => [{ s: 0, g: true, b: false }]); assert.ok(!early.some((e) => e.type === 'boom')); assert.ok(Math.hypot(o.x - at.x, o.z - at.z) < 0.01 && o.y < 1.2);
+  const ev = run(race, 1, () => [{ s: 0, g: true, b: false }]); assert.ok(ev.some((e) => e.type === 'boom' && e.big)); assert.ok(!ev.some((e) => e.type === 'hit')); assert.equal(race.bombs.length, 0);
 });
-
-test('bomba: vola avanti ed esplode su chi è vicino', () => {
-  const { race, b, put } = pair(); put(b, 80); const a = race.karts[0]; a.item = 'bomba'; useItem(race, a);
-  const ev = run(race, 2);
-  const boom = ev.find((e) => e.type === 'boom'); assert.ok(boom?.big);
-  assert.ok(ev.some((e) => e.type === 'hit' && e.slot === 1)); assert.equal(race.bombs.length, 0);
+test('bomba: scoppia su chi insegue, prima del tempo', () => {
+  const { race, a, b, put } = pair(); put(race.karts[2], 200); put(race.karts[3], 220); put(b, 35); b.v = 30; a.v = 33; a.item = 'bomba'; useItem(race, a);
+  const ev = run(race, 1.6, () => [{ s: 0, g: true, b: false }, { s: 0, g: true, b: false }]); assert.ok(ev.some((e) => e.type === 'hit' && e.slot === 1)); assert.ok(!ev.some((e) => e.type === 'hit' && e.slot === 0));
+});
+test('bomba: chi la posa e resta fermo lì salta anche lui', () => { const { race, a, b, put } = pair(); put(b, 300); a.item = 'bomba'; useItem(race, a); assert.ok(run(race, 4.3).some((e) => e.type === 'hit' && e.slot === 0)); });
+test('banana e bomba cadono sulla strada percorsa, anche in derapata col muso di traverso', () => {
+  for (const item of ['banana', 'bomba', 'colla', 'pacco']) { const { race, a } = pair(); a.h = a.dir + 0.9; a.item = item; useItem(race, a); const o = [...race.peels, ...race.bombs, ...race.glues, ...race.fakes][0]; assert.ok(Math.abs(Math.hypot(o.x - a.x, o.z - a.z) - 4.2) < 0.01, item); const side = (o.x - a.x) * Math.cos(a.dir) - (o.z - a.z) * Math.sin(a.dir); assert.ok(Math.abs(side) < 0.01, `${item} ${side}`); }
 });
 
 test('vernice colpisce tutti gli altri, capogiro solo chi sta davanti e inverte lo sterzo', () => {
@@ -196,24 +197,11 @@ const duel = (ahead, v = 30) => {
 };
 const use = (race, k, item) => { k.item = item; k.roll = 0; useItem(race, k); };
 
-test('molla: salto lungo che scavalca bucce, colla e razzi, e chi è ultimo riceve più spinta', () => {
-  const { race, a } = duel(300), d = a.dist; race.peels.push({ id: 1, x: 0, z: 0, d: 0, lat: 0, owner: 3, arm: 0, life: 99 });
-  Object.assign(race.peels[0], track.at(d + 25, 0)); race.glues.push({ id: 2, ...track.at(d + 30, 0), d: d + 30, lat: 0, owner: 3, arm: 0, life: 9 });
-  use(race, a, 'molla'); race.rockets.push({ id: 3, d: d - 14, lat: 0, owner: 3, life: 4, x: 0, z: 0, h: 0 });
-  let top = 0, t = 0; const ev = []; while ((a.y > 0 || a.vy > 0) && t < 3) { step(race, [{ s: 0, g: true, b: false }]); ev.push(...race.events.splice(0)); top = Math.max(top, a.y); t += DT; }
-  assert.ok(top > 4 && t > 1.2 && t < 1.6, `alto ${top}, ${t} s`); assert.ok(a.dist - d > 45); assert.ok(a.spin === 0 && a.glued === 0);
-  assert.ok(ev.some((e) => e.type === 'land')); assert.equal(a.leap, 0); assert.ok(a.boost > 0.5 && a.boost < 0.6);
-  const two = duel(300); two.a.place = 4; use(two.race, two.a, 'molla'); let b = 0; for (let i = 0; i < 100; i++) { step(two.race, [{ s: 0, g: true, b: false }]); b = Math.max(b, two.a.boost); } assert.ok(b > 0.95);
+test('pacco finto: chi lo prende gira, chi l\'ha posato riceve la spinta e non ci casca mai', () => {
+  const { race, a, b, put } = duel(300); use(race, a, 'pacco'); const o = race.fakes[0]; put(a, o.d, 0, 0); run(race, 2, () => []); assert.equal(race.fakes.length, 1); put(a, 200, 0, 20);
+  put(b, o.d, 0, 0); const ev = run(race, DT * 2); assert.ok(ev.some((e) => e.type === 'hit' && e.slot === 1 && e.by === 'pacco')); assert.ok(ev.some((e) => e.type === 'prank' && e.slot === 0 && e.to === 1)); assert.ok(a.boost > 0.9); assert.equal(race.fakes.length, 0); assert.equal(b.item, null);
 });
-test('molla: chi sta sotto va in testacoda, con lo scudo fa rimbalzare e lo scudo resta', () => {
-  for (const shield of [0, 9]) {
-    const { race, a, b, put } = duel(40); use(race, a, 'molla'); b.shield = shield;
-    put(b, a.dist + 52, 0, 0); b.shield = shield; const ev = [];
-    for (let i = 0; i < 100; i++) { if (a.vy < 0 && a.y > 0 && a.y < 1.2) put(b, a.dist + 0.5, a.lat, 0); step(race, [{ s: 0, g: true, b: false }]); ev.push(...race.events.splice(0)); if (shield && ev.some((e) => e.type === 'bump')) break; }
-    assert.equal(ev.some((e) => e.type === 'hit' && e.slot === 1 && e.by === 'molla'), !shield); assert.equal(b.shield > 0, !!shield);
-    if (shield) assert.ok(Math.hypot(a.px, a.pz) > 10);
-  }
-});
+test('pacco finto: lo scudo lo apre senza danni e lo scherzo non riesce', () => { const { race, a, b, put } = duel(300); use(race, a, 'pacco'); put(b, race.fakes[0].d, 0, 0); b.shield = 9; const ev = run(race, DT * 2); assert.ok(!ev.some((e) => e.type === 'hit' || e.type === 'prank')); assert.equal(b.shield, 0); assert.equal(race.fakes.length, 0); });
 test('colla: rallenta senza testacoda, non chi la posa, sparisce da sola e lo scudo la pulisce', () => {
   const { race, a, b, put } = duel(300); use(race, a, 'colla'); assert.equal(race.glues.length, 1);
   run(race, 1, () => [{ s: 0, g: true, b: false }]); assert.equal(a.glued, 0);
@@ -233,11 +221,11 @@ test('coppie: nessun oggetto fa male al compagno, ma agli avversari sì', () => 
     assert.ok(!b.small && !b.paint && !b.dizzy, item); assert.ok(race.karts.slice(2).some((k) => k.small || k.paint || k.dizzy), item);
   }
   for (const item of ['razzo', 'bomba']) for (const team of [0, 1]) {
-    const { race, a, b } = allies(item === 'bomba' ? 14 : 30, 0); b.team = team; use(race, a, item);
+    const { race, a, b, put } = allies(30, 0); b.team = team; use(race, a, item); if (item === 'bomba') { put(a, 200, 0, 0); put(b, race.bombs[0].d, 0, 0); }
     assert.equal(run(race, 2).some((e) => e.type === 'hit' && e.slot === 1), team === 1, `${item} squadra ${team}`);
   }
-  for (const item of ['banana', 'colla']) for (const team of [0, 1]) {
-    const { race, a, b, put } = allies(300, 0); b.team = team; use(race, a, item); const o = race.peels[0] ?? race.glues[0]; put(b, o.d, 0, 0);
+  for (const item of ['banana', 'colla', 'pacco']) for (const team of [0, 1]) {
+    const { race, a, b, put } = allies(300, 0); b.team = team; use(race, a, item); const o = race.peels[0] ?? race.glues[0] ?? race.fakes[0]; put(b, o.d, 0, 0);
     assert.equal(run(race, 0.1).some((e) => ['hit', 'glue'].includes(e.type) && e.slot === 1), team === 1, `${item} squadra ${team}`);
   }
 });

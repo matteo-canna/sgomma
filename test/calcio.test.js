@@ -50,7 +50,7 @@ test('calcio: il pallone incastrato si libera da solo verso il centro', () => {
 test('calcio: ogni oggetto funziona, il soffio spazza il pallone e il compagno non si fa male', () => {
   for (const item of MATCH_ITEMS) { const race = alone(); race.karts[0].item = item; useItem(race, race.karts[0]); assert.equal(race.karts[0].item, null); run(race, 2); }
   const race = alone(), k = race.karts[0]; Object.assign(k, { x: 0, z: -8, item: 'soffio' }); useItem(race, k); step(race, []); assert.ok(race.ball.vz > 25);
-  const two = alone(3), [a, foe, mate] = two.karts; Object.assign(a, { x: 0, z: -20, h: 0, item: 'bomba' }); Object.assign(foe, { x: 1.5, z: -8 }); Object.assign(mate, { x: -2, z: -8 }); useItem(two, a); run(two, 1.6); assert.ok((foe.stat.hit ?? 0) === 1 && !mate.stat.hit);
+  const two = alone(3), [a, foe, mate] = two.karts; Object.assign(a, { x: 0, z: -20, h: 0, item: 'bomba' }); Object.assign(foe, { x: 1.5, z: -25 }); Object.assign(mate, { x: -2, z: -25 }); useItem(two, a); run(two, 0.6); assert.ok((foe.stat.hit ?? 0) === 1 && !mate.stat.hit);
 });
 test('calcio: la Tribuna non regala oggetti che in campo non servono', () => { const race = alone(); bestow(race, race.karts[0], { effetti: { oggetto: 'razzo' }, secondi: 1 }); assert.ok(MATCH_ITEMS.includes(race.karts[0].item)); });
 test('calcio: contro la sponda il kart scivola via, non resta piantato', () => { const race = alone(), k = race.karts[0]; Object.assign(k, { x: 34, z: 5, h: Math.PI / 2, dir: Math.PI / 2 }); run(race, 2.5, () => [{ s: 0, g: true, b: false }]); assert.ok(Math.hypot(k.x - 34, k.z - 5) > 8); const o = { x: 60, z: 70 }; contain(o, 2); assert.ok(Math.abs(o.x) < FIELD.W && Math.abs(o.z) < FIELD.L); });

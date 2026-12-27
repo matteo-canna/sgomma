@@ -25,12 +25,15 @@ export function mood(race, k, lat, near) {
 }
 /** Il pasticcione non vede un pericolo su tre; gli altri li schivano tutti. */
 export const sees = (k, id) => NATURE[k.char] !== 'pasticcione' || (k.slot * 7 + Math.floor(id)) % 3 !== 0;
+/** Furbi e prudenti riconoscono il Pacco Finto; gli altri ci cascano. */
+export const wary = (k) => ['furbo', 'prudente'].includes(NATURE[k.char]);
 /** L'oggetto si usa adesso? null = non cambia nulla rispetto al solito. `danger`: metri dal razzo in arrivo. */
 export function patience(race, k, danger) {
   const kind = NATURE[k.char], old = k.aiItem;
   if (k.item === 'scudo' && (kind === 'prudente' || kind === 'furbo')) return danger < 22 || old < -9;
   if (k.item === 'razzo' && kind === 'furbo') return k.place > 1 || old < -9;
-  if (k.item === 'banana' && kind === 'furbo') return race.karts.some((o) => o !== k && o.done === null && k.dist - o.dist > 4 && k.dist - o.dist < 26) || old < -9;
+  // Ciò che si lascia per terra serve solo se qualcuno insegue.
+  if (k.item === 'bomba' || (kind === 'furbo' && ['banana', 'pacco'].includes(k.item))) return race.karts.some((o) => o !== k && o.done === null && k.dist - o.dist > 4 && k.dist - o.dist < (k.item === 'bomba' ? 45 : 26)) || old < (k.item === 'bomba' ? -5 : -9);
   return null;
 }
 export const greed = (k) => ({ furbo: 1.7, prudente: 0.4 }[NATURE[k.char]] ?? 1);
