@@ -1,11 +1,22 @@
 import { DurableObject } from 'cloudflare:workers';
+import { PER, dayOf, isSpent, quotaOf } from '../src/limite.js';
 import { RATE, admit, limiter, onClose, onMessage, onOpen, parseConnect } from '../shared/room.js';
 
+/** Ogni quanti messaggi una stanza aggiorna il conto del giorno: 2000 messaggi sono 100 richieste. */
+const BATCH = 2000;
 const TTL = 6 * 60 * 60 * 1000;
 
 /** Una partita. Può andare in ibernazione: lo stato sta nelle connessioni e su disco. */
 export class Room extends DurableObject {
   limits = new WeakMap();
+  heard = 0;
+
+  /** Somma al conto del giorno. Se non riesce pazienza: il conto serve solo agli avvisi, la partita va avanti. */
+  count(n, now = false) {
+    this.heard += n; if (!this.heard || (!now && this.heard < BATCH)) return;
+    const sent = this.heard; this.heard = 0;
+    this.ctx.waitUntil(this.ctx.exports.Meter.getByName('oggi').add(sent).catch(() => {}));
+  }
 
   room = {
     info: (ws) => ws.deserializeAttachment(),
@@ -31,11 +42,13 @@ export class Room extends DurableObject {
     const info = conn.role === 'host' ? { role: 'host' } : { role: 'pad', pid: conn.pid };
     this.ctx.acceptWebSocket(server, conn.role === 'host' ? ['host'] : ['pad', `pad:${conn.pid}`]);
     server.serializeAttachment(info);
+    this.count(PER); // un collegamento vale una richiesta intera
     onOpen(this.room, server, info);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   webSocketMessage(ws, raw) {
+    this.count(1);
     const info = ws.deserializeAttachment();
     let ok = this.limits.get(ws);
     if (!ok) this.limits.set(ws, (ok = limiter(RATE[info.role])));
@@ -43,6 +56,7 @@ export class Room extends DurableObject {
   }
 
   webSocketClose(ws, code) {
+    this.count(1, true);
     onClose(this.room, ws, ws.deserializeAttachment());
     try {
       if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code);
@@ -60,9 +74,25 @@ export class Room extends DurableObject {
   }
 }
 
+/** Il conto dei messaggi di oggi, per tutte le stanze insieme. */
+export class Meter extends DurableObject {
+  // Lettura e scrittura senza attese in mezzo: due stanze che scrivono insieme non si cancellano il conto.
+  read(now = Date.now()) { const c = this.ctx.storage.kv.get('conto'); return c?.day === dayOf(now) ? c.n : 0; }
+  add(n, now = Date.now()) { this.ctx.storage.kv.put('conto', { day: dayOf(now), n: this.read(now) + n }); }
+}
+
+/** Quanto resta del gioco online di oggi. Se è Cloudflare a rifiutare il conto stesso, il limite è finito davvero. */
+async function quota(ctx) {
+  try { return quotaOf({ messages: await ctx.exports.Meter.getByName('oggi').read() }); }
+  catch (e) { if (isSpent(e)) return quotaOf({ refused: true }); throw e; }
+}
+
 export default {
   async fetch(request, env, ctx) {
-    const conn = parseConnect(new URL(request.url));
+    const url = new URL(request.url);
+    // L'app Mac chiede da un altro indirizzo: qui non c'è niente di privato.
+    if (url.pathname === '/limite.json') return Response.json(await quota(ctx), { headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' } });
+    const conn = parseConnect(url);
     if (!conn) return new Response('Pagina non trovata', { status: 404 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Serve un WebSocket', { status: 426 });
     return ctx.exports.Room.getByName(conn.code).fetch(request);

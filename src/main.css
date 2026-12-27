@@ -72,3 +72,5 @@ button:focus-visible { outline:3px solid #2f7de1; outline-offset:3px; }
 .split.t0::after,.split.t1::after { border-width:8px; }
 .slot small { position:absolute; left:50%; top:100%; transform:translate(-50%,-6px); background:var(--ink); color:var(--cream); border-radius:99px; padding:1px 10px 2px; font:800 clamp(12px,1.7vh,16px)/1.25 'Nunito Variable',sans-serif; white-space:nowrap; } .slot.roll small { display:none; }
 #teamHud.pazza strong { font-weight:400; } #teamHud.pazza:not(.warn) em { min-width:2.1em; text-align:right; }
+
+#quota { position:fixed; left:50%; top:16px; transform:translateX(-50%); z-index:4; width:max-content; max-width:min(620px,32vw); background:var(--sun); color:var(--ink); border:4px solid var(--ink); border-radius:18px; padding:9px 20px 11px; text-align:center; pointer-events:none; } #quota[hidden] { display:none; } #quota b { display:block; font:400 clamp(17px,2.6vh,24px)/1.15 'Lilita One',sans-serif; } #quota span { font-weight:800; font-size:clamp(14px,2vh,18px); line-height:1.25; } #quota.quasi { background:#ffb27a; } #quota.finito { background:#ff8a7e; }

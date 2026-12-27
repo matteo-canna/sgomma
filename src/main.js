@@ -38,6 +38,7 @@ import { cleanLook, randomLook } from './garage.js';
 import { directHost } from './direct.js';
 import { img } from './img.js';
 import { connect, randomCode } from './net.js';
+import { howLong, warning, watchQuota } from './limite.js';
 import { calm, makeCurtain, makeHall } from './sala.js';
 import { fileName, makeFilmer, piece, pieces } from './video.js';
 import { FACES } from './volti.js';
@@ -211,6 +212,7 @@ function leave(p) {
 const mateInfo = (o) => o && { n: o.name, pos: o.place };
 /** Ogni telefono riceve solo il suo stato, e solo quando cambia. */
 function tellPads() {
+  const q = free() && quota.current(), limit = q && (q.stato === 'vicino' || q.stato === 'quasi') ? { stato: q.stato, parte: Math.floor(q.parte * 100) / 100, manca: Math.ceil(q.manca / 300e3) * 300e3 } : null; // a scatti di cinque minuti: meno messaggi
   const cap = captain(), taken = seated().map((p) => p.char), open = free(), count = tally(), turn = changes(), line = queue();
   const cupInfo = cup && { race: cup.race, of: cup.of, done: cupDone(cup) };
   const now = pairs() && open ? teamsNow().teams : null, next = open ? planned() : null;
@@ -223,7 +225,7 @@ function tellPads() {
     if (!p.on) continue;
     const k = kartOf(p) ?? ((phase === 'end' || phase === 'replay') && !p.wait ? race.karts.find((x) => x.pid === p.pid) : null);
     const msg = JSON.stringify({
-      t: 'st', phase: phase === 'replay' ? 'race' : phase, film: phase === 'replay', live: seats.has(p) && phase === 'race' && !school ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0]) : null, stand: seats.has(p) ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: laps(), cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: pairs() ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, bots: open ? { n: rivals(here), most: pairs() ? -1 : MAX_KARTS - here } : null, next: next && { k: next.pista, m: next.modo }, left: clockLeft, score: race.ball && !open ? race.goals : null, camp: open ? standingOf(season, p.pid) : null, honors: phase === 'end' ? fresh.filter((t) => t.pid === p.pid).map((t) => t.nome) : [], clip: open && clip ? { id: clip.id, n: clip.n, type: clip.type } : null, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: race.ball ? null : track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, vol: VOLUMES[vol][0], turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next && !MODES[modeNow()].arena ? count : null, vote: p.vote ?? null,
+      t: 'st', quota: limit, phase: phase === 'replay' ? 'race' : phase, film: phase === 'replay', live: seats.has(p) && phase === 'race' && !school ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0]) : null, stand: seats.has(p) ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: laps(), cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: pairs() ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, bots: open ? { n: rivals(here), most: pairs() ? -1 : MAX_KARTS - here } : null, next: next && { k: next.pista, m: next.modo }, left: clockLeft, score: race.ball && !open ? race.goals : null, camp: open ? standingOf(season, p.pid) : null, honors: phase === 'end' ? fresh.filter((t) => t.pid === p.pid).map((t) => t.nome) : [], clip: open && clip ? { id: clip.id, n: clip.n, type: clip.type } : null, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: race.ball ? null : track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, vol: VOLUMES[vol][0], turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next && !MODES[modeNow()].arena ? count : null, vote: p.vote ?? null,
       you: p.slot === null ? null : { slot: k?.slot ?? -1, char: p.char, name: p.name, wait: p.wait && !k, team: pairs() ? side(p) : null, mate: k ? mateInfo(race.karts.find((o) => mates(o, k))) ?? null : null, pos: k?.place ?? 0, lap: k?.lap ?? 1, pts: race.limit && k ? Math.floor(k.pts) : null, crown: !!k && race.crown?.holder === k.slot, spud: !!k && !!race.spuds?.some((s) => s.holder === k.slot), item: k?.item ?? null, roll: (k?.roll ?? 0) > 0, dizzy: (k?.dizzy ?? 0) > 0, fin: k?.done ?? null },
     });
     if (msg !== p.last && link.send({ to: p.pid, d: JSON.parse(msg) })) p.last = msg;
@@ -656,6 +658,7 @@ function events() {
 }
 
 // ---------------------------------------------------------------- schermate
+const quota = watchQuota(() => (inApp ? PUBLIC_URL : location.origin), paintQuota); let quotaWas = 'ok', offNet = false;
 let where = 'Mi collego…'; const over0 = () => phase === 'end';
 function refresh() {
   if (free()) dye();
@@ -692,7 +695,7 @@ function refresh() {
   const text = c.in.length ? `Prossima gara: tocca a ${listed(c.in)}. Riposa ${listed(c.out)}.` : wait && cupOn() ? `In attesa: ${wait}. Entrano a fine torneo.` : wait ? `In attesa: ${wait}. Entrano dopo la prossima gara.` : '';
   for (const el of document.querySelectorAll('.turns')) { el.hidden = !text; el.textContent = text; }
   const best = ranking(series).slice(0, 3); $('night').hidden = !best.length; $('nightText').textContent = `Serata in corso: ${best.map((r) => `${r.name} ${r.pts}`).join(', ')}`;
-  $('where').textContent = where;
+  $('where').textContent = where; paintQuota(quota.current());
   if (phase === 'lobby') { parade(); scenery(); }
   if (link) tellPads();
 }
@@ -759,6 +762,17 @@ let code = ss('code'), key = ss('key');
 function newRoom() { code = randomCode(); key = randomCode(24); ss('code', code); ss('key', key); }
 if (!code || !key) newRoom();
 
+/** Il limite gratuito del ponte: si avvisa quando è vicino, e quando è finito si dice fra quanto si torna online. */
+function paintQuota(q) {
+  const w = warning(q, inApp ? 'app' : 'web'), now = q?.stato ?? 'ok', racing = phase === 'race' || phase === 'count' || phase === 'replay', box = $('quota');
+  box.hidden = !w || racing; if (w) { box.className = w.kind; box.children[0].textContent = w.title; box.children[1].textContent = w.text; }
+  if (offNet) { $('net').textContent = lost(q); $('net').hidden = now === 'finito' && !box.hidden; } // un avviso solo
+  if (now === quotaWas || racing) return; const was = quotaWas; quotaWas = now; // in gara non si disturba: si dice dopo
+  if (w) play('avviso');
+  if (was === 'finito' && now === 'ok') { notice('regalo', 'Si gioca di nuovo online!', 'Il limite di oggi è ripartito da zero.'); play('conferma', 'votato'); if (inApp && !seated().length) goOnline(); }
+}
+function lost(q) { return q?.stato === 'finito' ? `Limite online raggiunto: si torna online tra ${howLong(q.manca)}` : 'Collegamento perso: riprovo…'; }
+setInterval(() => quota.tick(), 15000);
 async function join(origin, padOrigin, label, firstMs) {
   link?.close(); $('online').hidden = true;
   await showQr(`${padOrigin}/pad?r=${code}`);
@@ -767,7 +781,7 @@ async function join(origin, padOrigin, label, firstMs) {
     link = connect(`${origin.replace(/^http/, 'ws')}/ws/${code}?role=host&key=${key}`, {
       maxFirstMs: firstMs, onmessage: onNet,
       onstate: ({ on, final, code: c }) => {
-        $('net').hidden = on || !settled; $('net').textContent = 'Collegamento perso: riprovo…';
+        offNet = !on && settled; $('net').hidden = !offNet; $('net').textContent = lost(quota.current()); if (!on) quota.check(true);
         if (on) { where = label; settle(true); }
         if (final && c === 4003) { newRoom(); join(origin, padOrigin, label, firstMs).then(settle); }
         else if (final && c === 4006) { $('net').hidden = false; $('net').textContent = 'Questa partita è aperta in un\'altra finestra.'; }
@@ -785,6 +799,7 @@ async function showQr(url) {
 async function goOnline() {
   if (!inApp) return join(location.origin, location.origin, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 0);
   if (PUBLIC_URL && await join(PUBLIC_URL, PUBLIC_URL, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 7000)) return;
+  if (PUBLIC_URL) quota.check(true);
   const { ip, port } = await (await fetch('/lan.json')).json();
   if (!ip) { where = 'Il Mac non è collegato a nessuna rete.'; $('qr').textContent = 'Collega il Mac a internet e riprova.'; $('code').hidden = true; $('online').hidden = false; return refresh(); }
   await join(location.origin, `http://${ip}:${port}`, 'Solo telefoni sulla stessa rete del Mac.', 0);
@@ -795,6 +810,6 @@ $('online').onclick = goOnline;
 $('version').textContent = `Versione ${import.meta.env.VITE_VERSIONE}`;
 demo();
 requestAnimationFrame(frame);
-goOnline();
+goOnline(); quota.check();
 $('boot').classList.add('via'); setTimeout(() => $('boot').remove(), 700);
 document.documentElement.dataset.pronto = '1'; // l'app Mac controlla che il gioco sia partito

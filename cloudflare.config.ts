@@ -6,6 +6,6 @@ export default defineConfig({
     name: 'sgomma',
     compatibilityDate: '2026-11-20',
     entrypoint,
-    exports: { Room: exports.durableObject({ storage: 'sqlite' }) },
+    exports: { Room: exports.durableObject({ storage: 'sqlite' }), Meter: exports.durableObject({ storage: 'sqlite' }) },
   },
 });

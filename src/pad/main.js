@@ -10,6 +10,7 @@ import { GARAGE, cleanLook, stickerSvg } from '../garage.js';
 import { MODES, TEAMS } from '../game/modes.js';
 import season from '../contenuti/campionato.json' with { type: 'json' };
 import { makeFetch } from './filmato.js';
+import { howLong, warning, watchQuota } from '../limite.js';
 import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
 import { TRACKS, trackById } from '../game/tracks.js';
@@ -287,6 +288,7 @@ function wait(title, text) {
 // Mentre si aspetta: un consiglio o una regola di casa. A chi chiude il torneo tocca la penitenza.
 const tips = [...waiting.consigli, ...waiting.varianti.map((v) => `Regola di casa: ${v}`)]; let tipAt = Math.floor(Math.random() * tips.length);
 function paintTip() {
+  const w = offline ? null : warning(st?.quota, 'telefono'); $('quota').hidden = !w; $('quota').textContent = w ? `${w.title}. ${w.text}` : ''; $('quota').className = w?.kind ?? '';
   const p = st?.penalty; $('penance').hidden = !p; $('penance').textContent = p ? `Penitenza: ${p}` : '';
   $('tip').hidden = !(st && (st.phase !== 'end' || !st.res) && !st.cap); $('tip').textContent = tips[tipAt];
 }
@@ -468,13 +470,19 @@ $('shoot').onclick = async () => {
   catch (e) { door(e?.name === 'NotAllowedError' ? 'La fotocamera è bloccata: consentila nelle impostazioni del browser, o scrivi il codice.' : 'La fotocamera non parte. Scrivi il codice.', true); }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('scan').hidden) stopScan(); });
+/** Se il ponte non risponde si guarda se è finito il limite di oggi: allora si dice fra quanto si torna a giocare. */
+let offline = false; const quota = watchQuota(() => location.origin, (q) => {
+  if (q?.stato !== 'finito' || !offline) return; const text = `Limite online di oggi raggiunto: tra ${howLong(q.manca)} potrai tornare a giocare online.`;
+  $('net').textContent = text; $('net').hidden = false; $('quota').hidden = true;
+}, { every: 1e12 });
+setInterval(() => { if (offline) quota.tick(); }, 15000);
 /** Entra nella stanza. Chi ha già giocato ha nome e pilota salvati: va dritto in partita. */
 function enter(c) {
   voice.wake(); voice.play('code'); code = c; history.replaceState(null, '', `${location.pathname}?r=${c}`); $('room').blur(); link?.close(); st = null; lastMsg = Date.now();
   if (store('sgomma.name') && charById(char)) { entered = true; $('waitTitle').textContent = 'Entro in partita…'; if (tilting && !hearing) addEventListener('pointerup', () => { if (tilting && !hearing) askTilt(); }, { once: true }); show('wait'); render(); } else { show('join'); paintChars(); }
   link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000,
     onstate: ({ on, final, code: c }) => {
-      $('net').textContent = 'Mi ricollego…'; $('net').hidden = on || !!final;
+      offline = !on && !final; if (on || quota.current()?.stato !== 'finito') $('net').textContent = 'Mi ricollego…'; $('net').hidden = on || !!final; if (offline) quota.check(true);
       if (on) { lastMsg = Date.now(); last = ''; if (entered) hello(); }
       if (!final) return;
       if (c === 4005) fail('Partita piena', 'Troppi telefoni collegati a questa partita.');

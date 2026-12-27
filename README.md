@@ -28,6 +28,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Derapata:** si tiene Derapa mentre si sterza e si lascia per la spinta. Dalle Opzioni del telefono può partire da sola.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
 - **Quattordici piste**, sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo. Foresta ha la strada larga quasi il doppio, salite, discese e un ponte.
+- **Limite online:** il ponte gratuito ha un tetto giornaliero, che riparte a mezzanotte UTC. Il gioco avvisa all'80% e al 95%, e se è finito dice fra quanto si torna online. Il conto (`/limite.json`) riguarda solo Sgomma: altri progetti sullo stesso account Cloudflare non ci sono.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo, o dell'ultimo gol, al rallentatore: un tocco lo salta. Se lo si guarda diventa un video, da salvare sul Mac o da mandare agli amici dal telefono.
 - **Campionato:** punti, vittorie, coppe, titoli e record delle piste restano da una serata all'altra. Si apre dal Mac; ognuno vede il suo posto nell'Album. Le persone si riconoscono dal nome.
@@ -47,7 +48,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 | `npm run dist:mac` | Crea il DMG |
 
 ## Pubblicare un aggiornamento
-1. `npm version 2.1.1 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
+1. `npm version 2.2.1 --no-git-tag-version`: il numero mostrato nel gioco cambia da solo.
 2. `npm test`, poi `npm run deploy`: pubblica insieme il sito e il pacchetto per le app Mac. Il pacchetto deve restare sotto 25 MiB (limite di Cloudflare per file): oltre, la compilazione si ferma prima di pubblicare.
    Lo fa anche GitHub da solo (`.github/workflows/pubblica.yml`): quando in `main` arriva una versione più nuova di quella online, fa le prove e pubblica. Senza aumentare il numero non pubblica nulla.
 3. Alla prossima apertura ogni app scarica la versione nuova e riparte. Se è senza rete, o il file è rovinato, parte con quella che ha.
