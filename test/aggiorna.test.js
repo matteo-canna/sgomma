@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { installed, newer, reject, update } from '../electron/aggiorna.js';
+import { SHELL, installed, newer, reject, update } from '../electron/aggiorna.js';
 
 const b64 = (s) => Buffer.from(s).toString('base64');
 const pack = (version, extra = {}) => gzipSync(JSON.stringify({ 'index.html': b64('<h1>nuovo</h1>'), 'assets/a.js': b64('1'), 'versione.json': b64(JSON.stringify({ version })), ...extra }));
@@ -60,7 +60,7 @@ test('senza rete, sito rotto o lentissimo: il gioco parte lo stesso', async () =
   publish('0.4.0', { file: '../x.pacchetto' }); assert.equal((await go()).state, 'senza-rete');
   publish('0.4.0'); reply.stall = true; assert.equal((await go({ stallMs: 150 })).state, 'errore');
 });
-test('serve un\'app nuova: lo dice e non scarica', async () => { const go = setup(); publish('0.4.0', { shell: 2 }); assert.equal((await go()).state, 'app-nuova'); assert.equal(hits.length, 1); });
+test('serve un\'app nuova: lo dice e non scarica', async () => { const go = setup(); publish('0.4.0', { shell: SHELL + 1 }); assert.equal((await go()).state, 'app-nuova'); assert.equal(hits.length, 1); });
 test('una versione che non si apre viene scartata e non riprovata', async () => {
   const go = setup(); publish('0.4.0'); await go(); await reject(store, '0.4.0');
   assert.equal((await installed(bundled, store)).version, '0.3.0'); assert.equal((await go()).state, 'uguale'); publish('0.4.1'); assert.equal((await go()).state, 'aggiornato');

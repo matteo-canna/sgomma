@@ -43,7 +43,7 @@ const show = (text, part, version) => win?.webContents.executeJavaScript(`{
 
 /** Avvia il gioco da una cartella; falso se la pagina non parte. */
 async function play(root) {
-  server?.close(); server = await startServer({ root }); home = `http://localhost:${server.port}/`;
+  server?.close(); server = await startServer({ root, profiles: join(app.getPath('userData'), 'profili.json') }); home = `http://localhost:${server.port}/`;
   try {
     await win.loadURL(`${home}?app=1`);
     return await win.webContents.executeJavaScript("document.documentElement.dataset.pronto === '1'");

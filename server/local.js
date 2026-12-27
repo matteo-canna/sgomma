@@ -1,10 +1,13 @@
 // Server locale: pagine + stanze, con la stessa logica di Cloudflare.
 import { createServer } from 'node:http';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
-import { extname, join, normalize, sep } from 'node:path';
+import { dirname, extname, join, normalize, sep } from 'node:path';
+import { Readable } from 'node:stream';
 import { WebSocketServer } from 'ws';
 import { MAX_BYTES, RATE, admit, limiter, onClose, onMessage, onOpen, parseConnect } from '../shared/room.js';
+import { isProfiles, makeProfiles } from '../shared/profili.js';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
@@ -20,14 +23,34 @@ export function lanAddress() {
   return all.sort((a, b) => score(a) - score(b))[0]?.address ?? null;
 }
 
-export async function startServer({ root, port = 4747 }) {
-  const rooms = new Map();
+/** L'archivio dei profili su questo Mac: un file, riscritto intero a ogni modifica. Senza `file` resta in memoria e sparisce alla chiusura. */
+export function fileStore(file) {
+  let all = new Map();
+  if (file) try { all = new Map(Object.entries(JSON.parse(readFileSync(file, 'utf8')))); }
+  catch (e) { if (e.code !== 'ENOENT') try { renameSync(file, `${file}.rovinato`); } catch { /* si riparte da vuoto */ } }
+  const save = () => {
+    if (!file) return; const temp = `${file}.nuovo`;
+    mkdirSync(dirname(file), { recursive: true }); writeFileSync(temp, JSON.stringify(Object.fromEntries(all)), { mode: 0o600 }); renameSync(temp, file); // prima tutto a parte: se si spegne a metà resta il vecchio
+  };
+  return { get: (k) => all.get(k), put(k, v) { all.set(k, v); save(); }, delete(k) { if (all.delete(k)) save(); }, list: (prefix) => [...all].filter(([k]) => k.startsWith(prefix)) };
+}
+
+/** Una richiesta di Node nella forma che usano anche i Worker. */
+const toRequest = (req) => new Request(new URL(req.url, 'http://x'), { method: req.method, headers: Object.entries(req.headers).filter(([, v]) => typeof v === 'string'), ...(['GET', 'HEAD'].includes(req.method) ? {} : { body: Readable.toWeb(req), duplex: 'half' }) });
+
+/** `profiles` = il file in cui tenere i profili dei giocatori. */
+export async function startServer({ root, port = 4747, profiles = process.env.SGOMMA_PROFILI }) {
+  const rooms = new Map(), answer = makeProfiles(fileStore(profiles));
 
   const http = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === '/lan.json') {
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ ip: lanAddress(), port: http.address().port }));
+    }
+    if (isProfiles(pathname)) {
+      try { const r = await answer(toRequest(req), req.socket.remoteAddress); res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(await r.text()); }
+      catch { if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' }); return res.end('{"errore":"guasto"}'); }
     }
     let rel;
     try { rel = normalize(decodeURIComponent(pathname)); } catch { rel = '/'; }

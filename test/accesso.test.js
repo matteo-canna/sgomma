@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { tmpdir } from 'node:os';
+import { test } from 'node:test';
+import { startServer } from '../server/local.js';
+import { randomLook } from '../src/garage.js';
+
+// Il modulo del telefono, senza schermo: stile e immagini li mette Vite, qui si saltano.
+registerHooks({ load: (url, ctx, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : url.endsWith('/src/img.js') ? { format: 'module', source: 'export const img = () => "";', shortCircuit: true } : next(url, ctx)) });
+const { current, logout, save } = await import('../src/pad/accesso.js');
+
+const KEY = 'sgomma.profilo', memory = new Map(); globalThis.localStorage = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v), removeItem: (k) => memory.delete(k) };
+const real = globalThis.fetch, server = await startServer({ root: tmpdir(), port: 0, profiles: '' }), online = (path, o) => real(`http://127.0.0.1:${server.port}${path}`, o); globalThis.fetch = online;
+const post = async (path, body) => (await online(`/profili${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
+test.after(() => server.close());
+
+test('accesso: chi è entrato resta, si modifica, esce', async () => {
+  assert.equal(await current(), null); await assert.rejects(save({ char: 'orso', look: null }), /accedere di nuovo/);
+  const { profilo } = await post('', { name: 'Anna', pin: '4821', char: 'volpe', look: {} }), inside = await post('/entra', { id: profilo.id, pin: '4821' }); memory.set(KEY, JSON.stringify(inside)); assert.deepEqual(await current(), profilo);
+  const look = { ...randomLook(), color: 'nero' }, next = await save({ char: 'mucca', look }); assert.deepEqual(next, { id: profilo.id, name: 'Anna', char: 'mucca', look }); assert.deepEqual(await current(), next);
+  globalThis.fetch = async () => { throw new Error('rete'); }; assert.deepEqual(await current(), next); await assert.rejects(save({ char: 'orso', look }), /Controlla la rete/);
+  globalThis.fetch = async () => new Response('Pagina non trovata', { status: 404 }); await assert.rejects(save({ char: 'orso', look }), /da aggiornare/); assert.deepEqual(await current(), next); globalThis.fetch = online;
+  await logout(); assert.equal(await current(), null); assert.equal(memory.size, 0); assert.equal((await online('/profili/io', { headers: { authorization: `Bearer ${inside.token}` } })).status, 401);
+});
+test('accesso: un token che non vale più fa uscire', async () => { memory.set(KEY, JSON.stringify({ token: 'f'.repeat(64), profilo: { id: 'x', name: 'Anna', char: 'volpe', look: {} } })); assert.equal(await current(), null); assert.equal(memory.size, 0); });
+test('accesso: un pilota che questa versione non conosce non rompe niente', async () => { const { id } = (await post('', { name: 'Futuro', pin: '1234', char: 'drago', look: { hat: 'laser' } })).profilo; memory.set(KEY, JSON.stringify(await post('/entra', { id, pin: '1234' }))); const p = await current(); assert.equal(p.char, 'volpe'); assert.equal(p.look.hat, null); await logout(); });

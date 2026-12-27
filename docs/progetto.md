@@ -93,3 +93,13 @@
 - **Bomba:** resta ferma. Scoppia quando un avversario arriva a 3 m, oppure da sola dopo 4 secondi (`FUSE`); chi la posa è al sicuro solo per il primo secondo.
 - **Pacco Finto:** sembra una scatola, ma ha il punto interrogativo a testa in giù. Chi lo prende fa testacoda e chi l'ha posato riceve una spinta. Fra i computer lo riconoscono solo furbi e prudenti (`wary`).
 - **Probabilità:** gli oggetti da lasciare dietro toccano soprattutto a chi è davanti; chi è ultimo riceve più turbo e razzi.
+
+## Profili dei giocatori
+- **Che cosa sono:** `{ id, name, char, look }`, con `look` uguale a quello del garage. Un nome vale una volta sola, senza badare a maiuscole, accenti e spazi.
+- **Dove stanno:** online in un Durable Object a parte (`Profiles` in `worker/index.js`), uno solo per tutti; nell'app Mac in `Application Support/Sgomma/profili.json`. Regole e API sono le stesse (`shared/profili.js`), ma **i due archivi non si parlano**: chi si è registrato online, senza internet si registra di nuovo sul Mac.
+- **PIN:** sul server resta solo l'impronta (PBKDF2 con sale). Un PIN ha poche combinazioni, quindi a difenderlo è il limite ai tentativi: dopo 5 errori si aspetta 1, 5, 15 e poi 60 minuti, e in un'ora al massimo 60 errori dallo stesso indirizzo. Chi conosce un nome può quindi bloccarne l'accesso per un po'; chi è già entrato non se ne accorge.
+- **PIN dimenticato:** non si recupera. Va deciso se e come farlo.
+- **Token:** 32 byte a caso sul telefono (`sgomma.profilo`), sul server solo la sua impronta. Dura 180 giorni, cinque per profilo.
+- **Personaggi:** online si controlla che esistano davvero. Il server dell'app Mac controlla solo la forma, perché non conosce quelli arrivati dopo con gli aggiornamenti; il telefono sostituisce ciò che non conosce.
+- **Telefono:** `src/pad/accesso.js` crea le sue schermate da solo ed esporta `openRegister`, `openLogin`, `current`, `save` e `logout`.
+- **Per provare:** `npm run dev`, oppure `SGOMMA_PROFILI=/percorso/profili.json npm run serve`. Senza quella variabile i profili restano in memoria.
