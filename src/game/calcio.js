@@ -99,7 +99,7 @@ function moveKart(race, k, input) {
     }
   }
   if (k.y > 0 || k.vy > 0) { k.vy -= 22 * DT; k.y += k.vy * DT; lasts(k, 'air'); if (k.y <= 0) { k.y = 0; k.vy = 0; } }
-  if (on && k.y < 0.3 && k.pad <= 0) for (const [x, z] of PADS) if (Math.abs(k.x - x) < 2.8 && Math.abs(k.z - z) < 3.2) { k.boost = Math.max(k.boost, 0.9); k.pad = 1; emit(race, 'boost', k); }
+  if (on && k.y < 0.3 && k.pad <= 0) for (const [x, z] of PADS) if (Math.abs(k.x - x) < 2.8 && Math.abs(k.z - z) < 3.2) { k.boost = Math.max(k.boost, 0.9); k.pad = 1; emit(race, 'boost', k, { pad: true }); }
 }
 
 /** Sportellate: ci si allarga lungo la linea fra i due kart; nessuno gira su sé stesso. */
@@ -179,7 +179,7 @@ export function useInMatch(race, k) {
 }
 function things(race) {
   const hurry = race.golden || race.limit - race.time < FINALE, b = race.ball;
-  for (const o of race.boxes) { o.off = Math.max(0, o.off - DT); if (o.off > 0) continue; for (const k of race.karts) if (k.y < 2 && k.done === null && (k.x - o.x) ** 2 + (k.z - o.z) ** 2 < 5.3) { o.off = BOX.back[race.caos] / (hurry ? 2 : 1); if (!k.item) { k.item = give(race, k); k.roll = BOX.roll; k.aiItem = 0.8 + race.rng() * 2; emit(race, 'pickup', k); } break; } }
+  for (const o of race.boxes) { o.off = Math.max(0, o.off - DT); if (o.off > 0) continue; for (const k of race.karts) if (k.y < 2 && k.done === null && (k.x - o.x) ** 2 + (k.z - o.z) ** 2 < 5.3) { o.off = BOX.back[race.caos] / (hurry ? 2 : 1); if (!k.item) { k.item = give(race, k); k.roll = BOX.roll; k.aiItem = 0.8 + race.rng() * 2; emit(race, 'pickup', k); } else say(race, 'boxpop', k); break; } }
   race.glues = race.glues.filter((o) => { o.life -= DT; o.arm -= DT; if (o.life <= 0) return false; for (const k of race.karts) { if ((k.slot === o.owner && o.arm > 0) || mates(k, race.karts[o.owner]) || k.y >= 0.5 || k.safe > 0 || (k.x - o.x) ** 2 + (k.z - o.z) ** 2 > 18) continue; if (blocked(race, k)) return false; if (k.glued <= 0) emit(race, 'glue', k); k.glued = 1.2; } return true; });
   openGifts(race); for (const o of race.fakes) contain(o, 1);
   race.bombs = race.bombs.filter((o) => {

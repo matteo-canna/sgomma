@@ -426,7 +426,7 @@ function moveKart(race, k, input) {
   if (k.stuck > 2) {
     k.cut = k.want = null; const p = track.at(k.dist, 0);
     Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, ox: p.x, oz: p.z, oh: p.h, y: 0, oy: 0, vy: 0, v: 6, stuck: 0, safe: 1.5 });
-    place(race, k);
+    place(race, k); race.events.push({ type: 'respawn', slot: k.slot });
   }
 }
 
@@ -448,7 +448,7 @@ function jump(race, k) {
     }
   }
   if (k.y > 0.3 || race.time < 0 || k.pad > 0) return;
-  for (const p of track.pads) if (Math.abs(gap(track, k.dist, p.d)) < 3 && Math.abs(k.lat - p.lat) < 2.8) { k.boost = Math.max(k.boost, 0.9); k.pad = 1; emit(race, 'boost', k); }
+  for (const p of track.pads) if (Math.abs(gap(track, k.dist, p.d)) < 3 && Math.abs(k.lat - p.lat) < 2.8) { k.boost = Math.max(k.boost, 0.9); k.pad = 1; emit(race, 'boost', k, { pad: true }); }
 }
 
 /** Mezza larghezza a `s` metri dall'inizio: l'ingresso è a imbuto, così basta puntarla bene. */
@@ -471,7 +471,7 @@ function follow(race, k) {
     if (into > 0) { if (into > 7) { emit(race, 'bump', k); k.scrapes++; } k.v *= 1 - Math.min(0.4, into * 0.02); k.dir = wrap(c.h + (Math.abs(rel) > Math.PI / 2 ? Math.PI : 0)); k.h = wrap(k.h + wrap(k.dir - k.h) * 0.15); }
   }
   k.rough = Math.abs(n) > CUT.clean && Math.abs(k.lat) > track.half + 0.4;
-  if (c.pads.some((f) => Math.abs(s - c.len * f) < 3) && Math.abs(n) < CUT.padWide && k.pad <= 0 && k.y < 0.3) { k.boost = Math.max(k.boost, 1.1); k.pad = 1; emit(race, 'boost', k); }
+  if (c.pads.some((f) => Math.abs(s - c.len * f) < 3) && Math.abs(n) < CUT.padWide && k.pad <= 0 && k.y < 0.3) { k.boost = Math.max(k.boost, 1.1); k.pad = 1; emit(race, 'boost', k, { pad: true }); }
   const at = clamp(s / c.len, 0, 1) * (c.d1 - c.d0) + c.d0, i = Math.round(at / track.step) % track.N; let di = i - k.idx; if (di > track.N / 2) di -= track.N; else if (di < -track.N / 2) di += track.N;
   k.base += di; k.idx = i; k.dist = k.base * track.step; k.lat = (k.x - track.x[i]) * -track.tz[i] + (k.z - track.z[i]) * track.tx[i];
   if (s > c.len - 1) { k.cut = k.want = null; place(race, k); const sec = race.time - k.cutAt; if (k.scrapes < 3 && sec < c.len / 15) emit(race, 'cut', k, { sec }); } // chi l'ha fatta tutta strisciando non l'ha centrata
@@ -496,7 +496,7 @@ function collide(race) {
     const A = ks[a], B = ks[b], dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 0.01;
     if (d >= reach || Math.abs(A.y - B.y) > 1.3) continue;
     // Chi è rimpicciolito viene travolto da chi non lo è.
-    if ((A.small > 0) !== (B.small > 0) && !mates(A, B)) hit(race, A.small > 0 ? A : B, undefined, A.small > 0 ? B : A);
+    if ((A.small > 0) !== (B.small > 0) && !mates(A, B)) hit(race, A.small > 0 ? A : B, 'travolto', A.small > 0 ? B : A);
     // Sportellata: ci si allarga di lato, il più leggero di più. Nessuno gira su sé stesso e nessuno perde velocità; chi viene tamponato prende una spintina.
     const nx = dx / d, nz = dz / d, m = A.stats.mass + B.stats.mass, wa = B.stats.mass / m, wb = A.stats.mass / m, over = reach - d, tx = track.tx[A.idx], tz = track.tz[A.idx];
     const across = nx * -tz + nz * tx, along = nx * tx + nz * tz, side = Math.abs(across) > 0.12 ? Math.sign(across) : -Math.sign(A.lat + B.lat) || 1, wide = Math.max(Math.abs(across), 0.55) * side;
@@ -552,13 +552,14 @@ export function step(race, inputs) {
     for (const k of race.karts) if (k.y < 2 && (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < 5.3) {
       b.off = CAOS[race.caos].back;
       if (!k.item && k.done === null) { k.item = giveItem(race, k); k.roll = CAOS[race.caos].roll; k.aiItem = (1.2 + race.rng() * 3) * CAOS[race.caos].wait; emit(race, 'pickup', k); }
+      else race.events.push({ type: 'boxpop', slot: k.slot }); // aveva già un oggetto: la scatola si rompe e basta
       break;
     }
   }
   race.peels = race.peels.filter((o) => {
     o.life -= DT; o.arm -= DT;
     if (o.life <= 0) return false;
-    for (const k of race.karts) if (!(k.slot === o.owner && o.arm > 0) && !mates(k, race.karts[o.owner]) && k.y < 0.5 && (k.x - o.x) ** 2 + (k.z - o.z) ** 2 < 4.4 && hit(race, k, undefined, race.karts[o.owner])) return false;
+    for (const k of race.karts) if (!(k.slot === o.owner && o.arm > 0) && !mates(k, race.karts[o.owner]) && k.y < 0.5 && (k.x - o.x) ** 2 + (k.z - o.z) ** 2 < 4.4 && hit(race, k, 'banana', race.karts[o.owner])) return false;
     return true;
   });
   race.glues = race.glues.filter((o) => {

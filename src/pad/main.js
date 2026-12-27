@@ -201,6 +201,9 @@ $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
 for (const [id, key, slot] of [['assist', 'steer', 'sgomma.guida']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
 const voice = makeVoice(store('sgomma.voce') !== '0'); addEventListener('pointerdown', () => voice.wake(), { passive: true });
+// Ogni pulsante fa almeno un clic, se toccandolo non è già partito un suono suo. I due tasti di guida pensano da sé.
+let pressedAt = 0; document.addEventListener('click', () => { pressedAt = performance.now(); }, true);
+document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b !== $('item') && b !== $('horn') && voice.since < pressedAt) voice.play('tap'); });
 $('voice').onclick = () => { voice.on = !voice.on; store('sgomma.voce', voice.on ? '1' : '0'); voice.wake(); setTimeout(() => voice.play('ready'), 60); buzz(15); again(); };
 $('retry').onclick = () => location.reload();
 
@@ -390,7 +393,7 @@ function refresh() {
   push(); display.steer(input.s); display.pedals(true, input.b && Math.abs(input.s) <= 0.18);
 }
 /** Il pollice si alza dal tasto grande. `lost`: il telefono ha tolto il tocco da sé, non vale come uso. */
-function lift(lost) { const quick = performance.now() - downAt < TAP; if (quick && !lost) { uses++; buzz(15); if ($('item').classList.contains('ready')) voice.play('use'); } grab(false); }
+function lift(lost) { const quick = performance.now() - downAt < TAP; if (quick && !lost) { uses++; buzz(15); voice.play($('item').classList.contains('ready') ? `use-${st?.you?.item}` : 'empty'); } grab(false); }
 const range = () => Math.min(90, W * 0.11);
 $('drive').addEventListener('pointerdown', (e) => {
   e.preventDefault(); $('drive').setPointerCapture?.(e.pointerId);
