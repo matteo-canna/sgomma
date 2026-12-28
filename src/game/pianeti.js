@@ -7,6 +7,8 @@ import { MOVER_NAMES, trackById } from './tracks.js';
 
 /** `piloti` e `kart` sono id; se un pianeta non li dice, valgono tutti quelli che ci sono. `kart` conta anche quello di serie. */
 export const PLANETS = data.map((p) => ({ piloti: CHARS.map((c) => c.id), kart: [null, ...GARAGE.body.map((b) => b.id)], ...p }));
+/** Quante piste avrà ogni pianeta: quelle che mancano si vedono come « In arrivo ». */
+export const MAPS = 3;
 export const planetById = (id) => PLANETS.find((p) => p.id === id);
 export const mapsOf = (p) => p.mappe.map((m) => ({ ...trackById(m.id), ...m }));
 /** Le caratteristiche di una mappa, prese da com'è fatta davvero. */

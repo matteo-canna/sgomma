@@ -120,7 +120,8 @@ async function fetchAhead() {
   await Promise.all([0, 1, 2].map(async () => { while (left.length) await bring(left.shift()).catch(() => {}); }));
 }
 if (PUBLIC_URL) setTimeout(fetchAhead, 4000);
-function confirmPlanet() { const id = topPlanet(); if (phase !== 'lobby' || stage !== 'pianeti' || !id) return; gp = { p: id, l: allMaps(planetById(id)) }; goStep('pronti'); }
+/** Va al pianeta scelto da chi comanda; senza nome, a quello più votato. */
+function confirmPlanet(id = topPlanet()) { if (phase !== 'lobby' || stage !== 'pianeti' || !id) return; gp = { p: id, l: allMaps(planetById(id)) }; goStep('pronti'); }
 const choosing = () => phase === 'lobby' && stage === 'pronti' && !starting;
 function setMap(id) { if (!choosing() || !allMaps(planetById(gp.p)).includes(id)) return; gp.l = toggleMap(planetById(gp.p), gp.l, id); play('votato', 'use'); refresh(); }
 /** Togliere tutte le mappe serve a chi ne vuole poche: poi si tocca solo quelle. */
@@ -226,7 +227,7 @@ function onPad(pid, d, near = null) {
   else if (d?.t === 'ready' && phase === 'lobby' && stage === 'pronti' && p !== captain()) { p.ready = !p.ready; if (p.ready) play('votato', 'use'); refresh(); }
   else if (d?.t === 'kind' && p === captain()) choose(d.k);
   else if (d?.t === 'step' && p === captain()) { if (phase === 'end' && !cupOn()) demo(); goStep(d.k); }
-  else if (d?.t === 'confirm' && p === captain()) confirmPlanet();
+  else if (d?.t === 'confirm' && p === captain()) confirmPlanet(planetById(d.k)?.id);
   else if (d?.t === 'maps' && p === captain()) setMaps(!!d.k);
   else if (d?.t === 'map' && p === captain()) setMap(d.k);
   else if (d?.t === 'team' && SCUDERIE.some((t) => t.id === d.k) && phase === 'lobby') { p.team = d.k; play('colore', 'votato'); refresh(); }
@@ -893,7 +894,7 @@ addEventListener('keydown', (e) => {
 // Il torneo libero usa la modalità scelta; quelli pronti hanno già piste e modalità.
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b></b><small></small>${t ? `<span>${t.gare.map((g) => `<i style="background-image:url(${img(g.pista)})">${{ gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stelle', pazza: 'Pazza', patata: 'Patata', calcio: 'Calcio' }[g.modo]}</i>`).join('')}</span>` : ''}`; b.querySelector('b').textContent = t?.nome ?? 'Torneo libero'; b.querySelector('small').textContent = t?.descrizione ?? `${CUP_RACES} gare nella modalità scelta, sulle piste che votate voi.`; b.onclick = () => startRace(true, t); return b; }));
 $('school').onclick = () => { unlock(); startSchool(); };
-const paintParty = makeParty($('party'), { kind: (k) => { unlock(); choose(k); }, step: goStep, vote(id) { if (stage !== 'pianeti') return; unlock(); macVote = macVote === id ? null : id; play('votato', 'use'); refresh(); }, confirm: confirmPlanet, maps: setMaps, map: setMap, start: () => { unlock(); go(); }, school: () => { unlock(); startSchool(); }, cups: () => openSheet('cups'), season: () => $('seasonOpen').onclick(), point: (id) => { pointed = id; tourAt = performance.now() + 2800; aim(); }, swell: (v) => cosmo.swell(v ? 1.09 : 1) });
+const paintParty = makeParty($('party'), { kind: (k) => { unlock(); choose(k); }, step: goStep, vote(id) { if (stage !== 'pianeti') return; unlock(); macVote = macVote === id ? null : id; play('votato', 'use'); refresh(); }, confirm: () => confirmPlanet(), maps: setMaps, map: setMap, start: () => { unlock(); go(); }, school: () => { unlock(); startSchool(); }, cups: () => openSheet('cups'), season: () => $('seasonOpen').onclick(), point: (id) => { pointed = id; tourAt = performance.now() + 2800; aim(); }, swell: (v) => cosmo.swell(v ? 1.09 : 1) });
 $('cupsClose').onclick = closeSheets;
 /** Il Campionato: classifica di sempre, record delle piste e titoli. */
 function paintSeason() {
