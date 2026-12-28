@@ -1,6 +1,8 @@
 import { anello, reticolo, loggia, gara, circuito, bianco, acciaio, boxVetrati } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.158, 'T1'], [0.219, 'T3'], [0.351, 'T4'], [0.434, 'T5'], [0.522, 'T7'], [0.597, 'T9'], [0.728, 'T10'], [0.803, 'T12'], [0.904, 'CATALUNYA']],
+  ponti: [0.105, 0.682, 0.968],
   nome: 'BARCELONA', luogo: 'CATALUNYA', livrea: ['#28343f', '#fff6e6', '#ac362c'],
   bandiera: ['#ffcc39', '#be2c26', '#ffcc39', '#be2c26', '#ffcc39', '#be2c26', '#ffcc39', '#be2c26', '#ffcc39'],
   seme: 119, alberi: 1290, altezza: 14, pini: true, nuvolosita: 0.37,
