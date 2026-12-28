@@ -22,7 +22,6 @@
 <body>
   <div id="boot" class="avvio attesa" role="status" aria-label="Carico il gioco"><i class="pianeta"></i><i class="logo"></i><div class="stato"><div class="riga"><span>Scaldo i motori…</span></div><div class="pista"><div class="barra"></div></div></div></div>
   <main id="door" class="screen" hidden>
-    <button type="button" class="slab" id="toHome" hidden>Indietro</button>
     <h1>Formula Folle</h1>
     <div class="fields">
       <h2>Entra in una partita</h2>
@@ -31,7 +30,8 @@
       <p id="doorNote" role="status"></p>
     </div>
   </main>
-  <div id="scan" role="dialog" aria-label="Inquadra il QR" hidden><video playsinline muted></video><div></div><p>Inquadra il QR sullo schermo del Mac</p><section id="zoom" role="group" aria-label="Zoom" hidden><button type="button" aria-label="Allontana">−</button><output aria-live="polite">1×</output><button type="button" aria-label="Avvicina">+</button></section><button type="button" class="go" id="unscan">Annulla</button></div>
+  <div id="scan" role="dialog" aria-label="Inquadra il QR" hidden><video playsinline muted></video><div></div><p>Inquadra il QR sullo schermo del Mac</p><section id="zoom" role="group" aria-label="Zoom" hidden><button type="button" aria-label="Allontana">−</button><output aria-live="polite">1×</output><button type="button" aria-label="Avvicina">+</button></section></div>
+  <button type="button" class="slab undo" id="undo" hidden>Indietro</button>
 
   <main id="join" class="screen">
     <form id="form">
@@ -50,6 +50,11 @@
   </main>
 
   <main id="wait" class="screen" data-tab="race" hidden>
+    <nav id="tabs" class="cima" hidden>
+      <button type="button" class="slab" data-k="garage">Garage</button>
+      <button type="button" class="slab" data-k="album">Album</button>
+      <button type="button" class="slab" data-k="prefs">Impostazioni</button>
+    </nav>
     <div class="stage" id="me"><button type="button" id="dye" hidden><i></i>Colore</button><b class="num"></b><img class="kart" alt=""><canvas id="spin" aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div>
     <div id="body" tabindex="0" role="region" aria-label="Contenuto">
       <section id="race">
@@ -66,16 +71,15 @@
         <ol id="results" hidden></ol>
         <p id="laps" hidden></p>
         <p id="evening" hidden></p>
-        <div id="grid" hidden><div></div><p></p></div>
         <button type="button" id="now" hidden></button>
         <div id="play" hidden><h3>Che cosa giochiamo?</h3><div id="modes"></div></div>
-        <div id="chaos" hidden><h3>Quanto caos?</h3><div id="caos" class="seg"></div><h3>Quanto è bravo il computer?</h3><div id="level" class="seg"></div></div>
-        <div id="squads" hidden><h3>La tua squadra</h3><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
         <div id="rivals" hidden><h3>Quanti kart guida il computer?</h3><div id="bots" class="seg"></div></div>
-        <div id="vote" hidden><h3>Vota la pista<small>14 piste, scorri</small></h3><div id="tracks"></div></div>
+        <div id="chaos" hidden><h3>Quanto è bravo il computer?</h3><div id="level" class="seg"></div><h3>Quanto caos?</h3><div id="caos" class="seg"></div></div>
+        <div id="squads" hidden><h3>La tua squadra</h3><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
+        <div id="vote" hidden><h3>Vota la pista<small>14 piste</small></h3><div id="tracks"></div></div>
         <p id="quote" hidden></p>
         <p id="tip" hidden></p>
-        <div id="extra"><button class="slab" id="menu" hidden>Cambia modalità</button><button class="slab" id="school" hidden>Allenamento</button><button class="slab" id="mix" hidden>Mescola le squadre</button><button class="slab" id="prizes" hidden>Premi della serata</button><button class="slab" id="clip" hidden>Video dell'arrivo</button><button class="slab" id="card" hidden>Cartolina</button><button class="slab" id="skip" hidden>Salta il replay</button></div>
+        <div id="extra"><button class="slab" id="school" hidden>Allenamento</button><button class="slab" id="mix" hidden>Mescola le squadre</button><button class="slab" id="prizes" hidden>Premi della serata</button><button class="slab" id="clip" hidden>Video dell'arrivo</button><button class="slab" id="card" hidden>Cartolina</button><button class="slab" id="skip" hidden>Salta il replay</button></div>
       </section>
       <section id="garage" hidden>
         <button type="button" class="slab" id="dice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></svg>Kart a caso</button>
@@ -89,35 +93,29 @@
         <div id="tally"><div><b></b><small><i class="rara"></i>rara <i class="epica"></i>epica</small></div></div>
         <div id="cards"></div>
       </section>
-      <section id="options" hidden>
-        <div id="ctl">
-          <div class="opt" id="sides"><b>Dove sta il volante</b><div class="seg"><button type="button" data-k="0">A sinistra</button><button type="button" data-k="1">A destra</button></div></div>
-          <div class="opt" id="steer"><b>Come si sterza</b><div class="seg"><button type="button" data-k="0">Volante</button><button type="button" data-k="1">Inclinando</button></div><small id="noTilt" hidden>Qui l'inclinazione non è disponibile: serve il collegamento via internet.</small></div>
-          <div class="opt feel" id="lean"><b>Quanto inclini</b><div class="step"><button type="button" data-d="-1" aria-label="Inclina meno">−</button><output></output><button type="button" data-d="1" aria-label="Inclina di più">+</button></div><small>Gradi per girare tutto lo sterzo. Meno gradi, più sensibile.</small></div>
-          <div class="opt feel" id="turn"><b>Quanto sterza il kart</b><div class="step"><button type="button" data-d="-1" aria-label="Sterza meno">−</button><output></output><button type="button" data-d="1" aria-label="Sterza di più">+</button></div><small>Più alto, curve più strette.</small></div>
-          <div class="opt" id="wire"><b>Collegamento</b><small>Lo sto misurando…</small></div>
-          <div class="opt" id="try"><div><i></i><i></i><i></i></div><span><b>Prova</b><small></small></span></div>
-        </div>
-        <button type="button" role="switch" class="opt" id="assist"><span><b>Sterzo assistito</b><small>Ti riporta verso la pista quando esci.</small></span><i></i></button>
-        <button type="button" role="switch" class="opt" id="voice"><span><b>Suoni dal telefono</b><small>Colpi, sorpassi e oggetto pronto. Su iPhone serve la suoneria accesa.</small></span><i></i></button>
-        <div class="opt" id="audio" hidden><b>Volume del gioco sul Mac</b><div class="seg"></div></div>
-        <button type="button" class="slab" id="change">Cambia nome</button>
-      </section>
     </div>
-    <div id="bar"><button class="go" id="start" hidden>Inizia la gara</button><button class="slab" id="cup" hidden>Torneo</button></div>
-    <nav id="tabs" hidden>
-      <button type="button" data-k="race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2v20M5 4h14l-3 4.5 3 4.500H5"/></svg>Gara</button>
-      <button type="button" data-k="garage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l2-1 3-5h6l2 4 5 1v4H3zM7 19.500a2 2 0 100-4 2 2 0 000 4zM17 19.500a2 2 0 100-4 2 2 0 000 4z"/></svg>Garage</button>
-      <button type="button" data-k="album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h11v16H4zM8 5V2.500h12V18h-5M9.500 9.500l1.200 2.300 2.300.4-1.700 1.700.4 2.500-2.200-1.200-2.200 1.200.4-2.500L6 12.200l2.300-.4z"/></svg>Album</button>
-      <button type="button" data-k="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h10M19 18h2M12 6a3 3 0 106 0 3 3 0 10-6 0M6 12a3 3 0 106 0 3 3 0 10-6 0M13 18a3 3 0 106 0 3 3 0 10-6 0"/></svg>Opzioni</button>
-    </nav>
+    <div id="bar"><p id="starter" hidden></p><button class="go" id="start" hidden>Inizia la gara</button><button class="slab" id="cup" hidden>Torneo</button></div>
   </main>
 
-  <main id="prefs" class="screen" hidden><header><h2>Impostazioni</h2><button type="button" class="slab" id="prefsClose">Fatto</button></header><div id="prefsBody"></div></main>
+  <main id="prefs" class="screen" hidden>
+    <h2>Impostazioni</h2>
+    <section id="options">
+      <div id="ctl">
+        <div class="opt" id="sides"><b>Dove sta il volante</b><div class="seg"><button type="button" data-k="0">A sinistra</button><button type="button" data-k="1">A destra</button></div></div>
+        <div class="opt" id="steer"><b>Come si sterza</b><div class="seg"><button type="button" data-k="0">Volante</button><button type="button" data-k="1">Inclinando</button></div><small id="noTilt" hidden>Qui l'inclinazione non è disponibile: serve il collegamento via internet.</small></div>
+        <div class="opt feel" id="lean"><b>Quanto inclini</b><div class="step"><button type="button" data-d="-1" aria-label="Inclina meno">−</button><output></output><button type="button" data-d="1" aria-label="Inclina di più">+</button></div><small>Gradi per girare tutto lo sterzo. Meno gradi, più sensibile.</small></div>
+        <div class="opt feel" id="turn"><b>Quanto sterza il kart</b><div class="step"><button type="button" data-d="-1" aria-label="Sterza meno">−</button><output></output><button type="button" data-d="1" aria-label="Sterza di più">+</button></div><small>Più alto, curve più strette.</small></div>
+        <div class="opt" id="wire"><b>Collegamento</b><small>Lo sto misurando…</small></div>
+        <div class="opt" id="try"><div><i></i><i></i><i></i></div><span><b>Prova</b><small></small></span></div>
+      </div>
+      <button type="button" role="switch" class="opt" id="assist"><span><b>Sterzo assistito</b><small>Ti riporta verso la pista quando esci.</small></span><i></i></button>
+      <button type="button" role="switch" class="opt" id="voice"><span><b>Suoni dal telefono</b><small>Colpi, sorpassi e oggetto pronto. Su iPhone serve la suoneria accesa.</small></span><i></i></button>
+      <button type="button" class="slab" id="change">Cambia nome</button>
+    </section>
+  </main>
 
   <main id="cups" class="screen" hidden>
     <div class="fields"><h2>Che torneo facciamo?</h2><div id="cupList"></div></div>
-    <div class="foot"><button class="slab" id="cupsClose">Indietro</button></div>
   </main>
 
   <main id="drive" hidden>
@@ -145,7 +143,7 @@
     </div>
   </main>
   <div id="tune" role="dialog" aria-label="Impostazioni del telecomando" hidden>
-    <header><h2>Telecomando</h2><p>La gara va avanti!</p><button type="button" class="go" id="tuned">Torna a guidare</button></header>
+    <header><button type="button" class="slab undo" id="tuned">Indietro</button><h2>Telecomando</h2><p>La gara va avanti!</p></header>
     <div id="tuneBody"></div>
   </div>
 

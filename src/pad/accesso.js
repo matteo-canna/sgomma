@@ -52,18 +52,18 @@ export async function logout() { const s = session.get(); session.set(null); if 
 // ---------------------------------------------------------------- schermate
 /** Una finestra sopra il resto, ma sotto la personalizzazione (z-index 8): per questo non usa showModal, che scavalcherebbe tutto. Segue la tastiera del telefono, che altrimenti coprirebbe il fondo. */
 function open(kind, label, html) {
-  const box = document.createElement('dialog'), view = window.visualViewport; box.className = `accesso ${kind}`; box.setAttribute('aria-label', label); box.innerHTML = kind === 'sheet' ? html : `<div class="vetro">${html}</div>`; document.body.append(box);
+  const box = document.createElement('dialog'), view = window.visualViewport; box.className = `accesso ${kind}`; box.setAttribute('aria-label', label); box.innerHTML = `${kind.includes('wait') ? '' : '<button type="button" class="slab undo">Indietro</button>'}${kind === 'sheet' ? html : `<div class="vetro">${html}</div>`}`; document.body.append(box);
   const fit = () => { box.style.height = view ? `${view.height}px` : ''; box.style.top = view ? `${view.offsetTop}px` : ''; };
   view?.addEventListener('resize', fit); view?.addEventListener('scroll', fit); fit();
-  // Sotto non si tocca niente finché è aperta; Esc vale come Indietro.
+  // Sotto non si tocca niente finché è aperta. Indietro, sempre in alto a sinistra, ed Esc fanno la stessa cosa: chi apre la finestra la scrive in `oncancel`.
   const under = [...document.body.children].filter((x) => x !== box && !x.inert); for (const x of under) x.inert = true;
-  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); box.dispatchEvent(new Event('cancel', { cancelable: true })); } });
+  const back = () => box.dispatchEvent(new Event('cancel', { cancelable: true })), undo = box.querySelector('.undo'); if (undo) undo.onclick = back;
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); back(); } });
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.show();
   return { box, $: (q) => box.querySelector(q), close() { view?.removeEventListener('resize', fit); view?.removeEventListener('scroll', fit); for (const x of under) x.inert = false; box.close(); box.remove(); } };
 }
 /** La riga sotto i campi: `bad` = è un errore. */
 function tell(note, text, bad = true) { note.textContent = text; note.classList.toggle('bad', bad && !!text); }
-const BACK = '<button type="button" class="back" aria-label="Indietro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>';
 const PIN = (id) => `<div class="pin"><input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="go" aria-describedby="accNote"><span aria-hidden="true">${'<i></i>'.repeat(6)}</span></div>`;
 /** Sei caselle sopra un campo vero: le ultime due servono solo a chi vuole un PIN più lungo. */
 function pinField(box) {
@@ -77,14 +77,14 @@ const paint = (el, char, color) => { const c = hue(char, color); el.style.setPro
 /** Il pannello con nome e PIN. `first` = ciò che c'era già scritto; `go(name, pin)` lancia un errore se bisogna restare qui. */
 function panel(first, go) {
   return new Promise((done) => {
-    const w = open('sheet', 'Registrati', `<form class="vetro" novalidate><header><h2>Registrati</h2><button type="button" class="shut" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+    const w = open('sheet', 'Registrati', `<form class="vetro" novalidate><h2>Registrati</h2>
       <label for="accName">Come ti chiami?</label><input id="accName" maxlength="${NAME}" autocomplete="nickname" autocapitalize="words" enterkeyhint="next" placeholder="Il tuo nome" aria-describedby="accNote" autofocus>
       <div class="row"><label for="accPin">Scegli un PIN</label><button type="button" class="eye" aria-pressed="false">Mostra</button></div>${PIN('accPin')}
       <p class="hint">4 o 6 cifre. Ricordalo bene: serve per entrare.</p><p id="accNote" role="alert"></p><button class="go">Avanti</button></form>`);
     const name = w.$('#accName'), pin = pinField(w.box), note = w.$('#accNote'), ok = w.$('.go'), eye = w.$('.eye'); let busy = false;
     name.value = first.name ?? ''; pin.input.value = first.pin ?? ''; pin.show(false); if (first.trouble) { tell(note, first.trouble); (first.at === 'pin' ? pin.input : name).focus(); }
     const end = (v) => { w.close(); done(v); }, leave = () => { if (!busy) end(null); };
-    w.$('.shut').onclick = leave; w.box.oncancel = (e) => { e.preventDefault(); leave(); }; w.box.onclick = (e) => { if (e.target === w.box) leave(); };
+    w.box.oncancel = (e) => { e.preventDefault(); leave(); }; w.box.onclick = (e) => { if (e.target === w.box) leave(); };
     eye.onclick = () => { const on = eye.getAttribute('aria-pressed') !== 'true'; eye.setAttribute('aria-pressed', on); eye.textContent = on ? 'Nascondi' : 'Mostra'; pin.show(on); };
     name.oninput = () => tell(note, ''); pin.input.addEventListener('input', () => tell(note, ''));
     w.$('form').onsubmit = async (e) => {
@@ -128,13 +128,13 @@ export const openRegister = ({ customize }) => single(async () => {
 /** Il PIN di un profilo scelto. Restituisce il profilo, o null per tornare alla lista. */
 function pinPage(p) {
   return new Promise((done) => {
-    const w = open('page', `Accedi: ${p.name}`, `<div class="stage">${BACK}<h2></h2><span class="face"></span></div><form class="fields" novalidate><label for="accPin">Il tuo PIN</label>${PIN('accPin')}<p id="accNote" role="alert"></p><button class="go">Entra</button><button type="button" class="lost">PIN dimenticato?</button></form>`);
+    const w = open('page', `Accedi: ${p.name}`, `<div class="stage"><h2></h2><span class="face"></span></div><form class="fields" novalidate><label for="accPin">Il tuo PIN</label>${PIN('accPin')}<p id="accNote" role="alert"></p><button class="go">Entra</button><button type="button" class="lost">PIN dimenticato?</button></form>`);
     paint(w.box, p.char, p.color); w.$('h2').textContent = p.name; w.$('.face').innerHTML = FACES[p.char];
     const pin = pinField(w.box), note = w.$('#accNote'), ok = w.$('.go'), cells = w.$('.pin'), lost = w.$('.lost'); let busy = false, until = 0, clock = null, code = null; // `code` = il codice del Mac, già accettato
     const end = (v) => { clearInterval(clock); w.close(); done(v); }, leave = () => { if (!busy) end(null); };
     const tick = () => { const left = Math.ceil((until - Date.now()) / 1000); ok.disabled = pin.input.disabled = left > 0; if (left > 0) tell(note, words('attesa', { secondi: left })); else { clearInterval(clock); tell(note, 'Puoi riprovare.', false); pin.input.focus(); } };
     lost.onclick = () => { tell(note, 'Sul Mac dove hai già giocato tocca PIN dimenticato, in alto a destra. Scrivi qui il codice che compare.', false); pin.input.focus(); };
-    pin.input.addEventListener('input', () => tell(note, '')); w.$('.back').onclick = leave; w.box.oncancel = (e) => { e.preventDefault(); leave(); };
+    pin.input.addEventListener('input', () => tell(note, '')); w.box.oncancel = (e) => { e.preventDefault(); leave(); };
     w.$('form').onsubmit = async (e) => {
       e.preventDefault(); if (busy || until > Date.now()) return; if (!pin.ok()) { tell(note, words('pin')); pin.input.focus(); return; }
       busy = ok.disabled = true; tell(note, 'Un attimo…', false); const old = session.get()?.token;
@@ -154,9 +154,9 @@ function pinPage(p) {
 /** La lista dei giocatori: restituisce quello toccato, o null. */
 function listPage() {
   return new Promise((done) => {
-    const w = open('page list', 'Accedi', `<header>${BACK}<h2>Chi sei?</h2></header><input id="accFind" type="search" placeholder="Cerca il tuo nome" aria-label="Cerca il tuo nome" autocomplete="off" hidden><p id="accNote" role="status">Un attimo…</p><ul></ul><div class="foot" hidden><button type="button" class="slab">Riprova</button></div>`);
+    const w = open('page list', 'Accedi', `<h2 tabindex="-1" autofocus>Chi sei?</h2><input id="accFind" type="search" placeholder="Cerca il tuo nome" aria-label="Cerca il tuo nome" autocomplete="off" hidden><p id="accNote" role="status">Un attimo…</p><ul></ul><div class="foot" hidden><button type="button" class="slab">Riprova</button></div>`);
     const list = w.$('ul'), note = w.$('#accNote'), find = w.$('#accFind'), again = w.$('.foot'), end = (v) => { w.close(); done(v); };
-    w.$('.back').onclick = () => end(null); w.box.oncancel = (e) => { e.preventDefault(); end(null); };
+    w.box.oncancel = (e) => { e.preventDefault(); end(null); };
     find.oninput = () => { let n = 0; for (const li of list.children) { li.hidden = !li.dataset.k.includes(alike(find.value)); n += !li.hidden; } tell(note, n ? '' : 'Nessun giocatore con questo nome.', false); };
     async function load() {
       again.hidden = true; tell(note, 'Un attimo…', false); let all; try { all = (await ask('GET')).profili; } catch (e) { tell(note, e.message); again.hidden = false; return; }
