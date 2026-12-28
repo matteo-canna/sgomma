@@ -12,7 +12,7 @@ const INFO = {
   suzuka: ['Suzuka', 3, null, 'Un otto: la pista passa sopra sé stessa. Le esse non perdonano.'],
   miami: ['Miami', 2, [[0.5, 2]], 'Palme, tetti color acqua e tre rettilinei da turbo.'],
   montreal: ['Montréal', 2, [[0.5, 2]], 'L’isola sul fiume: si vola fra i muretti fino al tornante.'],
-  monaco: ['Monaco', 3, [[0.1, 1], [0.24, 17], [0.34, 14], [0.46, 2], [0.75, 0]], 'Fra i palazzi e gli yacht. Muri vicinissimi, tornante strettissimo.'],
+  monaco: ['Monaco', 3, [[0.1, 7], [0.17, 18], [0.25, 29], [0.3, 30], [0.355, 25], [0.41, 13], [0.465, 1], [0.7, 1]], 'Fra i palazzi e gli yacht. Muri vicinissimi, tornante strettissimo.'],
   barcellona: ['Barcellona', 2, [[0.2, 6], [0.42, 13], [0.6, 4], [0.76, 10]], 'Curve lunghe in collina: chi derapa bene va in testa.'],
   spielberg: ['Spielberg', 1, [[0.14, 9], [0.32, 21], [0.55, 10], [0.75, 7]], 'Corta e in montagna: subito una salita, poi giù a tutta.'],
   silverstone: ['Silverstone', 2, [[0.4, 4], [0.7, 2]], 'Curvoni veloci uno dopo l’altro: Maggotts, Becketts, Chapel.'],
@@ -49,5 +49,5 @@ for (const [id, [name, hard, hills, text]] of Object.entries(INFO)) {
   console.log(`${id.padEnd(12)} ${L.toFixed(0)} m, raggio ${(1 / Math.max(...t.curv.map(Math.abs))).toFixed(1)} (>${t.wall}), distanza ${sep.toFixed(0)} (>${t.wall * 2 + 2}), pendenza ${Math.max(...t.rise.map(Math.abs)).toFixed(3)}, turbo ${def.pads.length}`);
 }
 fs.writeFileSync(at('formula.json'), `[\n${tracks.map((t) => JSON.stringify(t)).join(',\n')}\n]\n`); fs.writeFileSync(at('tracciati.json'), JSON.stringify(shapes));
-const file = at('pianeti.json'), all = JSON.parse(fs.readFileSync(file, 'utf8')).filter((p) => p.id !== 'formula'); all.push({ id: 'formula', nome: 'Formula', testo: 'Il pianeta delle monoposto: i 23 circuiti della stagione 2026.', monoposto: true, kart: ['monoposto'], mappe: planet });
+const file = at('pianeti.json'), all = JSON.parse(fs.readFileSync(file, 'utf8')).filter((p) => p.id !== 'formula'); all.push({ id: 'formula', nome: 'Formula', testo: 'Il pianeta delle monoposto: i 23 circuiti della stagione 2026. Mappe © OpenStreetMap.', monoposto: true, kart: ['monoposto'], mappe: planet });
 fs.writeFileSync(file, `${JSON.stringify(all, null, 1).replace(/\{\n\s+"id": ("[^"]+"),\n\s+"km": ([^,]+),\n\s+"difficile": (\d),\n\s+"testo": ("[^\n]+")\n\s+\}/g, '{ "id": $1, "km": $2, "difficile": $3, "testo": $4 }')}\n`);

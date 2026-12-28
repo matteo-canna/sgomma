@@ -10,7 +10,7 @@
  {
   "id": "formula",
   "nome": "Formula",
-  "testo": "Il pianeta delle monoposto: i 23 circuiti della stagione 2026.",
+  "testo": "Il pianeta delle monoposto: i 23 circuiti della stagione 2026. Mappe © OpenStreetMap.",
   "monoposto": true,
   "kart": [
    "monoposto"

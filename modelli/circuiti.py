@@ -1,5 +1,6 @@
 # Dai tracciati reali (bacinger/f1-circuits, MIT) alle piste del gioco: stessa forma, curve percorribili, tratti separati.
 import json, sys, numpy as np
+# Monaco: i dati partono dal Casinò. La partenza vera (43.7350 N, 7.4209 E, sul porto) si rimette dopo, ruotando i punti: è già così in formula.json.
 D = {f['properties']['id']: f for f in json.load(open('c.geojson'))['features']}
 # id gioco: (id dati, tipo, verso atteso: 1 orario, -1 antiorario, 0 otto)
 C = dict(melbourne=('au-1953','parco',1), shanghai=('cn-2004','parco',1), suzuka=('jp-1962','parco',0), miami=('us-2022','citta',-1), montreal=('ca-1978','parco',1), monaco=('mc-1929','citta',1), barcellona=('es-1991','parco',1), spielberg=('at-1969','parco',1), silverstone=('gb-1948','parco',1), spa=('be-1925','parco',1), budapest=('hu-1986','parco',1), zandvoort=('nl-1948','parco',1), monza=('it-1922','parco',1), madrid=('es-2026','citta',1), baku=('az-2016','citta',-1), sepang=('my-1999','parco',1), singapore=('sg-2008','citta',-1), austin=('us-2012','parco',-1), messico=('mx-1962','parco',1), interlagos=('br-1940','parco',-1), lasvegas=('us-2023','citta',-1), lusail=('qa-2004','parco',1), yasmarina=('ae-2009','parco',-1))

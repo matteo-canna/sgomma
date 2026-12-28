@@ -1,0 +1,27 @@
+// Attrezzi in comune fra i luoghi famosi: posa di un edificio, finestre, luci, ruote panoramiche, giochi d'acqua.
+export function tools(k) {
+  const { THREE, group, ground, D, P, std, put, bake, spot, skip, taken, wall, beats } = k, night = !!k.W.night || !!k.W.faro;
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 16, open = false) => new THREE.CylinderGeometry(a, b, h, n, 1, open), ball = (r, a = 20, b = 14, ...o) => new THREE.SphereGeometry(r, a, b, ...o);
+  const M = new Map(), mat = (c, r = 0.7, m = 0, o = {}) => { const q = `${c}|${r}|${m}|${JSON.stringify(o)}`; if (!M.has(q)) M.set(q, std(c, { roughness: r, metalness: m, ...o })); return M.get(q); };
+  const lume = (c, f = 1.4) => mat(c, 0.5, 0, { emissive: c, emissiveIntensity: night ? f : f * 0.25 }), glass = mat('#24384a', 0.12, 0.35), white = mat('#f6f6f2', 0.5), steel = mat('#c4cad0', 0.35, 0.6), dark = mat('#34383f', 0.6);
+  /** Un punto dei dati, allontanato dalla strada finché ci sta un oggetto di raggio `r`. */
+  const free = (x, z, r, raw = false) => { if (!raw) [x, z] = spot(x, z); for (let i = 0; i < 70 && D(x, z) < wall + r + 2.5; i++) { const gx = D(x + 4, z) - D(x - 4, z), gz = D(x, z + 4) - D(x, z - 4), l = Math.hypot(gx, gz) || 1; x += gx / l * 3; z += gz / l * 3; } return D(x, z) < wall + r ? null : [x, z]; };
+  /** Costruisce, fonde e posa. `o.y` alza, `o.wet` lo lascia anche in acqua, `o.r` = verso (di serie guarda la strada), `o.s` = misura. */
+  const raise = (at, radius, make, o = {}) => { if (!at) return null; const [x, z] = at, g = new THREE.Group(); make(g); const b = bake(g); b.position.set(x, (o.flat ?? (P(x, z) > 0 ? 0 : ground(x, z))) - 0.3 + (o.y ?? 0), z); b.rotation.y = o.r ?? k.toRoad(x, z); b.scale.setScalar(o.s ?? 1); group.add(b); skip.push([x, z, o.clear ?? radius]); taken.push({ x, z, r: radius }); return b; };
+  /** Finestre in fila su una facciata che guarda +z. */
+  const windows = (g, wide, y, z, n, w, h, m = glass, x0 = 0) => { for (let i = 0; i < n; i++) g.add(put(box(w, h, 0.2), m, x0 + (i - (n - 1) / 2) * wide / n, y, z)); };
+  const pipe = (pts, r, m, seg = 40, side = 6, closed = false) => put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed), seg, r, side, closed), m);
+  /** Ruota panoramica che gira piano. */
+  const wheel = (at, R, { rim = '#f4f4f2', cabins = ['#e8483c', '#f4c81e', '#2f7fd0', '#3fa65a'], n = 24, light = null, r = null } = {}) => {
+    if (!at) return; const [x, z] = at, y = ground(x, z), hub = new THREE.Group(), g = new THREE.Group(), rimM = light ? lume(light, 1.6) : mat(rim, 0.4, 0.3), way = r ?? k.toRoad(x, z);
+    for (const s of [-1, 1]) g.add(put(new THREE.TorusGeometry(R, R * 0.012, 6, 64), rimM, 0, 0, s * R * 0.05)); g.add(put(new THREE.TorusGeometry(R * 0.93, R * 0.007, 5, 64), steel), put(cyl(R * 0.05, R * 0.05, R * 0.2, 16), steel, 0, 0, 0, [Math.PI / 2, 0, 0]));
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; g.add(put(cyl(R * 0.003, R * 0.003, R, 4).translate(0, R / 2, 0), steel, 0, 0, 0, [0, 0, a]), put(ball(R * 0.045, 10, 8), light ? glass : mat(cabins[i % cabins.length], 0.4), Math.sin(a) * -R * 1.03, Math.cos(a) * R * 1.03, 0)); }
+    const w = bake(g); hub.position.set(x, y + R * 1.12, z); hub.rotation.y = way; hub.add(w); group.add(hub); beats.push((t) => { w.rotation.z = t * 0.03; });
+    raise(at, R * 0.6, (q) => { for (const s of [-1, 1]) for (const e of [-1, 1]) q.add(pipe([[0, R * 1.12, s * R * 0.12], [e * R * 0.2, R * 0.55, s * R * 0.16], [e * R * 0.42, 0, s * R * 0.2]], R * 0.018, white, 6, 8)); q.add(put(box(R * 1.1, 3, R * 0.6), white, 0, 1.4, 0)); }, { r: way });
+  };
+  /** Zampilli che salgono e scendono. `list`: [x, z, altezza]. */
+  const jets = (list, c = '#e6f4ff', y0 = 0) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, depthWrite: false }), g = new THREE.CylinderGeometry(0.12, 0.7, 1, 7, 1, true).translate(0, 0.5, 0), I = new THREE.InstancedMesh(g, m, list.length), o = new THREE.Object3D(); I.frustumCulled = false; group.add(I); beats.push((t) => { list.forEach(([x, z, h], i) => { o.position.set(x, y0, z); const q = h * (0.55 + 0.45 * Math.sin(t * 0.9 + i * 0.45)); o.scale.set(1, Math.max(0.2, q), 1); o.updateMatrix(); I.setMatrixAt(i, o.matrix); }); I.instanceMatrix.needsUpdate = true; }); };
+  /** Torri lontane tutte da una parte: `[cx, cz]` centro, `n` quante, `far` quanto sparse. */
+  const towers = (cx, cz, n, far, o = {}) => { const r = k.seeded(o.seed ?? 5), list = []; for (let i = 0; i < n * 6 && list.length < n; i++) { const a = r() * 6.283, q = Math.sqrt(r()) * far, [x, z] = spot(cx + Math.cos(a) * q, cz + Math.sin(a) * q * (o.flat ?? 0.5)); if (D(x, z) < wall + 40 || P(x, z) > 0) continue; list.push([x, z, (o.h ?? 60) * (0.45 + r() * 0.9) * (1 - 0.5 * q / far), 9 + r() * 9]); } const cs = o.c ?? ['#8fa9bd', '#b9c9d4', '#6f8ba0', '#cfd6da']; list.forEach(([x, z, h, w], i) => raise([x, z], w * 0.8, (g) => { const m = mat(cs[i % cs.length], 0.25, 0.3); g.add(put(box(w, h, w * 0.8), m, 0, h / 2 - 6, 0), put(box(w * 0.7, h * 0.12, w * 0.6), m, 0, h * 1.02 - 6, 0)); for (let y = 6; y < h - 8; y += 5) g.add(put(box(w * 1.01, 1.4, w * 0.81), night && r() < 0.6 ? lume('#ffe0a8', 0.9) : glass, 0, y, 0)); if (i % 3 === 0) g.add(put(cyl(0.2, 0.5, h * 0.2, 6), steel, 0, h * 1.15 - 6, 0)); }, { r: r() * 3 })); };
+  return { box, cyl, ball, mat, lume, glass, white, steel, dark, free, raise, windows, pipe, wheel, jets, towers, night };
+}

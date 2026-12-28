@@ -32,3 +32,8 @@ test('scuderie: undici, due macchine a testa, nove colori; chi arriva terzo ne r
   const ids = assignTeams([{ char: 'orso', want: 'rossa' }, { char: 'gatto', want: 'rossa' }, { char: 'rana', want: 'rossa' }, ...CHARS.slice(3, 16).map((c) => ({ char: c.id }))]); assert.deepEqual(ids.slice(0, 2), ['f1-rossa-1', 'f1-rossa-2']); assert.notEqual(teamOf(ids[2]).id, 'rossa'); assert.equal(new Set(ids).size, 16); for (const t of TEAMS) assert.ok(ids.filter((i) => teamOf(i).id === t.id).length <= SEATS, t.id);
   assert.equal(hue('orso', 'f1-papaya-2').color, '#ff8000'); assert.equal(teamOf('volpe'), null); assert.equal(teamOf(null), null); assert.notEqual(hue('orso', null).color, undefined);
 });
+
+test('formula: ogni circuito si può correre anche allo specchio', async () => {
+  const { PLANET_TRACKS, variant } = await import('../src/game/tracks.js'), { makeTrack } = await import('../src/game/track.js');
+  for (const t of PLANET_TRACKS.filter((q) => q.long)) { const a = makeTrack(t), b = makeTrack(variant(t, '~specchio')); assert.ok(Math.abs(a.length - b.length) < 2, t.id); assert.equal(a.bridges.length, b.bridges.length, t.id); }
+});
