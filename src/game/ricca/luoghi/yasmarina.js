@@ -4,6 +4,8 @@ import { anello, loggia, proiettori, bianco, acciaio, gara, circuito } from './c
 
 const ambiente = {
   nome: 'YAS MARINA', luogo: 'ABU DHABI', livrea: ['#1f4257', '#f3ede0', '#3a88a6'], bandiera: ['#3f7d50', '#f1ede4', '#26282c'],
+  curve: [[0.05, 'CURVA 1'], [0.138, 'CURVA 3'], [0.255, 'TORNANTE'], [0.481, 'CHICANE'], [0.682, 'CURVA 9'], [0.808, 'MARINA'], [0.845, 'HOTEL'], [0.941, 'ULTIMA CURVA']],
+  ponti: [0.195, 0.375, 0.595],
   seme: 268, alberi: 760, altezza: 13, palme: true, righe: 0, giri: 520, vicino: 27, nuvolosita: 0.42, sole: [-0.62, 0.42, 0.66],
   filari: [[58, -190, 58, 210, 1], [-62, -190, -62, 210, 1], [40, 260, 230, 420, 1]],
   cielo: ['#f0c39c', '#a08fb4', '#46548c'], suolo: ['#ab9068', '#c0a67c', '#d1bb94'],

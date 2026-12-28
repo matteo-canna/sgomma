@@ -4,6 +4,8 @@ import { loggia, bianco, gara, circuito } from './codex-comuni.js';
 
 const ambiente = {
   nome: 'BAKU', luogo: 'CASPIAN', livrea: ['#1f4b5c', '#f2ebdc', '#a8333b'], bandiera: ['#2f8fb0', '#b22a38', '#3f8a55'],
+  curve: [[0.044, 'CURVA 1'], [0.099, 'CURVA 2'], [0.251, 'CURVA 3'], [0.287, 'CURVA 4'], [0.414, 'CASTELLO'], [0.538, 'CURVA 13'], [0.614, 'CURVA 15'], [0.665, 'CURVA 16']],
+  ponti: [0.17, 0.82],
   seme: 640, alberi: 520, altezza: 12, nuvolosita: 0.36, sole: [-0.6, 0.5, 0.62],
   cielo: ['#ebe2cc', '#8ab0c4', '#457a9f'], suolo: ['#8a8171', '#9f9584', '#b3a996'],
   luce: { sun: ['#ffe8c6', 3.78], fog: ['#dcd8ca', 180, 930] },

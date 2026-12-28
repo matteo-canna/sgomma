@@ -4,6 +4,8 @@ import { loggia, bianco, acciaio, gara, circuito } from './codex-comuni.js';
 
 const ambiente = {
   nome: 'MIAMI', luogo: 'FLORIDA', livrea: ['#17505a', '#f4eee4', '#c0587f'], bandiera: ['#f3efe6'],
+  curve: [[0.038, 'CURVA 1'], [0.075, 'CURVA 3'], [0.205, 'CURVA 5'], [0.272, 'STADIO'], [0.552, 'CURVA 11'], [0.598, 'CHICANE'], [0.879, 'CURVA 17'], [0.925, 'ULTIMA CURVA']],
+  ponti: [0.14, 0.73],
   seme: 305, alberi: 720, altezza: 13, palme: true, nuvolosita: 0.7, sole: [-0.5, 0.72, 0.48],
   filari: [[60, -170, 60, 200, 1], [-62, -170, -62, 200, 1]],
   cielo: ['#e6e6da', '#84b3ca', '#3f7fa8'], suolo: ['#536b3b', '#718a4b', '#99aa66'],

@@ -49,3 +49,16 @@ test('stile: tutte le 23 piste usano la stessa scheda e gli stessi attrezzi, ogn
   }
   assert.equal(livree.size, 23); assert.equal(nomi.size, 23);
 });
+
+test('nomi delle curve: ogni cartello sta davvero su una curva, le passerelle sui rettilinei', () => {
+  let con = 0;
+  for (const d of FORMULA) {
+    const src = readFileSync(new URL(`../src/game/ricca/luoghi/${d.id}.js`, import.meta.url), 'utf8'), m = src.match(/\n {2}curve: (\[\[.*\]\]),\n {2}ponti: (\[.*\]),/); if (!m) continue; con++;
+    const leggi = (x) => JSON.parse(x.replace(/'/g, '"').replace(/"L"([^"]+)"/g, '"L\'$1"')), curve = leggi(m[1]), ponti = leggi(m[2]);
+    const t = makeTrack(d), forte = (u, r) => { let k = 0; for (let i = -r; i <= r; i++) k = Math.max(k, Math.abs(t.curv[(Math.round(u * t.N) + i + t.N) % t.N])); return k; };
+    assert.ok(curve.length >= 6 && ponti.length >= 2, d.id); assert.equal(new Set(curve.map(([, n]) => n)).size, curve.length, `${d.id}: nomi doppi`);
+    for (const [i, [u, n]] of curve.entries()) { assert.ok(u > 0 && u < 1 && (!i || u > curve[i - 1][0]), `${d.id}: ${n} fuori ordine`); assert.ok(forte(u, 4) > 0.006, `${d.id}: ${n} non è su una curva`); assert.equal(n, n.toUpperCase()); }
+    for (const u of ponti) assert.ok(forte(u, 2) < 0.012, `${d.id}: passerella in curva a ${u}`);
+  }
+  assert.equal(con, 12);
+});

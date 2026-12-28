@@ -4,6 +4,8 @@ import { boxVetrati, bianco, gara, circuito } from './codex-comuni.js';
 
 const ambiente = {
   nome: 'MONTRÉAL', luogo: 'NOTRE-DAME', livrea: ['#26364a', '#f1ede2', '#a62b33'], bandiera: ['#f3f0e8'],
+  curve: [[0.114, 'CURVA 1'], [0.275, 'CURVA 3'], [0.326, 'CONCORDE'], [0.5, 'CURVA 8'], [0.651, "L'ÉPINGLE"], [0.927, 'IL MURO DEI CAMPIONI']],
+  ponti: [0.41, 0.8],
   seme: 808, alberi: 1700, altezza: 16, giri: 760, vicino: 26, fitto: 1.3, bosco: 0.4, nuvolosita: 0.72, sole: [-0.5, 0.68, 0.52],
   filari: [[56, -210, 58, 210, 0], [-58, -210, -58, 230, 2]],
   cielo: ['#e1e5e2', '#88aac2', '#46749a'], suolo: ['#4a6235', '#688245', '#8fa45c'],

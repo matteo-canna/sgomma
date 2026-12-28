@@ -4,6 +4,8 @@ import { loggia, bianco, gara, circuito } from './codex-comuni.js';
 
 const ambiente = {
   nome: 'SPA', luogo: 'ARDENNES', livrea: ['#25302d', '#efeadd', '#c29a2c'], bandiera: ['#1c1c1f'],
+  curve: [[0.041, 'LA SOURCE'], [0.151, 'RAIDILLON'], [0.332, 'LES COMBES'], [0.428, 'BRUXELLES'], [0.535, 'POUHON'], [0.631, 'FAGNES'], [0.69, 'STAVELOT'], [0.878, 'BLANCHIMONT'], [0.952, 'BUS STOP']],
+  ponti: [0.245, 0.77],
   seme: 731, alberi: 2600, altezza: 21, abeti: true, giri: 1500, vicino: 24, fitto: 1.6, nuvolosita: 0.96, sole: [-0.5, 0.5, 0.7],
   filari: [[60, -210, 62, 170, 1], [-70, -210, -72, 150, 2]],
   cielo: ['#dbe0de', '#93a9b4', '#5d7c92'], suolo: ['#39532f', '#547140', '#7b9358'],
@@ -30,8 +32,7 @@ export default {
     yield; // chalet di legno sulla collina
     const huts = []; for (let i = 0; i < 2500 && huts.length < 14; i++) { const p = track.at(L * (0.05 + rnd() * 0.35), (rnd() > 0.5 ? 1 : -1) * (wall + 14 + rnd() * 40)); if (D(p.x, p.z) < wall + 13 || P(p.x, p.z) > -0.3 || taken.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 9)) continue; huts.push([p.x, p.z]); taken.push({ x: p.x, z: p.z, r: 8 }); }
     for (const h of huts) t.raise(h, 8, (g) => { g.add(put(box(12, 5, 8), mat('#7a5236', 0.9), 0, 3, 0), put(box(12.4, 3, 0.3), glass, 0, 3.4, 4.1), put(cyl(5.2, 5.2, 13, 3).rotateX(-Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.55, 0.95), mat('#4a4f58', 0.8), 0, 6.8, 0), put(box(13, 0.3, 4), mat('#a37a52'), 0, 1.6, 6)); });
-    yield; // il ponte pedonale col nome del posto, prima della salita
-    for (const f of [0.245, 0.61]) { const p = track.at(L * f), g = new THREE.Group(); if (k.curve(L * f) > 0.012) continue; g.add(put(box(wall * 2 + 9, 2.8, 3.2), mat('#2a2e36'), 0, 11.6, 0), put(box(wall * 2 + 9.2, 0.5, 3.6), mat('#ffd21f'), 0, 13.2, 0)); for (const s of [-1, 1]) g.add(put(box(3, 15, 4.4), mat('#b9bdc2'), s * (wall + 5), 5.4, 0)); const b = k.bake(g); b.position.set(p.x, p.y, p.z); b.rotation.y = p.h; group.add(b); }
+    yield;
     // spettatori nel bosco: tende colorate
     const tents = []; for (let i = 0; i < 3000 && tents.length < 90; i++) { const p = track.at(rnd() * L, (rnd() > 0.5 ? 1 : -1) * (wall + 7 + rnd() * 24)); if (D(p.x, p.z) < wall + 6 || P(p.x, p.z) > -0.3 || k.place.kind(p.x, p.z) === 'r' || taken.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 3)) continue; tents.push({ x: p.x, z: p.z, r: rnd() * 6, s: 0.8 + rnd() * 0.5, c: k.pick(['#e8762c', '#2f6fb8', '#3f8a4c', '#d3b23a', '#b8323a']) }); } k.scatter(cyl(1.9, 1.9, 4, 3).rotateX(-Math.PI / 2).translate(0, 0.9, 0), k.std('#ffffff', { roughness: 0.85 }), tents);
     yield* fine();

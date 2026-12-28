@@ -4,6 +4,8 @@ import { anello, loggia, reticolo, bianco, acciaio, gara, circuito } from './cod
 
 const ambiente = {
   nome: 'SPIELBERG', luogo: 'STEIERMARK', livrea: ['#28384e', '#f0ebdf', '#b5542f'], bandiera: ['#b02a35', '#f1ede4', '#b02a35'],
+  curve: [[0.076, 'CURVA 1'], [0.297, 'CURVA 3'], [0.482, 'CURVA 4'], [0.595, 'CURVA 6'], [0.667, 'CURVA 7'], [0.847, 'RINDT'], [0.897, 'ULTIMA CURVA']],
+  ponti: [0.19, 0.39, 0.78],
   seme: 927, alberi: 1700, altezza: 18, abeti: true, giri: 620, vicino: 34, nuvolosita: 0.6, sole: [-0.5, 0.66, 0.56],
   filari: [[78, -170, 80, 190, 1], [-88, -170, -88, 190, 2]],
   cielo: ['#e3e6e0', '#86aac4', '#43749c'], suolo: ['#48662f', '#67873f', '#90a956'],

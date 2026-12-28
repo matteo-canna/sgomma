@@ -4,8 +4,10 @@ import { loggia, proiettori, bianco, gara, circuito } from './codex-comuni.js';
 
 const ambiente = {
   nome: 'LAS VEGAS', luogo: 'NEVADA', livrea: ['#2b2338', '#f3ecdc', '#a87f35'], bandiera: ['#f3efe6'],
+  curve: [[0.1, 'CURVA 1'], [0.139, 'CURVA 5'], [0.309, 'SFERA'], [0.409, 'CURVA 9'], [0.482, 'CURVA 11'], [0.564, 'STRIP'], [0.884, 'CHICANE']],
+  ponti: [0.225, 0.665, 0.79],
   seme: 777, alberi: 480, altezza: 13, palme: true, righe: 0,
-  cielo: ['#3f3450', '#1c1934', '#090b1a'], suolo: ['#5f5a55', '#726c66', '#857e76'], asfalto: ['#3f4046', '#636268'],
+  cielo: ['#3a3450', '#1a1a34', '#080a19'], suolo: ['#5f5a55', '#726c66', '#857e76'], asfalto: ['#3f4046', '#636268'],
   luce: { sun: ['#f2ecf2', 3.55], hemi: ['#cfc8e2', '#7c7284', 1.9], fog: ['#2a2440', 140, 760], env: 0.72 },
   ricetta: { seats: ['#7d3f92', '#c09a44'], crowd: ['#c9a548', '#c2688f', '#ebe5d8', '#7d4a96'], runoff: '#5f5d63', wild: 7, stands: 9, glow: 3.2, curb: ['#ebe8dd', '#8a3f9c'], tyres: ['#c9a548', '#7d3f92'], tint: { p: ['#676360', 0.9], '.': null },
     casa: { stile: ['terrazze', 'pietra'], muri: ['#e4d0af', '#debe96', '#e9ddc8', '#d2b7d4'], vetroDa: 40, alto: 'vetro', vetri: ['#d2b17c', '#c59e68', '#acc1d5', '#d9c4a2', '#b997c2'], capannoni: ['#d2c4af', '#c5b7a8'] }, pool: { c: ['#2f6f9c', '#12385c'], foam: 0.1, clear: 0.2 } },
@@ -42,6 +44,15 @@ export default {
     t.raise(t.free(-330, -250, 34), 34, (g) => { g.add(put(cyl(0.1, 42, 40, 4).rotateY(Math.PI / 4), mat('#16181d', 0.15, 0.6), 0, 20, 0)); for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) g.add(t.pipe([[sx * 29.7, 0.4, sz * 29.7], [0, 40, 0]], 0.3, lume('#ffe8b0', 2), 1, 4)); g.add(put(cyl(1.6, 0.8, 190, 10, true), new THREE.MeshBasicMaterial({ color: '#bcd8ff', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), 0, 134, 0)); });
     // insegne al neon lungo il viale
     const names = [['#ff3b6b', '#ffd21f'], ['#37c8ff', '#ff5fd0'], ['#ffb020', '#ff3b3b'], ['#8cff5a', '#37c8ff']]; let made = 0; for (let d = 90; d < L - 90 && made < 18; d += 74) for (const s of [1, -1]) { const p = track.at(d, s * (wall + 8)); if (D(p.x, p.z) < wall + 7 || P(p.x, p.z) > -0.2 || taken.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 5)) continue; const [a, b] = names[made % 4], h = 13 + (made * 5) % 9, kind = made % 3; made++; t.raise([p.x, p.z], 4.5, (g) => { g.add(put(cyl(0.45, 0.6, h, 8), dark, 0, h / 2, 0)); if (kind === 0) { g.add(put(box(8, 5, 0.8), dark, 0, h, 0)); for (const [w, q] of [[8.3, a], [6.6, b]]) for (const y of [-1, 1]) g.add(put(box(w, 0.28, 1), lume(q, 2.6), 0, h + y * (w > 7 ? 2.6 : 1.7), 0)); for (let i = -2; i <= 2; i++) g.add(put(ball(0.5, 10, 8), lume(i % 2 ? a : b, 3), i * 1.4, h, 0.5)); } else if (kind === 1) { for (let i = 0; i < 5; i++) { const q = i / 5 * 6.283 + 1.57; g.add(put(box(0.6, 4.6, 0.6), lume(a, 2.6), Math.cos(q) * 2, h + 1 + Math.sin(q) * 2, 0, [0, 0, q - 1.57])); } g.add(put(new THREE.TorusGeometry(4, 0.2, 6, 34), lume(b, 2.6), 0, h + 1, 0)); } else g.add(put(box(3, 9, 0.8), dark, 0, h, 0), ...[-3, -1, 1, 3].map((y, i) => put(new THREE.TorusGeometry(1, 0.2, 6, 20), lume(i % 2 ? a : b, 2.8), 0, h + y, 0.5))); }); if (made % 5 === 0) yield; }
+    // Le insegne al neon: totem alti ai lati del viale, ognuno col suo disegno.
+    const NEON = ['#ff4fa0', '#4fd0ff', '#ffc14a', '#a86bff', '#58f0a8'].map((c) => k.std(c, { emissive: c, emissiveIntensity: 2.2 })), buio = mat('#1b1824');
+    for (let i = 0; i < 34; i++) {
+      const s = i % 2 ? 1 : -1, d = L * (0.02 + (i / 34) * 0.96), q = track.at(d, s * (wall + 6.2)); if (k.curve(d) > 0.006 || taken.some((v) => Math.hypot(v.x - q.x, v.z - q.z) < v.r * 0.8 + 3) || D(q.x, q.z) < wall + 5 || P(q.x, q.z) > -0.05 || k.place.buildings.some((b) => Math.hypot(b.x - q.x, b.z - q.z) < Math.sqrt(b.area) * 0.6 + 2)) continue;
+      const h = 15 + (i * 7) % 11, a = NEON[i % 5], b = NEON[(i + 2) % 5], back = track.at(d - 60), g = new THREE.Group(); g.position.set(q.x, ground(q.x, q.z), q.z); g.rotation.y = Math.atan2(back.x - q.x, back.z - q.z); g.add(put(box(1.1, h, 1.1), buio, 0, h / 2 - 1, 0), put(box(5.4, 6.4, 0.9), buio, 0, h + 1, 0));
+      for (const x of [-2.7, 2.7]) g.add(put(box(0.22, 6.6, 0.22), a, x, h + 1, 0.5)); for (const y of [-2.2, 4.2]) g.add(put(box(5.6, 0.22, 0.22), a, 0, h + y, 0.5));
+      if (i % 4 === 0) for (let j = 0; j < 3; j++) g.add(put(box(1.5, 1.5, 0.2), NEON[(i + j) % 5], 0, h - 0.8 + j * 1.8, 0.55, [0, 0, Math.PI / 4])); else if (i % 4 === 1) g.add(put(new THREE.TorusGeometry(1.7, 0.2, 6, 24), b, 0, h + 1, 0.55), put(ball(0.6, 12, 8), a, 0, h + 1, 0.55)); else if (i % 4 === 2) for (const [x, y, r] of [[-0.9, 0, 0.9], [0.9, 0, -0.9]]) for (const u of [-1.2, 0.8, 2.8]) g.add(put(box(2.2, 0.26, 0.2), b, x, h + y + u, 0.55, [0, 0, r])); else for (let j = 0; j < 4; j++) g.add(put(box(3.8 - j * 0.8, 0.5, 0.2), NEON[(i + j) % 5], 0, h - 1 + j * 1.35, 0.55));
+      for (let y = 1; y < h - 3; y += 2.2) g.add(put(box(1.3, 0.16, 1.3), y % 4 < 2 ? a : b, 0, y, 0)); const o = k.bake(g); o.position.copy(g.position); o.rotation.copy(g.rotation); group.add(o); taken.push({ x: q.x, z: q.z, r: 3 });
+    }
     yield* fine();
   },
 };
