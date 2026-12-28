@@ -1,3 +1,5 @@
+import { alMeteo } from '../base.js';
+
 // Coordinate locali in metri. L'origine è sul terreno, anche nelle varianti riflesse.
 export function cantiere(k, profilati = false) {
   const T = k.THREE, gruppo = new T.Group(), colori = new Map(), cubo = new T.BoxGeometry(), tubo = new T.CylinderGeometry(1, 1, 1, 8);
@@ -295,7 +297,7 @@ export function chioma(k, tipo) {
       }
     }
   });
-  return new T.MeshBasicMaterial({ map, color: ['#f5f4e3', '#d2dcd4', '#dfe9ff', '#f7e9bc'][tipo], alphaTest: 0.42, side: T.DoubleSide });
+  return alMeteo(new T.MeshBasicMaterial({ map, color: ['#f5f4e3', '#d2dcd4', '#dfe9ff', '#f7e9bc'][tipo], alphaTest: 0.42, side: T.DoubleSide }));
 }
 
 // Occlusione diffusa sotto le chiome e gli edifici, anche oltre il raggio delle ombre dinamiche.
@@ -395,6 +397,8 @@ export function velature(k, copertura = 1, seme = 740) {
       diffuseColor.rgb=mix(alta.rgb,bassa.rgb,banco);
       diffuseColor.a=copertura*(.36*alta.a+.61*banco)*(1.-smoothstep(.28,.49,length(vMapUv-.5)));`);
   };
+  // Col brutto tempo le velature si chiudono e diventano grigie; al tramonto prendono il colore del sole.
+  alMeteo(mat, 'outgoingLight*=mix(uLuce,vec3(.5,.53,.57),uCoperto*.6); diffuseColor.a=mix(diffuseColor.a,min(1.,diffuseColor.a*1.5+.12)*(1.-smoothstep(.28,.49,length(vMapUv-.5))),uCoperto);');
   const cielo = new T.Mesh(new T.PlaneGeometry(1460, 1460).rotateX(-Math.PI / 2).translate(0, 112, 0), mat);
   cielo.frustumCulled = false; cielo.renderOrder = -10;
   k.group.add(cielo);
@@ -596,7 +600,7 @@ function palma(k) {
       }
     }
   });
-  return new T.MeshBasicMaterial({ map, color: k.W.night ? '#475275' : '#ffffff', side: T.DoubleSide, alphaTest: 0.37 });
+  return alMeteo(new T.MeshBasicMaterial({ map, color: k.W.night ? '#475275' : '#ffffff', side: T.DoubleSide, alphaTest: 0.37 }));
 }
 
 function* vegetazione(k, sito, p, alberi) {

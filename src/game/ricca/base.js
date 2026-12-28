@@ -7,6 +7,10 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 export const CLOCK = { value: 0 };
 /** Effetti che si accendono solo dove servono (atmosfera.js); a zero non cambiano niente. Ombra delle nuvole, strada bagnata, pioggia che cade, luce morbida sui musi, macchine che piegano l'erba (x, z, forza). */
 export const CLOUDY = { value: 0 }, WET = { value: 0 }, RAIN = { value: 0 }, SOFT = { value: 0 }, CARS = { value: Array.from({ length: 8 }, () => new THREE.Vector3()) };
+/** Quanto è coperto il cielo (0-1) e di che colore è la luce del momento: servono a ciò che non prende luce dal sole (velature, chiome disegnate). */
+export const COPERTO = { value: 0 }, LUCE = { value: new THREE.Color(1, 1, 1) };
+/** Fa seguire il meteo a un materiale senza luci. */
+export function alMeteo(m, tinta = '') { const prima = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { prima.call(m, s, r); s.uniforms.uCoperto = COPERTO; s.uniforms.uLuce = LUCE; s.fragmentShader = `uniform float uCoperto; uniform vec3 uLuce;\n${s.fragmentShader.replace('#include <opaque_fragment>', `${tinta || 'outgoingLight*=uLuce;'}\n#include <opaque_fragment>`)}`; }; const k = m.customProgramCacheKey(); m.customProgramCacheKey = () => `meteo-${tinta.length}-${k}`; return m; }
 /** Quanto fa festa il pubblico, da 0 a 1. */
 export const JOY = { value: 0 };
 export const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };

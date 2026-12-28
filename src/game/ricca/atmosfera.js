@@ -1,6 +1,6 @@
 // Gli effetti in più del pianeta Formula: quali sono accesi, il cielo che cambia durante la gara, la pioggia che cade.
 import * as THREE from 'three';
-import { CLOCK, CLOUDY, RAIN, SOFT, WET } from './base.js';
+import { CLOCK, CLOUDY, COPERTO, LUCE, RAIN, SOFT, WET } from './base.js';
 import { skyAt } from '../meteo.js';
 
 /** Gli interruttori. Fuori dal pianeta Formula sono come tutti spenti; col tasto E, in gara, si confronta con e senza. */
@@ -10,6 +10,7 @@ export const on = (name) => live && !muted && FX[name];
 export const mute = (v = !muted) => (muted = v);
 
 const C = (list) => list.map((c) => new THREE.Color(c)), GREY = { sun: C(['#e6ebf0'])[0], hemi: C(['#c2ccd6', '#8b9094']), fog: C(['#a7b2bc'])[0], sky: C(['#b2bcc5', '#8c99a6', '#6b7a89', '#c8d0d8']) }, GOLD = { sun: C(['#ffae68'])[0], hemi: C(['#d2c4ee', '#b88862']), fog: C(['#e8ae86'])[0], sky: C(['#ffbd80', '#a591c8', '#435aa8', '#ffa850']) };
+const DULL = new THREE.Color(0.5, 0.55, 0.6), WARM = new THREE.Color(1.02, 0.8, 0.66);
 const mix = (a, b, k) => a + (b - a) * k;
 
 /** Gocce: strisce sottili in una scatola che segue chi guarda; le muove tutte la scheda grafica. `pace`: quanto si corre, così la pioggia viene incontro. */
@@ -38,7 +39,7 @@ export function makeAtmosphere({ sun, hemi, stage, haze, sky }) {
     tick(dt, p) {
       if (!W) return; const to = on('meteo') ? skyAt(name, p) : skyAt('sereno', 0), k = fresh ? 1 : 1 - Math.exp(-dt * 0.9); fresh = false; for (const q in now) now[q] += (to[q] - now[q]) * k;
       if (!on('meteo')) for (const q of ['grey', 'gold', 'rain', 'wet']) now[q] = 0;
-      const night = !!W.night, grey = now.grey * (night ? 0.35 : 1), gold = night ? 0 : now.gold; CLOUDY.value = on('nuvole') && !night ? now.cloud * 0.3 * (1 - grey) : 0; WET.value = now.wet; RAIN.value = now.rain; SOFT.value = on('pelo') ? 0.28 : 0; rain.visible = now.rain > 0.02;
+      const night = !!W.night, grey = now.grey * (night ? 0.35 : 1), gold = night ? 0 : now.gold; CLOUDY.value = on('nuvole') && !night ? now.cloud * 0.3 * (1 - grey) : 0; WET.value = now.wet; RAIN.value = now.rain; COPERTO.value = grey; LUCE.value.setRGB(1, 1, 1).lerp(DULL, night ? now.grey * 0.3 : grey).multiply(tmp.setRGB(1, 1, 1).lerp(WARM, gold)); SOFT.value = on('pelo') ? 0.28 : 0; rain.visible = now.rain > 0.02;
       rain.material.uniforms.tone.value.set(night ? '#aebbe0' : '#dfe8f2').multiplyScalar(night ? 0.7 : 1);
       const key = `${grey.toFixed(3)}|${gold.toFixed(3)}|${now.rain.toFixed(2)}|${now.wet.toFixed(2)}`; if (key === was.key) return; was.key = key; const L = W.light, u = sky.material.uniforms, dim = night ? 0.6 : 1;
       if (!live) return;
