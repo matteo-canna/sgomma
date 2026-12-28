@@ -47,14 +47,14 @@
 - **Modalità:** ognuna è un gruppo di agganci in `RULES` (`src/game/modes.js`); `sim.js` li chiama e non sa quale modalità si gioca. La Gara Pazza cambia solo `race.fx`.
 - **Corona dimenticata:** se tutti la superano, dopo 2,5 s ricompare 70 m davanti al gruppo.
 - **Una sola tabella di misure** (`awards.js`) per premi, sfide lampo (`dares.js`) e figurine (`pad/album.js`).
-- **Album:** sta nel telefono (`localStorage`); ogni gara ha un codice, così conta una volta sola.
+- **Album:** è dentro al Profilo; sta nel telefono (`localStorage`); ogni gara ha un codice, così conta una volta sola.
 - **Allenamento:** gara senza rivali, i passi sono in `school.js`.
 - **Varianti:** una pista già corsa nella serata torna allo specchio, poi di notte (`variant` in `tracks.js`).
 - **Miniature** di Ciliegi, Giungla, Sapone e Autunno: riprese dal gioco, non disegnate.
 - **Equilibrio misurato** su 2614 gare: ogni personaggio vince tra il 21 e il 27%.
 
 ## Telecomando e guida (dopo la 0.9.3)
-- **Sala sul telefono** (`#wait`, passo `classica` e fine gara): tutto in un pannello di vetro. In alto Garage, Album e Impostazioni, come i tasti delle altre pagine. Prima della gara (`.sala`) si parte da che cosa si gioca, senza kart né saluto; chi non comanda legge in basso chi dà il via.
+- **Sala sul telefono** (`#wait`, passo `classica` e fine gara): tutto in un pannello di vetro. Prima della gara (`.sala`) si parte da che cosa si gioca, senza kart né saluto; chi non comanda legge in basso chi dà il via.
 - **Impostazioni:** una pagina sola (`#prefs`), uguale da dovunque la si apra: niente che riguardi la partita. In gara, dal tasto rotondo in alto, c'è lo stesso blocco del telecomando (`#ctl`), con in più i millesimi del collegamento.
 - **Computer, bravura e caos dal telefono:** si scelgono una volta sola, nell'ultima pagina prima del via, e solo da chi comanda. Nel GP ci si arriva dalle piste con «Avanti» (`atStart` in `pad/main.js`): è la sala, con il pianeta del GP dietro.
 - **Indietro:** un tasto solo (`#undo`), uguale e nello stesso punto in ogni pagina; `BACK` in `pad/main.js` dice dove porta. Le finestre dell'accesso e la personalizzazione ne hanno una copia con le stesse misure (`.undo`). Manca solo nella prima pagina e mentre si guida. Chi non comanda, e chi è a metà di un GP, con Indietro esce dalla partita (`exit`): non ricarica la pagina, il posto resta suo e rientra con lo stesso codice.
@@ -142,7 +142,8 @@
 - **Voto:** vale anche quello del Mac. A pari merito decide chi comanda. Con un pianeta solo si può confermare senza voti.
 - **GP:** è un torneo con un programma (`cup.plan.gp`): tutte le mappe del pianeta, nel suo ordine, tranne quelle tolte da chi comanda; sempre «Tutti contro tutti».
 - **Via:** chi comanda può partire anche se non tutti sono pronti, così un telefono in tasca non blocca la serata.
-- **Profilo e Impostazioni** ci sono sempre in alto a destra, uno sotto l'altro (`.cima`). Dal Profilo si cambia anche il nome (`PUT /profili/io` con `name`): il server dentro le app Mac installate prima della 2.7 lo ignora, e senza internet resta il nome vecchio.
+- **Profilo e Impostazioni** sono due icone, una coppia sola per tutto il telefono (`#cima` in `pad.html`; `EVERYWHERE` in `pad/main.js` dice in quali pagine): sempre in alto a destra, una sotto l'altra, affiancate col telefono coricato. Mancano prima di sapere chi gioca, davanti alla fotocamera e mentre si guida. Le pagine lasciano loro lo spazio `--testa`.
+- **Il Profilo** (`customize` in `profilo.js`) è l'unico posto in cui si cambia il kart, e si apre sempre uguale sopra alla pagina in cui si è: « Il tuo kart » e « Album ». In partita i colori e i piloti già presi sono spenti (`rules`). Se la gara parte mentre è aperto, si chiude e le scelte fatte restano (`leaveDress`). Dal Profilo si cambia anche il nome (`PUT /profili/io` con `name`): il server dentro le app Mac installate prima della 2.7 lo ignora, e senza internet resta il nome vecchio.
 
 ## Suoni (2.8.2)
 - **Dove si decide:** `src/game/ascolto.js`. `SOUNDS` dice quale suono fa ogni fatto della gara; `makeEar` ascolta ciò che dura o cambia (roulette, miccia, patata, razzo in arrivo, salti, cariche della derapata, gomme, freni, erba, aria). A farli uscire pensa `audio.js`.
@@ -156,7 +157,7 @@
 - **Regole:** bianco su nero spazio, linee da un punto, angoli da 3 punti, molto vuoto. Gli unici colori sono il pianeta, le piste e quello scelto da ogni pilota. Niente contorni spessi, ombre piene o icone colorate. Il carattere è Saira, che si allarga e si stringe (`font-stretch`): i titoli entrano stretti e si allargano.
 - **Un foglio per schermo:** `src/mac.css` e `src/pad/telefono.css`; `schede.css` è del Mac. Sul Mac l'unità è il rem, 80 per 45 su uno schermo 16:9.
 - **Lo spazio** (`cosmo.js`): un canvas solo dietro a tutto, con un pianeta in primo piano che non sparisce mai. Ogni schermata è una funzione che dice dove sta e da quale finestra si vede; nella pagina di scelta ogni pianeta sta dentro al suo pulsante (`spots`), poi quello confermato viene avanti e gli altri escono dallo schermo; `go` ci va con un movimento, `dive` ci si tuffa. In gara si spegne, e prima della gara è il gioco a disegnarsi solo una volta ogni tanto.
-- **I tasti del telefono** (`pulsanti.css`): targa appena trasparente (`--plate`); la bandiera a scacchi è in dieci strisce (`--flag`) e ondeggia mentre si preme (`sventola.js`). I tasti piccoli (anche Indietro, Profilo e Impostazioni, in alto) e quelli grigi non l'hanno.
+- **I tasti del telefono** (`pulsanti.css`): targa appena trasparente (`--plate`); la bandiera a scacchi è in dieci strisce (`--flag`) e ondeggia mentre si preme (`sventola.js`). I tasti piccoli (anche Indietro, in alto) e quelli grigi non l'hanno.
 - **Fotocamera per il QR** (`scan` in `stanza.js`): zoom da 1 a 6 con due dita o con − e +. Prima lo zoom della fotocamera, se c'è; il resto ingrandendo l'immagine, e il QR si cerca solo nella parte che si vede.
 - **La home del telefono**: titolo in alto, i due pulsanti a metà schermo, dietro lo stesso sfondo della prima schermata, il pianeta all'orizzonte con le stelle. Anche nella pagina del codice pulsante e caselle stanno a metà schermo, sotto il titolo.
 - **I pianeti** (`pianeta3d.js`): chi ha un modello usa quello; agli altri terra, mare e nuvole si calcolano una volta sola in una mappa. `PLACES` ha una voce per ogni pianeta di `pianeti.json` (lo controlla `test/pianeti.test.js`) e dice dove sta ogni pista; `look(id)` la porta davanti.

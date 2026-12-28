@@ -38,8 +38,8 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Limite online:** il ponte gratuito ha un tetto giornaliero, che riparte a mezzanotte UTC. Il gioco avvisa all'80% e al 95%, e se è finito dice fra quanto si torna online. Il conto (`/limite.json`) riguarda solo Sgomma: altri progetti sullo stesso account Cloudflare non ci sono.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo, o dell'ultimo gol, al rallentatore: un tocco lo salta. Se lo si guarda diventa un video, da salvare sul Mac o da mandare agli amici dal telefono.
-- **Campionato:** punti, vittorie, coppe, titoli e record delle piste restano da una serata all'altra. Si apre dal Mac; ognuno vede il suo posto nell'Album. Le persone si riconoscono dal nome.
-- **Garage, album, patente:** sul telefono di ognuno. Le decorazioni cambiano solo l'aspetto.
+- **Campionato:** punti, vittorie, coppe, titoli e record delle piste restano da una serata all'altra. Si apre dal Mac; ognuno vede il suo posto nell'Album, dentro al Profilo. Le persone si riconoscono dal nome.
+- **Profilo:** il kart, l'album e la patente, sul telefono di ognuno. Le decorazioni cambiano solo l'aspetto.
 - **Sfide lampo:** un piccolo obiettivo a testa in ogni gara, vale un punto in più per la serata.
 - **Premi e cartolina:** a fine gara, dal Mac o dal telefono del primo giocatore; la cartolina si salva dal telefono.
 - **Allenamento:** otto passi per chi non ha mai giocato.

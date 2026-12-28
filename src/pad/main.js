@@ -5,7 +5,7 @@ import { drawing } from '../tracciati.js';
 import { ITEMS } from '../art.js';
 import { FACES } from '../volti.js';
 import waiting from '../contenuti/attesa.json' with { type: 'json' };
-import { GARAGE, cleanLook, stickerSvg } from '../garage.js';
+import { cleanLook } from '../garage.js';
 import { MODES, TEAMS } from '../game/modes.js';
 import season from '../contenuti/campionato.json' with { type: 'json' };
 import { makeFetch } from './filmato.js';
@@ -24,7 +24,7 @@ import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, prog
 import { drawCard } from './card.js';
 import { makeSpin } from './giostra.js';
 import { findAccounts, makeEntrance } from './ingresso.js';
-import { customize, tidy } from './profilo.js';
+import { customize, leaveDress, refreshDress, tidy } from './profilo.js';
 import { FAMILIES, PLANETS, familyOf, isSoon, planetById } from '../game/pianeti.js';
 import { makeMatch } from './partita.js';
 import { wave } from './sventola.js';
@@ -47,21 +47,23 @@ let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, 
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs', 'match']) $(s).hidden = s !== id; $('undo').hidden = !BACK[id] || (id === 'door' && !accounts); for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; sky(id); if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs', 'match']) $(s).hidden = s !== id; $('undo').hidden = !BACK[id] || (id === 'door' && !accounts); for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; sky(id); if (id !== 'drive') { release(); closeTune(); } $('cima').hidden = !EVERYWHERE.has(id) || !(accounts ? me : link); $('cima').dataset.at = id; }
+/** Le pagine con le due icone in alto a destra: tutte, da quando si sa chi gioca, tranne mentre si guida. */
+const EVERYWHERE = new Set(['home', 'door', 'match', 'wait', 'cups', 'prefs']);
 
 /** Il tasto Indietro è uno solo, uguale e nello stesso punto in ogni pagina: qui c'è dove porta. Manca solo nella prima pagina e mentre si guida. */
 const BACK = {
   home: () => { entrance.note(''); show('start0'); }, door: () => home(), join: () => exit(HELP), stop: () => exit(HELP), cups: () => { show('wait'); render(); },
-  prefs: () => { tilt = makeTilt(); if (link && st) { $('prefs').hidden = true; show('wait'); render(); } else home(); },
+  prefs: () => { tilt = makeTilt(); if (link && st) { $('prefs').hidden = true; show('wait'); render(); } else if (fromDoor) door(); else home(); },
   match: () => { if (match.near()) match.away(); else if (st.cap && st.step !== 'scelta') goBack(st.step === 'pronti' ? 'pianeti' : 'scelta'); else exit(); },
   // Dalla sala chi comanda torna a che cosa si gioca (o alle piste del GP). Gli altri, e chi è a metà di un GP, escono dalla partita: per rientrare basta il codice.
-  wait: () => { if (tab !== 'race') { openTab('race'); render(); } else if (atStart) { atStart = false; render(); } else if (st?.you && st.cap && (st.phase === 'lobby' || st.phase === 'end') && !(st.cup && !st.cup.done)) { playing = false; goBack('scelta'); } else exit(); },
+  wait: () => { if (atStart) { atStart = false; render(); } else if (st?.you && st.cap && (st.phase === 'lobby' || st.phase === 'end') && !(st.cup && !st.cup.done)) { playing = false; goBack('scelta'); } else exit(); },
 };
 const goBack = (k) => link.send({ t: 'step', k });
 $('undo').onclick = () => { buzz(10); if (!$('scan').hidden) stopScan(); else Object.entries(BACK).find(([id]) => (entrance?.screens[id] ?? $(id))?.hidden === false)?.[1](); };
 /** Esce dalla partita senza ricaricare la pagina e torna al codice. */
 function exit(note = accounts ? `Sei uscito dalla partita ${code}.` : HELP) {
-  link?.close(); direct.stop(); link = st = null; entered = hostOn = offline = atStart = false; code = ''; was = null; match.shut(); openTab('race'); history.replaceState(null, '', location.pathname); $('room').value = '';
+  link?.close(); direct.stop(); link = st = null; entered = hostOn = offline = atStart = false; code = ''; was = null; match.shut(); history.replaceState(null, '', location.pathname); $('room').value = '';
   door(note);
 }
 
@@ -74,7 +76,7 @@ const SKY = { start0: horizon(0.24), home: horizon(0.24), door: horizon(-0.14), 
   pronti: () => { const b = globe('#match .globe'); if (!b?.width) return horizon(0)(); const r = wideView() ? Math.min(b.width, b.height) * 0.46 : Math.min(innerWidth * 0.52, Math.max(innerHeight * 0.16, b.height * 0.86)); return { x: b.left + b.width / 2, y: wideView() ? b.top + b.height / 2 : b.top + r * 1.2, r }; }, };
 /** La schermata che si vede decide dove sta il pianeta. Dalla scelta ai pianeti quello in basso prima si allarga e riempie lo schermo (`via`), poi si torna indietro e si vedono tutti. In gara si spegne; la home ha la stessa vista della prima schermata. */
 function sky(id = scene) {
-  const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : match.view().at) : id === 'wait' && $('wait').matches('.sala[data-tab=race]') ? 'sala' : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
+  const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : match.view().at) : id === 'wait' && $('wait').matches('.sala') ? 'sala' : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
   const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, planetById(st.planets?.top)?.nome ?? 'GP'); const { planet: close, map } = match.view(), planet = key === 'pronti' ? close : key === 'sala' && st?.gp ? st.gp.p : null, tag = planet ? `${key} ${planet}` : key; if (tag === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive', opens = key === 'pianeti' && (sky.at === 'scelta' || sky.at === 'attesa'); sky.at = tag; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: planet ?? PLANETS[0].id, snap: first, time: key === 'pronti' ? 1.4 : 1.15, spin: key === 'pianeti', speed: key === 'pianeti' ? 26 : 4, via: opens ? () => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.hypot(innerWidth, innerHeight) / 2 }) : null, mini: key === 'scelta' ? () => document.querySelector('#match .gp canvas') : null, stars: { start0: 0.7, home: 0.7, pianeti: 0.6, pronti: 0.45, attesa: 0.25, scelta: 0.25, sala: 0.25, door: 0.25 }[key] ?? 0.1 }); if (key === 'pronti') cosmo.look(map);
 }
 setTimeout(() => import('../cosmo.js').then((m) => { ({ still, spots, entitle } = m); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false, rest: () => $('dress')?.hidden === false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
@@ -153,45 +155,13 @@ $('level').replaceChildren(...['facile', 'normale', 'tosto'].map((name, k) => { 
 $('skip').onclick = () => { link.send({ t: 'skip' }); buzz(15); };
 $('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
 $('card').onclick = () => drawCard(st, cosmo?.print);
-// Garage: solo aspetto. Qui il kart si gira col dito, e sul Mac si vede subito com'è venuto.
 const LEVEL = (n) => LICENCES.findIndex((l) => l.nome === n) + 1;
-const KINDS = [['char', 'Pilota'], ['color', 'Colore'], ['body', 'Kart'], ['hat', 'Cappello'], ['sticker', 'Adesivo']]; let kind = 'body';
-const spin = makeSpin($('spin'), $('me'));
-/** Il mio colore: quello scelto, se è libero, altrimenti quello che mi ha dato il gioco. */
-const myTone = () => { const id = st?.you?.char ?? char; return look.color && !(st?.busy ?? []).includes(look.color) ? look.color : st?.tones?.[id] ?? id; };
-/** Un kart a caso: colore libero, carrozzeria, cappello e adesivo. */
-$('dice').onclick = () => {
-  const any = (l) => l[Math.floor(Math.random() * l.length)], busy = new Set(st?.busy ?? []); look = { body: any([{ id: null }, ...GARAGE.body]).id, hat: any(GARAGE.hat).id, sticker: any(GARAGE.sticker).id, color: any(COLORS.filter((c) => !busy.has(c.id))).id };
-  store('sgomma.garage', JSON.stringify(look)); link.send({ t: 'look', look }); keep(); buzz([15, 30, 15]); paintGarage(); spin.face('body');
-};
-const pic = (k, id) => (k === 'color' ? `<em class="dab" style="--c:${hue(id).color};--dark:${hue(id).dark}"></em>` : k === 'char' ? FACES[id] : k === 'sticker' && id ? stickerSvg(id) : id || k === 'body' ? `<img src="${img(`${k}-${id ?? 'serie'}`)}" alt="">` : '<em></em>');
-$('kinds').replaceChildren(...KINDS.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = label; b.onclick = () => { kind = k; paintGarage(); $('body').scrollTop = 0; }; return b; }));
-function wear(k, id) {
-  if (k === 'char') { char = id; store('sgomma.char', id); hello(); } else { look = { ...look, [k]: id }; store('sgomma.garage', JSON.stringify(look)); link.send({ t: 'look', look }); }
-  keep(); buzz(15); paintGarage(); spin.face(k);
-}
-function paintGarage() {
-  const mine = st?.you?.char ?? char, taken = new Set(st?.taken ?? []); if (kind === 'char' && charById(char)) taken.delete(char); taken.delete(mine);
-  const list = kind === 'char' ? CHARS.map((c) => ({ id: c.id, nome: c.name })) : kind === 'color' ? COLORS : [{ id: null, nome: kind === 'body' ? 'Di serie' : 'Niente' }, ...GARAGE[kind]], now = kind === 'char' ? char ?? mine : kind === 'color' ? myTone() : look[kind] ?? null, busy = new Set(st?.busy ?? []);
-  $('dabs').hidden = kind !== 'color'; $('dabs').textContent = TEAMS.has(st?.mode) ? 'A squadre potete avere anche lo stesso colore.' : 'I colori spenti li ha già un altro.';
-  for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === kind);
-  if ($('parts').dataset.k !== kind) { $('parts').dataset.k = kind; $('parts').replaceChildren(...list.map((x) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${pic(kind, x.id)}<span>${x.nome}</span>`; b.onclick = () => wear($('parts').dataset.k, x.id); return b; })); }
-  list.forEach((x, i) => { const b = $('parts').children[i]; b.setAttribute('aria-pressed', x.id === now); b.disabled = (kind === 'char' && taken.has(x.id)) || (kind === 'color' && busy.has(x.id)); });
-  spin.show(charById(char) ? char : mine, { ...look, color: myTone() });
-}
-// Le schede della sala: i tasti stanno in alto, come nelle altre pagine; la freccia torna alla gara.
-let tab = 'race';
-function openTab(k) {
-  tab = k; $('wait').dataset.tab = k; for (const id of ['race', 'garage', 'album']) $(id).hidden = id !== k;
-  for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.k === k ? 'page' : 'false');
-  $('body').scrollTop = 0; $('body').classList.remove('in'); void $('body').offsetWidth; $('body').classList.add('in'); if (k === 'garage') paintGarage(); if (k === 'album') paintAlbum(); spin.awake(k === 'garage' && !$('wait').hidden);
-}
-for (const b of $('tabs').children) b.onclick = () => { buzz(10); if (b.dataset.k === 'prefs') return prefs(); openTab(b.dataset.k); render(); };
-$('me').querySelector('.tag').onclick = () => { if ($('dye').hidden) return; kind = 'char'; openTab('garage'); buzz(10); render(); };
-$('dye').onclick = () => { kind = 'color'; openTab('garage'); buzz(10); render(); };
+const spin = makeSpin($('spin'), $('me')); // il kart dei risultati, col colore con cui si è corso
+/** La sala riparte dall'alto. */
+function fresh() { $('body').scrollTop = 0; $('body').classList.remove('in'); void $('body').offsetWidth; $('body').classList.add('in'); }
 let playing = false;
 $('now').onclick = () => { playing = !playing; buzz(10); render(); };
-openTab('race');
+fresh();
 $('school').onclick = () => { link.send({ t: 'school' }); keepAwake(); };
 // Album: si riempie da solo a fine gara.
 const album = loadAlbum(store(KEEP_AS)); let found = [];
@@ -256,11 +226,11 @@ function paintAids() { $('assist').setAttribute('aria-checked', aid.steer); $('v
 /** Le impostazioni si cambiano anche dalla home, senza una partita aperta. */
 const again = () => { if (link) render(); else { paintAids(); paintCtl(); } };
 function render() {
-  paintChars(); paintStand(); paintLive();
+  paintChars(); paintStand(); paintLive(); refreshDress();
   if (!hostOn && st) { $('net').textContent = 'Il gioco sul Mac non risponde. Aspetto…'; $('net').hidden = false; }
   if (!entered) return accounts ? undefined : show('join');
   if (!st?.you) {
-    if (tab !== 'race') openTab('race'); const c = charById(char) ?? CHARS[0]; dressStage($('me'), c, $('name').value, c.name);
+    const c = charById(char) ?? CHARS[0]; dressStage($('me'), c, $('name').value, c.name);
     if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? `È in corso un ${st.cup.gp ? 'GP' : 'torneo'}: entri appena finisce.` : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 16: entri dopo questa gara.'); } else wait('Entro in gara…', '');
     return;
   }
@@ -271,7 +241,7 @@ function render() {
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
   if (pure !== !!st.pure && (phase === 'count' || phase === 'race')) { pure = !!st.pure; stage.classList.toggle('pure', pure); release(); layout(); }
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
-    if ($('drive').hidden) { sky.at = ''; match.shut(); if ($('dress') && !$('dress').hidden) $('dress').querySelector('.foot .slab').click(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
+    if ($('drive').hidden) { sky.at = ''; match.shut(); leaveDress(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
     display.place(phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : st.score ? `${st.score[you.team]}–${st.score[1 - you.team]}` : st.pure ? `P${you.pos}` : `${you.pos}º`, phase === 'race' && !st.school && !st.score ? you.pos : 0);
     $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.score ? `${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')} · ${you.pts} gol` : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
@@ -279,15 +249,14 @@ function render() {
     display.item(you.item, you.roll);
     return;
   }
-  if (was !== phase) { if (phase === 'end') openTab('race'); was = phase; }
+  if (was !== phase) { if (phase === 'end') fresh(); was = phase; }
   if (!$('prefs').hidden) { paintAids(); paintCtl(); return; } // sta guardando le impostazioni
   if (phase !== 'lobby' || st.step !== 'pronti' || !st.cap || !st.gp.l.length) atStart = false;
   if (phase === 'lobby' && st.step && st.step !== 'classica' && !atStart) { match.paint(st); if ($('match').hidden) show('match'); else sky('match'); return; }
   match.shut();
-  dressStage($('me'), c, you.name, c.name); $('dye').hidden = tab !== 'race' || phase !== 'end';
-  if (tab !== 'garage' && (spin.ready() || (st.tones?.[you.char] && !$('dye').hidden))) spin.show(you.char, { ...look, color: st.tones?.[you.char] ?? you.char }); // la foto ha il colore di serie: con un altro serve il kart vero
-  if (!spin.ready() || spin.shown() !== you.char) spin.hide(tab !== 'garage');
-  if (tab === 'garage') paintGarage();
+  dressStage($('me'), c, you.name, c.name);
+  if (spin.ready() || (st.tones?.[you.char] && phase === 'end')) spin.show(you.char, { ...look, color: st.tones?.[you.char] ?? you.char }); // la foto ha il colore di serie: con un altro serve il kart vero
+  if (!spin.ready() || spin.shown() !== you.char) spin.hide(true);
   if (st.res) wait(st.win ? (st.win.t === you.team ? 'La tua squadra ha vinto!' : `Vince la squadra ${st.win.n}`) : you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : `La prossima la fa partire ${st.boss}.`);
   else if (you.fin !== null) wait(st.film ? 'Guarda il replay!' : st.training ? 'Allenamento finito!' : st.score ? 'Fischio finale!' : `${you.pos}º al traguardo!`, st.film ? st.score ? 'L\'ultimo gol al rallentatore, sul Mac.' : 'L\'arrivo al rallentatore, sul Mac.' : 'Aspettiamo che arrivino gli altri.');
   else if (you.wait) wait(st.training ? 'Allenamento in corso' : 'Gara in corso', 'Corri dalla prossima!');
@@ -308,7 +277,7 @@ function wait(title, text, hall = false) {
   $('cup').hidden = $('start').hidden || !!st.cup || isSoon('cups');
   paintCtl();
   const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), gp = !!st?.cup?.gp, pairs = TEAMS.has(st?.mode);
-  $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); paintAids();
+  paintAids();
   const boss = !$('start').hidden;
   const now = !!(free && st?.you && st?.mode), may = boss && !locked && !gp && !st.gp && (st.phase !== 'lobby' || FAMILIES[familyOf(st.mode)].length > 1); if (!may) playing = false; $('now').hidden = !now || (gp && !locked); $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
   if (now && st.gp) { const on = st.crew.filter((c) => c[3]), n = st.gp.l.length; $('now').dataset.k = ''; $('now').innerHTML = `<span><small>Si gioca</small><b>GP ${planetById(st.gp.p).nome}</b><small>${n} ${n === 1 ? 'gara' : 'gare'}, una coppa${on.length > 1 ? ` · Pronti ${on.filter((c) => c[2]).length} su ${on.length}` : ''}</small></span>`; }
@@ -591,30 +560,37 @@ setInterval(() => {
 // ---- Profili: chi non è entrato si registra o accede, anche se arriva dal QR; poi si va in partita o nella home.
 /** Il profilo entrato diventa il giocatore di questo telefono. */
 function wearProfile(p) { me = p; const t = tidy(p); char = t.char; look = t.look; $('name').value = p.name; store('sgomma.name', p.name); store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); entrance.greet({ ...p, ...t }); }
-let keeping = 0;
-/** Pilota e aspetto cambiati in partita finiscono anche nel profilo. */
-function keep() { if (!accounts || !me) return; clearTimeout(keeping); keeping = setTimeout(async () => { try { me = await accounts.save({ char, look }); entrance.greet(me); } catch (e) { console.warn('Profilo non salvato:', e.message); } }, 1200); }
 function home() { tint(hue(char, look.color)); show('home'); }
 function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) ? 'Per entrare in questa partita serve un profilo.' : ''); show('start0'); }
 /** Le impostazioni del telecomando: sempre le stesse, dalla home o dalla partita. */
-function prefs() { $('change').hidden = !!accounts; paintAids(); paintCtl(); show('prefs'); $('options').scrollTop = 0; }
+let fromDoor = false;
+function prefs() { fromDoor = !$('door').hidden; $('change').hidden = !!accounts; paintAids(); paintCtl(); show('prefs'); $('options').scrollTop = 0; }
 /** Nome, pilota, colore e kart. In partita il Mac li vede subito; se il pilota ce l'ha già un altro, il Mac tiene quello di prima. */
-const profile = () => customize({ ...me, char, look, save: async (made) => { wearProfile(await accounts.save(made)); if (link) hello(); } });
-const match = makeMatch({ look: (id) => cosmo?.look(id), sky: () => sky('match'), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); }, profile: () => (accounts && me ? profile() : (kind = 'char', openTab('garage'), show('wait'))), prefs, });
+async function profile() {
+  const mine = accounts && me, made = await customize({ name: $('name').value, ...(mine && me), char, look, rules, album: paintAlbum, save: mine ? async (p) => { wearProfile(await accounts.save(p)); if (link) hello(); } : null });
+  if (made && !mine) { char = made.char; look = made.look; store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); if (link) hello(); }
+  if (made && entrance && !entrance.screens.home.hidden) home();
+}
+/** In partita piloti e colori degli altri non si possono prendere; a squadre i colori sì. */
+function rules() {
+  const taken = new Set(st?.taken ?? []), busy = new Set(st?.busy ?? []); taken.delete(char); taken.delete(st?.you?.char);
+  return { taken, busy, note: TEAMS.has(st?.mode) ? 'A squadre potete avere anche lo stesso colore.' : COLORS.some((c) => busy.has(c.id)) ? 'I colori spenti li ha già un altro.' : '' };
+}
+for (const b of $('cima').children) b.onclick = () => { buzz(10); if (b.dataset.k === 'prefs') prefs(); else profile(); };
+const match = makeMatch({ look: (id) => cosmo?.look(id), sky: () => sky('match'), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);
 function wasDriving() { try { const [room, at] = (sessionStorage.getItem(DRIVING) ?? '').split(' '); return isCode(code) && room === code && Date.now() - at < 60000; } catch { return false; } }
 async function open() {
   try { accounts = await findAccounts(); } catch (e) { console.warn('Profili non disponibili:', e.message); }
   if (!accounts) { if (isCode(code)) enter(code); else door(); return; }
-  // Il profilo resta: per rientrare basta il PIN. Le scelte non ancora salvate si fermano qui, o finirebbero su chi entra dopo.
-  const leave = async () => { clearTimeout(keeping); me = null; begin(); await accounts.logout(); };
+  // Il profilo resta: per rientrare basta il PIN.
+  const leave = async () => { me = null; begin(); await accounts.logout(); };
   entrance = makeEntrance({
     // Chi è tornato indietro dalla home è ancora dentro: Accedi lo riporta lì. Se intanto si registra qualcun altro, esce.
     register: async () => { if (await accounts.openRegister({ customize }) && me) return leave(); begin(); },
     login: async () => { if (me) return home(); const p = await accounts.openLogin(); if (!p) return; wearProfile(p); home(); },
-    profile: async () => { if (await profile()) home(); },
-    prefs, multi: () => (isCode(code) ? enter(code) : door()), // chi viene dal QR non riscrive il codice
+    multi: () => (isCode(code) ? enter(code) : door()), // chi viene dal QR non riscrive il codice
     leave,
   });
   let p = null; try { p = await accounts.current(); } catch (e) { console.warn('Profilo non letto:', e.message); }
