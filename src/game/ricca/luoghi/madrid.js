@@ -1,9 +1,22 @@
-import { loggia, reticolo, cantiere, bianco, acciaio, vetro } from './codex-comuni.js';
+import { loggia, reticolo, gara, circuito, bianco, acciaio, vetro } from './codex-comuni.js';
+
+const ambiente = {
+  nome: 'MADRID', luogo: 'ESPAÑA', livrea: ['#232f43', '#ece7d9', '#ae2c39'],
+  bandiera: ['#aa242d', '#edbd36', '#edbd36', '#aa242d'], seme: 295, alberi: 320, altezza: 11,
+  nuvolosita: 0.24, pini: true, sole: [-0.73, 0.51, 0.45], righe: 0.045,
+  filari: [[-95, 190, -415, 198, 1], [-49, -225, -317, -267, 1]],
+  cielo: ['#efe1ca', '#84aace', '#3871a8'], suolo: ['#907341', '#ac9159', '#c4ae79'],
+  luce: { sun: ['#ffe6c3', 3.69], fog: ['#e1d6c6', 160, 990] },
+  ricetta: { look: (b) => ({
+    style: b.h >= 15 || (b.area > 650 && Math.abs(b.z) < 190) ? 'vetro' : b.area > 1500 ? 'capannone' : 'casa',
+    c: b.h >= 15 ? '#b7c8ce' : '#cbbfb1', roof: 'piatto', rc: '#989a9a',
+  }), tint: { g: ['#a79057', 0.46], d: ['#c5a36d', 0.54] }, seats: ['#ac293c', '#d2ad54'], runoff: '#64676a' },
+};
 
 export default {
-  ricetta: (w) => ({ tint: { g: ['#bf925d', 0.55], d: ['#e6bb83', 0.6] }, seats: ['#ac2438', '#edcc54'] }),
-  arredo(k) {
-    const { sito, fila, fine } = cantiere(k);
+  ricetta: (w) => gara(w, ambiente),
+  *arredo(k) {
+    const { sito, fila, fine, bandiera, insegna } = circuito(k, ambiente); yield;
     fila(-38, -92, 12, 16, (s, i) => {
       loggia(s, 9, -1, 16, 11, '#993333');
       s.box(s.pannello('vetri'), 0, 18, 0, 19, 7, 16);
@@ -27,6 +40,12 @@ export default {
           const t = (j + 0.5) * 9 / l, X = (x + (u - x) * t - b.x) * k.place.f, Z = z + (v - z) * t - b.z;
           s.box(s.pannello('vetri'), X, h * 0.6, Z, 0.9, h * 0.53, 8.7).rotation.y = a;
           s.box(bianco, X, h - 1, Z, 1.4, 1, 9).rotation.y = a;
+          s.box('#354553', X, h * 0.34, Z, 1.45, 0.55, 9).rotation.y = a;
+          s.box(j % 4 === 0 ? '#a82f39' : '#b6b9b8', X, h * 0.46, Z, 1.66, h * 1.13, 0.58).rotation.y = a;
+          if (j % 4 === 0) {
+            s.box('#283846', X, 1.3, Z, 1.41, 5.3, 7.5).rotation.y = a;
+            s.box('#d1d1cb', X, 4.1, Z, 6, 0.39, 8.6).rotation.y = a;
+          }
         }
       }
       for (let j = -2; j <= 2; j++) {
@@ -38,11 +57,30 @@ export default {
     [111, 106, 98, 102].forEach((h, i) => {
       const s = sito(-225 - i * 42, -415 + 14 * i, 16);
       if (!s) return;
-      s.box(vetro, 0, h / 2 - 4, 0, 18, h + 8, 16);
+      s.box(s.pannello('vetri'), 0, h / 2 - 4, 0, 18, h + 8, 16);
       for (let y = 7; y < h; y += 4) s.box(acciaio, 0, y, 0, 18.4, 0.5, 16.4);
       if (!i) for (const x of [-9, 9]) s.box(bianco, x, h / 2, 0, 3, h + 18, 19);
       s.box(bianco, 0, h + (i ? 0 : 9), 0, 21, 2, 19);
     });
-    fine();
+
+    // Ingresso nord del centro congressi. Il portico a lame scandisce l'asse dei padiglioni.
+    const nord = sito(-352, 16, 22);
+    if (nord) {
+      nord.libera(); nord.g.rotation.y = -0.087 * k.place.f;
+      const b = nord.box;
+      b('#e5dfce', 0, 6, 0, 27, 24, 86);
+      b(nord.pannello('vetri'), -13, 9.5, 0, 2.4, 17.4, 86);
+      for (let z = -42; z <= 42; z += 2) b(z % 8 ? '#bcbfc3' : '#9a2437', -14.4, 10, z, 2, 17.4, 0.37).rotation.y = -0.5;
+      b(bianco, 0, 18.6, 0, 30, 1.24, 88);
+      for (const y of [5.5, 19.2]) b(bianco, -16, y, 0, 4.6, 0.69, 60);
+      for (const z of [-25, -12, 0, 12, 25]) b('#565e68', -17, 1, z, 0.55, 9, 0.55);
+      insegna(nord, -15.67, 13, 0, 28, 3.36, -Math.PI / 2);
+    }
+    // Pennoni all'ingresso del quartiere fieristico.
+    for (let i = 0; i < 13; i++) {
+      const s = sito(-98 - 15 * i, -175, 3, true);
+      if (s) bandiera(s, 0, -0.5, 0, 11.6 + i % 2);
+    }
+    yield* fine();
   },
 };
