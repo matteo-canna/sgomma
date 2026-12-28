@@ -60,5 +60,5 @@ test('nomi delle curve: ogni cartello sta davvero su una curva, le passerelle su
     for (const [i, [u, n]] of curve.entries()) { assert.ok(u > 0 && u < 1 && (!i || u > curve[i - 1][0]), `${d.id}: ${n} fuori ordine`); assert.ok(forte(u, 4) > 0.006, `${d.id}: ${n} non è su una curva`); assert.equal(n, n.toUpperCase()); }
     for (const u of ponti) assert.ok(forte(u, 2) < 0.012, `${d.id}: passerella in curva a ${u}`);
   }
-  assert.equal(con, 12);
+  assert.equal(con, FORMULA.length);
 });
