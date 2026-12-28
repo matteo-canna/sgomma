@@ -1,6 +1,8 @@
 import { anello, loggia, reticolo, gara, circuito, bianco, acciaio, boxVetrati } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.098, 'T1'], [0.199, 'T2'], [0.235, 'T3'], [0.348, 'T4'], [0.407, 'T5'], [0.48, 'T6'], [0.53, 'T8'], [0.652, 'T11'], [0.747, 'T12'], [0.81, 'T13'], [0.864, 'T14']],
+  ponti: [0.045, 0.287, 0.706],
   nome: 'BUDAPEST', luogo: 'MOGYORÓD', livrea: ['#303c43', '#ecebe4', '#225d4b'],
   bandiera: ['#b52e39', '#f4eee1', '#39714b'],
   seme: 328, alberi: 1540, altezza: 17, nuvolosita: 0.54, sole: [-0.62, 0.56, 0.57],
