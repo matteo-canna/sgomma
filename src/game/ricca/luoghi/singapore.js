@@ -4,6 +4,8 @@ import { anello, loggia, proiettori, reticolo, bianco, gara, circuito } from './
 
 const ambiente = {
   nome: 'SINGAPORE', luogo: 'MARINA BAY', livrea: ['#3b2430', '#f3ede2', '#a92c3a'], bandiera: ['#b4283a', '#f1ede4'],
+  curve: [[0.065, 'SHEARES'], [0.174, 'CURVA 5'], [0.348, 'MEMORIAL'], [0.426, 'PADANG'], [0.522, 'CURVA 10'], [0.596, 'ANDERSON'], [0.705, 'CURVA 14'], [0.857, 'ESPLANADE'], [0.931, 'ULTIMA CURVA']],
+  ponti: [0.235, 0.655, 0.805],
   seme: 154, alberi: 620, altezza: 13, palme: true, righe: 0,
   cielo: ['#343a58', '#181f3a', '#080e1d'], suolo: ['#5b5e63', '#6d7075', '#7f8286'], asfalto: ['#3e4148', '#62636a'],
   luce: { sun: ['#edeef6', 3.6], hemi: ['#c6d0e4', '#72748a', 1.95], fog: ['#222842', 140, 760], env: 0.7 },

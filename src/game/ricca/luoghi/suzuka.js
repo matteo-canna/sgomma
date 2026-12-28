@@ -4,8 +4,10 @@ import { anello, loggia, reticolo, bianco, acciaio, gara, circuito } from './cod
 
 const ambiente = {
   nome: 'SUZUKA', luogo: 'MIE', livrea: ['#263650', '#f1ede2', '#a72c36'], bandiera: ['#f3f0e8'],
-  seme: 511, alberi: 1500, altezza: 15, abeti: true, misto: 1, giri: 460, nuvolosita: 0.66, sole: [-0.4, 0.58, 0.71],
-  filari: [[74, -190, 74, 190, 2], [-76, -190, -76, 190, 1]],
+  curve: [[0.11, 'PRIMA CURVA'], [0.151, 'LE ESSE'], [0.233, 'CURVA 6'], [0.269, 'COLLINA'], [0.388, 'DEGNER'], [0.461, 'TORNANTE'], [0.637, 'SPOON'], [0.812, '130R'], [0.882, 'TRIANGOLO']],
+  ponti: [0.675, 0.763],
+  seme: 511, alberi: 1900, altezza: 15, abeti: true, misto: 1, ciliegi: true, giri: 900, vicino: 27, fitto: 1.3, bosco: 0.42, nuvolosita: 0.66, sole: [-0.4, 0.58, 0.71],
+  filari: [[74, -190, 74, 190, 0], [-76, -190, -76, 190, 0], [66, 200, 40, 330, 0], [-60, -330, -30, -240, 0]],
   cielo: ['#e4e4dc', '#89abc2', '#4a769b'], suolo: ['#465d35', '#637d43', '#8b9f5a'],
   luce: { sun: ['#ffeed4', 3.62], fog: ['#d0d9da', 150, 840] },
   ricetta: { seats: ['#a72c36', '#dcd8cc'], crowd: ['#e9e5d9', '#a72c36', '#2f4a78', '#c9a848'], runoff: '#6d7278', curb: ['#ebe8dd', '#a93038'], wild: 1.6, stands: 16,

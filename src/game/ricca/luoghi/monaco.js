@@ -3,6 +3,8 @@ import { loggia, gara, circuito } from './codex-comuni.js';
 
 const ambiente = {
   nome: 'MONACO', luogo: 'PORT HERCULE', livrea: ['#7a2430', '#f3ecdf', '#a92a36'], bandiera: ['#b3212f', '#f3efe6'],
+  curve: [[0.07, 'SAINTE-DÉVOTE'], [0.251, 'MASSENET'], [0.292, 'CASINÒ'], [0.369, 'MIRABEAU'], [0.398, 'TORNANTE'], [0.727, 'TABAC'], [0.834, 'PISCINE'], [0.882, 'RASCASSE']],
+  ponti: [0.17, 0.66],
   seme: 416, alberi: 260, altezza: 11, palme: true, nuvolosita: 0.34, sole: [-0.5, 0.72, 0.48],
   cielo: ['#e6e4d8', '#86b0cb', '#3f78a6'], suolo: ['#8d8779', '#a19a8a', '#b4ac9b'],
   luce: { sun: ['#ffeed2', 3.72], fog: ['#d5dcdb', 190, 940] },

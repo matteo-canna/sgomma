@@ -1,4 +1,5 @@
 import { alMeteo } from '../base.js';
+import { bordopista } from './bordopista.js';
 
 // Coordinate locali in metri. L'origine è sul terreno, anche nelle varianti riflesse.
 export function cantiere(k, profilati = false) {
@@ -159,12 +160,12 @@ export function superfici(k, soloReti = false) {
 }
 
 // Sagome con rami biforcati e gruppi di foglie, illuminate dalla sommità.
-export function chioma(k, tipo) {
+export function chioma(k, tipo, toni = null) {
   const T = k.THREE, r = k.seeded(798 + tipo * 317);
   const map = k.face(512, 512, (x) => {
     const alto = tipo === 2, siepe = tipo === 3, pino = k.W.pini && tipo === 1;
     const centro = pino ? 125 : siepe ? 300 : alto ? 218 : 208;
-    const colori = k.W.foglie ?? ['#182119', '#222f1b', '#304322', '#455725', '#576c2e', '#71863d', '#93a74f', '#b6be68'];
+    const colori = toni ?? k.W.foglie ?? ['#182119', '#222f1b', '#304322', '#455725', '#576c2e', '#71863d', '#93a74f', '#b6be68'];
     const rami = [];
     function ramo(a, b, u, v, w) {
       x.strokeStyle = w > 6 ? '#483d31' : '#2c2d20'; x.lineWidth = w;
@@ -503,6 +504,8 @@ function palma(k) {
   return alMeteo(new T.MeshBasicMaterial({ map, color: k.W.night ? '#475275' : '#ffffff', side: T.DoubleSide, alphaTest: 0.37 }));
 }
 
+// Ciliegi in fiore, dal rosa in ombra al quasi bianco.
+const FIORI = ['#6d4350', '#8f5a69', '#b57688', '#cf95a5', '#e0aebb', '#ecc6cf', '#f5dbe0', '#fceff1'];
 // Conifere: palchi di rami che scendono, radi in punta e fitti in basso, con la luce sulle cime.
 function abete(k, tipo) {
   const r = k.seeded(977 + tipo * 131), T = k.THREE;
@@ -526,7 +529,7 @@ function* vegetazione(k, sito, p, alberi) {
   const r = k.seeded(p.seme), T = k.THREE, f = k.place.f;
   const piano = new T.PlaneGeometry(), foglie = [];
   for (let i = 0; i < 4; i++) {
-    foglie[i] = p.palme && i === 1 ? palma(k) : p.abeti && i < 3 && i !== (p.misto ?? 0) ? abete(k, i) : chioma(k, i);
+    foglie[i] = p.palme && i === 1 ? palma(k) : p.ciliegi && i === 0 ? chioma(k, 0, FIORI) : p.abeti && i < 3 && i !== (p.misto ?? 0) ? abete(k, i) : chioma(k, i);
     if (k.W.night && i !== 1) foglie[i].color.set('#414863');
     yield;
   }
@@ -535,7 +538,7 @@ function* vegetazione(k, sito, p, alberi) {
   function albero(x, z, tipo, h) {
     if (alberi.length >= p.alberi) return;
     if (edifici.some((b) => (x * f - b.x) ** 2 + (z - b.z) ** 2 < b.r * b.r)) return;
-    const conifera = p.abeti && tipo < 3 && tipo !== (p.misto ?? 0);
+    const conifera = p.abeti && tipo < 3 && tipo !== (p.misto ?? 0) && !(p.ciliegi && tipo === 0);
     const w = h * (conifera ? 0.78 : [0.94, p.pini ? 1.12 : 0.88, 0.51, 2.45][tipo]);
     const s = sito(x, z, w * (conifera ? 0.37 : p.bosco ?? 0.5), true); // nel bosco le chiome si toccano
     if (!s) return;
@@ -546,7 +549,7 @@ function* vegetazione(k, sito, p, alberi) {
       m.scale.set(w, h, 1); m.rotation.y = angolo; s.g.add(m);
     }
   }
-  const forma = () => p.cespugli ? 3 : r() < 0.67 ? 1 : r() < 0.5 ? 2 : 0;
+  const forma = () => p.cespugli ? 3 : p.ciliegi ? [1, 1, 0, 0, 0, 2][Math.floor(r() * 6)] : r() < 0.67 ? 1 : r() < 0.5 ? 2 : 0;
   const altezza = (t) => t === 3 ? 2 + r() * 2.6 : p.altezza * (0.64 + r() * 0.64);
   for (const [x, z, u, v, tipo] of p.filari ?? []) {
     const n = Math.ceil(Math.hypot(u - x, v - z) / (tipo === 3 ? 6 : 11));
@@ -788,6 +791,7 @@ export function circuito(k, p) {
     superfici(k); yield;
     corsia(k, sito, garage, posizioni, p, bandiera); yield;
     gradinate(k, sito, garage, posizioni, p, bandiera); yield;
+    if (p.curve) yield* bordopista(k, p);
     const alberi = [];
     yield* vegetazione(k, sito, p, alberi);
     ombre(k, alberi, piazzaleBox, [k.wall * k.W.latoBox, 0], k.W.latoBox > 0 ? 0 : Math.PI); yield;

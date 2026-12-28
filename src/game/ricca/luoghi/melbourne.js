@@ -4,6 +4,8 @@ import { loggia, reticolo, bianco, acciaio, gara, circuito } from './codex-comun
 
 const ambiente = {
   nome: 'MELBOURNE', luogo: 'ALBERT PARK', livrea: ['#1f4a3d', '#f1eee2', '#c2983a'], bandiera: ['#1d2f5c'],
+  curve: [[0.062, 'CURVA 1'], [0.203, 'WHITEFORD'], [0.265, 'CURVA 5'], [0.349, 'LAKESIDE'], [0.415, 'MARINA'], [0.627, 'LAGO'], [0.78, 'CURVA 11'], [0.876, 'STEWART'], [0.901, 'ULTIMA CURVA']],
+  ponti: [0.312, 0.735],
   seme: 203, alberi: 1250, altezza: 16, nuvolosita: 0.62, sole: [-0.5, 0.7, 0.5],
   filari: [[58, -150, 58, 190, 2], [-66, -150, -66, 170, 0]],
   cielo: ['#e2e6e2', '#86acc6', '#46799f'], suolo: ['#4b6334', '#6a8445', '#94a95f'],
