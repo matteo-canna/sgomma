@@ -1,6 +1,8 @@
 import { loggia, reticolo, anello, proiettori, gara, circuito, bianco, acciaio } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.1, 'T1'], [0.154, 'T2'], [0.2, 'T3'], [0.275, 'T4'], [0.354, 'T6'], [0.429, 'T7'], [0.529, 'T10'], [0.646, 'T12'], [0.721, 'T14'], [0.779, 'T15'], [0.867, 'T16']],
+  ponti: [0.045, 0.239, 0.944],
   nome: 'LUSAIL', luogo: 'QATAR', livrea: ['#57243d', '#f4eee3', '#792744'], bandiera: ['#88233f'],
   seme: 849, alberi: 220, altezza: 14, palme: true, righe: 0,
   filari: [[-101, -184, -226, -208, 1], [55, -34, 52, 298, 1]],
