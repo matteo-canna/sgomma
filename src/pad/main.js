@@ -43,25 +43,39 @@ let code = cleanCode(new URLSearchParams(location.search).get('r') ?? '');
 let pid = store('sgomma.pid');
 if (!pid) { pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); store('sgomma.pid', pid); }
 let accounts = null, entrance = null, me = null; // profili: il modulo, le schermate d'ingresso, chi è entrato
-let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, st = null, link = null;
+let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, st = null, link = null, atStart = false; // `atStart`: chi comanda il GP ha scelto le piste ed è all'ultima pagina, quella dei computer e del via
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs', 'match']) $(s).hidden = s !== id; if (id !== 'prefs') { $('body').append($('options')); $('squads').before($('chaos')); $('vote').before($('rivals')); } for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; sky(id); if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs', 'match']) $(s).hidden = s !== id; $('undo').hidden = !BACK[id] || (id === 'door' && !accounts); for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; sky(id); if (id !== 'drive') { release(); closeTune(); } spin.awake(id === 'wait' && tab === 'garage'); }
+
+/** Il tasto Indietro è uno solo, uguale e nello stesso punto in ogni pagina: qui c'è dove porta. Manca solo nella prima pagina e mentre si guida. */
+const BACK = {
+  home: () => { entrance.note(''); show('start0'); }, door: () => home(), join: () => exit(HELP), stop: () => exit(HELP), cups: () => { show('wait'); render(); },
+  prefs: () => { tilt = makeTilt(); if (link && st) { $('prefs').hidden = true; show('wait'); render(); } else home(); },
+  match: () => { if (match.near()) match.away(); else if (st.cap && st.step !== 'scelta') goBack(st.step === 'pronti' ? 'pianeti' : 'scelta'); else exit(); },
+  // Dalla sala chi comanda torna a che cosa si gioca (o alle piste del GP). Gli altri, e chi è a metà di un GP, escono dalla partita: per rientrare basta il codice.
+  wait: () => { if (tab !== 'race') { openTab('race'); render(); } else if (atStart) { atStart = false; render(); } else if (st?.you && st.cap && (st.phase === 'lobby' || st.phase === 'end') && !(st.cup && !st.cup.done)) { playing = false; goBack('scelta'); } else exit(); },
+};
+const goBack = (k) => link.send({ t: 'step', k });
+$('undo').onclick = () => { buzz(10); if (!$('scan').hidden) stopScan(); else Object.entries(BACK).find(([id]) => (entrance?.screens[id] ?? $(id))?.hidden === false)?.[1](); };
+/** Esce dalla partita senza ricaricare la pagina e torna al codice. */
+function exit(note = accounts ? `Sei uscito dalla partita ${code}.` : HELP) {
+  link?.close(); direct.stop(); link = st = null; entered = hostOn = offline = atStart = false; code = ''; was = null; match.shut(); openTab('race'); history.replaceState(null, '', location.pathname); $('room').value = '';
+  door(note);
+}
 
 // ---- Lo spazio dietro alle schermate: lo stesso pianeta del Mac. Si scarica dopo, così la prima schermata compare subito.
 let cosmo = null, scene = '';
 let still = () => null, spots = () => ({}), entitle = () => {}; const globe = (sel) => still(document.querySelector(sel)), wideView = () => innerWidth > innerHeight;
 const horizon = (up) => () => (wideView() ? { x: innerWidth * 0.26, y: innerHeight * (up < -0.2 ? 2.6 : 1.62 - up), r: innerHeight * 0.95 } : { x: innerWidth / 2, y: innerHeight * (1.36 - up), r: innerHeight * 0.6 });
-const SKY = { start0: horizon(0.24), home: horizon(0.24), door: horizon(-0.14), join: horizon(-0.65), wait: horizon(-0.65), cups: horizon(-0.65), prefs: horizon(-0.65), stop: horizon(0.1), attesa: horizon(0), pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, 
+const SKY = { start0: horizon(0.24), home: horizon(0.24), door: horizon(-0.14), join: horizon(-0.65), wait: horizon(-0.65), cups: horizon(-0.65), prefs: horizon(-0.65), stop: horizon(0.1), attesa: horizon(-0.14), scelta: horizon(-0.14), sala: horizon(-0.14), pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, 
   // Da vicino il pianeta è largo quasi quanto lo schermo, e finisce sotto le schede di vetro. Di traverso sta intero, a sinistra.
-  pronti: () => { const b = globe('#match .globe'); if (!b?.width) return horizon(0)(); const r = wideView() ? Math.min(b.width, b.height) * 0.46 : Math.min(innerWidth * 0.52, Math.max(innerHeight * 0.16, b.height * 0.86)); return { x: b.left + b.width / 2, y: wideView() ? b.top + b.height / 2 : b.top + r * 1.2, r }; },
-  // Dentro al tasto GP: piccolo, a destra, tagliato dal bordo della targa, che è inclinata.
-  scelta: () => { const b = globe('#match .gp'); if (!b?.width) return horizon(0)(); const r = Math.min(b.height * 0.66, b.width * 0.16); return { x: b.left + b.width - r - 20, y: b.top + b.height * 0.86, r, clip: [b.left + 7, b.top + 5, b.width - 15, b.height - 5, 9, (b.height - 5) * 0.123] }; } };
-/** La schermata che si vede decide dove sta il pianeta. In gara si spegne; la home ha la stessa vista della prima schermata. */
+  pronti: () => { const b = globe('#match .globe'); if (!b?.width) return horizon(0)(); const r = wideView() ? Math.min(b.width, b.height) * 0.46 : Math.min(innerWidth * 0.52, Math.max(innerHeight * 0.16, b.height * 0.86)); return { x: b.left + b.width / 2, y: wideView() ? b.top + b.height / 2 : b.top + r * 1.2, r }; }, };
+/** La schermata che si vede decide dove sta il pianeta. Dalla scelta ai pianeti quello in basso prima si allarga e riempie lo schermo (`via`), poi si torna indietro e si vedono tutti. In gara si spegne; la home ha la stessa vista della prima schermata. */
 function sky(id = scene) {
-  const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : match.view().at) : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
-  const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, planetById(st.planets?.top)?.nome ?? 'GP'); const { planet, map } = match.view(), tag = key === 'pronti' ? `${key} ${planet}` : key; if (tag === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive'; sky.at = tag; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: key === 'pronti' ? planet : PLANETS[0].id, snap: first, time: key === 'pronti' ? 1.4 : 1.15, spin: key === 'scelta' || key === 'pianeti', speed: key === 'scelta' ? 20 : key === 'pianeti' ? 26 : 4, stars: { start0: 0.7, home: 0.7, scelta: 0, pianeti: 0.6, pronti: 0.45, attesa: 0.25, door: 0.25 }[key] ?? 0.1 }); if (key === 'pronti') cosmo.look(map);
+  const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : match.view().at) : id === 'wait' && $('wait').matches('.sala[data-tab=race]') ? 'sala' : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
+  const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, planetById(st.planets?.top)?.nome ?? 'GP'); const { planet: close, map } = match.view(), planet = key === 'pronti' ? close : key === 'sala' && st?.gp ? st.gp.p : null, tag = planet ? `${key} ${planet}` : key; if (tag === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive', opens = key === 'pianeti' && (sky.at === 'scelta' || sky.at === 'attesa'); sky.at = tag; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: planet ?? PLANETS[0].id, snap: first, time: key === 'pronti' ? 1.4 : 1.15, spin: key === 'pianeti', speed: key === 'pianeti' ? 26 : 4, via: opens ? () => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.hypot(innerWidth, innerHeight) / 2 }) : null, mini: key === 'scelta' ? () => document.querySelector('#match .gp canvas') : null, stars: { start0: 0.7, home: 0.7, pianeti: 0.6, pronti: 0.45, attesa: 0.25, scelta: 0.25, sala: 0.25, door: 0.25 }[key] ?? 0.1 }); if (key === 'pronti') cosmo.look(map);
 }
 setTimeout(() => import('../cosmo.js').then((m) => { ({ still, spots, entitle } = m); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false, rest: () => $('dress')?.hidden === false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
@@ -127,13 +141,11 @@ $('form').onsubmit = (e) => {
   store('sgomma.name', name); store('sgomma.char', char);
   $('name').blur(); entered = true; if (tilting) askTilt(); hello(); keepAwake(); render();
 };
-$('change').onclick = () => { if (accounts) location.href = location.pathname; else { entered = false; render(); } };
+$('change').onclick = () => { entered = false; render(); };
 $('start').onclick = () => { link.send({ t: 'start' }); keepAwake(); };
 $('cup').onclick = () => show('cups');
 const SHORT = { gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stelle', pazza: 'Pazza', patata: 'Patata' };
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${t ? `<span>${t.gare.map((g) => `<i style="background-image:url(${img(g.pista)})">${SHORT[g.modo]}</i>`).join('')}</span>` : ''}<b></b><small></small>`; b.querySelector('b').textContent = t?.nome ?? 'Torneo libero'; b.lastChild.textContent = t ? t.descrizione : '4 gare nella modalità scelta, sulle piste che votate voi.'; b.onclick = () => { link.send({ t: 'start', cup: true, plan: i - 1 }); keepAwake(); show('wait'); }; return b; }));
-$('cupsClose').onclick = () => { show('wait'); render(); };
-$('menu').onclick = () => { playing = false; link.send({ t: 'step', k: 'scelta' }); buzz(15); };
 $('modes').replaceChildren(...Object.entries(MODES).filter(([id]) => !isSoon(id)).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
 $('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
 $('bots').replaceChildren(...Array.from({ length: 16 }, (_, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.onclick = () => { link.send({ t: 'bots', k }); buzz(15); }; return b; }));
@@ -167,14 +179,14 @@ function paintGarage() {
   list.forEach((x, i) => { const b = $('parts').children[i]; b.setAttribute('aria-pressed', x.id === now); b.disabled = (kind === 'char' && taken.has(x.id)) || (kind === 'color' && busy.has(x.id)); });
   spin.show(charById(char) ? char : mine, { ...look, color: myTone() });
 }
-// Le schede in basso.
+// Le schede della sala: i tasti stanno in alto, come nelle altre pagine; la freccia torna alla gara.
 let tab = 'race';
 function openTab(k) {
-  tab = k; $('wait').dataset.tab = k; for (const id of ['race', 'garage', 'album', 'options']) $(id).hidden = id !== k;
+  tab = k; $('wait').dataset.tab = k; for (const id of ['race', 'garage', 'album']) $(id).hidden = id !== k;
   for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.k === k ? 'page' : 'false');
   $('body').scrollTop = 0; $('body').classList.remove('in'); void $('body').offsetWidth; $('body').classList.add('in'); if (k === 'garage') paintGarage(); if (k === 'album') paintAlbum(); spin.awake(k === 'garage' && !$('wait').hidden);
 }
-for (const b of $('tabs').children) b.onclick = () => { openTab(b.dataset.k); buzz(10); render(); };
+for (const b of $('tabs').children) b.onclick = () => { buzz(10); if (b.dataset.k === 'prefs') return prefs(); openTab(b.dataset.k); render(); };
 $('me').querySelector('.tag').onclick = () => { if ($('dye').hidden) return; kind = 'char'; openTab('garage'); buzz(10); render(); };
 $('dye').onclick = () => { kind = 'color'; openTab('garage'); buzz(10); render(); };
 let playing = false;
@@ -214,7 +226,6 @@ function paintAlbum() {
   const near = (c) => (album.got.includes(c.id) ? 2 : progress(album, c) / c.quanto);
   $('cards').replaceChildren(...[...CARDS].sort((a, b) => near(b) - near(a)).map((c) => { const d = document.createElement('div'), n = progress(album, c), got = album.got.includes(c.id); d.className = `${c.rarita}${got ? ' got' : ''}`; d.innerHTML = `${cardArt(c)}<b></b><small></small><i><u style="width:${(n / c.quanto) * 100}%"></u></i>`; d.children[1].textContent = c.nome; d.children[2].textContent = got ? c.testo : `${c.testo} ${n}/${c.quanto}`; return d; }));
 }
-$('audio').lastElementChild.replaceChildren(...['pieno', 'basso', 'spento'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'vol', k }); buzz(15); }; return b; }));
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
 for (const [id, key, slot] of [['assist', 'steer', 'sgomma.guida']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
@@ -254,7 +265,7 @@ function render() {
     return;
   }
   const { you, phase } = st, c = dyed(you.char);
-  if (phase === 'lobby' && st.dive && !$('match').hidden && cosmo?.on && sky.at !== 'tuffo') { sky.at = 'tuffo'; document.body.classList.add('dive'); cosmo.go(() => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.max(innerWidth, innerHeight) * 2 }), { dive: true, time: 1.25 }); }
+  if (phase === 'lobby' && st.dive && (atStart || !$('match').hidden) && cosmo?.on && sky.at !== 'tuffo') { sky.at = 'tuffo'; document.body.classList.add('dive'); cosmo.go(() => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.max(innerWidth, innerHeight) * 2 }), { dive: true, time: 1.25 }); }
   if (phase !== 'lobby' || !st.dive) document.body.classList.remove('dive'); else if (sky.at === 'tuffo') return;
   document.documentElement.style.setProperty('--me', c.color); stage.style.setProperty('--deep', c.dark);
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
@@ -268,40 +279,42 @@ function render() {
     return;
   }
   if (was !== phase) { if (phase === 'end') openTab('race'); was = phase; }
-  if (!$('prefs').hidden) return paintHost(); // sta guardando le impostazioni
-  if (phase === 'lobby' && st.step && st.step !== 'classica') { match.paint(st); if ($('match').hidden) show('match'); else sky('match'); return; }
+  if (!$('prefs').hidden) { paintAids(); paintCtl(); return; } // sta guardando le impostazioni
+  if (phase !== 'lobby' || st.step !== 'pronti' || !st.cap || !st.gp.l.length) atStart = false;
+  if (phase === 'lobby' && st.step && st.step !== 'classica' && !atStart) { match.paint(st); if ($('match').hidden) show('match'); else sky('match'); return; }
   match.shut();
-  dressStage($('me'), c, you.name, c.name); $('dye').hidden = tab !== 'race' || !(phase === 'lobby' || phase === 'end');
+  dressStage($('me'), c, you.name, c.name); $('dye').hidden = tab !== 'race' || phase !== 'end';
   if (tab !== 'garage' && (spin.ready() || (st.tones?.[you.char] && !$('dye').hidden))) spin.show(you.char, { ...look, color: st.tones?.[you.char] ?? you.char }); // la foto ha il colore di serie: con un altro serve il kart vero
   if (!spin.ready() || spin.shown() !== you.char) spin.hide(tab !== 'garage');
   if (tab === 'garage') paintGarage();
   if (st.res) wait(st.win ? (st.win.t === you.team ? 'La tua squadra ha vinto!' : `Vince la squadra ${st.win.n}`) : you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : `La prossima la fa partire ${st.boss}.`);
   else if (you.fin !== null) wait(st.film ? 'Guarda il replay!' : st.training ? 'Allenamento finito!' : st.score ? 'Fischio finale!' : `${you.pos}º al traguardo!`, st.film ? st.score ? 'L\'ultimo gol al rallentatore, sul Mac.' : 'L\'arrivo al rallentatore, sul Mac.' : 'Aspettiamo che arrivino gli altri.');
   else if (you.wait) wait(st.training ? 'Allenamento in corso' : 'Gara in corso', 'Corri dalla prossima!');
-  else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : `Vota una pista o aspetta: il via lo dà ${st.boss}.`);
+  else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : `Vota una pista o aspetta: il via lo dà ${st.boss}.`, phase === 'lobby');
 }
 /** Caos, bravura e numero dei computer: li cambia solo chi comanda. */
 function paintHost() {
-  for (const [id, k] of [['level', st?.level], ['caos', st?.caos]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k); for (const b of $('audio').lastElementChild.children) b.setAttribute('aria-pressed', b.dataset.k === st?.vol);
+  for (const [id, k] of [['level', st?.level], ['caos', st?.caos]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k);
   if (st?.bots) for (const b of $('bots').children) { const k = Number(b.dataset.k); b.setAttribute('aria-pressed', k === st.bots.n); b.disabled = k > st.bots.most; }
-  paintAids(); paintCtl();
 }
-function wait(title, text) {
+/** `hall`: la sala prima della gara, senza kart né saluto: si parte da che cosa si gioca. */
+function wait(title, text, hall = false) {
+  $('wait').classList.toggle('sala', hall); $('starter').hidden = !hall || st.cap; $('starter').textContent = hall ? `Dà il via ${st.boss}.` : '';
   $('waitTitle').textContent = title; $('waitText').textContent = text;
   const free = st?.phase === 'lobby' || st?.phase === 'end';
-  $('start').hidden = !(st?.you && st.cap && free); $('start').textContent = st?.cup && !st.cup.done ? 'Prossima gara' : st?.cup?.gp ? 'Un altro GP' : st?.phase === 'end' ? 'Rivincita' : 'Inizia la gara';
+  $('start').hidden = !(st?.you && st.cap && free); $('start').textContent = st?.cup && !st.cup.done ? 'Prossima gara' : st?.cup?.gp ? 'Un altro GP' : st?.phase === 'end' ? 'Rivincita' : st?.gp ? 'Inizia la partita' : 'Inizia la gara';
   $('cup').hidden = $('start').hidden || !!st.cup || isSoon('cups');
-  $('audio').hidden = $('start').hidden; for (const b of $('audio').lastElementChild.children) b.setAttribute('aria-pressed', b.dataset.k === st?.vol);
   paintCtl();
   const seat = !!(st?.you && free), locked = !!(st?.cup && !st.cup.done), gp = !!st?.cup?.gp, pairs = TEAMS.has(st?.mode);
   $('tabs').hidden = !seat; if (!seat && tab !== 'race') openTab('race'); paintAids();
   const boss = !$('start').hidden;
-  const now = !!(free && st?.you && st?.mode), may = boss && !locked && !gp && (st.phase !== 'lobby' || FAMILIES[familyOf(st.mode)].length > 1); if (!may) playing = false; $('now').hidden = !now || (gp && !locked); $('menu').hidden = !boss || locked; $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
-  if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
-  $('grid').hidden = !(st?.phase === 'lobby' && st.you); if (!$('grid').hidden) { const n = st.bots?.n ?? 3, key = [...st.taken.map((c) => c + dyed(c).color), n].join(); if ($('grid').dataset.k !== key) { const had = ($('grid').dataset.k ?? '').split(','); $('grid').dataset.k = key; $('grid').firstChild.innerHTML = Array.from({ length: Math.max(4, st.taken.length) }, (_, i) => { const c = charById(st.taken[i]) && dyed(st.taken[i]); return c ? `<i class="${had.includes(c.id + c.color) ? '' : 'new'}${c.id === st.you.char ? ' me' : ''}" style="--c:${c.color}">${FACES[c.id]}</i>` : '<i class="free"></i>'; }).join(''); $('grid').lastChild.textContent = st.taken.length > 11 ? 'Griglia al completo!' : `${st.taken.length === 1 ? 'Per ora ci sei tu.' : `Siete in ${st.taken.length}.`} ${n ? `In più ${n === 1 ? 'un kart' : `${n} kart`} del computer.` : 'Nessun kart del computer.'}`; } }
+  const now = !!(free && st?.you && st?.mode), may = boss && !locked && !gp && !st.gp && (st.phase !== 'lobby' || FAMILIES[familyOf(st.mode)].length > 1); if (!may) playing = false; $('now').hidden = !now || (gp && !locked); $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
+  if (now && st.gp) { const on = st.crew.filter((c) => c[3]), n = st.gp.l.length; $('now').dataset.k = ''; $('now').innerHTML = `<span><small>Si gioca</small><b>GP ${planetById(st.gp.p).nome}</b><small>${n} ${n === 1 ? 'gara' : 'gare'}, una coppa${on.length > 1 ? ` · Pronti ${on.filter((c) => c[2]).length} su ${on.length}` : ''}</small></span>`; }
+  else if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
   $('play').hidden = !may || !playing; for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.id === st?.mode); b.hidden = st?.phase === 'lobby' && !!st.mode && familyOf(b.dataset.id) !== familyOf(st.mode); }
-  paintHost(); $('rivals').hidden = !boss || !st?.bots;
-  $('chaos').hidden = !boss || (!playing && !locked); $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
+  // I computer si scelgono una volta sola, qui, prima di partire.
+  paintHost(); $('chaos').hidden = !boss || !(hall || playing); $('rivals').hidden = $('chaos').hidden || !st?.bots;
+  $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
   $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }
   $('school').hidden = !boss || locked || gp || isSoon('school'); $('skip').hidden = !(st?.film && st.you);
   $('dare').hidden = !st?.dare; $('dare').classList.toggle('ok', !!st?.dare?.ok); $('dare').textContent = st?.dare ? (st.dare.ok ? `${st.dare.n}: sfida riuscita! +1 punto per la serata` : `Sfida «${st.dare.n}»: ${st.dare.now ? `${st.dare.now} su ${st.dare.of}, quasi fatta!` : 'sarà per la prossima!'}`) : '';
@@ -311,7 +324,7 @@ function wait(title, text) {
   $('mix').hidden = !boss || locked || !pairs; $('squads').hidden = !(seat && st.squads && !locked);
   if (st?.squads) for (const b of $('squads').querySelectorAll('button')) { const t = Number(b.dataset.t), q = st.squads[t]; b.setAttribute('aria-pressed', st.you?.team === t); b.firstChild.textContent = q.n; b.lastChild.textContent = q.who.join(q.who.length > 2 ? ', ' : ' e ') || 'Computer'; }
   paintQuote();
-  $('vote').hidden = !(st?.you && st.votes) || gp;
+  $('vote').hidden = !(st?.you && st.votes) || gp || !!st.gp;
   if (st?.votes) for (const b of $('tracks').children) { b.setAttribute('aria-pressed', st.vote === b.dataset.id); b.lastChild.textContent = st.votes[b.dataset.id] || ''; }
   const rank = st?.rank?.length > 1 ? st.rank : null;
   $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? `${st.cup.gp ? 'GP' : 'Torneo'} finito` : `${st.cup.gp ? 'GP' : 'Torneo'} ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(', ')}` : '';
@@ -360,7 +373,7 @@ function onMotion(e) {
   refresh();
 }
 // ---- Impostazioni del telecomando: le stesse nella scheda Opzioni e, in gara, dal tasto in alto.
-const trying = () => !$('tune').hidden || !$('prefs').hidden || (!$('wait').hidden && tab === 'options');
+const trying = () => !$('tune').hidden || !$('prefs').hidden;
 let shown = 0;
 function paintTry(s, note) { shown = s; $('try').firstElementChild.style.transform = `rotate(${s * 95}deg)`; $('try').querySelector('small').textContent = note || `Sterzo ${Math.abs(Math.round(s * hold.turn))}%${s ? (s < 0 ? ' a sinistra' : ' a destra') : ''}`; }
 let hinted = 0; // il suggerimento sparisce poco dopo la prima sterzata, e non torna
@@ -497,7 +510,7 @@ let lastMsg = Date.now();
 const HELP = 'Lo trovi sul Mac, sotto il QR.', canShoot = isSecureContext && !!navigator.mediaDevices?.getUserMedia; let unscan = null;
 function door(note = HELP, bad = false) {
   stopScan(); tint(me ? hue(char, look.color) : charById(char) ?? CHARS[0]); $('shoot').hidden = !canShoot; $('net').hidden = true;
-  $('doorNote').textContent = canShoot || bad ? note : `${note} Per inquadrarlo usa la fotocamera del telefono.`; $('doorNote').classList.toggle('bad', bad); show('door'); paintRoom();
+  $('doorNote').textContent = canShoot || bad || note !== HELP ? note : `${note} Per inquadrarlo usa la fotocamera del telefono.`; $('doorNote').classList.toggle('bad', bad); show('door'); paintRoom();
 }
 function paintRoom() { const v = $('room').value, at = document.activeElement === $('room') ? Math.min(v.length, 5) : -1; [...$('typed').querySelectorAll('i')].forEach((b, i) => { b.textContent = v[i] ?? ''; b.className = i === at ? 'at' : ''; }); }
 $('room').oninput = () => { const v = $('room').value, c = cleanCode(v); if (c !== v) $('room').value = c; if ($('doorNote').classList.contains('bad')) { $('doorNote').classList.remove('bad'); $('doorNote').textContent = HELP; } paintRoom(); if (isCode(c)) enter(c); };
@@ -512,7 +525,6 @@ const spread = () => { const [a, b] = [...fingers.values()]; return Math.max(20,
 $('scan').addEventListener('pointerdown', (e) => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = fingers.size === 2 ? { d: spread(), f: zoomed } : null; });
 $('scan').addEventListener('pointermove', (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch) setZoom((pinch.f * spread()) / pinch.d); });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => { fingers.delete(e.pointerId); pinch = null; });
-$('unscan').onclick = stopScan;
 $('shoot').onclick = async () => {
   $('scan').hidden = false; $('zoom').hidden = true; fingers.clear(); pinch = null; const p = $('scan').querySelector('p'); p.textContent = 'Inquadra il QR sullo schermo del Mac';
   try { const cam = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { p.textContent = 'Questo QR non è di Formula Folle'; return false; } buzz(40); $('scan').hidden = true; unscan = zoomTo = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) cam.stop(); else { unscan = cam.stop; zoomTo = cam.zoom; $('zoom').hidden = false; setZoom(1); } }
@@ -569,30 +581,26 @@ let keeping = 0;
 function keep() { if (!accounts || !me) return; clearTimeout(keeping); keeping = setTimeout(async () => { try { me = await accounts.save({ char, look }); entrance.greet(me); } catch (e) { console.warn('Profilo non salvato:', e.message); } }, 1200); }
 function home() { tint(hue(char, look.color)); show('home'); }
 function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) ? 'Per entrare in questa partita serve un profilo.' : ''); show('start0'); }
-/** Le impostazioni, dalla home o dalla partita. Chi comanda qui trova anche quelle della partita. */
-function prefs() {
-  const inside = !!link && !!st?.you, boss = inside && st.cap; $('prefsBody').append($('options')); $('options').hidden = false; $('change').hidden = $('wire').hidden = !inside; $('audio').hidden = !boss;
-  if (boss) { $('prefsBody').prepend($('rivals'), $('chaos')); $('rivals').hidden = $('chaos').hidden = false; } paintHost(); show('prefs'); $('prefsBody').scrollTop = 0;
-}
-$('prefsClose').onclick = () => { $('options').hidden = true; $('change').hidden = $('wire').hidden = false; tilt = makeTilt(); if (link && st) { $('prefs').hidden = true; show('wait'); render(); } else home(); };
+/** Le impostazioni del telecomando: sempre le stesse, dalla home o dalla partita. */
+function prefs() { $('change').hidden = !!accounts; paintAids(); paintCtl(); show('prefs'); $('options').scrollTop = 0; }
 /** Nome, pilota, colore e kart. In partita il Mac li vede subito; se il pilota ce l'ha già un altro, il Mac tiene quello di prima. */
 const profile = () => customize({ ...me, char, look, save: async (made) => { wearProfile(await accounts.save(made)); if (link) hello(); } });
-const match = makeMatch({ look: (id) => cosmo?.look(id), sky: () => sky('match'), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, profile: () => (accounts && me ? profile() : (kind = 'char', openTab('garage'), show('wait'))), prefs, });
-$('toHome').onclick = () => home();
+const match = makeMatch({ look: (id) => cosmo?.look(id), sky: () => sky('match'), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); }, profile: () => (accounts && me ? profile() : (kind = 'char', openTab('garage'), show('wait'))), prefs, });
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);
 function wasDriving() { try { const [room, at] = (sessionStorage.getItem(DRIVING) ?? '').split(' '); return isCode(code) && room === code && Date.now() - at < 60000; } catch { return false; } }
 async function open() {
   try { accounts = await findAccounts(); } catch (e) { console.warn('Profili non disponibili:', e.message); }
   if (!accounts) { if (isCode(code)) enter(code); else door(); return; }
-  $('change').textContent = 'Esci dalla partita'; $('toHome').hidden = false;
+  // Il profilo resta: per rientrare basta il PIN. Le scelte non ancora salvate si fermano qui, o finirebbero su chi entra dopo.
+  const leave = async () => { clearTimeout(keeping); me = null; begin(); await accounts.logout(); };
   entrance = makeEntrance({
-    register: async () => { await accounts.openRegister({ customize }); begin(); },
-    login: async () => { const p = await accounts.openLogin(); if (!p) return; wearProfile(p); home(); },
+    // Chi è tornato indietro dalla home è ancora dentro: Accedi lo riporta lì. Se intanto si registra qualcun altro, esce.
+    register: async () => { if (await accounts.openRegister({ customize }) && me) return leave(); begin(); },
+    login: async () => { if (me) return home(); const p = await accounts.openLogin(); if (!p) return; wearProfile(p); home(); },
     profile: async () => { if (await profile()) home(); },
     prefs, multi: () => (isCode(code) ? enter(code) : door()), // chi viene dal QR non riscrive il codice
-    // Il profilo resta: per rientrare basta il PIN. Le scelte non ancora salvate si fermano qui, o finirebbero su chi entra dopo.
-    leave: async () => { clearTimeout(keeping); me = null; begin(); await accounts.logout(); },
+    leave,
   });
   let p = null; try { p = await accounts.current(); } catch (e) { console.warn('Profilo non letto:', e.message); }
   if (!p) return begin(); wearProfile(p); if (wasDriving()) enter(code); else home();

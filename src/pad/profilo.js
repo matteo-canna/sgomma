@@ -12,11 +12,12 @@ const picture = (k, id) => (k === 'color' ? `<em class="dab" style="--c:${hue(id
 /** Da un profilo qualsiasi, anche vuoto, a scelte che esistono. */
 export function tidy({ char, look } = {}) { const c = charById(char) ? char : CHARS[0].id, l = cleanLook(look); return { char: c, look: { ...l, color: l.color ?? c } }; }
 
-let box = null, spin = null;
+let box = null, spin = null, undo = null;
 function build() {
   box = document.createElement('section'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Il tuo profilo'); box.id = 'dress'; box.className = 'screen'; box.hidden = true;
   box.innerHTML = '<div class="stage"><img class="kart" alt=""><canvas aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div><div class="picks"><label class="rename">Nome<input maxlength="12" autocomplete="off" enterkeyhint="done"></label><p role="alert"></p><div class="seg" role="group" aria-label="Che cosa cambi"></div><div class="tiles"></div></div><div class="foot"><button type="button" class="slab">Annulla</button><button type="button" class="go">Conferma</button></div>';
-  document.body.prepend(box); spin = makeSpin(box.querySelector('canvas'), box.querySelector('.stage'));
+  undo = document.createElement('button'); undo.type = 'button'; undo.className = 'slab undo'; undo.textContent = 'Indietro'; undo.hidden = true; // fuori dalla finestra, dove sta in tutte le pagine
+  document.body.prepend(undo, box); spin = makeSpin(box.querySelector('canvas'), box.querySelector('.stage'));
 }
 /**
  * Apre la schermata sopra a tutto. Restituisce { char, look }, o null se si annulla.
@@ -35,10 +36,10 @@ export function customize({ name = '', save = null, ...from } = {}) {
   seg.replaceChildren(...KINDS.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = label; b.onclick = () => { kind = k; paint(); }; return b; }));
   const field = q('.rename'), oops = q('.rename + p'), input = field.querySelector('input'), ok = q('.foot .go'); field.hidden = !save; oops.hidden = true; input.value = name; input.oninput = () => { oops.hidden = true; tag.querySelector('b').textContent = input.value; };
   // Dietro si vede la pagina di prima, ma non si tocca.
-  const under = [...document.body.children].filter((x) => x !== box && !x.inert); for (const x of under) x.inert = true;
-  box.hidden = false; spin.awake(true); paint();
-  return new Promise((done) => { const end = (v) => { spin.awake(false); box.hidden = true; for (const x of under) x.inert = false; done(v); }; ok.onclick = async () => {
+  const under = [...document.body.children].filter((x) => x !== box && x !== undo && !x.inert); for (const x of under) x.inert = true;
+  box.hidden = undo.hidden = false; spin.awake(true); paint();
+  return new Promise((done) => { const end = (v) => { spin.awake(false); box.hidden = undo.hidden = true; for (const x of under) x.inert = false; done(v); }; ok.onclick = async () => {
     const made = { char, look: cleanLook(look) }; if (!save) return end(made); const n = input.value.trim(); if (!n) { oops.textContent = 'Scrivi il tuo nome.'; oops.hidden = false; return; }
     ok.disabled = true; try { await save({ ...made, name: n }); end({ ...made, name: n }); } catch (e) { oops.textContent = e.message; oops.hidden = false; q('.picks').scrollTop = 0; } ok.disabled = false;
-  }; q('.foot .slab').onclick = () => end(null); });
+  }; q('.foot .slab').onclick = undo.onclick = () => end(null); });
 }
