@@ -1,6 +1,8 @@
 import { loggia, gara, circuito, acciaio } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.07, 'T1'], [0.092, 'T2'], [0.23, 'T4'], [0.291, 'T5'], [0.339, 'T6'], [0.413, 'T7'], [0.517, 'T9'], [0.578, 'T11'], [0.643, 'T12'], [0.7, 'T14'], [0.878, 'T15']],
+  ponti: [0.036, 0.195, 0.79],
   nome: 'SEPANG', luogo: 'MALAYSIA', livrea: ['#104948', '#ebe9df', '#1d6874'], bandiera: ['#f2ede1'],
   seme: 826, alberi: 1450, altezza: 18, nuvolosita: 1.06, palme: true, sole: [-0.44, 0.74, 0.56],
   filari: [[-266, 134, -285, -140, 1], [233, 70, 221, -174, 1], [44, -476, -110, -424, 1]],
