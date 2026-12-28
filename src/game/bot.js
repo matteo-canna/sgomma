@@ -1,9 +1,9 @@
 // Come guida il computer: tre livelli di bravura e quattro caratteri.
-/** `skill`: velocità di punta; `wait`: calma nell'usare gli oggetti; `cut`: voglia di scorciatoie; `wit`: come spende il boost elettrico; `leash`: quanto aspetta o insegue le persone. */
+/** `skill`: velocità di punta; `wait`: calma nell'usare gli oggetti; `cut`: voglia di scorciatoie; `wit`: come spende il boost elettrico; `leash`: quanto aspetta o insegue le persone; `passo`: la velocità sul pianeta Formula, dove non aspetta e non insegue nessuno. */
 export const LEVELS = [
-  { id: 'facile', skill: [0.85, 0.035], wait: 1.7, cut: 0.4, wit: 0, leash: [0.74, 1.01] },
-  { id: 'normale', skill: [0.92, 0.045], wait: 1, cut: 1, wit: 0.5, leash: [0.84, 1.05] },
-  { id: 'tosto', skill: [0.968, 0.03], wait: 0.6, cut: 1.5, wit: 1, leash: [0.93, 1.08] },
+  { id: 'facile', skill: [0.85, 0.035], wait: 1.7, cut: 0.4, wit: 0, leash: [0.74, 1.01], passo: [0.86, 0.04] },
+  { id: 'normale', skill: [0.92, 0.045], wait: 1, cut: 1, wit: 0.5, leash: [0.84, 1.05], passo: [0.92, 0.035] },
+  { id: 'tosto', skill: [0.968, 0.03], wait: 0.6, cut: 1.5, wit: 1, leash: [0.93, 1.08], passo: [0.965, 0.03] },
 ];
 /** Il carattere va col pilota: chi gioca impara a riconoscerlo. */
 export const NATURE = { volpe: 'furbo', gatto: 'furbo', camaleonte: 'furbo', unicorno: 'furbo', orso: 'grintoso', leone: 'grintoso', elefante: 'grintoso', squalo: 'grintoso', pinguino: 'prudente', panda: 'prudente', gufo: 'prudente', mucca: 'prudente', rana: 'pasticcione', maiale: 'pasticcione', coniglio: 'pasticcione', scimmia: 'pasticcione' };

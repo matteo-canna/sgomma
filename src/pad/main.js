@@ -26,7 +26,8 @@ import { makeSpin } from './giostra.js';
 import { findAccounts, makeEntrance } from './ingresso.js';
 import { customize, leaveDress, refreshDress, tidy } from './profilo.js';
 import { FAMILIES, PLANETS, familyOf, isSoon, planetById } from '../game/pianeti.js';
-import { makeMatch } from './partita.js';
+import { gommeSeg, makeMatch } from './partita.js';
+import { GIRI } from '../game/weekend.js';
 import { wave } from './sventola.js';
 import { makeShow } from './plancia.js';
 import { makeVoice } from './voce.js';
@@ -151,6 +152,7 @@ $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const 
 $('modes').replaceChildren(...Object.entries(MODES).filter(([id]) => !isSoon(id)).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
 $('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
 $('bots').replaceChildren(...Array.from({ length: 16 }, (_, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.onclick = () => { link.send({ t: 'bots', k }); buzz(15); }; return b; }));
+for (const [id, list] of [['giri', GIRI.map((n) => [n, n])], ['quali', [[1, 'Sì'], [0, 'No']]]]) $(id).replaceChildren(...list.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.k = k; b.onclick = () => { link.send({ t: id, k: id === 'quali' ? !!k : k }); buzz(15); }; return b; }));
 $('level').replaceChildren(...['facile', 'normale', 'tosto'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'level', k }); buzz(15); }; return b; }));
 $('skip').onclick = () => { link.send({ t: 'skip' }); buzz(15); };
 $('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
@@ -244,7 +246,7 @@ function render() {
     if ($('drive').hidden) { sky.at = ''; match.shut(); leaveDress(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
     display.place(phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : st.score ? `${st.score[you.team]}–${st.score[1 - you.team]}` : st.pure ? `P${you.pos}` : `${you.pos}º`, phase === 'race' && !st.school && !st.score ? you.pos : 0);
-    $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.score ? `${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')} · ${you.pts} gol` : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
+    $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.score ? `${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')} · ${you.pts} gol` : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.quali ? 'Qualifica' : phase === 'count' && st.pure ? 'Boost allo spegnimento' : you.box === 'box' ? 'Cambio gomme' : you.box === 'gomme' ? 'Gomme finite: ai box!' : st.mini ?? `Giro ${you.lap}/${st.laps}${you.pen ? ` · +${you.pen} s` : ''}`;
     stage.classList.toggle('hot', !!you.spud); display.wear(you.crown ? 'crown' : you.spud ? 'spud' : ''); display.dizzy(!!you.dizzy);
     display.item(you.item, you.roll);
     return;
@@ -258,6 +260,7 @@ function render() {
   if (spin.ready() || (st.tones?.[you.char] && phase === 'end')) spin.show(you.char, { ...look, color: st.tones?.[you.char] ?? you.char }); // la foto ha il colore di serie: con un altro serve il kart vero
   if (!spin.ready() || spin.shown() !== you.char) spin.hide(true);
   if (st.res) wait(st.win ? (st.win.t === you.team ? 'La tua squadra ha vinto!' : `Vince la squadra ${st.win.n}`) : you.pos === 1 ? 'Hai vinto!' : `${you.pos}º posto`, st.turn === 'out' ? 'La prossima la salti: fai giocare chi aspetta.' : st.cap ? 'Quando siete pronti, dai tu il via.' : `La prossima la fa partire ${st.boss}.`);
+  else if (you.fin !== null && st.quali) wait(st.quali.via ? (you.pos === 1 ? 'Pole position!' : `Parti ${you.pos}º`) : `Giro fatto${st.quali.t ? `: ${st.quali.t}` : ''}`, st.quali.via ? 'La griglia è sul Mac: la gara parte fra poco.' : 'Adesso si vede chi fa meglio.');
   else if (you.fin !== null) wait(st.film ? 'Guarda il replay!' : st.training ? 'Allenamento finito!' : st.score ? 'Fischio finale!' : `${you.pos}º al traguardo!`, st.film ? st.score ? 'L\'ultimo gol al rallentatore, sul Mac.' : 'L\'arrivo al rallentatore, sul Mac.' : 'Aspettiamo che arrivino gli altri.');
   else if (you.wait) wait(st.training ? 'Allenamento in corso' : 'Gara in corso', 'Corri dalla prossima!');
   else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : `Vota una pista o aspetta: il via lo dà ${st.boss}.`, phase === 'lobby');
@@ -266,6 +269,7 @@ function render() {
 function paintHost() {
   $('caos').hidden = $('caos').previousElementSibling.hidden = !!planetById(st?.gp?.p)?.monoposto; // sul pianeta Formula non ci sono scatole
   for (const [id, k] of [['level', st?.level], ['caos', st?.caos]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k);
+  if (st?.fine) { for (const b of $('giri').children) b.setAttribute('aria-pressed', Number(b.dataset.k) === st.fine.giri); for (const b of $('quali').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.quali); }
   if (st?.bots) for (const b of $('bots').children) { const k = Number(b.dataset.k); b.setAttribute('aria-pressed', k === st.bots.n); b.disabled = k > st.bots.most; }
 }
 /** `hall`: la sala prima della gara, senza kart né saluto: si parte da che cosa si gioca. */
@@ -284,10 +288,11 @@ function wait(title, text, hall = false) {
   else if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
   $('play').hidden = !may || !playing; for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.id === st?.mode); b.hidden = st?.phase === 'lobby' && !!st.mode && familyOf(b.dataset.id) !== familyOf(st.mode); }
   // I computer si scelgono una volta sola, qui, prima di partire.
-  paintHost(); $('chaos').hidden = !boss || !(hall || playing); $('rivals').hidden = $('chaos').hidden || !st?.bots;
+  paintHost(); $('chaos').hidden = !boss || !(hall || playing); $('rivals').hidden = $('chaos').hidden || !st?.bots; $('corsa').hidden = $('chaos').hidden || !st?.fine || locked;
+  { const f = st?.you && !hall ? st.fine : null, html = f ? `<h3>Gomme per la prossima partenza</h3>${gommeSeg(f)}` : ''; $('gomme').hidden = !f; if ($('gomme').dataset.k !== html) { $('gomme').dataset.k = html; $('gomme').innerHTML = html; for (const b of $('gomme').querySelectorAll('button')) b.onclick = () => { buzz(15); link?.send({ t: 'gomma', k: b.dataset.k }); }; } }
   $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
   $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }
-  $('school').hidden = !boss || locked || gp || isSoon('school'); $('skip').hidden = !(st?.film && st.you);
+  $('school').hidden = !boss || locked || gp || isSoon('school'); $('skip').hidden = !((st?.film || (st?.quali?.via && st.cap)) && st.you); $('skip').textContent = st?.film ? 'Salta il replay' : 'Subito in griglia';
   $('dare').hidden = !st?.dare; $('dare').classList.toggle('ok', !!st?.dare?.ok); $('dare').textContent = st?.dare ? (st.dare.ok ? `${st.dare.n}: sfida riuscita! +1 punto per la serata` : `Sfida «${st.dare.n}»: ${st.dare.now ? `${st.dare.now} su ${st.dare.of}, quasi fatta!` : 'sarà per la prossima!'}`) : '';
   $('found').hidden = !(found.length && st?.phase === 'end'); $('found').innerHTML = found.length ? `${cardArt(found[0])}<div><small>${found.length > 1 ? `${found.length} figurine nuove` : 'Figurina nuova'}</small><b></b></div>` : ''; if (found.length) $('found').querySelector('b').textContent = found.map((c) => c.nome).slice(0, 2).join(', ');
   $('honor').hidden = !st?.honors?.length; $('honor').lastChild.textContent = st?.honors?.join(', ') ?? ''; paintClip();

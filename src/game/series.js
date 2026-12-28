@@ -79,3 +79,31 @@ export function addTeamRace(cup, res) {
   t.win = t.pts[0] !== t.pts[1] ? Number(t.pts[1] > t.pts[0]) : t.wins[0] !== t.wins[1] ? Number(t.wins[1] > t.wins[0]) : res.win;
   return t;
 }
+
+// ---- Campionato delle scuderie e GP a puntate (pianeta Formula)
+/** Somma i punti di una gara alle scuderie. `rows` in ordine d'arrivo: { team, done, human }; chi non arriva non porta punti. */
+export function addScuderie(cup, rows) {
+  cup.scuderie ??= new Map(); rows.forEach((r, i) => { if (!r.team) return; const s = cup.scuderie.get(r.team) ?? { pts: 0, wins: 0 }; cup.scuderie.set(r.team, { pts: s.pts + (r.human && r.done === null ? 0 : POINTS[i] ?? 0), wins: s.wins + (i === 0 ? 1 : 0) }); }); return cup;
+}
+/** Le scuderie dalla prima all'ultima: { id, pts, wins }. */
+export const classificaScuderie = (cup) => [...(cup.scuderie ?? new Map()).entries()].map(([id, s]) => ({ id, ...s })).sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.id.localeCompare(b.id));
+/** Le gare di un mini mondiale. */
+export const MINI = 5;
+/** Pesca le piste di un mini mondiale, sparse su tutto il calendario e diverse da `prima` quando si può. L'ordine resta quello del calendario. */
+export function miniMondiale(ids, prima = [], rng = Math.random, n = MINI) {
+  if (ids.length <= n) return [...ids]; const out = [];
+  for (let i = 0; i < n; i++) { const a = Math.round((i * ids.length) / n), fetta = ids.slice(a, Math.round(((i + 1) * ids.length) / n)), nuove = fetta.filter((id) => !prima.includes(id)), da = nuove.length ? nuove : fetta; out.push(da[Math.floor(rng() * da.length)]); } return out;
+}
+/** Quanti GP interrotti si tengono da parte, e per quanto tempo. */
+const SALVATI = 3, SCADE = 120 * 24 * 3600e3;
+/** I GP interrotti, dal più recente. Un salvataggio rovinato non blocca il gioco. */
+export function readCups(text, now = Date.now()) {
+  try { return JSON.parse(text).filter((c) => c?.id && Number.isInteger(c.race) && c.race > 0 && c.race < c.of && c.plan?.gp && c.plan.gare?.length === c.of && Array.isArray(c.scores) && now - c.at < SCADE).slice(0, SALVATI); } catch { return []; }
+}
+/** Mette da parte il GP com'è adesso; se è finito lo toglie. Restituisce il nuovo elenco. */
+export function keepCup(list, cup, now = Date.now()) {
+  const others = list.filter((c) => c.id !== cup.id); if (cupDone(cup) || !cup.race) return others;
+  return [{ at: now, id: cup.id, race: cup.race, of: cup.of, plan: cup.plan, giri: cup.giri, quali: cup.quali, scores: [...cup.scores], scuderie: [...(cup.scuderie ?? [])] }, ...others].slice(0, SALVATI);
+}
+/** Riprende un GP messo da parte. */
+export const wakeCup = (c) => ({ ...c, scores: new Map(c.scores), scuderie: new Map(c.scuderie) });

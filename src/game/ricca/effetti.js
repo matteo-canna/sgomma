@@ -83,6 +83,8 @@ export function makeEffects() {
     },
     /** Sportellata: una manciata di scintille fra i due kart. */
     clash(x, z, n, low = 0) { base(low); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 6; light.add(x, low + 0.7, z, Math.cos(a) * v, 2 + Math.random() * 4, Math.sin(a) * v, { color: i % 2 ? '#ffd86a' : '#ffffff', life: 0.22 + Math.random() * 0.24, from: 0.34, to: 0.05, alpha: 1, fall: 14, hot: 3 }); } },
+    /** Pozzanghera presa in pieno: un ventaglio d'acqua ai due lati. */
+    splash(x, z, low = 0) { base(low); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = 4 + Math.random() * 7; smoke.add(x + R(), low + 0.15, z + R(), Math.cos(a) * v, 3 + Math.random() * 4.5, Math.sin(a) * v, i % 3 ? { color: '#e4edf4', life: 0.5 + Math.random() * 0.3, from: 0.16, to: 0.08, alpha: 1.6, fall: 13, drag: 0.5 } : { color: '#cfdae2', life: 0.6 + Math.random() * 0.3, from: 0.6, to: 3.2, alpha: 0.22, fall: 3 }); } },
     tick(dt, race, karts, W) {
       const n = dt * 60, T = race.track, high = T.flat ? null : (i) => (x, z) => T.over(karts[i].gi, x, z);
       race.karts.forEach((k, i) => {
@@ -90,7 +92,7 @@ export function makeEffects() {
         for (const side of [1, -1]) {
           const [x, z] = at(1.05 * side, -1.15), g = base(level ? level(x, z) : 0), key = i * 2 + (side > 0 ? 1 : 0);
           if (!air && !k.off && (k.drift || k.spin > 0) && v > 5) marks.draw(key, x, z, h, level); else marks.lift(key);
-          if (!air && k.off && v > 3 && on('solchi')) ruts.draw(key, x, z, h, level); else ruts.lift(key);
+          if (!air && k.off && !k.box && v > 3 && on('solchi')) ruts.draw(key, x, z, h, level); else ruts.lift(key);
           // Sul bagnato ogni ruota alza una nube d'acqua, che chi segue si trova davanti.
           if (DAMP.value > 0.3 && !air && v > 14 && Math.random() < 1.1 * n * DAMP.value) smoke.add(x, g + 0.25, z, -fx * v * 0.1 + rx * side * 1.6 + R() * 2, 1.6 + Math.random() * 2, -fz * v * 0.1 + rz * side * 1.6 + R() * 2, { color: '#d3dce4', life: 0.4 + Math.random() * 0.45, from: 0.7, to: 3.6 + v * 0.03, alpha: 0.075 + 0.035 * RAIN.value, fall: 1.5, hot: 1.02 });
           if (k.drift && !air) {
@@ -98,6 +100,7 @@ export function makeEffects() {
             for (let j = 0; j < 2; j++) if (Math.random() < 0.75 * n) light.add(x, g + 0.15, z, -fx * v * 0.25 + rx * side * 3 + R() * 5, 2 + Math.random() * 4, -fz * v * 0.25 + rz * side * 3 + R() * 5, { color: tone, life: 0.22 + Math.random() * 0.25, from: 0.34, to: 0.06, alpha: 1, fall: 15, hot: 3.4 });
             if (Math.random() < 0.55 * n * (1 - 0.9 * Math.min(1, DAMP.value * 1.4))) smoke.add(x, g + 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: puff, life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4, hot: lit });
           }
+          if (k.box && k.box.fase !== 'fermo') continue; // la corsia box è asfalto: niente polvere
           if (k.off && !air && v > 6 && Math.random() < 0.6 * n) { smoke.add(x, g + 0.2, z, R() * 3, 1.2 + Math.random() * 1.5, R() * 3, { color: ground[0], life: 0.7 + Math.random() * 0.4, from: 0.5, to: 2.3, alpha: 0.42 }); if (Math.random() < 0.5) smoke.add(x, g + 0.2, z, R() * 5 - fx * 4, 3 + Math.random() * 4, R() * 5 - fz * 4, { color: ground[1], life: 0.6, from: 0.22, to: 0.16, alpha: 1.6, fall: 16, drag: 0.4 }); }
           // Gocce dalle ruote dove è bagnato, un filo di polvere dietro a chi corre dove è secco.
           if (WET[W?.id] && !air && v > 14 && Math.random() < (k.drift ? 0.9 : 0.28) * n) smoke.add(x, g + 0.12, z, -fx * v * 0.12 + rx * side * 2 + R() * 3, 2.2 + Math.random() * 2.6, -fz * v * 0.12 + rz * side * 2 + R() * 3, { color: WET[W.id], life: 0.45 + Math.random() * 0.25, from: 0.1, to: 0.07, alpha: 1.8, fall: 13, drag: 0.4, hot: 1.3 });

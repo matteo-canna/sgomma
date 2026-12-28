@@ -58,15 +58,20 @@
     <div id="boards">
       <div class="plate"><h3>Questa gara</h3><ol id="table" class="board"></ol><p id="fastest" hidden></p></div>
       <div class="plate"><h3 id="rankTitle">La serata</h3><ol id="rank" class="board"></ol></div>
+      <div id="scuderie" class="plate" hidden><h3 id="scuderieTitle">Scuderie</h3><ol id="scuderieList" class="board"></ol></div>
     </div>
     <p class="turns" hidden></p>
     <div class="row"><button id="back" class="slab">Torna al QR</button><button id="saveClip" class="slab" hidden>Salva il video</button><button id="reset" class="slab">Azzera la serata</button></div>
   </section>
 
+  <section id="griglia" class="live" aria-label="Griglia di partenza" hidden></section>
+
   <section id="dash" aria-label="Prossima gara">
     <div id="setup" hidden>
       <button id="mode" type="button" aria-haspopup="dialog"></button>
       <div class="dial"><span>Caos</span><div id="caos" role="group" aria-label="Quanto caos"></div></div>
+      <div class="dial half" hidden><span>Giri</span><div id="giri" role="group" aria-label="Quanti giri per gara"></div></div>
+      <div class="dial half" hidden><span>Qualifica</span><div id="quali" role="group" aria-label="Giro di qualifica prima della gara"></div></div>
       <div class="dial"><span>Computer</span><div id="bots" role="group" aria-label="Quanti kart guida il computer"></div></div>
       <div class="dial"><span>Bravura</span><div id="level" role="group" aria-label="Quanto è bravo il computer"></div></div>
     </div>

@@ -3,7 +3,7 @@ import './mac.css';
 import { mountTitle } from './titolo.js';
 import { entitle, makeCosmo, spots, still } from './cosmo.js';
 import { drawing } from './tracciati.js';
-import { TEAMS as SCUDERIE, assignTeams, assign, hue } from './colori.js';
+import { TEAMS as SCUDERIE, assignTeams, assign, hue, teamOf as scuderiaDi } from './colori.js';
 import { countUp, kick } from './vivo.js';
 import QRCode from 'qrcode';
 import { ITEMS, SPLATS } from './art.js';
@@ -33,7 +33,9 @@ import { COUNTDOWN, DT, LAPS, MAX_KARTS, POINTS, STEER_MAX, bestow, gap, makeRac
 import { SKIES, pickSky } from './game/meteo.js';
 import { mute } from './game/ricca/atmosfera.js';
 import { ERS, dash, knowBest, lamps, study } from './game/guida.js';
-import { CUP_RACES, addBonus, addCupRace, addRace, addTeamRace, cupDone, formTeams, newCup, packSeries, pickTrack, ranking, teamPoints, turnover, unpackSeries } from './game/series.js';
+import { BOX, GIRI, GOMME, adatta, avanti, boxAperti, griglia } from './game/weekend.js';
+import { GOMMA, distacchi, paintGaps, paintGomma, paintGrid, paintScuderie } from './fine-settimana.js';
+import { CUP_RACES, MINI, addBonus, addCupRace, addRace, addScuderie, addTeamRace, classificaScuderie, cupDone, formTeams, keepCup, miniMondiale, newCup, packSeries, pickTrack, ranking, readCups, teamPoints, turnover, unpackSeries, wakeCup } from './game/series.js';
 import { makeTrack } from './game/track.js';
 import { MOVER_NAMES, PLANET_TRACKS, STADIUM, TRACKS, trackById, variant } from './game/tracks.js';
 import { FAR, bring, isFar, isWorld } from './game/ricca/scarica.js';
@@ -57,7 +59,8 @@ const inApp = new URLSearchParams(location.search).has('app');
 const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL ?? '').replace(/\/$/, '');
 
 // Solo in sviluppo: ?giri=1 accorcia la gara, ?pista=ghiaccio la sceglie e __race espone lo stato ai test.
-const laps = () => (import.meta.env.DEV && Number(new URLSearchParams(location.search).get('giri'))) || LAPS;
+/** Quanti giri: sul pianeta Formula si scelgono, e un GP già cominciato tiene i suoi. */
+const laps = () => (import.meta.env.DEV && Number(new URLSearchParams(location.search).get('giri'))) || (onF1() ? (cupOn() && cup.giri) || giri : LAPS);
 if (import.meta.env.DEV) window.__race = () => ({ race, phase, players, series, cup, tuner, scene, season, clip });
 const forced = import.meta.env.DEV && new URLSearchParams(location.search).get('pista'), wantSky = import.meta.env.DEV && new URLSearchParams(location.search).get('meteo'); let lastSky = null; // il cielo dell'ultima gara sul pianeta Formula
 
@@ -79,6 +82,8 @@ const season = loadSeason(ls('sgomma.campionato')), saveSeason = () => ls('sgomm
 let given = null, penalty = null; // premi consegnati e penitenza di chi arriva ultimo al torneo
 let dares = new Map(), school = null, raceId = ''; const dared = new Map(); // sfide lampo, allenamento in corso, sfide già proposte
 let cup = null; // torneo in corso, o appena finito finché non parte un'altra gara
+let giri = GIRI.includes(Number(ls('sgomma.giri'))) ? Number(ls('sgomma.giri')) : LAPS, qualifica = ls('sgomma.qualifica') !== 'no', saved = readCups(ls('sgomma.gp')); // scelte del pianeta Formula; `saved`: i GP interrotti
+let grid = null; // la griglia in mostra dopo la qualifica: { rows, timer }
 let order = null; // pid nell'ordine d'arrivo: decide chi riposa se siete più di sedici
 // Sfida a Coppie: due squadre da due, scelte dal telefono e completate dal computer.
 const TEAM_COLORS = ['#ffd21f', '#3d8bff'];
@@ -100,6 +105,8 @@ function setLevel(n) { if (!free() || !LEVELS[n]) return; skill = n; ls('sgomma.
 function setBots(n) { if (!free() || !Number.isInteger(n) || n < 0 || n >= MAX_KARTS) return; bots = n; ls('sgomma.bot', String(n)); play('conferma', 'votato'); refresh(); }
 /** Quanti computer correranno davvero con `people` persone: a squadre si completa a numero pari, almeno due contro due; corona e patata vogliono almeno due kart. */
 const rivals = (people) => (pairs() ? Math.min(MAX_KARTS, Math.ceil(Math.max(4, people + bots) / 2) * 2) - people : Math.max(['corona', 'patata'].includes(modeNow()) ? 2 - people : 0, Math.min(bots, MAX_KARTS - people)));
+function setGiri(n) { if (!free() || cupOn() || !GIRI.includes(n)) return; giri = n; ls('sgomma.giri', String(n)); play('conferma', 'votato'); refresh(); }
+function setQuali(v) { if (!free() || cupOn()) return; qualifica = !!v; ls('sgomma.qualifica', v ? 'si' : 'no'); play('conferma', 'votato'); refresh(); }
 function setChaos(n) { if (!free()) return; chaos = n % CHAOS.length; ls('sgomma.caos', CHAOS[chaos]); play('conferma', 'votato'); refresh(); }
 /** Rimescola le squadre: due a caso da una parte, gli altri dall'altra. */
 function shuffle() { if (!free() || cupOn()) return; const ps = seated().filter((p) => p.on).sort(() => Math.random() - 0.5); ps.forEach((p, i) => { p.side = i % 2; }); newNames(); play('squadra', 'use'); refresh(); }
@@ -125,13 +132,20 @@ if (PUBLIC_URL) setTimeout(fetchAhead, 4000);
 /** Va al pianeta scelto da chi comanda; senza nome, a quello più votato. */
 function confirmPlanet(id = topPlanet()) { if (phase !== 'lobby' || stage !== 'pianeti' || !id) return; gp = { p: id, l: allMaps(planetById(id)) }; goStep('pronti'); }
 const choosing = () => phase === 'lobby' && stage === 'pronti' && !starting;
-function setMap(id) { if (!choosing() || !allMaps(planetById(gp.p)).includes(id)) return; gp.l = toggleMap(planetById(gp.p), gp.l, id); play('votato', 'use'); refresh(); }
+function setMap(id) { if (!choosing() || !allMaps(planetById(gp.p)).includes(id)) return; gp.mini = false; gp.l = toggleMap(planetById(gp.p), gp.l, id); play('votato', 'use'); refresh(); }
 /** Togliere tutte le mappe serve a chi ne vuole poche: poi si tocca solo quelle. */
-function setMaps(all) { if (!choosing()) return; gp.l = all ? allMaps(planetById(gp.p)) : []; play('conferma', 'votato'); refresh(); }
+function setMaps(all) { if (!choosing()) return; gp.mini = false; gp.l = all ? allMaps(planetById(gp.p)) : []; play('conferma', 'votato'); refresh(); }
+/** Mini mondiale: cinque piste pescate dal calendario. Un altro tocco ne pesca altre. */
+function setMini() { if (!choosing() || allMaps(planetById(gp.p)).length <= MINI) return; gp.l = miniMondiale(allMaps(planetById(gp.p)), gp.mini ? gp.l : []); gp.mini = true; play('conferma', 'votato'); refresh(); }
+/** Riprende un GP interrotto dalla gara a cui si era arrivati. */
+function resumeCup(id) {
+  const c = saved.find((x) => x.id === id); if (!c || phase !== 'lobby' || starting || !seated().some((p) => p.on)) return; if (mode !== 'gara') setMode('gara');
+  cup = wakeCup(c); startRace(true, cup.plan);
+}
 /** Il via: dalla pagina finale parte il GP; finito un GP si torna ai pianeti. */
 function go() {
   if (phase === 'end' && isGp() && !cupOn()) { demo(); return goStep('pianeti'); }
-  if (phase === 'lobby' && stage === 'pronti') return gp.l.length && startRace(true, { gp: true, p: gp.p, nome: `GP ${planetById(gp.p).nome}`, gare: gp.l.map((pista) => ({ pista, modo: 'gara' })) });
+  if (phase === 'lobby' && stage === 'pronti') return gp.l.length && startRace(true, { gp: true, p: gp.p, nome: gp.mini ? 'Mini mondiale' : `GP ${planetById(gp.p).nome}`, gare: gp.l.map((pista) => ({ pista, modo: 'gara' })) });
   if (phase === 'end' || stage === 'classica') startRace();
 }
 /** Chi ha votato ogni pianeta: { id: [piloti] }. */
@@ -159,7 +173,7 @@ function freeChar(want) {
 function seat(p) {
   const used = new Set(seated().map((q) => q.slot)), slot = Array.from({ length: MAX_KARTS }, (_, i) => i).find((s) => !used.has(s));
   if (slot === undefined) return;
-  p.char = freeChar(p.want); p.slot = slot; if (phase === 'lobby') play('entra', 'use'); p.wait = phase === 'count' || phase === 'race';
+  p.char = freeChar(p.want); p.slot = slot; if (phase === 'lobby') play('entra', 'use'); p.wait = phase === 'count' || phase === 'race' || phase === 'griglia';
 }
 /** Chi aspetta un posto, dal primo arrivato. */
 const queue = () => [...players.values()].filter((p) => p.slot === null && p.on).sort((a, b) => a.since - b.since);
@@ -182,7 +196,7 @@ function checkSilent() {
 }
 function sweep() {
   // A gara ferma chi se n'è andato libera il posto, e chi aspettava entra.
-  if (phase === 'count' || phase === 'race' || phase === 'replay') return;
+  if (phase === 'count' || phase === 'race' || phase === 'replay' || phase === 'griglia') return;
   for (const [pid, p] of players) if (!p.on && Date.now() - p.left > 12000) { p.direct?.close(); players.delete(pid); }
   for (const p of players.values()) if (p.slot === null && p.on) seat(p);
 }
@@ -224,7 +238,7 @@ function onPad(pid, d, near = null) {
     p.input = { s: Math.max(-STEER_MAX, Math.min(STEER_MAX, Number(d.s) || 0)), g: !!d.g, b: !!d.b, e: !!d.e };
   } else if (d?.t === 'vote' && trackById(d.k)) { p.vote = p.vote === d.k ? null : d.k; if (p.vote) play('votato', 'use'); refresh(); }
   else if (d?.t === 'stand') { if (stand && crowd().includes(p) && stand.vote(pid, d.k)) { play('voto', 'use'); tellPads(); } }
-  else if (d?.t === 'skip') skipFilm();
+  else if (d?.t === 'skip') { if (phase === 'griglia') toRace(); else skipFilm(); }
   else if (d?.t === 'planet' && planetById(d.k) && phase === 'lobby' && stage === 'pianeti') { p.planet = p.planet === d.k ? null : d.k; if (p.planet) play('votato', 'use'); refresh(); }
   else if (d?.t === 'ready' && phase === 'lobby' && stage === 'pronti' && p !== captain()) { p.ready = !p.ready; if (p.ready) play('votato', 'use'); refresh(); }
   else if (d?.t === 'kind' && p === captain()) choose(d.k);
@@ -237,6 +251,11 @@ function onPad(pid, d, near = null) {
   else if (d?.t === 'school' && p === captain()) startSchool();
   else if (d?.t === 'level' && p === captain()) setLevel(d.k);
   else if (d?.t === 'bots' && p === captain()) setBots(d.k);
+  else if (d?.t === 'giri' && p === captain()) setGiri(d.k);
+  else if (d?.t === 'quali' && p === captain()) setQuali(d.k);
+  else if (d?.t === 'mini' && p === captain()) setMini();
+  else if (d?.t === 'resume' && p === captain()) resumeCup(String(d.k));
+  else if (d?.t === 'gomma' && GOMME[d.k]) { p.gomma = d.k; play('votato', 'use'); refresh(); }
   else if (d?.t === 'caos' && p === captain()) setChaos(CHAOS[d.k] ? d.k : chaos + 1);
   else if (d?.t === 'prizes' && p === captain()) showPrizes();
   else if (d?.t === 'aid') { setAid(p, d.aid); refresh(); }
@@ -275,10 +294,10 @@ function tellPads() {
   const dyed = Object.fromEntries([...new Set([...taken, ...race.karts.map((k) => k.char)])].map((c) => [c, tones.get(c)]).filter(([c, t]) => t && t !== c)), others = (p) => seated().filter((q) => q !== p).map((q) => tones.get(q.char));
   for (const p of players.values()) {
     if (!p.on) continue;
-    const k = kartOf(p) ?? ((phase === 'end' || phase === 'replay') && !p.wait ? race.karts.find((x) => x.pid === p.pid) : null);
+    const k = kartOf(p) ?? ((phase === 'end' || phase === 'replay' || phase === 'griglia') && !p.wait ? race.karts.find((x) => x.pid === p.pid) : null);
     const msg = JSON.stringify({
-      t: 'st', dive: lobby && starting, step: lobby ? stage : null, crew: people, planets: planets && { ...planets, mine: p.planet ?? null }, gp: lobby && stage === 'pronti' ? gp : null, quota: limit, phase: phase === 'replay' ? 'race' : phase, film: phase === 'replay', live: seats.has(p) && phase === 'race' && !school ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0]) : null, stand: seats.has(p) ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: laps(), pure: !!k && race.pure, best: phase === 'end' && k?.tm ? { mine: k.tm.best.lap && lapTime(k.tm.best.lap), record: !!k.newBest, top: race.best.lap && { n: race.karts[race.best.lap.slot].name, t: lapTime(race.best.lap.t), me: race.best.lap.slot === k.slot } } : null, cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: pairs() ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, bots: open ? { n: rivals(here), most: MAX_KARTS - here } : null, next: next && { k: next.pista, m: next.modo }, left: clockLeft, score: race.ball && !open ? race.goals : null, camp: open ? standingOf(season, p.pid) : null, honors: phase === 'end' ? fresh.filter((t) => t.pid === p.pid).map((t) => t.nome) : [], clip: open && clip ? { id: clip.id, n: clip.n, type: clip.type } : null, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: race.ball ? null : track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next && !MODES[modeNow()].arena ? count : null, vote: p.vote ?? null,
-      you: p.slot === null ? null : { slot: k?.slot ?? -1, char: p.char, name: p.name, wait: p.wait && !k, team: pairs() ? side(p) : null, mate: k ? mateInfo(race.karts.find((o) => mates(o, k))) ?? null : null, pos: k?.place ?? 0, lap: k?.lap ?? 1, pts: race.limit && k ? Math.floor(k.pts) : null, crown: !!k && race.crown?.holder === k.slot, spud: !!k && !!race.spuds?.some((s) => s.holder === k.slot), item: k?.item ?? null, roll: (k?.roll ?? 0) > 0, dizzy: (k?.dizzy ?? 0) > 0, fin: k?.done ?? null },
+      t: 'st', dive: lobby && starting, step: lobby ? stage : null, crew: people, planets: planets && { ...planets, mine: p.planet ?? null }, gp: lobby && stage === 'pronti' ? gp : null, quota: limit, phase: phase === 'replay' || phase === 'griglia' ? 'race' : phase, film: phase === 'replay', saved: lobby && stage === 'scelta' && p === cap ? saved.map((c) => ({ id: c.id, n: c.plan.nome, r: c.race + 1, of: c.of })) : null, quali: !!k && race.quali ? { t: k.giro !== null ? lapTime(k.giro) : null, via: phase === 'griglia' } : null, fine: onF1() && (lobby || cupOn() || race.quali) ? { gomma: p.gomma ?? adatta(laps()), mia: !!p.gomma, giri: laps(), quali: qualifica } : null, live: seats.has(p) && phase === 'race' && !school && !race.quali ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0]) : null, stand: seats.has(p) && !race.quali ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: open || race.quali ? laps() : race.laps < 1e3 ? race.laps : laps(), pure: !!k && race.pure, best: phase === 'end' && k?.tm ? { mine: k.tm.best.lap && lapTime(k.tm.best.lap), record: !!k.newBest, top: race.best.lap && { n: race.karts[race.best.lap.slot].name, t: lapTime(race.best.lap.t), me: race.best.lap.slot === k.slot } } : null, cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: pairs() ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, bots: open ? { n: rivals(here), most: MAX_KARTS - here } : null, next: next && { k: next.pista, m: next.modo }, left: clockLeft, score: race.ball && !open ? race.goals : null, camp: open ? standingOf(season, p.pid) : null, honors: phase === 'end' ? fresh.filter((t) => t.pid === p.pid).map((t) => t.nome) : [], clip: open && clip ? { id: clip.id, n: clip.n, type: clip.type } : null, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: race.ball ? null : track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next && !MODES[modeNow()].arena ? count : null, vote: p.vote ?? null,
+      you: p.slot === null ? null : { slot: k?.slot ?? -1, char: p.char, name: p.name, wait: p.wait && !k, team: pairs() ? side(p) : null, mate: k ? mateInfo(race.karts.find((o) => mates(o, k))) ?? null : null, pos: k?.place ?? 0, lap: k?.lap ?? 1, pts: race.limit && k ? Math.floor(k.pts) : null, crown: !!k && race.crown?.holder === k.slot, spud: !!k && !!race.spuds?.some((s) => s.holder === k.slot), item: k?.item ?? null, roll: (k?.roll ?? 0) > 0, dizzy: (k?.dizzy ?? 0) > 0, fin: k?.done ?? null, box: !k?.gomma || race.quali ? null : k.box ? 'box' : k.gomma.vita < 0.3 && boxAperti(race, k) ? 'gomme' : null, pen: k?.pen || 0 },
     });
     if (msg !== p.last && link.send({ to: p.pid, d: JSON.parse(msg) })) p.last = msg;
   }
@@ -353,9 +372,9 @@ function space() {
 }
 
 function demo() {
-  setSolo(null); stopFilm(); tape = null; endCeremony(); school = null; stand = null; feud = null; dares.clear();
+  setSolo(null); setGhost(false); if (grid) { clearTimeout(grid.timer); grid = null; } $('griglia').hidden = true; stopFilm(); tape = null; endCeremony(); school = null; stand = null; feud = null; dares.clear();
   if (track.arena) track = home ?? trackOf(TRACK_IDS[0]); fresh = [];
-  phase = 'lobby'; given = penalty = null; shownRule = null; closeSheets(); results = null; evening = null; cup = null; winner = null; sides = null; stage = 'scelta'; hush(); song(null); opening(true);
+  phase = 'lobby'; given = penalty = null; shownRule = null; ruled.clear(); closeSheets(); results = null; evening = null; cup = null; winner = null; sides = null; stage = 'scelta'; hush(); song(null); opening(true);
   for (const p of players.values()) { p.wait = false; p.ready = false; p.planet = null; } macVote = null;
   gather(); setViews(); sweep(); refresh(); space();
 }
@@ -392,7 +411,7 @@ function goSchool() {
   track = trackOf('prato');
   race = makeRace(track, ps.map((p) => ({ char: p.char, name: p.name, human: true, aid: p.aid })), { laps: Infinity, caos: 1 });
   race.karts.forEach((k, i) => { k.pid = ps[i].pid; k.look = worn(k.char, ps[i].look); });
-  setSolo(null); tape = null; endCeremony(); stand = null; feud = null; school = makeSchool(race); phase = 'count'; lastCount = 4; hush(); opening(false); scene.setRace(race); setViews(); refresh(); wakeUi();
+  setSolo(null); setGhost(false); tape = null; endCeremony(); stand = null; feud = null; school = makeSchool(race); phase = 'count'; lastCount = 4; hush(); opening(false); scene.setRace(race); setViews(); refresh(); wakeUi();
 }
 
 let starting = false;
@@ -403,7 +422,7 @@ async function plunge(id) {
 }
 function startRace(asCup = false, plan = null) {
   if (starting || !free()) return; if (!seated().some((p) => p.on)) return refresh();
-  starting = true; closeSheets(); inTurn(async () => { await plunge(plan?.gare?.[0]?.pista); await curtain.close(); if (await worldsHere(plan)) await launch(asCup, plan); await curtain.open(); }).finally(() => { starting = false; if (phase === 'lobby') { spot = ''; space(); } });
+  starting = true; closeSheets(); inTurn(async () => { await plunge(plan?.gare?.[cupOn() ? cup.race : 0]?.pista); await curtain.close(); if (await worldsHere(plan)) await launch(asCup, plan); await curtain.open(); }).finally(() => { starting = false; if (phase === 'lobby') { cup = null; spot = ''; space(); refresh(); } });
 }
 /** Le mappe grandi di questa partita: se mancano si scaricano qui, al buio col tracciato. Senza rete non si parte, e si dice perché. */
 async function worldsHere(plan) {
@@ -423,7 +442,7 @@ async function launch(asCup, plan) {
   sweep(); rotate();
   const ps = seated().filter((p) => p.on);
   if (!ps.length) return refresh();
-  if (!cupOn()) cup = asCup ? newCup(plan) : null;
+  if (!cupOn()) { cup = asCup ? newCup(plan) : null; if (isGp()) Object.assign(cup, { id: randomCode(8), giri: laps(), quali: qualifica }); }
   endCeremony(); given = penalty = null;
   const now = modeNow(), set = planned();
   const line = pairs() ? teamsNow() : null;
@@ -437,18 +456,58 @@ async function launch(asCup, plan) {
   await scene.ready(track); if (!free()) return; // il mondo si costruisce dietro la bandiera, senza fermare sigla e telefoni
   for (const p of players.values()) p.vote = null;
   const rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id));
-  // Il computer parte davanti, le persone dietro: più sorpassi fin da subito.
-  dye(); const grid = [...rest.slice(0, rivals(ps.length)).map((c) => ({ char: c.id, name: c.name, human: false, team: line?.free.shift() })), ...ps.map((p) => ({ char: p.char, name: p.name, human: true, pid: p.pid, team: line?.teams.get(p.pid), aid: p.aid }))];
-  const pure = track.pure && now === 'gara', kind = pure ? 'formula' : now, fresh = kind !== 'gara' && kind !== shownRule; shownRule = kind; ruleCard();
-  race = makeRace(track, grid, { laps: laps(), mode: now, caos: chaos, level: skill, intro: fresh ? 3 : 0, ...modeData });
-  if (race.pure) { const W = recipeOf(track); race.sky = lastSky = SKIES[wantSky] ? wantSky : pickSky(track.base, { night: !!W.night, late: W.sky.halo === '#ffa860' }, lastSky); }
-  race.karts.forEach((k, i) => { k.pid = grid[i].pid ?? null; k.look = worn(k.char, players.get(k.pid)?.look ?? randomLook()); if (k.pid) knowBest(k, bestTimes(season, track.id, k.name)); });
-  school = null; raceId = randomCode(12); stood = new Map(); tape = makeReplay(race); stand = race.pure ? null : makeStand(standEvents, bestow); // sul pianeta Formula nessun regalo dalla tribuna
-  feud = line ? null : hottest(duels, ps.map((p) => p.pid));
+  // Il computer parte davanti, le persone dietro: più sorpassi fin da subito. Con la qualifica, invece, decide il cronometro.
+  dye(); const line0 = [...rest.slice(0, rivals(ps.length)).map((c) => ({ char: c.id, name: c.name, human: false, team: line?.free.shift() })), ...ps.map((p) => ({ char: p.char, name: p.name, human: true, pid: p.pid, team: line?.teams.get(p.pid), aid: p.aid }))];
+  const pure = track.pure && now === 'gara', quali = pure && (cup?.quali ?? qualifica) && line0.length > 1, kind = quali ? 'qualifica' : pure ? 'formula' : now, fresh = pure ? !ruled.has(kind) : kind !== 'gara' && kind !== shownRule; if (pure) ruled.add(kind); shownRule = kind; ruleCard();
+  if (pure) { const W = recipeOf(track); lastSky = SKIES[wantSky] ? wantSky : pickSky(track.base, { night: !!W.night, late: W.sky.halo === '#ffa860' }, lastSky); }
+  school = null; raceId = randomCode(12); stood = new Map(); results = null; evening = null; winner = null; sides = line && names;
+  feud = line || quali ? null : hottest(duels, ps.map((p) => p.pid));
+  field(line0, { now, quali, intro: fresh ? 3 : 0 });
+  dares = quali ? new Map() : dareUp(ps, line, now);
+  hush(); tuner.restart(); opening(false); song(track.base); setViews(); refresh(); wakeUi();
+}
+const ruled = new Set(); // le regole già spiegate a questa serata
+/** Schiera i kart di `line`, già in ordine di griglia: per la gara, o per la sua qualifica. */
+function field(line, { now = 'gara', quali = false, intro = 0 } = {}) {
+  const human = line.filter((e) => e.human); for (const e of human) { const p = players.get(e.pid); if (track.pure && p) e.gomma = p.gomma ?? adatta(laps()); }
+  race = makeRace(track, line, { laps: quali ? 1 : laps(), mode: now, caos: chaos, level: skill, intro, quali, sky: track.pure ? lastSky : null, ...modeData });
+  race.karts.forEach((k, i) => { k.pid = line[i].pid ?? null; const p = players.get(k.pid); k.look = worn(k.char, p?.look ?? looks.get(k.char) ?? randomLook()); if (!k.pid) looks.set(k.char, k.look); if (k.human && !p?.on) k.auto = true; if (k.pid) knowBest(k, bestTimes(season, track.id, k.name)); });
+  tape = quali ? null : makeReplay(race); stand = race.pure ? null : makeStand(standEvents, bestow); // sul pianeta Formula nessun regalo dalla tribuna
+  phase = 'count'; lastCount = 4; scene.setRace(race); setGhost(false); setSolo(!race.pure && now === 'gara' && human.length === 1 && laps() === LAPS ? race.karts.find((k) => k.human) : null); if (race.pure) setGhost(true); // prima si toglie, poi si mette: il kart trasparente è uno solo
+}
+const looks = new Map(); // i vestiti pescati per i computer: gli stessi in qualifica e in gara
+function dareUp(ps, line, now) {
   const table = ranking(series).map((r) => r.pid).filter((id) => ps.some((p) => p.pid === id)), level = (id) => (table.length < 2 || !table.includes(id) ? 0.5 : 1 - table.indexOf(id) / (table.length - 1));
-  dares = pickDares({ people: ps.map((p) => ({ pid: p.pid, char: p.char, level: level(p.pid) })), teams: line ? [0, 1].map((t) => ps.filter((p) => line.teams.get(p.pid) === t).map((p) => p.pid)).filter((t) => t.length === 2) : [], lists, night, used: dared, track, mode: now });
-  results = null; evening = null; winner = null; sides = line && names; phase = 'count'; lastCount = 4;
-  hush(); tuner.restart(); opening(false); song(track.base); scene.setRace(race); setSolo(now === 'gara' && ps.length === 1 && laps() === LAPS ? race.karts.find((k) => k.human) : null); setViews(); refresh(); wakeUi();
+  return pickDares({ people: ps.map((p) => ({ pid: p.pid, char: p.char, level: level(p.pid) })), teams: line ? [0, 1].map((t) => ps.filter((p) => line.teams.get(p.pid) === t).map((p) => p.pid)).filter((t) => t.length === 2) : [], lists, night, used: dared, track, mode: now });
+}
+/** Finita la qualifica: la griglia sullo schermo, poi la gara vera con i kart in quell'ordine. */
+function showGrid() {
+  const rows = griglia(race); phase = 'griglia'; hush(); grid = { rows, timer: setTimeout(toRace, 7500) }; saveSeason(); $('big').classList.remove('pop'); $('big').textContent = '';
+  paintGrid($('griglia'), rows, { shade, lapTime, track: track.name, laps: laps() }); $('griglia').hidden = false; kick($('griglia'), 'in'); play('premio', 'primo'); say('pole', rows[0].name, 1e6); refresh();
+}
+function toRace() {
+  if (phase !== 'griglia' || !grid || starting) return; clearTimeout(grid.timer); const { rows } = grid; grid = null; starting = true;
+  inTurn(async () => {
+    await curtain.close(track.name, isGp() ? `${cup.plan.nome}: gara ${cup.race + 1} di ${cup.of}` : 'Si corre'); if (phase !== 'griglia') return curtain.open(0); $('griglia').hidden = true;
+    const ps = rows.filter((r) => r.human && players.get(r.pid)?.on).map((r) => players.get(r.pid)); if (!ps.length) { demo(); return curtain.open(); }
+    for (const p of ps) p.input = { s: 0, g: false, b: false };
+    const kind = 'formula', fresh = !ruled.has(kind); ruled.add(kind); shownRule = kind; ruleCard(); feud = hottest(duels, ps.map((p) => p.pid));
+    field(rows.map(({ char, name, human, pid }) => ({ char, name, human, pid, aid: players.get(pid)?.aid })), { intro: fresh ? 3 : 0 }); dares = dareUp(ps, null, 'gara');
+    hush(); setViews(); refresh(); wakeUi(); await curtain.open(300);
+  }).finally(() => { starting = false; });
+}
+/** Il fantasma del pianeta Formula: il giro più veloce mai fatto su questa pista, che riparte a ogni passaggio sul traguardo. */
+let ghost = null;
+function setGhost(on) {
+  if (!on) { if (ghost) scene.setPhantom(null); ghost = null; return; }
+  const key = `sgomma.giro.${track.id}`, old = readRecord(ls(key)); ghost = { key, old, trail: old && makeTrail(old.data), recs: new Map(race.karts.filter((k) => k.human).map((k) => [k.slot, makeRecorder(k)])), told: false }; scene.setPhantom(old && { char: charById(old.char)?.id ?? 'volpe', look: cleanLook(old.look) });
+}
+/** Di chi segue il cronometro: chi corre da solo, o in qualifica la prima persona in pista. In gara in tanti il fantasma non c'è: confonderebbe. */
+const haunted = () => { const hs = race.karts.filter((k) => k.human && !k.auto && k.done === null); return race.karts.filter((k) => k.human).length === 1 || race.quali ? hs.sort((a, b) => b.dist - a.dist)[0] : null; };
+/** A fine giro: se è il più veloce di sempre diventa il fantasma nuovo. */
+function keepGhost(e, k) {
+  if (!ghost) return; const rec = ghost.recs.get(k.slot); if (!rec) return; ghost.recs.set(k.slot, makeRecorder(k)); if (e.dirty || k.auto || (ghost.old && e.t >= ghost.old.t)) return;
+  const data = rec.pack(); if (data.length < 400) return; const first = !ghost.old; ghost.old = { t: e.t, name: k.name, char: k.char, look: k.look, data }; ghost.trail = makeTrail(data); ls(ghost.key, JSON.stringify(ghost.old)); scene.setPhantom({ char: k.char, look: k.look }); if (!first) note(k, 'Battuto il fantasma!', 2);
 }
 /** Chi corre da solo ha accanto il suo giro migliore su questa pista. */
 function setSolo(k) {
@@ -474,7 +533,7 @@ const filmer = makeFilmer($('game'), tap); let clip = null; // il video dell'ult
 function stopFilm() { if (!film) return; filmer.stop().then((v) => { if (!v) return; clip = { ...v, id: randomCode(8), n: pieces(v.bytes) }; refresh(); }).catch(() => {}); film.stop(); film = null; document.body.classList.remove('film'); $('film').hidden = true; }
 const skipFilm = () => { if (phase === 'replay') { stopFilm(); endRace(); } };
 function endRace() {
-  const gain = closeSolo(); phase = 'end'; hush(); song(null); $('big').classList.remove('pop'); $('big').textContent = '';
+  const gain = closeSolo(); setGhost(false); phase = 'end'; hush(); song(null); $('big').classList.remove('pop'); $('big').textContent = '';
   for (const k of race.karts) { if (race.ball) closeStats(k, null, k.team === race.win, k.team === race.win); else closeStats(k, track.base); }
   addStats(night, race.karts.filter((k) => k.human && k.pid));
   const rows = addRace(series, standings(race).map((k) => ({ pid: k.pid, slot: k.slot, char: k.char, name: k.name, done: k.done, human: k.human }))); checkDares(dares, race.karts, night, true);
@@ -482,7 +541,7 @@ function endRace() {
   if (!sides) addDuels(duels, rows.filter((r) => r.pid).map((r) => r.pid)); stand = null;
   for (const [pid, n] of stood) { const p = players.get(pid); if (p) addVotes(night, pid, p.name, p.char ?? freeChar(p.want), n); }
   saveSeries();
-  if (cup) addCupRace(cup, rows);
+  if (cup) { addCupRace(cup, rows); if (race.pure) addScuderie(cup, rows.map((r) => ({ team: scuderiaDi(tones.get(r.char))?.id, done: r.done, human: r.human }))); if (isGp()) { saved = keepCup(saved, cup); ls('sgomma.gp', JSON.stringify(saved)); } }
   const board = cup ? ranking(cup.scores) : ranking(series), won = cup && cupDone(cup);
   const allPairs = cup && (!cup.plan || cup.plan.gare.every((g) => TEAMS.has(g.modo)));
   const duel = sides && (race.ball ? { pts: race.goals, win: race.win } : teamPoints(rows.map((r) => ({ ...r, team: race.karts[r.slot].team })), true)), total = duel && allPairs && addTeamRace(cup, duel), shown = total ?? duel;
@@ -494,12 +553,13 @@ function endRace() {
   seasonNews(rows, won ? board[0].pid ?? null : null);
   order = (won ? board : rows).map((r) => r.pid).filter((id) => players.has(id));
   evening = board.slice(0, 16).map(({ name, char, pts, wins }) => ({ name, char, pts, wins }));
-  results = rows.map((k) => ({ dare: !!dares.get(k.pid)?.done, slot: k.slot, char: k.char, name: k.name, cpu: !k.human, team: race.karts[k.slot].team, pts: duel && !k.human ? POINTS[rows.indexOf(k)] : k.pts, time: race.limit ? scored(k) : k.done === null ? (k.human ? 'Non arrivato' : '') : clock(k.done) }));
+  results = rows.map((k) => ({ dare: !!dares.get(k.pid)?.done, slot: k.slot, char: k.char, name: k.name, cpu: !k.human, team: race.karts[k.slot].team, pts: duel && !k.human ? POINTS[rows.indexOf(k)] : k.pts, time: race.limit ? scored(k) : k.done === null ? (k.human ? 'Non arrivato' : '') : `${clock(k.done)}${race.karts[k.slot].pen ? ` (+${race.karts[k.slot].pen} s)` : ''}` }));
   $('endTitle').textContent = won && total ? `Coppa: ${sides[winner]}!` : won ? `Coppa a ${board[0].name}!` : duel && !cup ? `Vince la squadra ${sides[winner]}!` : cup ? `${isGp() ? cup.plan.nome : 'Torneo'}: gara ${cup.race} di ${cup.of}` : gain !== null ? (gain ? `Record! -${gain.toFixed(2).replace('.', ',')} s` : 'Primo record!') : 'Arrivo!';
   if (gain !== null) { play('record', 'primo'); setTimeout(() => phase === 'end' && say('record', results.find((r) => !r.cpu)?.name ?? '', 2e6), 400); }
   { const q = race.best?.lap, ever = race.pure && fastestEver(season, track.id); $('fastest').hidden = !q; if (q) { const who = race.karts[q.slot]; $('fastest').innerHTML = '<span><b>Giro veloce</b><em></em><i></i></span><span><b>Record del circuito</b><em></em><i></i></span>'; const [a, b] = $('fastest').children; a.children[1].textContent = who.name; a.children[2].textContent = lapTime(q.t); b.hidden = !ever; if (ever) { b.children[1].textContent = ever.name; b.children[2].textContent = lapTime(ever.lap); } } }
   $('rankTitle').textContent = isGp() ? cup.plan.nome : cup ? 'Il torneo' : 'La serata'; $('boards').hidden = won; $('podium').hidden = !won;
   $('endTitle').classList.toggle('long', $('endTitle').textContent.length > 20);
+  { const all = cup && race.pure ? classificaScuderie(cup) : []; $('scuderie').hidden = !all.length; $('scuderie').classList.toggle('fine', !!won); $('scuderieTitle').textContent = won && all[0] ? `Scuderia campione: ${SCUDERIE.find((t) => t.id === all[0].id).nome}` : 'Scuderie'; paintScuderie($('scuderieList'), all, won ? 3 : rows.length > 12 ? 4 : 6); if (won) $('podium').after($('scuderie')); else $('boards').append($('scuderie')); }
   $('teamEnd').hidden = !duel; if (duel) $('teamEnd').innerHTML = teamLine(shown.pts, total ? (won ? 'Torneo' : 'Totale') : race.byPress ? 'Decide chi ha attaccato di più' : '');
   $('penalty').hidden = !won || !penalty; $('penalty').textContent = penalty ? `Penitenza per ${penalty.name}: ${penalty.text}` : '';
   $('boards').classList.toggle('many', Math.max(rows.length, evening.length) > 5); $('boards').classList.toggle('crowd', Math.max(rows.length, evening.length) > 8); $('boards').classList.toggle('horde', Math.max(rows.length, evening.length) > 12);
@@ -573,7 +633,7 @@ function setViews() {
     const left = cols * rows - hs.length; if (left) { const i = hs.length; views.push({ slot: null, x: (i % cols) / cols, y: Math.floor(i / cols) / rows, w: left / cols, h: 1 / rows }); }
   }
   document.body.classList.toggle('splitview', !free() && hs.length > 1); document.body.classList.toggle('two', hs.length === 2); document.body.classList.toggle('pitch', !!race.ball); document.body.classList.toggle('mosaic', !free() && hs.length > 4); document.body.style.setProperty('--line', `${100 / gridOf(hs.length)[1]}%`);
-  const top = !free() && (!!sides || race.mode !== 'gara'); document.body.classList.toggle('pairs', top); $('teamHud').hidden = !top; $('teamHud').className = race.mode; teamShown = '';
+  const top = !free() && (!!sides || race.mode !== 'gara'); document.body.classList.toggle('quali', !!race.quali && !free()); document.body.classList.toggle('pairs', top); $('teamHud').hidden = !top; $('teamHud').className = race.mode; teamShown = '';
   huds = [];
   $('huds').replaceChildren();
   for (const v of views) {
@@ -583,9 +643,9 @@ function setViews() {
     el.style.cssText = `left:${v.x * 100}%;top:${v.y * 100}%;width:${v.w * 100 / small}%;height:${v.h * 100 / small}%;transform:scale(${small});transform-origin:0 0;--c:${k.team === null ? shade(k.char).color : TEAM_COLORS[k.team]};border-width:${v.y > 0 ? 3 : 0}px ${v.x + v.w < 0.99 ? 3 : 0}px ${v.y + v.h < 0.99 ? 3 : 0}px ${v.x > 0 ? 3 : 0}px`;
     el.style.setProperty('--p', shade(k.char).color); el.style.setProperty('--px', `${1 / small}px`); el.innerHTML = `<div class="paint" hidden>${SPLATS}</div><div class="who">${FACES[k.char]}<span></span></div><div class="slot" hidden></div><div class="lap"><span></span><u></u></div><div class="gap"></div><div class="pos"></div><div class="aim"><svg viewBox="0 0 64 64"><path d="M40 8L14 32l26 24V42h14V22H40z" fill="#ffd21f" stroke="#16181d" stroke-width="6" stroke-linejoin="round"/></svg><i></i></div><div class="alert" hidden></div><div class="msg"></div><div class="task" hidden></div>`;
     if (k.team !== null) el.querySelector('.who').insertAdjacentHTML('beforeend', badge(k.team));
-    if (race.pure) { el.classList.add('pure'); el.querySelector('.lap').insertAdjacentHTML('beforeend', '<b></b><div class="sett"><i></i><i></i><i></i></div>'); el.insertAdjacentHTML('beforeend', '<div class="tempo" hidden><b></b><span></span><em></em></div><div class="ers"><div class="leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b class="gear">N</b><b class="kmh"><s>0</s>km/h</b><b class="name">Boost</b><div class="cell"><i></i><u></u></div><span></span></div>'); }
+    if (race.pure) { el.classList.add('pure'); el.querySelector('.lap').insertAdjacentHTML('beforeend', `<b></b><div class="sett"><i></i><i></i><i></i></div>${race.quali ? '' : GOMMA}`); el.insertAdjacentHTML('beforeend', '<div class="tempo" hidden><b></b><span></span><em></em></div><div class="ers"><div class="leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b class="gear">N</b><b class="kmh"><s>0</s>km/h</b><b class="name">Boost</b><div class="cell"><i></i><u></u></div><span></span></div>'); }
     el.querySelector('.who span').textContent = k.name; $('huds').append(el);
-    huds.push({ k, el, gap: el.querySelector('.gap'), alert: el.querySelector('.alert'), aim: el.querySelector('.aim'), slot: el.querySelector('.slot'), lap: el.querySelector('.lap'), pos: el.querySelector('.pos'), msg: el.querySelector('.msg'), task: el.querySelector('.task'), paint: el.querySelector('.paint'), now: el.querySelector('.lap b'), sett: el.querySelector('.sett'), tempo: el.querySelector('.tempo'), ers: el.querySelector('.ers'), seen: {} });
+    huds.push({ k, el, gap: el.querySelector('.gap'), alert: el.querySelector('.alert'), aim: el.querySelector('.aim'), slot: el.querySelector('.slot'), lap: el.querySelector('.lap'), pos: el.querySelector('.pos'), msg: el.querySelector('.msg'), task: el.querySelector('.task'), paint: el.querySelector('.paint'), now: el.querySelector('.lap b'), sett: el.querySelector('.sett'), gomma: el.querySelector('.gomma'), tempo: el.querySelector('.tempo'), ers: el.querySelector('.ers'), seen: {} });
   }
   const m = $('map'), alone = hs.length === 1; m.hidden = phase === 'lobby'; m.classList.toggle('alone', alone && !race.ball); $('order').hidden = !alone || phase === 'lobby' || phase === 'end' || !!race.ball || !!school; $('order').replaceChildren(...($('order').hidden ? [] : race.karts.map((k) => { const li = document.createElement('li'); li.style.setProperty('--c', shade(k.char).color); li.innerHTML = '<span></span><em></em>'; li.firstChild.textContent = k.name; li.classList.toggle('me', k.human); return li; }))); orderAt = 0; $('order').style.setProperty('--rows', race.karts.length); $('order').dataset.t = track.name;
   m.style.cssText = alone ? (race.ball ? 'right:18px;bottom:54px' : '') : hs.length === 2 ? 'left:50%;bottom:12px;transform:translateX(-50%)' : hs.length <= 4 ? 'left:50%;top:50%;transform:translate(-50%,-50%)' : `left:${{ 3: 66.67, 4: 50 }[gridOf(hs.length)[0]]}%;top:${{ 2: 50, 3: 66.67, 4: 50 }[gridOf(hs.length)[1]]}%;transform-origin:100% 50%;transform:translate(-101%,-50%) scale(${hs.length <= 6 ? 0.8 : hs.length <= 12 ? 0.62 : 0.5})`; // a sinistra dell'incrocio: a destra ci sono nomi e posizioni
@@ -594,7 +654,7 @@ let teamShown = '', orderAt = 0;
 /** Chi corre da solo ha accanto l'ordine d'arrivo: al massimo otto righe, la sua compresa. */
 function drawOrder(line) {
   const box = $('order'), now = performance.now(); if (box.hidden || now < orderAt) return; orderAt = now + 350; const me = line.findIndex((k) => k.human), from = Math.max(0, Math.min(line.length - 8, me - 5)), first = line[0];
-  line.forEach((k, i) => { const li = box.children[k.slot], t = Math.max(0, first.dist - k.dist) / Math.max(12, k.v); li.style.transform = `translateY(${(i - from) * 2.3}rem)`; li.style.opacity = i < from || i >= from + 8 ? 0 : 1; li.classList.toggle('viola', race.pure && race.best.lap?.slot === k.slot); li.dataset.p = i + 1; li.lastChild.textContent = !i || race.limit || phase !== 'race' || k.done !== null ? '' : `+${t < 99 ? t.toFixed(1).replace('.', ',') : '99'}`; });
+  line.forEach((k, i) => { const li = box.children[k.slot], t = Math.max(0, first.dist - k.dist) / Math.max(12, k.v); li.style.transform = `translateY(${(i - from) * 2.3}rem)`; li.style.opacity = i < from || i >= from + 8 ? 0 : 1; li.classList.toggle('viola', race.pure && race.best.lap?.slot === k.slot); li.dataset.p = i + 1; li.lastChild.textContent = race.quali ? (k.giro === null ? '' : lapTime(k.giro).slice(0, -1)) : k.box ? 'Box' : !i || race.limit || phase !== 'race' || k.done !== null ? '' : `+${t < 99 ? t.toFixed(1).replace('.', ',') : '99'}`; });
 }
 const mmss = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 /** La riga in alto al centro: squadre, punti e tempo, oppure la mini-regola in corso. */
@@ -634,14 +694,15 @@ function drawHud() {
   for (const h of huds) {
     const { k } = h, now = performance.now();
     setText(h, 'pos', k.place, (v) => { const was = h.place; h.place = v; h.pos.innerHTML = race.pure ? `<b><small>P</small>${v}</b>` : `<b>${v}<small>º</small></b>`; h.pos.classList.toggle('first', v === 1); if (was && phase === 'race') kick(h.pos, v < was ? 'up' : 'down', ['up', 'down']); });
-    setText(h, 'lap', school ? `Passo ${lesson(k.slot).n}/${STEPS.length}` : race.ball ? `${k.pts} gol` : race.limit ? `${Math.floor(k.pts)} ${race.mode === 'corona' ? 's' : Math.floor(k.pts) === 1 ? 'punto' : 'punti'}` : `Giro ${k.lap}/${race.laps}`, (v) => { h.lap.firstChild.textContent = v; kick(h.lap, 'bump'); });
+    setText(h, 'lap', school ? `Passo ${lesson(k.slot).n}/${STEPS.length}` : race.ball ? `${k.pts} gol` : race.limit ? `${Math.floor(k.pts)} ${race.mode === 'corona' ? 's' : Math.floor(k.pts) === 1 ? 'punto' : 'punti'}` : race.quali ? 'Qualifica' : `Giro ${k.lap}/${race.laps}`, (v) => { h.lap.firstChild.textContent = v; kick(h.lap, 'bump'); });
     setText(h, 'way', race.limit || school ? 0 : k.done !== null ? 1 : Math.round((((k.dist % track.length) + track.length) % track.length) / track.length * 80) / 80, (v) => { h.lap.children[1].style.transform = `scaleX(${v})`; }); if (race.pure) drawPure(h, k);
     setText(h, 'item', k.item, (v) => { if (v) h.slot.innerHTML = `${ITEMS[v].svg}<small>${ITEMS[v].name}</small>`; h.slot.hidden = !v; });
     setText(h, 'roll', k.roll > 0, (v) => { h.slot.classList.toggle('roll', v); h.slot.classList.toggle('ready', !v && !!k.item); });
     setText(h, 'fast', k.boost > 0, (v) => { h.el.classList.toggle('fast', v); });
     setText(h, 'trouble', k.dizzy > 0 ? 'dizzy' : k.glued > 0 ? 'glued' : '', (v) => { h.el.classList.toggle('dizzy', v === 'dizzy'); h.el.classList.toggle('glued', v === 'glued'); });
     // Distacco da chi precede: si aggiorna con calma, altrimenti i decimi ballano.
-    if (now > (h.gapAt ?? 0)) { h.gapAt = now + 400; const o = line[line.indexOf(k) - 1], t = o && (o.dist - k.dist) / Math.max(12, k.v); setText(h, 'gap', phase === 'race' && race.ball && k.done === null ? `Pallone a ${Math.round(Math.hypot(race.ball.x - k.x, race.ball.z - k.z) / 5) * 5} m` : phase === 'race' && race.crown && k.done === null ? crownInfo(k) : phase === 'race' && race.spuds && k.done === null ? spudInfo(k) : phase === 'race' && !race.limit && k.done === null && o && o.done === null ? `${o.name} a ${t < 9.95 ? t.toFixed(1).replace('.', ',') : Math.round(t)} s` : '', (v) => { h.gap.textContent = v; }); }
+    if (race.pure && !school) { if (now > (h.gapAt ?? 0)) { h.gapAt = now + 400; const l = phase === 'race' && k.done === null && !race.quali && race.time > 3 ? distacchi(line, k) : []; setText(h, 'gap', JSON.stringify([l, k.done === null ? k.pen : 0]), () => paintGaps(h.gap, l, k.done === null ? k.pen : 0)); } }
+    else if (now > (h.gapAt ?? 0)) { h.gapAt = now + 400; const o = line[line.indexOf(k) - 1], t = o && (o.dist - k.dist) / Math.max(12, k.v); setText(h, 'gap', phase === 'race' && race.ball && k.done === null ? `Pallone a ${Math.round(Math.hypot(race.ball.x - k.x, race.ball.z - k.z) / 5) * 5} m` : phase === 'race' && race.crown && k.done === null ? crownInfo(k) : phase === 'race' && race.spuds && k.done === null ? spudInfo(k) : phase === 'race' && !race.limit && k.done === null && o && o.done === null ? `${o.name} a ${t < 9.95 ? t.toFixed(1).replace('.', ',') : Math.round(t)} s` : '', (v) => { h.gap.textContent = v; }); }
     // Il pallone è fuori dalla vista: una freccia dice da che parte girarsi.
     if (race.ball) { const q = Math.atan2(race.ball.x - k.x, race.ball.z - k.z) - (scene.cam(huds.indexOf(h)).yaw ?? 0), off = Math.atan2(Math.sin(q), Math.cos(q)), far = Math.abs(off), eye = scene.cam(huds.indexOf(h)), half = Math.atan(Math.tan((eye.fov * Math.PI) / 360) * eye.aspect); setText(h, 'aim', k.done !== null || phase !== 'race' || far < half * (h.seen.aim ? 0.82 : 0.98) ? '' : far > 2.5 ? 'down' : off > 0 ? 'left' : 'right', (v) => { h.aim.className = `aim ${v}`; }); }
     const danger = k.done === null && threat(race, k), side = danger ? { '-1': '◀ Razzo!', 0: '▼ Razzo!', 1: 'Razzo! ▶' }[danger.side] : '';
@@ -651,15 +712,17 @@ function drawHud() {
     setText(h, 'task', task, (v) => { h.task.hidden = !v; h.task.textContent = v; h.task.classList.toggle('ok', l ? l.ok : !!d?.done); h.task.classList.toggle('dare', !l && !d?.done); });
     setText(h, 'paint', k.paint > 0, (v) => { h.paint.hidden = !v; });
     if (k.paint > 0) h.paint.style.opacity = Math.min(0.85, k.paint / 1.4);
-    setText(h, 'msg', school && k.done !== null ? 'Allenamento finito!' : k.done !== null ? (race.ball ? (k.team === race.win ? 'Vittoria!' : 'Partita finita') : race.limit ? 'Tempo scaduto!' : 'Traguardo!') : k.auto ? 'Guida il computer' : phase === 'count' ? '' : k.noteUntil > race.time ? k.note : k.wrong > 0.7 && !race.crown ? 'Contromano!' : k.dizzy > 0 ? 'Sterzo al contrario!' : k.small > 0 ? 'Rimpicciolito!' : k.lapMsg > 0 && !race.limit ? (k.lap === race.laps ? 'Ultimo giro!' : race.pure ? '' : `Giro ${k.lap}`) : '', (v) => { h.msg.textContent = v; h.msg.dataset.k = /Contromano|Rimpicc|contrario|Boom|Colpit|Persa|-\d/i.test(v) ? 'bad' : phase === 'count' ? 'name' : 'good'; if (v) kick(h.msg, 'in'); });
+    setText(h, 'msg', school && k.done !== null ? 'Allenamento finito!' : k.done !== null ? (race.ball ? (k.team === race.win ? 'Vittoria!' : 'Partita finita') : race.limit ? 'Tempo scaduto!' : race.quali ? (k.giro === null ? '' : `${lapTime(k.giro)}: ${k.place}º`) : 'Traguardo!') : k.auto ? 'Guida il computer' : phase === 'count' ? (race.pure && k.teso && race.time < 0 && race.time > -3.5 ? 'Lascia il Boost: si preme quando si spengono le luci' : '') : k.box ? (k.box.fase === 'fermo' ? `Cambio gomme ${Math.max(0, k.box.t).toFixed(1).replace('.', ',')}` : k.box.fase === 'entra' ? 'Ai box' : k.gomma.vita > 0.98 ? `Gomme ${GOMME[k.gomma.k].nome.toLowerCase()} nuove` : '') : k.noteUntil > race.time ? k.note : verso(k) ? verso(k) : k.wrong > 0.7 && !race.crown ? 'Contromano!' : k.dizzy > 0 ? 'Sterzo al contrario!' : k.small > 0 ? 'Rimpicciolito!' : k.lapMsg > 0 && !race.limit ? (k.lap === race.laps ? 'Ultimo giro!' : race.pure ? '' : `Giro ${k.lap}`) : '', (v) => { h.msg.textContent = v; h.msg.dataset.k = /Contromano|Rimpicc|contrario|Boom|Colpit|Persa|Penalità|Taglio|anticipata|Lascia|-\d/i.test(v) ? 'bad' : phase === 'count' ? 'name' : 'good'; if (v && !(v.startsWith('Cambio gomme') && h.msg.dataset.v)) kick(h.msg, 'in'); h.msg.dataset.v = v.startsWith('Cambio gomme') ? '1' : ''; });
   }
 }
 
+/** Chi ha le gomme finite lo legge prima del rettilineo dei box, con la freccia dalla parte giusta. */
+const verso = (k) => { if (!race.pure || race.quali || k.gomma.vita > 0.35 || !boxAperti(race, k)) return ''; const L = track.length, q = k.dist - Math.round(k.dist / L) * L; return q > BOX.from - 210 && q < BOX.to ? (track.box > 0 ? 'Box: esci a destra ▶' : '◀ Box: esci a sinistra') : ''; };
 /** Tempi del pianeta Formula: 47,832 oppure 1:02,345. */
 const lapTime = (t) => { const ms = Math.round(t * 1000), m = Math.floor(ms / 60000), s = ((ms - m * 60000) / 1000).toFixed(3).replace('.', ','); return m ? `${m}:${s.padStart(6, '0')}` : s; };
 const plusMinus = (d) => (d === null || d === undefined ? '' : `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(3).replace('.', ',')}`);
 /** Il cartello con la regola, prima del via: sul pianeta Formula spiega il boost. */
-function ruleCard() { const m = MODES[modeNow()], pure = shownRule === 'formula'; $('ruleName').textContent = pure ? 'Conta solo la guida' : m.name; $('ruleText').textContent = pure ? 'Tieni premuto Boost sul telefono nei rettilinei: 5 secondi, a pezzi o tutti insieme. In curva si ricarica.' : m.brief; }
+function ruleCard() { const m = MODES[modeNow()], [name, text] = { formula: ['Conta solo la guida', 'Premi Boost appena si spengono le luci: chi è pronto scatta meglio. Poi usalo nei rettilinei, in curva si ricarica.'], qualifica: ['Qualifica', 'Un giro lanciato, senza scontri: chi è più veloce parte davanti.'] }[shownRule] ?? [m.name, m.brief]; $('ruleName').textContent = name; $('ruleText').textContent = text; }
 /** Fine di un settore o di un giro: cartello nella schermata di chi lo ha fatto, viola a tutti per il giro più veloce, record personali da ricordare. */
 /** Il primo che passa è per forza il più veloce: se per lui è un record personale il cartello lo dice col verde. */
 const toneOf = (e) => (e.first && e.record ? 'verde' : e.tone);
@@ -668,6 +731,7 @@ function timing(e, k) {
   if (!lap && e.j === 2) k.lastSector = { title, e }; // il terzo settore arriva insieme al giro: si dicono in un cartello solo
   else { const big = top || e.record, s3 = lap ? k.lastSector : null, also = s3 && !big && (s3.e.record || (s3.e.top && !s3.e.first)); k.chip = { title: also ? s3.title : title, t: lapTime(also ? s3.e.t : e.t), d: plusMinus(also ? s3.e.delta : e.delta), tone: toneOf(also ? s3.e : e), until: race.time + (big || also ? 3.4 : 2.2), big: big || also, n: ++chips }; if (k.human && k.chip.big) { fx(k.slot, k.chip.tone); const p = players.get(k.pid), m = { t: 'tempo', x: k.chip.title, v: k.chip.t, c: k.chip.tone, n: ++told }; if (p?.on) { p.direct?.send(m); link.send({ to: k.pid, d: m }); } } }
   if (lap && top) { say('giroveloce', k.name, race.time); for (const o of race.karts) if (o !== k && o.human && !(o.chip?.until > race.time && o.chip.big)) o.chip = { title: `Giro veloce: ${k.name}`, t: lapTime(e.t), d: '', tone: 'viola', until: race.time + 2.8, big: true, n: ++chips }; }
+  if (lap && k.human) keepGhost(e, k);
   if (k.pid && k.human && !k.auto) { if (lap && e.record) k.newBest = true; if (keepTimes(season, track.id, k.name, k.tm.best) && lap) saveSeason(); }
 }
 let chips = 0;
@@ -681,6 +745,8 @@ function drawPure(h, k) {
   if (live) setText(h, 'part', Math.round(part * 50) / 50, (v) => { h.sett.style.setProperty('--f', v); });
   const c = k.chip?.until > race.time ? k.chip : null; setText(h, 'chip', c?.n ?? 0, () => { h.tempo.hidden = !c; if (!c) return; const [t, v, d] = h.tempo.children; t.textContent = c.title; v.textContent = c.t; d.textContent = c.d; h.tempo.dataset.k = c.tone; h.tempo.classList.toggle('big', c.big); kick(h.tempo, 'in'); });
   { const d = dash(k.done === null && race.time > 0 ? k.v : 0), t = performance.now(); setText(h, 'gear', d.gear, (v) => { h.ers.children[1].textContent = v; }); setText(h, 'leds', Math.round(d.rev * 12), (n) => { [...h.ers.children[0].children].forEach((i, x) => i.classList.toggle('on', x < n)); }); if (t > (h.kmhAt ?? 0)) { h.kmhAt = t + 90; setText(h, 'kmh', d.kmh, (v) => { h.ers.children[2].firstChild.textContent = v; }); } }
+  if (h.gomma) setText(h, 'gomma', `${k.gomma.k}${Math.round(k.gomma.vita * 50)}`, () => paintGomma(h.gomma, k.gomma));
+  setText(h, 'duello', !!k.duello && !k.elec && k.ers < ERS.full, (v) => { h.ers.classList.toggle('duello', v); });
   setText(h, 'ers', Math.round(k.ers * 20) / 20, (v) => { h.ers.style.setProperty('--f', v / ERS.full); h.ers.lastChild.textContent = `${v.toFixed(1).replace('.', ',')} s`; });
   setText(h, 'volt', `${live}${k.elec}${k.empty && !k.elec}${k.refill > 0.12}${k.ers >= ERS.full}`, () => { h.el.classList.toggle('elec', !!k.elec); h.ers.classList.toggle('on', !!k.elec); h.ers.classList.toggle('out', !k.elec && k.ers < 0.3); h.ers.classList.toggle('back', k.refill > 0.12); h.ers.classList.toggle('full', k.ers >= ERS.full); h.ers.hidden = k.done !== null; });
 }
@@ -742,19 +808,20 @@ function frame(now) {
   const inputs = [];
   for (const p of players.values()) { const k = kartOf(p); if (k) inputs[k.slot] = p.input; }
   if (phase === 'lobby' || ceremony) { hall.tick(now); acc = 0; }
-  while (acc >= DT) { acc -= DT; if (phase === 'replay') { if (!film.play(DT)) { film.stop = () => {}; stopFilm(); endRace(); break; } if (!film.hit && film.time > tape.finishAt) { film.hit = true; scene.confetti(film.star.x, 2.5, film.star.z, 80); play('tifo', 'tow'); } continue; } step(race, inputs); tape?.record(); solo?.rec.step(race.time); if (school) for (const slot of schoolTick(race, school, inputs, DT)) { play('conferma', 'votato'); fx(slot, 'mini'); } for (const k of race.karts) k.lapMsg = Math.max(0, (k.lapMsg ?? 0) - DT); events(); }
+  while (acc >= DT) { acc -= DT; if (phase === 'replay') { if (!film.play(DT)) { film.stop = () => {}; stopFilm(); endRace(); break; } if (!film.hit && film.time > tape.finishAt) { film.hit = true; scene.confetti(film.star.x, 2.5, film.star.z, 80); play('tifo', 'tow'); } continue; } step(race, inputs); tape?.record(); solo?.rec.step(race.time); if (ghost && phase === 'race') for (const [slot, rec] of ghost.recs) if (!race.quali || race.karts[slot].tm.on) rec.step(race.time - race.karts[slot].tm.from); if (school) for (const slot of schoolTick(race, school, inputs, DT)) { play('conferma', 'votato'); fx(slot, 'mini'); } for (const k of race.karts) k.lapMsg = Math.max(0, (k.lapMsg ?? 0) - DT); events(); }
   if (phase === 'count' && feud && race.time > -COUNTDOWN) { const { from, to, n } = feud, [a, b] = [to, from].map((id) => players.get(id)?.name); feud = null; if (a && b) { say('rivalita', a, race.time, String(n), b); play('sfida', 'avviso'); } }
-  if (race.pure && phase === 'count' && race.time < 0) { const n = lamps(race.time); if (n !== lamped) { lamped = n; const box = $('lamps'); box.hidden = !n; box.classList.remove('off'); [...box.children].forEach((i, x) => i.classList.toggle('on', x < n)); if (n) { play('conto1', 'count'); for (const k of race.karts) if (k.human) fx(k.slot, `l${n}`); } } lastCount = 1; }
+  if (race.pure && !race.quali && phase === 'count' && race.time < 0) { const n = lamps(race.time); if (n !== lamped) { lamped = n; const box = $('lamps'); box.hidden = !n; box.classList.remove('off'); [...box.children].forEach((i, x) => i.classList.toggle('on', x < n)); if (n) { play('conto1', 'count'); for (const k of race.karts) if (k.human) fx(k.slot, `l${n}`); } } lastCount = 1; }
   if (race.pure && lamped && race.time >= 0) { lamped = 0; $('lamps').classList.add('off'); setTimeout(() => { if (!lamped) $('lamps').hidden = true; }, 900); }
   if (phase === 'count') { const n = Math.ceil(-race.time); if (n < lastCount && n > 0) { lastCount = n; bigText(String(n)); play(`conto${n}`, 'count'); for (const k of race.karts) if (k.human) fx(k.slot, `n${n}`); } if (race.time >= 0) { for (const k of race.karts) if (k.human) fx(k.slot, 'via'); phase = 'race'; opened = false; cheerAt = 28; } }
   // La partenza si commenta quando c'è davvero qualcuno in testa.
-  if (phase === 'race' && !school && !opened && race.time > 2.2) { opened = true; if (!race.ball) say(race.pure ? 'partenzaformula' : 'partenza', standings(race)[0].name, race.time); }
+  if (phase === 'race' && !school && !opened && race.time > 2.2) { opened = true; if (!race.ball && !race.quali) say(race.pure ? 'partenzaformula' : 'partenza', standings(race)[0].name, race.time); }
   if (solo) { scene.movePhantom(solo.trail && phase === 'race' ? solo.trail(race.time) : null); if (!solo.told && solo.old && phase === 'count' && race.time > -COUNTDOWN) { solo.told = true; $('cast').textContent = `Record da battere: ${clock(solo.old.t)}`; $('cast').classList.add('on'); clearTimeout(sayOff); sayOff = setTimeout(hush, 3000); } }
+  if (ghost) { const k = ghost.trail && phase === 'race' ? haunted() : null; scene.movePhantom(k && (!race.quali || k.tm.on) ? ghost.trail(race.time - k.tm.from) : null); if (!ghost.told && ghost.old && phase === 'count' && race.time > -COUNTDOWN && (race.quali || race.karts.filter((x) => x.human).length === 1)) { ghost.told = true; $('cast').textContent = `Il fantasma è il giro di ${ghost.old.name}: ${lapTime(ghost.old.t)}`; $('cast').classList.remove('quip'); $('cast').classList.add('on'); clearTimeout(sayOff); sayOff = setTimeout(hush, 3200); } }
   if (phase === 'race' && stand) { const was = stand.open, news = stand.tick(race, crowd().length); if (stand.open && stand.open !== was) play('votazione'); if (news) standNews(news); }
   // Ogni tanto un incoraggiamento a chi è in fondo.
-  if (phase === 'race' && !school && !race.ball && race.time > cheerAt) { cheerAt = race.time + 34; const k = race.karts.find((o) => o.human && !o.auto && o.done === null && o.place === race.karts.length); if (k) say('ultimo', k.name, race.time); }
+  if (phase === 'race' && !school && !race.ball && !race.quali && race.time > cheerAt) { cheerAt = race.time + 34; const k = race.karts.find((o) => o.human && !o.auto && o.done === null && o.place === race.karts.length); if (k) say('ultimo', k.name, race.time); }
   if (phase === 'race' && !school && now > dareAt) { dareAt = now + 250; for (const pid of checkDares(dares, race.karts, night)) { const k = race.karts.find((o) => o.pid === pid); k.dareUntil = race.time + 2.6; play('premio', 'primo'); fx(k.slot, 'crown'); } }
-  if (phase === 'race' && race.over) { if (school) demo(); else if (!startFilm()) endRace(); }
+  if (phase === 'race' && race.over) { if (school) demo(); else if (race.quali) showGrid(); else if (!startFilm()) endRace(); }
   // Prima della partita si vede solo lo spazio: la pista si prepara lo stesso, ma si disegna di rado.
   const seen = phase !== 'lobby'; cosmo.awake(!seen); if (!seen && now > lookAt) { lookAt = now + 400; aim(now); }
   if (seen || now > idleAt) { idleAt = now + 900; scene.sync(acc / DT, dt, now / 1000, phase === 'race' ? 1 : 0); scene.render(views, dt, now / 1000); } if (film) filmer.frame(); if (seen) { drawHud(); drawMap(); }
@@ -787,10 +854,26 @@ function match(e, who, human) {
   }
   return false;
 }
+/** I fatti del fine settimana di gara: partenza, tagli, pozzanghere, gomme e box. Vero se è uno di questi. */
+function weekend(e, who, human) {
+  const sec = (t) => `${t.toFixed(3).replace('.', ',')} s`;
+  switch (e.type) {
+    case 'scatto': if (!human) return true; note(who, e.come === 'anticipo' ? 'Partenza anticipata' : e.come === 'perfetto' ? `Scatto perfetto! ${sec(e.at)}` : e.come === 'buono' ? `Buono scatto: ${sec(e.at)}` : `Riflessi: ${sec(e.at)}`, 1.8); fx(e.slot, e.come === 'anticipo' ? 'crownlost' : 'boost'); if (e.come === 'perfetto') say('scatto', who.name, race.time); return true;
+    case 'taglio': note(who, `Taglio di pista: avviso ${e.n} di 2`, 2.2); if (human) fx(e.slot, 'alert'); return true;
+    case 'penalita': note(who, `Penalità: +${e.sec} secondi`, 2.6); if (human) fx(e.slot, 'crownlost'); say('penalita', who.name, race.time); return true;
+    case 'pozza': scene.splash?.(e.x, e.z); if (human) fx(e.slot, 'bump'); return true;
+    case 'gomme': if (human) { note(who, 'Gomme quasi finite: conviene fermarsi ai box', 2.6); fx(e.slot, 'alert'); } return true;
+    case 'box': if (human) fx(e.slot, 'mini'); if (human || who.place <= 3) say('box', who.name, race.time); return true;
+    case 'boxvia': if (human) fx(e.slot, 'push'); return true;
+    case 'duello': if (human && who.ers < ERS.full - 0.5 && race.time > (who.duelloDetto ?? -1)) { who.duelloDetto = race.time + 25; note(who, 'Duello: il boost si ricarica', 1.3); } return true;
+    case 'boxfermo': case 'boxfuori': return true;
+    default: return false;
+  }
+}
 function events() {
   for (const e of race.events.splice(0)) {
     if (e.type === 'boom') scene.boom(e.x, e.z, e.big);
-    if (phase === 'lobby' || phase === 'end' || phase === 'replay') continue;
+    if (phase === 'lobby' || phase === 'end' || phase === 'replay' || phase === 'griglia') continue;
     const human = race.karts[e.slot]?.human, who = race.karts[e.slot];
     if (school && ['overtake', 'lead', 'lap', 'finish'].includes(e.type)) continue;
     const heard = voiceOf(race, e, { palla: 'neve' }[track.mover] ?? track.mover); if (heard) for (const n of heard.names) playAt(heard.loud, n); // tutti i suoni dei fatti stanno in ascolto.js
@@ -812,6 +895,7 @@ function events() {
     if (e.type === 'tow') note(who, 'In scia!', 0.9);
     if (e.type === 'sector' || e.type === 'laptime') { timing(e, who); continue; }
     if (e.type === 'elecoff' && e.empty && human) fx(e.slot, 'scarica');
+    if (weekend(e, who, human)) continue;
     if (e.type === 'cut') { note(who, 'Scorciatoia!', 1.2); if (human) fx(e.slot, 'boost'); say('scorciatoia', who.name, race.time); }
     if (e.type === 'cutmiss' && human) say('sbaglia', who.name, race.time);
     if (e.type === 'spud') { note(who, 'Patata! Passala!', 1.4); if (human) fx(e.slot, 'spud'); }
@@ -819,8 +903,8 @@ function events() {
     if (e.type === 'spudboom') { note(who, e.n ? `Boom! -${e.n}` : 'Boom!', 1.6); say('scoppio', who.name, race.time); if (human) fx(e.slot, 'hit'); }
     if (e.type === 'blown') note(who, 'Che folata!', 0.9);
     if (e.type === 'finish' && !school) scene.confetti(who.x, 3, who.z, human ? 70 : 25);
-    if (e.type === 'finish' && !race.limit && who.place === 2) { const first = race.karts.find((k) => k.place === 1); if (first && who.done - first.done < 0.35) say('fotofinish', first.name, race.time); }
-    if (e.type === 'go') bigText('Via!');
+    if (e.type === 'finish' && !race.limit && who.place === 2) { const first = !race.quali && race.karts.find((k) => k.place === 1); if (first && who.done - first.done < 0.35) say('fotofinish', first.name, race.time); }
+    if (e.type === 'go') bigText(race.quali ? 'Spingi!' : 'Via!');
     else if (e.type === 'overtake' || e.type === 'lead') { if (human) { const foe = !race.limit && !sides && who.pid && race.karts.find((k) => k.place === who.place + 1); if (foe?.pid && rivalOf(duels, who.pid, [foe.pid])) say('rivale', who.name, race.time, '', foe.name); else if (!race.limit) say('sorpasso', who.name, race.time); } else if (race.karts.some((k) => k.human && !k.auto && k.done === null && k.place === who.place + 1)) quip(who, 'sorpasso'); }
     else if (e.type === 'zap') { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
     if (e.type === 'bump' && e.other !== undefined) { const o = race.karts[e.other]; scene.clash((who.x + o.x) / 2, (who.z + o.z) / 2, 5 + Math.round((e.force ?? 0) * 12)); for (const k of [who, o]) if (k.human) fx(k.slot, 'bump'); if (e.force > 0.35) { if (who.human !== o.human) quip(who.human ? o : who, 'sportellata'); else if (who.human && Math.random() < 0.4) say('sportellata', who.name, race.time, '', o.name); } }
@@ -828,7 +912,7 @@ function events() {
     if (e.type === 'glue' && human) say('colla', race.karts[e.slot].name, race.time);
     if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say(e.by === 'pacco' ? e.by : 'colpito', name, race.time); else say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); }
     if (e.type === 'lap') { const k = race.karts[e.slot]; k.lapMsg = 1.8; if (human && k.lap === race.laps && race.laps > 1 && !(race.pure && race.best.lap?.slot === k.slot)) say('ultimogiro', k.name, race.time); }
-    if (e.type === 'finish' && race.karts[e.slot].place === 1) say('vittoria', race.karts[e.slot].name, race.time);
+    if (e.type === 'finish' && !race.quali && race.karts[e.slot].place === 1 && !race.karts[e.slot].pen) say('vittoria', race.karts[e.slot].name, race.time);
     if (human && ['hit', 'pickup', 'boost', 'land', 'shrink', 'paint', 'dizzy', 'block', 'glue', 'push', 'crown', 'crownlost', 'star', 'starlost', 'robbed', 'steal', 'blown', 'tow', 'use'].includes(e.type)) fx(e.slot, e.type);
   }
 }
@@ -838,8 +922,8 @@ const quota = watchQuota(() => (inApp ? PUBLIC_URL : location.origin), paintQuot
 let where = 'Mi collego…'; const over0 = () => phase === 'end';
 function refresh() {
   if (free()) dye();
-  document.body.classList.toggle('racing', phase === 'race' || phase === 'count'); document.body.classList.toggle('f1', !!race.pure && (phase === 'race' || phase === 'count')); if (phase !== 'race' && phase !== 'count') { $('lamps').hidden = true; lamped = 0; } // il tema del pianeta Formula vive solo dal via al traguardo
-  $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('dash').hidden = !free(); $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count'; $('tools').hidden = phase === 'replay'; $('lostPin').hidden = !free();
+  document.body.classList.toggle('racing', phase === 'race' || phase === 'count'); document.body.classList.toggle('f1', !!race.pure && (phase === 'race' || phase === 'count' || phase === 'griglia')); if (phase !== 'race' && phase !== 'count') { $('lamps').hidden = true; lamped = 0; } // il tema del pianeta Formula vive solo dal via al traguardo
+  $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('dash').hidden = !free(); $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count' && phase !== 'griglia'; $('tools').hidden = phase === 'replay'; $('lostPin').hidden = !free();
   const squad = pairs() ? teamsNow() : null, spare = [...(squad?.free ?? [])];
   const ps = seated(), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id)), wild = rivals(Math.max(1, ps.length));
   plates.forEach((li, i) => {
@@ -858,17 +942,18 @@ function refresh() {
   $('saveClip').hidden = !over0() || !clip; $('season').hidden || paintSeason();
   const ready = ps.some((p) => p.on);
   // Finché non c'è nessuno si spiega come entrare; poi arrivano i comandi.
-  const over = phase === 'end', live = ready || over; if (!ps.length && phase === 'lobby') stage = 'scelta'; const classic = over || stage === 'classica'; $('launch').hidden = !live || !classic; $('dash').querySelector('.vote').hidden = $('launch').hidden || (over && isGp() && !cupOn()); $('setup').hidden = !live || !(classic || stage === 'pronti'); $('mode').hidden = !classic || isGp(); $('party').hidden = !live || classic; $('dash').dataset.step = live && !classic ? stage : ''; $('toSteps').hidden = over; if (!$('party').hidden) paintParty({ step: stage, boss: captain().name, votes: planetVotes(), top: topPlanet(), mac: macVote, gp, crew: stage === 'pronti' ? crew() : [] }); $('pin').hidden = phase !== 'lobby' || !(stage === 'pronti' || stage === 'classica') || !ps.length; space();
+  const over = phase === 'end', live = ready || over; if (!ps.length && phase === 'lobby') stage = 'scelta'; const classic = over || stage === 'classica'; $('launch').hidden = !live || !classic; $('dash').querySelector('.vote').hidden = $('launch').hidden || (over && isGp() && !cupOn()); $('setup').hidden = !live || !(classic || stage === 'pronti'); $('mode').hidden = !classic || isGp(); $('party').hidden = !live || classic; $('dash').dataset.step = live && !classic ? stage : ''; $('toSteps').hidden = over; if (!$('party').hidden) paintParty({ step: stage, boss: captain().name, votes: planetVotes(), top: topPlanet(), mac: macVote, gp, saved: stage === 'scelta' ? saved.map((c) => ({ id: c.id, n: c.plan.nome, r: c.race + 1, of: c.of, top: ranking(new Map(c.scores)).find((x) => !String(x.pid).startsWith('cpu:'))?.name ?? '' })) : [], crew: stage === 'pronti' ? crew() : [] }); $('pin').hidden = phase !== 'lobby' || !(stage === 'pronti' || stage === 'classica') || !ps.length; space();
   $('boss').textContent = ready ? `oppure dal telefono di ${captain().name}` : '';
   $('start').disabled = !ready; $('start').textContent = !over ? 'Inizia la gara' : cupOn() ? 'Prossima gara' : isGp() ? 'Un altro GP' : cup ? 'Gara singola' : 'Rivincita';
   $('cup').hidden = !!cup || isSoon('cups'); $('school').hidden = over || isSoon('school'); $('prizes').hidden = !over || !hasPrizes(); $('mode').disabled = cupOn();
   const m = MODES[modeNow()], face = `<span><b>${m.name}</b><small>${pairs() ? `${badge(0)}${names[0]} – ${names[1]}${badge(1)}` : m.brief}</small></span>${cupOn() ? '' : '<i>Cambia</i>'}`; if ($('mode').dataset.k !== face) { $('mode').dataset.k = face; $('mode').innerHTML = face; }
   $('caos').parentElement.hidden = onF1(); // sul pianeta Formula non ci sono scatole: il caos non c'entra
+  for (const id of ['giri', 'quali']) $(id).parentElement.hidden = !onF1() || phase === 'end'; for (const b of $('giri').children) b.setAttribute('aria-pressed', Number(b.dataset.n) === giri); for (const b of $('quali').children) b.setAttribute('aria-pressed', (b.dataset.n === '1') === qualifica);
   for (const b of $('caos').children) b.setAttribute('aria-pressed', Number(b.dataset.n) === chaos); for (const b of $('level').children) b.setAttribute('aria-pressed', Number(b.dataset.n) === skill);
   { const n = Math.max(1, ps.filter((p) => p.on).length); for (const b of $('bots').children) { const k = Number(b.dataset.n); b.setAttribute('aria-pressed', k === rivals(n)); b.disabled = k > MAX_KARTS - n; } }
   for (const b of $('modeList').children) b.setAttribute('aria-pressed', b.dataset.id === mode);
   ruleCard();
-  if (!leaving) $('back').textContent = cupOn() ? (isGp() ? 'Abbandona il GP' : 'Abbandona il torneo') : 'Torna all\'inizio'; if (!leaving) $('quit').textContent = cupOn() ? (isGp() ? 'Abbandona il GP' : 'Abbandona il torneo') : 'Esci dalla gara'; $('reset').hidden = cupOn();
+  if (!leaving) $('back').textContent = cupOn() ? (isGp() ? 'Continua un\'altra sera' : 'Abbandona il torneo') : 'Torna all\'inizio'; if (!leaving) $('quit').textContent = cupOn() ? (isGp() ? (cup.race ? 'Esci: il GP resta salvato' : 'Abbandona il GP') : 'Abbandona il torneo') : 'Esci dalla gara'; $('reset').hidden = cupOn();
   const c = changes(), listed = (l) => l.map((id) => players.get(id).name).join(', '), wait = queue().length;
   const text = c.in.length ? `Prossima gara: tocca a ${listed(c.in)}. Riposa ${listed(c.out)}.` : wait && cupOn() ? `In attesa: ${wait}. Entrano a fine torneo.` : wait ? `In attesa: ${wait}. Entrano dopo la prossima gara.` : '';
   for (const el of document.querySelectorAll('.turns')) { el.hidden = !text; el.textContent = text; }
@@ -887,18 +972,20 @@ $('modeList').replaceChildren(...MODE_IDS.filter((id) => !isSoon(id)).map((id) =
 $('caos').replaceChildren(...CHAOS.map((name, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = name[0].toUpperCase() + name.slice(1); b.onclick = () => { unlock(); setChaos(n); }; return b; }));
 $('bots').replaceChildren(...Array.from({ length: MAX_KARTS }, (_, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = n; b.onclick = () => { unlock(); setBots(n); }; return b; }));
 $('level').replaceChildren(...LEVELS.map(({ id }, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = id[0].toUpperCase() + id.slice(1); b.onclick = () => { unlock(); setLevel(n); }; return b; }));
-$('modesClose').onclick = closeSheets;
+for (const [id, list, job] of [['giri', GIRI.map((n) => [n, n]), (n) => setGiri(n)], ['quali', [[1, 'Sì'], [0, 'No']], (n) => setQuali(!!n)]]) $(id).replaceChildren(...list.map(([n, t]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = t; b.onclick = () => { unlock(); job(n); }; return b; }));
+$('griglia').onclick = toRace; $('modesClose').onclick = closeSheets;
 addEventListener('keydown', (e) => {
   // In gara sul pianeta Formula, E accende e spegne tutti gli effetti nuovi: per vedere la differenza e se il Mac ce la fa.
   if (e.key?.toLowerCase() === 'e' && !e.metaKey && !e.ctrlKey && race.pure && (phase === 'race' || phase === 'count') && !/INPUT/.test(e.target.tagName)) { const off = mute(); for (const k of race.karts) if (k.human) note(k, off ? 'Effetti spenti' : 'Effetti accesi', 1.4); }
   if (phase === 'replay') { play('clic'); return skipFilm(); }
+  if (phase === 'griglia' && (e.key === 'Enter' || e.key === ' ')) { play('clic'); return toRace(); }
   if (e.key === 'Escape') { openCard(false); if (!$('awards').hidden) hidePrizes(); return closeSheets(); }
   if (e.key === 'Enter' && document.activeElement === document.body && free() && $('awards').hidden && $('cups').hidden && $('modes').hidden && $('season').hidden && $('pins').hidden) go();
 });
 // Il torneo libero usa la modalità scelta; quelli pronti hanno già piste e modalità.
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b></b><small></small>${t ? `<span>${t.gare.map((g) => `<i style="background-image:url(${img(g.pista)})">${{ gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stelle', pazza: 'Pazza', patata: 'Patata', calcio: 'Calcio' }[g.modo]}</i>`).join('')}</span>` : ''}`; b.querySelector('b').textContent = t?.nome ?? 'Torneo libero'; b.querySelector('small').textContent = t?.descrizione ?? `${CUP_RACES} gare nella modalità scelta, sulle piste che votate voi.`; b.onclick = () => startRace(true, t); return b; }));
 $('school').onclick = () => { unlock(); startSchool(); };
-const paintParty = makeParty($('party'), { kind: (k) => { unlock(); choose(k); }, step: goStep, vote(id) { if (stage !== 'pianeti') return; unlock(); macVote = macVote === id ? null : id; play('votato', 'use'); refresh(); }, confirm: () => confirmPlanet(), maps: setMaps, map: setMap, start: () => { unlock(); go(); }, school: () => { unlock(); startSchool(); }, cups: () => openSheet('cups'), season: () => $('seasonOpen').onclick(), point: (id) => { pointed = id; tourAt = performance.now() + 2800; aim(); }, swell: (v) => cosmo.swell(v ? 1.09 : 1) });
+const paintParty = makeParty($('party'), { kind: (k) => { unlock(); choose(k); }, step: goStep, vote(id) { if (stage !== 'pianeti') return; unlock(); macVote = macVote === id ? null : id; play('votato', 'use'); refresh(); }, confirm: () => confirmPlanet(), maps: setMaps, map: setMap, mini: setMini, resume: (id) => { unlock(); resumeCup(id); }, start: () => { unlock(); go(); }, school: () => { unlock(); startSchool(); }, cups: () => openSheet('cups'), season: () => $('seasonOpen').onclick(), point: (id) => { pointed = id; tourAt = performance.now() + 2800; aim(); }, swell: (v) => cosmo.swell(v ? 1.09 : 1) });
 $('cupsClose').onclick = closeSheets;
 /** Il Campionato: classifica di sempre, record delle piste e titoli. */
 function paintSeason() {

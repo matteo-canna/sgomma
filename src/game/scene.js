@@ -11,6 +11,8 @@ import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
 import { spud as spudProto, bomb as bombProto, crown as crownProto, glueMats, peel as peelProto, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeEffects } from './ricca/effetti.js';
+import { makeCrew } from './ricca/corsia.js';
+import { avanti } from './weekend.js';
 import { volt } from './ricca/elettrica.js';
 import { worldSteps, makeSky } from './ricca/mondo.js';
 import { atlasesOf } from './ricca/ricette.js';
@@ -105,7 +107,7 @@ export function makeScene(canvas) {
   const stage = new THREE.Scene(), haze = new THREE.Color(), finish = makeFinish(renderer), effects = makeEffects(), sky = makeSky();
   stage.matrixWorldAutoUpdate = false; stage.background = haze; stage.fog = new THREE.Fog(haze, 150, 760);
   const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); stage.add(hemi, sun, sun.target, sky, effects.group);
-  const weather = makeAtmosphere({ sun, hemi, stage, haze, sky }), roomy = renderer.capabilities.maxTextureSize >= 8192;
+  const crew = makeCrew(stage), weather = makeAtmosphere({ sun, hemi, stage, haze, sky }), roomy = renderer.capabilities.maxTextureSize >= 8192;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 20, far: 330 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.5;
 
@@ -285,7 +287,7 @@ export function makeScene(canvas) {
       const m = karts[i], X = k.ox + (k.x - k.ox) * alpha, Z = k.oz + (k.z - k.oz) * alpha, up = m.up = Math.max(0, k.oy + (k.y - k.oy) * alpha), low = m.low = foot(m, X, Z); m.position.set(X, low + up, Z);
       m.scale.setScalar(m.scale.x + ((k.small > 0 ? 0.5 : 1) * race.fx.scala * (k.own?.scala ?? 1) - m.scale.x) * 0.18);
       { const h = on('ombra') ? Math.min(8, up) : 0; m.shadow.position.y = 0.07 - up / m.scale.x; m.shadow.scale.set(1 + 0.14 * h, 1, (m.shadow.z0 ??= m.shadow.scale.z) * (1 + 0.14 * h)); m.shadow.material.opacity = 0.55 * Math.exp(-0.22 * h); } // più si vola alti, più l'ombra è larga e chiara
-      springy(m, k, up, dt);
+      springy(m, k, up, dt); m.jack = (m.jack ?? 0) + ((k.box?.fase === 'fermo' ? 0.2 : 0) - (m.jack ?? 0)) * Math.min(1, dt * 12); m.position.y += m.jack; // ai box la macchina sale sui cavalletti
       m.body.rotation.x += ((k.y > 0 ? -k.vy * 0.03 : m.lean ?? 0) - m.body.rotation.x) * 0.25;
       m.bubble.visible = k.shield > 1.5 || (k.shield > 0 && Math.sin(t * 25) > 0); m.bubble.scale.setScalar(1 + Math.sin(t * 5) * 0.03);
       m.stars.visible = k.dizzy > 0; m.stars.rotation.y = t * 5;
@@ -311,7 +313,7 @@ export function makeScene(canvas) {
       }
     });
     race.boxes.forEach((b, i) => { cratePose.position.set(b.x, boxY[i] + 1.5 + Math.sin(t * 2.4 + i) * 0.18, b.z); cratePose.rotation.set(0.35, t * 1.6 + i, 0); cratePose.scale.setScalar(b.off <= 0 ? 1 : 0); cratePose.updateMatrix(); crates.setMatrixAt(i, cratePose.matrix); }); crates.instanceMatrix.needsUpdate = true;
-    drawWakes(t);
+    drawWakes(t); crew.tick(race, dt, t, (k) => hue(k.char, k.look?.color).color);
     const seen = new Set();
     for (const s of [...(race.stars ?? []), ...(race.loose ?? [])]) {
       if (s.off > 0) continue; seen.add(s.id); if (!live.has(s.id)) { const m = starMesh(s); m.low = foot({}, s.x, s.z); stage.add(m); live.set(s.id, m); }
@@ -344,6 +346,7 @@ export function makeScene(canvas) {
     for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.life -= dt; b.scale.setScalar(1 + (0.45 - b.life) * b.grow); b.material.opacity = Math.max(0, b.life / 0.45); if (b.life <= 0) { stage.remove(b); booms.splice(i, 1); } }
   }
   const clash = (x, z, n) => { effects.clash(x, z, n, foot({}, x, z)); for (const m of karts) if ((m.position.x - x) ** 2 + (m.position.z - z) ** 2 < 12) { m.jolt = Math.min(1, (m.jolt ?? 0) + n / 24); if (m.spring && on('molla')) m.spring.x = Math.min(0.09, n / 160); } };
+  const splash = (x, z) => effects.splash(x, z, foot({}, x, z));
   const confetti = (x, y, z, n) => effects.confetti(x, y, z, n, foot({}, x, z));
   function boom(x, z, big) { const low = foot({}, x, z); effects.burst(x, z, big, low); shake = big ? 0.5 : 0.25; const b = mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffb21a', transparent: true }), x, low + 0.4, z); b.life = 0.45; b.grow = big ? 27 : 13; booms.push(b); stage.add(b); }
 
@@ -400,7 +403,7 @@ export function makeScene(canvas) {
     if (Math.abs(renderer.getPixelRatio() - sharp) > 0.001) renderer.setPixelRatio(sharp); clock.start();
     if (size.x !== w || size.y !== hh) renderer.setSize(w, hh, false);
     world.tick(t, cheerFor(dt)); effects.tick(dt, race, karts, world.W); shake = Math.max(0, shake - dt * 1.4); finish.size(Math.round(w * q), Math.round(hh * q)); finish.glow = detail > 0.7; renderer.setScissorTest(false);
-    weather.tick(dt, race.laps < 1e3 ? Math.max(0, ...race.karts.map((k) => k.dist)) / (race.laps * race.track.length) : 0); finish.mood(on('tinta') ? world.W.tinta : null); finish.now = t; finish.calm(); finish.flare(0, 0, 0); finish.focus(0, 1, 0);
+    weather.tick(dt, avanti(race)); finish.mood(on('tinta') ? world.W.tinta : null); finish.now = t; finish.calm(); finish.flare(0, 0, 0); finish.focus(0, 1, 0);
     { let n = 0; for (const [i, k] of race.karts.entries()) if (n < 8 && on('erba') && !race.track.arena && Math.abs(k.lat) > race.track.half - 1.5) CARS.value[n++].set(karts[i].position.x, karts[i].position.z, Math.min(1, 0.35 + Math.abs(k.v) / 14)); for (; n < 8; n++) CARS.value[n].z = 0; }
     RIM.value.copy(rim); if (untried) { untried = false; rehearse(); }
     stage.updateMatrixWorld(); turn++; // una volta sola, non per ogni riquadro
@@ -418,5 +421,5 @@ export function makeScene(canvas) {
     renderer.shadowMap.autoUpdate = true;
     RIM.value.set(0); finish.show(views.length, q / sharp); clock.stop(); // ritratti e garage restano con la loro luce
   }
-  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, weather: weather.now, boom, gust, confetti, clash, setPhantom, movePhantom, cam: (i) => cams[i], renderer, stage, sun };
+  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, weather: weather.now, boom, gust, confetti, clash, splash, setPhantom, movePhantom, cam: (i) => cams[i], renderer, stage, sun };
 }

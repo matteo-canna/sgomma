@@ -2,17 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { colorMap, hook, layers, normalMap, seeded, std, tint } from './base.js';
+export { raceLine } from '../linea.js';
 
 const rgb = (hex) => { const c = Number.parseInt(hex.slice(1), 16); return [c >> 16, (c >> 8) & 255, c & 255]; }, ease = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
-
-/** La traiettoria: la linea che piega meno restando in strada. Restituisce lato e quanto si frena o si curva, ogni `ds` metri. */
-export function raceLine(track) {
-  const n = Math.round(track.length / 9), ds = track.length / n, lim = track.half - 2.6, P = Array.from({ length: n }, (_, i) => track.at(i * ds)), nx = P.map((p) => -Math.cos(p.h)), nz = P.map((p) => Math.sin(p.h)), lat = new Float64Array(n), x = P.map((p) => p.x), z = P.map((p) => p.z), w = (i) => (i + n) % n;
-  for (let it = 0; it < 2600; it++) for (let i = it % 2; i < n; i += 2) { const f = (a) => (-a[w(i - 2)] + 4 * a[w(i - 1)] - 6 * a[i] + 4 * a[w(i + 1)] - a[w(i + 2)]) / 6; lat[i] = Math.max(-lim, Math.min(lim, lat[i] + (f(x) * nx[i] + f(z) * nz[i]) * 0.9)); x[i] = P[i].x + nx[i] * lat[i]; z[i] = P[i].z + nz[i] * lat[i]; }
-  const bend = Array.from({ length: n }, (_, i) => { const a = w(i - 1), b = w(i + 1), ux = x[i] - x[a], uz = z[i] - z[a], vx = x[b] - x[i], vz = z[b] - z[i]; return Math.abs(ux * vz - uz * vx) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) * ds + 1e-6); });
-  const brake = bend.map((_, i) => { let m = 0; for (let k = 1; k <= 8; k++) m = Math.max(m, bend[w(i + k)] * (1 - k / 11)); return Math.max(0, Math.min(1, (m - bend[i]) * 45)); }); // si frena prima di dove si curva
-  return { n, ds, lat, bend, brake, at: (d) => { const u = (((d / ds) % n) + n) % n, i = Math.floor(u), f = u - i; return lat[i] * (1 - f) + lat[w(i + 1)] * f; } };
-}
 
 /** Di notte sul bagnato si specchiano i lampioni e le finestre: scie di luce allungate verso chi guarda, più nitide nelle pozzanghere. */
 const SHINE = `
@@ -35,7 +27,7 @@ export function tarmacF1(track, W, way, { LIGHT, HAZE, lamp, line }) {
       // Angoli: contro il cordolo e l'erba l'asfalto prende meno luce.
       diffuseColor.rgb*=1.-.3*smoothstep(${(half - 1.3).toFixed(1)},${half.toFixed(1)},abs(gx));
       // Bagnato: si asciuga prima dove passano le gomme; le pozzanghere stanno nelle conche e verso i bordi.
-      float umido=0.,pozza=0.; if(uWet>0.){ umido=clamp(uWet*1.25-gomma*.55*(1.-uRain)*(1.-uWet*.5),0.,1.); float conca=n2(vW.xz*vec2(.085,.11))*.68+n2(vW.xz*.37+4.)*.32+.12*smoothstep(3.,${half.toFixed(1)},abs(gx)); pozza=smoothstep(.56,.68,conca)*smoothstep(.45,.95,umido)*(1.-.6*gomma); diffuseColor.rgb*=mix(1.,${W.night ? '.36' : '.55'},umido); diffuseColor.rgb*=1.-.35*pozza; }`,
+      float umido=0.,pozza=0.; if(uWet>0.){ umido=clamp(uWet*1.25-gomma*.55*(1.-uRain)*(1.-uWet*.5),0.,1.); float conca=n2(vW.xz*vec2(.085,.11))*.68+n2(vW.xz*.37+4.)*.32+.12*smoothstep(3.,${half.toFixed(1)},abs(gx)); pozza=smoothstep(.56,.68,conca)*smoothstep(.45,.95,umido)*(1.-.6*gomma)*.45 /* velo d'acqua: quelle che fanno slittare stanno in corsia.js */; diffuseColor.rgb*=mix(1.,${W.night ? '.36' : '.55'},umido); diffuseColor.rgb*=1.-.35*pozza; }`,
     late: `roughnessFactor=mix(roughnessFactor,.62,clamp(lucido,0.,1.)*.8); if(umido>0.){ roughnessFactor=mix(roughnessFactor,mix(.36,.05,pozza),umido); normal=normalize(mix(normal,nonPerturbedNormal,clamp(umido*.55+pozza,0.,1.)));
       if(uRain>0.&&near>.02){ vec2 gc=vW.xz*2.3,gi=floor(gc),gf=fract(gc)-.5; float gr=h2(gi),gt=fract(uT*(1.1+gr)+gr*7.); vec2 go=gf-vec2(h2(gi+3.)-.5,h2(gi+9.)-.5)*.5; float gd2=length(go),gw=sin((gd2-gt*.42)*46.)*smoothstep(.09,0.,abs(gd2-gt*.42))*(1.-gt); normal=normalize(normal+(viewMatrix*vec4(go.x,0.,go.y,0.)).xyz/max(gd2,.02)*gw*.55*near*uRain*(.25+.75*pozza)); } }` });
   m.normalScale.setScalar(0.75); return m;

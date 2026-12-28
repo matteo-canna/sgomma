@@ -1,4 +1,4 @@
-// Il tempo sopra i circuiti del pianeta Formula. Ogni gara ha il suo cielo, che cambia mentre si corre. È solo aspetto: sull'asfalto bagnato si guida come sull'asciutto.
+// Il tempo sopra i circuiti del pianeta Formula. Ogni gara ha il suo cielo, che cambia mentre si corre. Nuvole e tramonto sono solo aspetto; quanto è bagnato, invece, conta: lo legge weekend.js.
 const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /**
  * Per ogni cielo, com'è a `p` (0 = via, 1 = arrivo): `cloud` ombre di nuvole, `grey` cielo coperto, `gold` luce del tramonto, `rain` quanto piove, `wet` quanto è bagnato. Tutto da 0 a 1.

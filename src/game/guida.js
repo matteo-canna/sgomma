@@ -1,5 +1,6 @@
 // Il pianeta Formula: qui conta solo come si guida. Niente scatole, rampe, strisce turbo e spinte da derapata; al loro posto il boost elettrico
 // (cinque secondi da spendere a pezzi, che tornano in curva) e il cronometro, tre settori per giro. La simulazione chiama questi pezzi quando `track.pure`.
+import { frenato, inDuello } from './weekend.js';
 
 /** Boost elettrico: secondi a batteria piena, velocità in più, prontezza, quanto si ricarica in un giro, sotto quanta carica non riparte dopo averla finita. */
 export const ERS = { full: 5, push: 1.27, rate: 3.4, lap: 7.5, least: 0.25 };
@@ -36,10 +37,11 @@ export function setupPure(race) {
 /** Batteria di `k` per un passo. `want`: tiene premuto il tasto. Finita la carica bisogna lasciare il tasto e averne rimessa un poco. */
 export function charge(race, k, want, dt) {
   if (!want) k.empty = false;
-  const s = study(race.track), can = race.time >= 0 && k.done === null && k.spin <= 0 && !k.off && k.v > 2, on = want && can && !k.empty && k.ers > (k.elec ? 0 : ERS.least);
+  const s = study(race.track), can = race.time >= 0 && k.done === null && k.spin <= 0 && !k.off && !k.box && k.v > 2 && !frenato(race, k), on = want && can && !k.empty && k.ers > (k.elec ? 0 : ERS.least);
   if (on && !k.elec) race.events.push({ type: 'elec', slot: k.slot }); else if (!on && k.elec) race.events.push({ type: 'elecoff', slot: k.slot, empty: k.ers <= 0 });
   k.elec = on; k.refill = 0;
   if (on) { k.ers = Math.max(0, k.ers - dt); if (!k.ers) { k.empty = true; k.elec = false; race.events.push({ type: 'elecoff', slot: k.slot, empty: true }); } return; }
+  if (can) { const f = inDuello(race, k, dt); if (f && k.ers < ERS.full) k.ers = Math.min(ERS.full, k.ers + f); } else k.duello = false; // chi sta incollato a un rivale ricarica un po' anche in rettilineo
   // Si ricarica a metro di curva fatto sull'asfalto: chi va piano non ci guadagna, chi finisce sull'erba o sul muro perde quei metri.
   if (can && k.bounced <= 0 && k.ers < ERS.full) { const f = s.bend[k.idx] * Math.max(0, k.v) * dt; if (f > 0) { k.refill = s.bend[k.idx]; k.ers = Math.min(ERS.full, k.ers + f * s.gain); if (k.ers === ERS.full) race.events.push({ type: 'elecfull', slot: k.slot }); } }
 }
@@ -61,6 +63,7 @@ export const mineBest = (k, j) => (j === undefined ? least(k.tm.pb?.lap, k.tm.be
  */
 export function clockKart(race, k, was, dt) {
   const tm = k.tm, { lines } = study(race.track), L = race.track.length; if (k.done !== null || race.time < 0) return null;
+  if (race.quali && !tm.on) { if (k.dist < 0) return null; tm.on = true; tm.from = tm.mark = race.time - dt * clamp(k.dist / Math.max(1e-6, k.dist - was), 0, 1); } // in qualifica il tempo parte sul traguardo
   if (k.human && k.auto) tm.dirty = true; // guida il computer al posto suo: non è un suo record
   let end = null;
   while (tm.n < race.laps * SECTORS) {
@@ -72,7 +75,7 @@ export function clockKart(race, k, was, dt) {
     tm.mark = now; tm.n++; race.events.push({ type: 'sector', slot: k.slot, j, lap: lap + 1, ...sec });
     if (j === SECTORS - 1) {
       const full = rate(now - tm.from, mineBest(k), race.best.lap); if (full.top) race.best.lap = { t: full.t, slot: k.slot, lap: lap + 1 }; if (!tm.dirty) tm.best.lap = least(tm.best.lap, full.t);
-      tm.last = full.t; tm.from = now; race.events.push({ type: 'laptime', slot: k.slot, lap: lap + 1, ...full }); tm.dirty = false; end = now;
+      tm.last = full.t; tm.from = now; race.events.push({ type: 'laptime', slot: k.slot, lap: lap + 1, dirty: tm.dirty, ...full }); tm.dirty = false; end = now;
     }
   }
   return end;

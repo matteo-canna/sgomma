@@ -17,6 +17,7 @@ export const SOUNDS = {
   boost: (e) => [e.pad ? 'striscia' : 'boost'], drift: ['derapa'], slide: [], land: ['land'], tow: ['tow'], push: ['spinta'], cut: ['scorciatoia'], cutmiss: ['mancata'], respawn: ['ripesca'],
   bump: (e) => [e.other === undefined ? 'bump' : e.force > 0.55 ? 'sportellatona' : 'tamponamento'],
   sector: (e) => (e.j === 2 ? [] : [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore']), laptime: (e) => [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore'], elec: ['elettrico'], elecoff: (e) => [e.empty ? 'scarica' : 'elettricofine'], elecfull: ['piena'],
+  scatto: (e) => [e.come === 'anticipo' ? 'mancata' : e.come === 'perfetto' ? 'striscia' : 'boost'], pozza: ['folata'], taglio: ['avviso'], penalita: ['scade'], duello: [], gomme: ['avviso'], box: ['regola'], boxfermo: ['scatola'], boxvia: ['spinta'], boxfuori: [],
   crown: ['corona'], crownlost: ['coronapersa'], crownback: ['stellona'], star: (e) => [e.big ? 'stellona' : 'stella'], starlost: ['stellapersa'],
   spud: ['patata'], spudpass: ['passata'], spudboom: ['scoppio'], mini: ['regola'], miniwarn: ['avviso'], miniend: ['regolafine'],
   whistle: ['fischio'], kick: ['pallone'], post: ['palo'], puff: ['usa-soffio'], golden: ['sfida'], save: ['parata'], goal: (e, { k }) => ['gol', 'tifo', ...(k?.human && !e.own ? ['urlo'] : [])], thud: ['sponda'], reset: ['rientro'],

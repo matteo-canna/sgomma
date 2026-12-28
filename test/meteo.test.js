@@ -1,4 +1,4 @@
-// Il cielo delle gare sul pianeta Formula: cambia piano, è diverso di gara in gara, e non tocca la guida.
+// Il cielo delle gare sul pianeta Formula: cambia piano, è diverso di gara in gara, e tocca la guida solo quando piove.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -21,7 +21,7 @@ test('meteo: nel deserto non piove, di notte niente tramonto, e due gare di fila
 test('tinta: ogni circuito ha la sua, tutte diverse e mai forti', () => {
   const seen = new Set(); for (const t of FORMULA) { const { tinta } = recipeOf(makeTrack(t)); assert.equal(tinta.length, 4, t.id); for (const v of [...tinta[0], ...tinta[1]]) assert.ok(v > 0.88 && v < 1.16, t.id); assert.ok(tinta[2] > 0.9 && tinta[2] < 1.2 && tinta[3] >= 0 && tinta[3] < 0.25); seen.add(JSON.stringify(tinta)); } assert.equal(seen.size, FORMULA.length);
 });
-test('il meteo è solo aspetto: la gara esce identica con qualsiasi cielo', () => {
-  const t = makeTrack(FORMULA.find((x) => x.id === 'spielberg')), run = (sky) => { const r = makeRace(t, CHARS.slice(0, 4).map((c) => ({ char: c.id, name: c.name, human: false })), { rng: rng(4), laps: 1 }); r.sky = sky; while (!r.over && r.time < 90) step(r, []); return r.karts.map((k) => k.done); }; assert.deepEqual(run('sereno'), run('temporale'));
+test('finché non piove il cielo non tocca la guida; con la pioggia si va più piano', () => {
+  const t = makeTrack(FORMULA.find((x) => x.id === 'spielberg')), run = (sky) => { const r = makeRace(t, CHARS.slice(0, 4).map((c) => ({ char: c.id, name: c.name, human: false })), { rng: rng(4), laps: 1, sky }); while (r.karts.some((k) => k.done === null) && r.time < 120) step(r, []); return r.karts.map((k) => k.done); }; assert.deepEqual(run('sereno'), run('tramonto')); assert.deepEqual(run('sereno'), run('nuvole')); const [a, b] = [run('sereno'), run('pioggia')]; assert.ok(b.every((x, i) => x > a[i]), `${a} / ${b}`);
 });
 test('effetti: gli interruttori sono spenti fuori dal pianeta Formula', () => { const src = readFileSync(new URL('../src/game/ricca/atmosfera.js', import.meta.url), 'utf8'); assert.match(src, /on = \(name\) => live && !muted && FX\[name\]/); assert.match(src, /live = !!W\.f1/); });

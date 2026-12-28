@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCupRace, addRace, addTeamRace, cupDone, formTeams, newCup, packSeries, pickTrack, ranking, teamPoints, turnover, unpackSeries } from '../src/game/series.js';
+import { MINI, addCupRace, addRace, addScuderie, addTeamRace, classificaScuderie, cupDone, formTeams, keepCup, miniMondiale, newCup, packSeries, pickTrack, ranking, readCups, teamPoints, turnover, unpackSeries, wakeCup } from '../src/game/series.js';
 
 test('i punti si sommano solo per le persone, e chi non arriva non ne prende', () => {
   const s = new Map(), a = { pid: 'a', name: 'Anna', char: 'volpe', done: 90 }, b = { pid: 'b', name: 'Bea', char: 'orso', done: 95 }, cpu = { pid: null, name: 'Ugo', char: 'pinguino', done: 92 };
@@ -62,4 +62,20 @@ test('torneo a coppie: si sommano le gare, a pari punti contano le vittorie e po
 test('squadre grandi: si dividono a metà e il computer riempie i buchi', () => {
   const ask = (n, total, side = () => null) => { const r = formTeams(Array.from({ length: n }, (_, i) => ({ id: i, side: side(i) })), total), c = [0, 0]; for (const t of [...r.teams.values(), ...r.free]) c[t]++; return [c, r.free.length]; };
   assert.deepEqual(ask(12, 12), [[6, 6], 0]); assert.deepEqual(ask(5, 6), [[3, 3], 1]); assert.deepEqual(ask(7, 12, () => 0), [[6, 6], 5]); assert.deepEqual(ask(1, 4), [[2, 2], 3]);
+});
+test('scuderie: contano i punti di tutte e due le macchine, chi non arriva non ne porta', () => {
+  const cup = newCup(), r = (team, done = 90, human = false) => ({ team, done, human });
+  addScuderie(cup, [r('rossa'), r('papaya'), r('rossa'), r('papaya', null, true), r(undefined)]); assert.deepEqual(classificaScuderie(cup), [{ id: 'rossa', pts: 15, wins: 1 }, { id: 'papaya', pts: 7, wins: 0 }]);
+  addScuderie(cup, [r('papaya'), r('papaya'), r('rossa')]); assert.deepEqual(classificaScuderie(cup).map((x) => [x.id, x.pts]), [['papaya', 24], ['rossa', 20]]); assert.deepEqual(classificaScuderie(newCup()), []);
+});
+test('mini mondiale: cinque piste diverse, in ordine di calendario, e la volta dopo ne pesca altre', () => {
+  const ids = Array.from({ length: 23 }, (_, i) => `p${i}`); for (let n = 0; n < 40; n++) { const a = miniMondiale(ids), b = miniMondiale(ids, a); assert.equal(a.length, MINI); assert.equal(new Set(a).size, MINI); assert.deepEqual(a, ids.filter((x) => a.includes(x))); assert.ok(b.every((x) => !a.includes(x)), 'tutte nuove'); }
+  assert.deepEqual(miniMondiale(['a', 'b', 'c']), ['a', 'b', 'c']); const viste = new Set(); for (let n = 0; n < 400; n++) for (const x of miniMondiale(ids)) viste.add(x); assert.equal(viste.size, 23, 'prima o poi escono tutte');
+});
+test('GP a puntate: si mette da parte a ogni gara, si riprende uguale, a fine GP sparisce', () => {
+  const plan = { gp: true, p: 'formula', nome: 'GP Formula', gare: ['a', 'b', 'c'].map((pista) => ({ pista, modo: 'gara' })) }, cup = Object.assign(newCup(plan), { id: 'x1', giri: 5, quali: true }), rows = () => [{ pid: 'a', name: 'Anna', char: 'volpe', pts: 10, human: true, done: 90 }, { pid: null, name: 'Ugo', char: 'pinguino', done: 91 }];
+  let list = keepCup([], cup, 1000); assert.deepEqual(list, [], 'prima della prima gara non c\'è niente da salvare'); addCupRace(cup, rows()); addScuderie(cup, [{ team: 'rossa', done: 90 }]); list = keepCup(list, cup, 1000);
+  const letti = readCups(JSON.stringify(list), 2000); assert.equal(letti.length, 1); const di = wakeCup(letti[0]); assert.deepEqual([di.race, di.of, di.giri, di.quali, cupDone(di)], [1, 3, 5, true, false]); assert.deepEqual(ranking(di.scores), ranking(cup.scores)); assert.deepEqual(classificaScuderie(di), classificaScuderie(cup));
+  addCupRace(di, rows()); list = keepCup(list, di, 3000); assert.equal(list.length, 1); assert.equal(list[0].race, 2); const altro = Object.assign(newCup(plan), { id: 'x2' }); addCupRace(altro, rows()); list = keepCup(list, altro, 4000); assert.deepEqual(list.map((c) => c.id), ['x2', 'x1'], 'un GP nuovo non cancella quello vecchio');
+  addCupRace(di, rows()); assert.deepEqual(keepCup(list, di, 5000).map((c) => c.id), ['x2']); assert.deepEqual(readCups('rotto'), []); assert.deepEqual(readCups(null), []); assert.deepEqual(readCups(JSON.stringify(list), 4000 + 200 * 24 * 3600e3), [], 'dopo mesi scade');
 });
