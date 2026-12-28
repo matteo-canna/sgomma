@@ -31,7 +31,7 @@ export function buildBridge(group, track, b, { loft, plank, raw, gate, bulb }) {
 export function buildFlyover(group, track, b, { loft, raw, clear, low }) {
   const { half, wall } = track, slab = std('#a9abad', { roughness: 0.9, side: THREE.DoubleSide }), under = std('#8b8e92', { roughness: 0.95, side: THREE.DoubleSide }), a = b.d0 - 2, z = b.d1 + 2, deck = 1.3, parts = new THREE.Group();
   for (const s of [-1, 1]) group.add(loft(track, [[s * (half + 1.2), 0.02], [s * (wall + 1.2), 0.02]], 6, slab, a, z), loft(track, [[s * (wall + 1.2), 0.9], [s * (wall + 1.2), -deck]], 6, slab, a, z), loft(track, [[s * (wall + 0.8), 0.9], [s * (wall + 1.2), 0.9]], 6, slab, a, z)); group.add(loft(track, [[-wall - 1.2, -deck], [wall + 1.2, -deck]], 6, under, a, z));
-  for (let d = b.d0; d <= b.d1; d += 5) for (const lat of [-wall + 1, 0, wall - 1]) { const p = track.at(d, lat), q = clear(p.x, p.z); if (q < low + 1.6 || q > low + 7) continue; const y = raw(p.x, p.z) - 1, h = p.y - deck - y; if (h > 1.5) parts.add(put(new THREE.CylinderGeometry(0.9, 0.9, h, 14), under, p.x, y + h / 2, p.z)); }
+  for (let d = b.d0; d <= b.d1; d += 5) for (const lat of [-wall + 1, 0, wall - 1]) { const p = track.at(d, lat), q = clear(p.x, p.z); if (q < low + 1.6 || q > low + 7) continue; const y = raw(p.x, p.z) - 6, h = p.y - deck - y; if (h > 6.5) parts.add(put(new THREE.CylinderGeometry(0.9, 0.9, h, 14), under, p.x, y + h / 2, p.z)); }
   if (parts.children.length) group.add(bake(parts));
 }
 
