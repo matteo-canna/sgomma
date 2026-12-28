@@ -1,6 +1,8 @@
 import { loggia, reticolo, gara, circuito, bianco, acciaio, vetro, boxVetrati } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.079, 'S DO SENNA'], [0.153, 'CURVA DO SOL'], [0.328, 'DESCIDA DO LAGO'], [0.495, 'FERRADURA'], [0.541, 'LARANJINHA'], [0.569, 'PINHEIRINHO'], [0.634, 'BICO DE PATO'], [0.676, 'MERGULHO'], [0.773, 'JUNÇÃO'], [0.843, 'SUBIDA DOS BOXES']],
+  ponti: [0.257, 0.43, 0.965],
   nome: 'INTERLAGOS', luogo: 'SÃO PAULO', livrea: ['#104a41', '#edeadd', '#325781'],
   bandiera: ['#168047'], seme: 388, alberi: 1160, altezza: 17, nuvolosita: 0.88,
   filari: [[435, 145, 475, -184, 1], [51, -367, 161, -463, 0], [186, 276, 350, 176, 2]],
