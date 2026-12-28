@@ -1,6 +1,8 @@
 import { anello, loggia, gara, circuito, bianco } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.125, 'TARZANBOCHT'], [0.181, 'GERLACH'], [0.227, 'HUGENHOLTZ'], [0.366, 'SCHEIVLAK'], [0.514, 'MASTERS'], [0.625, 'BOCHT 10'], [0.759, 'HANS ERNST'], [0.861, 'BOCHT 13'], [0.933, 'ARIE LUYENDYK']],
+  ponti: [0.068, 0.395, 0.73],
   nome: 'ZANDVOORT', luogo: 'NEDERLAND', livrea: ['#2b3541', '#f7f0e2', '#c65216'], lato: 1,
   bandiera: ['#b42d34', '#ebe9de', '#294a8d'], seme: 916, alberi: 320, altezza: 8, cespugli: true,
   nuvolosita: 0.91, sole: [-0.64, 0.62, 0.45], righe: 0,
