@@ -387,8 +387,9 @@ export function makeScene(canvas) {
     if (on('lente') && !world.W.night && weather.now.grey < 0.5) { const front = cam.getWorldDirection(gaze).dot(world.sun); if (front > 0.2) { toKart.copy(cam.position).addScaledVector(world.sun, 500).project(cam); const off = Math.max(Math.abs(toKart.x), Math.abs(toKart.y)); finish.flare(toKart.x * 0.5 + 0.5, toKart.y * 0.5 + 0.5, (1 - THREE.MathUtils.smoothstep(off, 0.85, 1.05)) * (1 - weather.now.grey * 2) * 0.9); } }
     if (v.pose && v.star !== undefined && on('sfocato') && karts[v.star]?.visible) {
       const m = karts[v.star]; cam.getWorldDirection(gaze).setY(0).normalize(); const far = toKart.copy(cam.position).addScaledVector(gaze, 1e4).project(cam).y; toKart.copy(m.position).project(cam); const foot = toKart.y;
-      const parts = []; m.traverse((o) => { if (o !== m.shadow && (o.isMesh || o.isInstancedMesh)) { o.layers.enable(3); parts.push(o); } }); const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; finish.shape(stage, cam); renderer.shadowMap.autoUpdate = auto; for (const o of parts) o.layers.disable(3);
-      finish.focus(foot * 0.5 + 0.5, far * 0.5 + 0.5, 1);
+      const parts = []; for (const x of v.film ? karts.filter((q) => q.visible) : [m]) x.traverse((o) => { if (o !== x.shadow && (o.isMesh || o.isInstancedMesh)) { o.layers.enable(3); parts.push(o); } }); // nel replay restano nitide tutte le macchine
+      const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; finish.shape(stage, cam); renderer.shadowMap.autoUpdate = auto; for (const o of parts) o.layers.disable(3);
+      finish.focus(foot * 0.5 + 0.5, far * 0.5 + 0.5, v.film ? 0.6 : 1);
     }
   }
 
