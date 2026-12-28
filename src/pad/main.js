@@ -18,7 +18,7 @@ import { directPad } from '../direct.js';
 import { makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
 import { COLORS, hue } from '../colori.js';
-import { cleanCode, isCode, readQr, scan } from './stanza.js';
+import { MAX_ZOOM, cleanCode, isCode, readQr, scan } from './stanza.js';
 import { connect } from '../net.js';
 import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
 import { drawCard } from './card.js';
@@ -501,11 +501,19 @@ function paintRoom() { const v = $('room').value, at = document.activeElement ==
 $('room').oninput = () => { const v = $('room').value, c = cleanCode(v); if (c !== v) $('room').value = c; if ($('doorNote').classList.contains('bad')) { $('doorNote').classList.remove('bad'); $('doorNote').textContent = HELP; } paintRoom(); if (isCode(c)) enter(c); };
 $('room').onfocus = $('room').onblur = paintRoom;
 $('typed').onsubmit = (e) => { e.preventDefault(); const c = $('room').value; if (isCode(c)) enter(c); else { $('doorNote').textContent = 'Il codice ha 6 fra lettere e numeri.'; $('doorNote').classList.add('bad'); } };
-function stopScan() { unscan?.(); unscan = null; $('scan').hidden = true; }
+function stopScan() { unscan?.(); unscan = null; zoomTo = null; $('scan').hidden = true; }
+/** Lo zoom sul QR: con due dita, o con i tasti − e +. */
+let zoomTo = null, zoomed = 1; const fingers = new Map(); let pinch = null;
+function setZoom(f) { if (!zoomTo) return; zoomed = zoomTo(f); const [less, , more] = $('zoom').children; $('zoom').querySelector('output').textContent = `${(Math.round(zoomed * 10) / 10).toLocaleString('it')}×`; less.disabled = zoomed <= 1; more.disabled = zoomed >= MAX_ZOOM; }
+$('zoom').children[0].onclick = () => { setZoom(zoomed / 1.5); buzz(8); }; $('zoom').children[2].onclick = () => { setZoom(zoomed * 1.5); buzz(8); };
+const spread = () => { const [a, b] = [...fingers.values()]; return Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); };
+$('scan').addEventListener('pointerdown', (e) => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = fingers.size === 2 ? { d: spread(), f: zoomed } : null; });
+$('scan').addEventListener('pointermove', (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch) setZoom((pinch.f * spread()) / pinch.d); });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => { fingers.delete(e.pointerId); pinch = null; });
 $('unscan').onclick = stopScan;
 $('shoot').onclick = async () => {
-  $('scan').hidden = false; const p = $('scan').querySelector('p'); p.textContent = 'Inquadra il QR sullo schermo del Mac';
-  try { const stop = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { p.textContent = 'Questo QR non è di Formula Folle'; return false; } buzz(40); $('scan').hidden = true; unscan = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) stop(); else unscan = stop; }
+  $('scan').hidden = false; $('zoom').hidden = true; fingers.clear(); pinch = null; const p = $('scan').querySelector('p'); p.textContent = 'Inquadra il QR sullo schermo del Mac';
+  try { const cam = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { p.textContent = 'Questo QR non è di Formula Folle'; return false; } buzz(40); $('scan').hidden = true; unscan = zoomTo = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) cam.stop(); else { unscan = cam.stop; zoomTo = cam.zoom; $('zoom').hidden = false; setZoom(1); } }
   catch (e) { door(e?.name === 'NotAllowedError' ? 'La fotocamera è bloccata: consentila nelle impostazioni del browser, o scrivi il codice.' : 'La fotocamera non parte. Scrivi il codice.', true); }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('scan').hidden) stopScan(); });
