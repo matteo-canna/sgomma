@@ -103,105 +103,6 @@ export function reticolo(s, x, y, z, dx, dy, h, colore) {
   for (let i = 0; i < 10; i++) s.trave(colore, 0.085, p(i, i % 2), p(i + 1, 1 - i % 2));
 }
 
-// Un solo campione lungo 64 metri per residui di gomma, striature e rappezzi.
-// I mipmap attenuano il dettaglio radente in lontananza.
-function residui(k) {
-  const r = k.seeded(921);
-  const t = k.face(1024, 2048, (x) => {
-    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1024, 2048);
-    for (let i = 0; i < 460; i++) {
-      const u = 512 + (r() + r() - 1) * 295, v = r() * 2048, l = 16 + r() * 640;
-      const g = x.createLinearGradient(0, v, 0, v + l);
-      g.addColorStop(0, '#00000000'); g.addColorStop(0.5, '#00000023'); g.addColorStop(1, '#00000000');
-      x.fillStyle = g; x.fillRect(u, v, 0.35 + r() * 4, l);
-    }
-    for (let i = 0; i < 12; i++) {
-      const a = r() * 1024, b = r() * 1800;
-      x.fillStyle = '#0606060a'; x.fillRect(a, b, 90 + r() * 180, r() * 280);
-    }
-    // Accumuli di gomma fuori traiettoria.
-    for (let i = 0; i < 230; i++) {
-      const u = 512 + (i % 2 ? 1 : -1) * (200 + r() * 286), v = r() * 2048;
-      for (let j = 0; j < 47; j++) {
-        const a = u + (r() - r()) * 50, b = v + (r() - r()) * 115;
-        x.fillStyle = j % 3 ? '#242326ca' : '#38333684';
-        x.fillRect(a, b, 0.5 + r() * 2.7, 0.5 + r() * 3);
-      }
-    }
-  });
-  t.colorSpace = k.THREE.NoColorSpace;
-  t.wrapS = t.wrapT = k.THREE.RepeatWrapping;
-  return t;
-}
-
-// Usiamo la superficie esistente, senza decalcomanie sospese o modifiche alle collisioni.
-function usura(k, o, secondaGriglia) {
-  const { curv, step } = k.track, n = curv.length;
-  const curva = (d) => {
-    let c = 0;
-    for (let j = -6; j <= 6; j++) c += curv[(Math.round(d / step) + j + n) % n] * (7 - Math.abs(j));
-    return Math.tanh(c * 1.25);
-  };
-  const m = o.material, uv = o.geometry.attributes.uv, metri = k.L / Math.round(k.L / 16);
-  const dati = new Float32Array(4 * uv.count);
-  for (let i = 0; i < uv.count; i++) {
-    const d = uv.getY(i) * metri, avanti = curva(d + 42), qui = curva(d);
-    dati[i * 4] = 0.5 + 0.27 * qui - 0.15 * avanti - 0.09 * curva(d - 35);
-    dati[i * 4 + 1] = Math.max(0, Math.abs(avanti) - Math.abs(qui) * 0.6);
-    dati[i * 4 + 2] = d;
-    dati[i * 4 + 3] = qui;
-  }
-  o.geometry.setAttribute('solco', new k.THREE.BufferAttribute(dati, 4));
-  const base = m.onBeforeCompile;
-  m.customProgramCacheKey = () => secondaGriglia ? 'silverstone-pista' : 'circuito-pista';
-  // La mappa resta di proprietà del materiale e viene liberata insieme al mondo.
-  m.roughnessMap = residui(k);
-  m.onBeforeCompile = (shader, renderer) => {
-    base(shader, renderer);
-    shader.uniforms.giro = { value: new k.THREE.Vector3(k.L, k.half, k.place.f) };
-    shader.vertexShader = 'attribute vec4 solco; varying vec4 vSolco;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSolco=solco;');
-    shader.uniforms.uscita = { value: secondaGriglia || k.W.latoBox > 0 ? 1 : -1 };
-    shader.fragmentShader = 'uniform float uscita; varying vec4 vSolco; uniform vec3 giro;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
-      #include <color_fragment>
-      float distPista=distance(vW,cameraPosition);
-      float vicino=1.-smoothstep(18.,95.,distPista);
-      float d=vSolco.z, u=vMapUv.x;
-      float dx=u-vSolco.x;
-      float gomma=exp(-dx*dx*49.);
-      float freno=abs(abs(dx+.015*sin(d*.12))-.042);
-      float scia=1.-smoothstep(.004,.012,freno);
-      float righe=n2(vec2(dx*290.,d*.12))-.5;
-      float ghiaia=n2(vW.xz*26.)-.5;
-      float residuo=texture2D(roughnessMap,vec2(.5+dx,vMapUv.y*.25)).r;
-      float bordo=smoothstep(.15,.35,abs(dx));
-      float deposito=mix(.75,1.35,abs(vSolco.w)*bordo);
-      float solchi=exp(-abs(abs(dx)-.042)*87.)*(.25+.75*abs(vSolco.w));
-      diffuseColor.rgb*=max(.15,1.13-.36*gomma-.22*solchi-.48*vSolco.y*scia+vicino*(ghiaia*.35+gomma*righe*.27));
-      diffuseColor.rgb*=max(.12,1.-(1.-residuo)*deposito);
-      // Piazzole sfalsate, riferimento giallo e linea di separazione della corsia box.
-      float x=(u-.5)*2.*giro.y*giro.z;
-      float z=d>giro.x*.8 ? d-giro.x : d;
-      ${secondaGriglia ? 'if(d>giro.x*.4 && d<giro.x*.7) z=d-giro.x*.56;' : ''}
-      float pos=-z-5.8-step(0.,x)*4.3;
-      float lato=abs(x)-3.6;
-      float fila=mod(pos+4.3,8.6)-4.3;
-      float usato=.67+.25*ghiaia+.09*righe;
-      float aa=clamp(distPista*.0014,.012,.22);
-      float estremi=max(abs(lato)-1.4,abs(fila)-.08);
-      float lati=max(abs(abs(lato)-1.34)-.067,abs(fila-.92)-.99);
-      float griglia=(1.-smoothstep(-aa,aa,min(estremi,lati)))*step(-1.,pos)*step(pos,94.);
-      float box=abs(x-9.15*uscita)-.075;
-      float riga=(1.-smoothstep(-aa,aa,box))*step(-110.,z)*step(z,81.);
-      float rif=max(abs(lato)-.68,abs(fila-1.6)-.065);
-      float giallo=(1.-smoothstep(-aa,aa,rif))*step(-1.,pos)*step(pos,94.);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.74,.66),max(griglia,riga)*usato);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.52,.045),giallo*usato);
-    `).replace('#include <roughnessmap_fragment>', `
-      float roughnessFactor=clamp(roughness+.04-.13*gomma+.08*(1.-residuo)+.07*ghiaia,.48,.94);
-    `);
-  };
-}
-
 // Maglia più fine e montanti zincati. Il materiale di serie è condiviso fra i circuiti.
 function recinzione(k, m) {
   const rete = m.clone();
@@ -226,17 +127,16 @@ function recinzione(k, m) {
   return rete;
 }
 
-export function superfici(k, secondaGriglia = false) {
+export function superfici(k, soloReti = false) {
   let rete, cordoli;
   for (const o of k.group.children) {
     const m = o.material;
     if (!m) continue;
-    if (m.customProgramCacheKey() === 'strada-asfalto-0') usura(k, o, secondaGriglia);
     if (m.transparent && m.alphaTest === 0.32 && m.map?.image.width === 256) {
       rete ??= recinzione(k, m);
       o.material = rete;
     }
-    if (!secondaGriglia && m.polygonOffset && m.polygonOffsetFactor === -2 && !m.map) fuga(k, m);
+    if (!soloReti && m.polygonOffset && m.polygonOffsetFactor === -2 && !m.map) fuga(k, m);
     if (m.map?.image.width === 128 && m.roughness === 0.6 && !cordoli) {
       cordoli = m;
       const r = k.seeded(416);
@@ -551,7 +451,7 @@ export function gara(w, p) {
   const [scuro, chiaro, vivo] = p.livrea;
   const [low, mid, high] = p.cielo;
   return {
-    ...p.ricetta, latoBox: p.lato ?? -1, pini: p.pini, foglie: p.foglie,
+    ...p.ricetta, latoBox: p.lato ?? -1, pini: p.pini, foglie: p.foglie, abeti: p.abeti,
     ads: [[scuro, chiaro, p.nome], [vivo, chiaro, '◆ ◆ ◆'], [scuro, chiaro, p.luogo], [chiaro, scuro, p.nome]],
     ground: { ...w.ground, c: p.suolo, stripe: p.righe ?? 0.09 },
     sky: { ...w.sky, low, mid, high }, light: { ...w.light, ...p.luce }, sun: p.sole ?? w.sun,
@@ -603,11 +503,30 @@ function palma(k) {
   return alMeteo(new T.MeshBasicMaterial({ map, color: k.W.night ? '#475275' : '#ffffff', side: T.DoubleSide, alphaTest: 0.37 }));
 }
 
+// Conifere: palchi di rami che scendono, radi in punta e fitti in basso, con la luce sulle cime.
+function abete(k, tipo) {
+  const r = k.seeded(977 + tipo * 131), T = k.THREE;
+  const map = k.face(512, 512, (c) => {
+    const toni = ['#121d18', '#1a2a20', '#233829', '#2f4a31', '#40603b', '#577848'];
+    c.fillStyle = '#3f3229'; c.fillRect(249, 120, 14, 392);
+    for (let j = 0; j < 58; j++) {
+      const t = j / 57, y = 24 + t * 428, larga = 10 + t ** 0.94 * (tipo === 2 ? 158 : 206) * (0.8 + r() * 0.36);
+      for (const lato of [-1, 1]) for (let i = 0; i < 120; i++) {
+        const u = Math.sqrt(r()), x = 256 + lato * u * larga, cade = u * u * (24 + 26 * t);
+        const luce = 1.1 + 2.1 * (1 - t) + (lato > 0 ? 0.9 : 0) + u * 1.4 - r() * 2.2;
+        c.fillStyle = toni[Math.max(0, Math.min(5, Math.round(luce)))];
+        c.fillRect(x - 4, y + cade + r() * 11, 3 + r() * 8, 2 + r() * 5);
+      }
+    }
+  });
+  return alMeteo(new T.MeshBasicMaterial({ map, color: tipo === 2 ? '#c4d6c6' : '#d8e4d2', side: T.DoubleSide, alphaTest: 0.4 }));
+}
+
 function* vegetazione(k, sito, p, alberi) {
   const r = k.seeded(p.seme), T = k.THREE, f = k.place.f;
   const piano = new T.PlaneGeometry(), foglie = [];
   for (let i = 0; i < 4; i++) {
-    foglie[i] = p.palme && i === 1 ? palma(k) : chioma(k, i);
+    foglie[i] = p.palme && i === 1 ? palma(k) : p.abeti && i < 3 && i !== (p.misto ?? 0) ? abete(k, i) : chioma(k, i);
     if (k.W.night && i !== 1) foglie[i].color.set('#414863');
     yield;
   }
@@ -616,8 +535,9 @@ function* vegetazione(k, sito, p, alberi) {
   function albero(x, z, tipo, h) {
     if (alberi.length >= p.alberi) return;
     if (edifici.some((b) => (x * f - b.x) ** 2 + (z - b.z) ** 2 < b.r * b.r)) return;
-    const w = h * [0.94, p.pini ? 1.12 : 0.88, 0.51, 2.45][tipo];
-    const s = sito(x, z, w / 2, true);
+    const conifera = p.abeti && tipo < 3 && tipo !== (p.misto ?? 0);
+    const w = h * (conifera ? 0.78 : [0.94, p.pini ? 1.12 : 0.88, 0.51, 2.45][tipo]);
+    const s = sito(x, z, w * (conifera ? 0.37 : p.bosco ?? 0.5), true); // nel bosco le chiome si toccano
     if (!s) return;
     const a = r() * Math.PI;
     alberi.push([s.g.position.x, z, w, h]);
@@ -639,9 +559,9 @@ function* vegetazione(k, sito, p, alberi) {
     albero(b.x * f, b.z, t, altezza(t));
   }
   yield;
-  for (let j = 0; j < 300 && alberi.length < p.alberi; j++) {
+  for (let j = 0; j < (p.giri ?? 300) && alberi.length < p.alberi; j++) {
     if (j % 40 === 0) yield;
-    const d = k.L * r(), lato = r() > 0.5 ? 1 : -1, dist = 32 + 105 * r();
+    const d = k.L * r(), lato = r() > 0.5 ? 1 : -1, dist = (p.vicino ?? 32) + 105 * r() ** (p.fitto ?? 1);
     for (let v = 0; v < 12; v++) {
       const q = k.track.at(d + v * 7, f * lato * (dist + r() * 21));
       const zona = k.place.kind(q.x, q.z);
@@ -695,6 +615,30 @@ function bandiere(k, p) {
       case 'austin':
         rett(blu, 0, 0, 171, 256); stella(85, 128, 66, bianco);
         break;
+      case 'melbourne':
+        rett(blu, 0, 0, 512, 256); stella(118, 190, 31, bianco, 7);
+        for (const [x, y, d] of [[372, 212, 20], [306, 116, 20], [372, 46, 20], [432, 98, 20], [402, 142, 11]]) stella(x, y, d, bianco, 7);
+        for (const [t, w] of [[bianco, 26], [rosso, 12]]) { rett(t, 118 - w / 2, 0, w, 128); rett(t, 0, 64 - w / 2, 236, w); }
+        break;
+      case 'suzuka': disco('#b8232f', 256, 128, 74); break;
+      case 'miami': case 'lasvegas':
+        for (let j = 0; j < 7; j++) rett('#a92a35', 0, j * 2 * 256 / 13, 512, 256 / 13);
+        rett(blu, 0, 0, 205, 138); for (let j = 0; j < 20; j++) stella(22 + j % 5 * 40, 20 + Math.floor(j / 5) * 33, 11, bianco);
+        break;
+      case 'montreal':
+        rett(bianco, 0, 0, 512, 256); rett(rosso, 0, 0, 128, 256); rett(rosso, 384, 0, 128, 256);
+        poligono(rosso, [[256, 40], [270, 72], [291, 62], [284, 108], [309, 88], [316, 102], [344, 98], [332, 126], [344, 136], [300, 168], [305, 184], [260, 178], [260, 222], [252, 222], [252, 178], [207, 184], [212, 168], [168, 136], [180, 126], [168, 98], [196, 102], [203, 88], [228, 108], [221, 62], [242, 72]]);
+        break;
+      case 'spa': case 'monza':
+        (k.W.id === 'spa' ? ['#1c1c1f', '#e8bb2c', '#c22b34'] : ['#1f7a4b', '#f1efe8', '#bb2a34']).forEach((v, j) => rett(v, j * 171, 0, 171, 256));
+        break;
+      case 'baku':
+        disco(bianco, 246, 128, 37); disco(rosso, 257, 128, 31); stella(289, 128, 18, bianco, 8);
+        break;
+      case 'singapore':
+        disco(bianco, 92, 66, 42); disco(rosso, 110, 66, 40); for (let j = 0; j < 5; j++) stella(140 + 25 * Math.sin(j * 1.257), 68 - 25 * Math.cos(j * 1.257), 11, bianco);
+        break;
+      case 'yasmarina': rett('#b8262f', 0, 0, 137, 256); break;
     }
     for (let i = 0; i < 512; i++) {
       rett('rgba(10,19,24,' + (0.17 + 0.12 * Math.sin(i / 17) + 0.04 * Math.sin(i / 6)) + ')', i, 0, 1, 256);
@@ -802,9 +746,43 @@ const piazzaleBox = `
   }
 `;
 
+// Batterie di fari lungo tutta la pista, per le gare di notte e al tramonto.
+export function proiettori(k, sito, n = 96) {
+  // Alone ellittico dietro le ottiche. Due piani incrociati per la vista radente.
+  const T = k.THREE, alone = k.face(128, 128, (c) => {
+    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [t, colore] of [[0, '#fffdefff'], [0.09, '#fff4d690'], [0.31, '#d8eaff30'], [1, '#a3cbff00']]) g.addColorStop(t, colore);
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  });
+  const vetroFaro = new T.MeshBasicMaterial({ map: alone, blending: T.AdditiveBlending, opacity: 0.74,
+    transparent: true, depthWrite: false, side: T.DoubleSide });
+  const aloneFaro = new T.PlaneGeometry(10.2, 7.1);
+  // Batterie di proiettori inclinati verso il nastro di gara.
+  for (let i = 0; i < n; i++) {
+    const d = k.L * i / n, lato = i % 2 ? 1 : -1;
+    const p = k.track.at(d, lato * k.place.f * (k.wall + 8)), s = sito(p.x * k.place.f, p.z, 3, true);
+    if (!s) continue;
+    s.g.rotation.y = p.h * k.place.f;
+    s.disco(acciaio, 0, 8, 0, 0.24, 19, 0.24);
+    s.box('#1d2c3e', 0, 17, 0, 0.6, 2.8, 5);
+    for (const d of [-1, 1]) {
+      s.trave(acciaio, 0.07, [0, 13, 0], [0, 16.5, d * 2.4]);
+      const l = k.put(aloneFaro, vetroFaro, -lato * 0.81, 17, 0);
+      l.rotation.y = d * 0.785; s.g.add(l);
+    }
+    for (const z of [-1.6, 0, 1.6]) s.box('#fffade', -lato * 0.41, 17, z, 0.35, 2.2, 1.4).rotation.z = -lato * 0.25;
+  }
+}
+
 // Preparazione a tappe, con un solo gruppo aggregato per gli elementi del luogo.
 export function circuito(k, p) {
   const posizioni = k.taken.slice(), { sito, fila, fine } = cantiere(k, true);
+  // Il lato dei box si legge dai garage che il motore ha davvero posato.
+  const garagePosati = (lato) => [0, 1, 2, 3, 4, 5].filter((j) => {
+    const q = k.track.at(j * 30.5 - 76, -lato * k.place.f * (k.wall + 11.6));
+    return posizioni.some((v) => v.r === 15 && Math.hypot(v.x - q.x, v.z - q.z) < 0.2);
+  }).length;
+  const lato = garagePosati(1) > garagePosati(-1) ? 1 : -1; k.W.latoBox = lato;
   const bandiera = bandiere(k, p), garage = officine(k, p.nome);
   function* completa() {
     superfici(k); yield;
@@ -816,5 +794,5 @@ export function circuito(k, p) {
     fine(); yield;
     if (!k.W.night) velature(k, p.nuvolosita, p.seme);
   }
-  return { sito, fila, fine: completa, bandiera, insegna: garage.insegna };
+  return { sito, fila, fine: completa, bandiera, insegna: garage.insegna, lato };
 }

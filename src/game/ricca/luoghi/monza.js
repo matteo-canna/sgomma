@@ -1,8 +1,32 @@
 // Monza: il parco dagli alberi altissimi, la vecchia sopraelevata di cemento, il podio sospeso sul rettilineo, la villa.
 import { tools } from './comuni.js';
+import { anello, loggia, reticolo, bianco, gara, circuito } from './codex-comuni.js';
+
+const ambiente = {
+  nome: 'MONZA', luogo: 'BRIANZA', livrea: ['#1f4634', '#f2ecdd', '#a32a30'], bandiera: ['#1f7a4b'],
+  seme: 622, alberi: 2200, altezza: 20, giri: 1100, vicino: 28, fitto: 1.35, bosco: 0.36, nuvolosita: 0.4, sole: [-0.5, 0.46, 0.73],
+  filari: [[66, -230, 66, 330, 2], [-74, -230, -74, 330, 2], [84, -230, 84, 330, 0]],
+  cielo: ['#ecdfc6', '#8badc4', '#44789f'], suolo: ['#4a6132', '#687f43', '#93a05c'],
+  luce: { sun: ['#ffe2ba', 3.86], fog: ['#dcd5c2', 150, 820] },
+  ricetta: { seats: ['#a32a30', '#2f6a4a'], crowd: ['#ac262e', '#ac262e', '#cfa93c', '#ebe5d6', '#2f6a4a'], runoff: '#6f726a', curb: ['#ebe8dd', '#a93038'], flags: ['#ac262e', '#ebe5d6', '#2f6a4a', '#cfa93c'], wild: 3, stands: 24,
+    tint: { f: ['#31482a', 0.6] }, casa: { muri: ['#e2d0ad', '#dfc59b', '#e7dbc3', '#d8b492'], tetti: ['#b27154', '#a96850', '#be7b5c'], tegole: 0.7, stile: ['riviera', 'casa'] } },
+};
+
 export default {
-  ricetta: (w, K) => ({ wood: { ...K.oak(1300, ['#4f8a38', '#5f9a42', '#447a32', '#6fa84c']), near: 0.42, spread: 110, of: [{ p: 'Quercia', a: 'natura', w: 0.6, c: ['#4f8a38', '#5f9a42', '#447a32'], s: [1.15, 0.9] }, { p: 'Pioppo', a: 'natura', w: 0.5, c: K.GREENS, s: [1.2, 0.8] }] }, wild: 3, stands: 24, tint: { f: ['#33522a', 0.6] }, casa: { muri: ['#f0d9ae', '#eccb96', '#f6e8cc', '#e2b48a'], tetti: ['#b0603f', '#a5553a', '#bf6d48'], tegole: 0.7, stile: ['riviera', 'casa'] }, curb: ['#f6f4ee', '#d3202a'], astro: '#3f8a4c' }),
+  ricetta: (w) => gara(w, ambiente),
   *arredo(k) {
+    const { sito, fila, fine, bandiera, lato } = circuito(k, ambiente); yield;
+    // Il secondo ordine della tribuna, con la pensilina sottile di cemento e le nervature.
+    fila(43 * lato, -88, 11, 16, (s) => loggia(s, -10 * lato, lato, 16, 11, '#8f2f33'));
+    fila(-43 * lato, -122, 16, 15, (s, i) => {
+      anello(s, 7 * lato, 15, '#8f2f33', -lato);
+      s.box('#cfc8b8', 6 * lato, 21.8, 0, 25, 0.42, 15).rotation.z = 0.07 * lato;
+      s.box('#8f2f33', 18.4 * lato, 22.6, 0, 0.4, 1.1, 15);
+      reticolo(s, -5 * lato, 20.9, 0, 22 * lato, 1.5, 1.1, '#6d7672');
+      s.trave('#aca596', 0.42, [-8 * lato, 9, 0], [-5 * lato, 21, 0]);
+      if (i % 4 === 1) bandiera(s, -6 * lato, 21.4, 0, 6.5);
+    });
+    yield;
     const { put, THREE, wall, L, track, D, P, group, ground, std, taken, skip } = k, t = tools(k), { box, cyl, mat, white, glass, steel } = t;
     // la sopraelevata: una curva di cemento inclinata come un muro, consumata dal tempo, con i paletti e l'erba nelle crepe
     const cem = std('#aaa79c', { roughness: 0.95, side: THREE.DoubleSide }), arcs = [[-303, 625, 1], [-440, -72, -1]];
@@ -12,5 +36,6 @@ export default {
     { const s = [1, -1].sort((a, b) => D(track.at(18, b * (wall + 24)).x, track.at(18, b * (wall + 24)).z) - D(track.at(18, a * (wall + 24)).x, track.at(18, a * (wall + 24)).z))[0], p = track.at(30, s * (wall + 2.2)), g = new THREE.Group(); g.add(put(box(1.6, 12, 1.6), white, 0, 6, 1), put(box(1.6, 12, 1.6), white, 9, 6, 1), put(cyl(7, 7, 1, 3).scale(1.25, 1, 1), mat('#d3202a'), 4.5, 12.2, 3), put(box(14, 1.3, 0.2), white, 4.5, 13.4, -0.4), put(box(5, 4, 0.4), mat('#f6f6f2'), 4.5, 15.4, 0)); const b = k.bake(g); b.position.set(p.x, p.y, p.z); b.rotation.y = p.h + (s > 0 ? Math.PI / 2 : -Math.PI / 2); group.add(b); }
     // la villa con le due ali, in fondo al parco
     t.raise(t.free(120, 330, 34), 34, (g) => { const c = mat('#f3e6c4', 0.85), r = mat('#a5553a', 0.85); g.add(put(box(52, 14, 13), c, 0, 7, 0), put(box(54, 1, 15), white, 0, 14.2, 0), put(box(50, 2.4, 10), r, 0, 15.4, 0)); for (const s of [-1, 1]) g.add(put(box(12, 10, 30), c, s * 30, 5, 13), put(box(13, 2, 28), r, s * 30, 11, 13)); for (const y of [3.6, 8.4, 12]) t.windows(g, 50, y, 6.6, 13, 1.7, y > 11 ? 1.4 : 2.8); g.add(put(cyl(8, 8, 0.6, 30), mat('#5f9a45', 1), 0, 0.5, 20), put(cyl(3, 3, 1, 24), mat('#4cb4d4', 0.1), 0, 0.7, 20)); });
+    yield* fine();
   },
 };

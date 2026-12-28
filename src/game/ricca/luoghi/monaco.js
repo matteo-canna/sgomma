@@ -1,11 +1,25 @@
 // Monaco: il tunnel, il Casinò, il porto con gli yacht, la piscina, il palazzo sulla Rocca, la cappella della prima curva.
+import { loggia, gara, circuito } from './codex-comuni.js';
+
+const ambiente = {
+  nome: 'MONACO', luogo: 'PORT HERCULE', livrea: ['#7a2430', '#f3ecdf', '#a92a36'], bandiera: ['#b3212f', '#f3efe6'],
+  seme: 416, alberi: 260, altezza: 11, palme: true, nuvolosita: 0.34, sole: [-0.5, 0.72, 0.48],
+  cielo: ['#e6e4d8', '#86b0cb', '#3f78a6'], suolo: ['#8d8779', '#a19a8a', '#b4ac9b'],
+  luce: { sun: ['#ffeed2', 3.72], fog: ['#d5dcdb', 190, 940] },
+  ricetta: {
+    seats: ['#8f2f3a', '#d9cfb9'], crowd: ['#a92a36', '#efe9dc', '#2f4862', '#d8b45a'], wild: 6, ramp: 13, verde: 0.85, stands: 9, quay: 3, runoff: '#6d6c6a', yachts: 0, walls: { c: '#c0b398' }, astro: null, tyres: ['#9c2a35', '#e6e2d6'], curb: ['#ece8dc', '#a92a36'],
+    casa: { niente: true, tegole: 0.45, vetroDa: 58, alto: 'terrazze', vetri: ['#e3dbcc', '#ddd2bf', '#e7e1d6'], stile: ['riviera', 'riviera', 'terrazze'], muri: ['#e4d4b4', '#e2c89e', '#ddb894', '#e7dec9', '#e1c2a6', '#e5d9c0', '#dbac91', '#eae4d5'], tetti: ['#b67354', '#ac6850', '#c1815c'] },
+    tint: { p: ['#a39b8b', 0.85], f: ['#374c30', 0.7], m: ['#bdb6a8', 1], g: ['#5f7c44', 0.5] }, pool: { c: ['#4f8f9f', '#1f5570'], foam: 0.2, clear: 0.4 },
+  },
+};
+
 export default {
-  ricetta: (w, K) => ({
-    wood: { ...K.palms(150), spread: 40 }, wild: 6, ramp: 13, verde: 0.85, stands: 9, quay: 3, runoff: '#77797c', yachts: 0, walls: { c: '#cfc0a2' }, astro: null, tyres: ['#d3202a', '#f4f4f0'], curb: ['#f4f2ec', '#cf2028'],
-    casa: { niente: true, tegole: 0.45, vetroDa: 58, alto: 'terrazze', vetri: ['#f1e8d8', '#e9dcc6', '#f6f0e6'], stile: ['riviera', 'riviera', 'terrazze'], muri: ['#f3dfb8', '#f0cf9a', '#e9b98c', '#f7ecd4', '#eec6a4', '#f4e6c8', '#e6a988', '#fbf4e4'], tetti: ['#b5623e', '#a8553a', '#c27448'] },
-    tint: { p: ['#b9b09e', 0.85], f: ['#3a5530', 0.7], m: ['#cfc8ba', 1], g: ['#5f8a42', 0.5] },
-  }),
+  ricetta: (w) => gara(w, ambiente),
   *arredo(k) {
+    const { sito, fila, fine, bandiera, lato } = circuito(k, ambiente); yield;
+    // I piani sopra i box, stretti fra la strada e il porto.
+    fila(43 * lato, -84, 11, 16, (s, i) => { loggia(s, 6 * -lato, lato, 16, 9.6, '#8f2f3a'); if (i % 3 === 1) bandiera(s, 0, 13.6, 0, 6); });
+    yield;
     const { THREE, track, group, ground, P, D, std, put, bake, spot, want, taken, skip, wall, half, L, rnd, pick, scatter, moorings, place } = k, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 16) => new THREE.CylinderGeometry(a, b, h, n);
     const cream = std('#f3e3c0', { roughness: 0.8 }), stone = std('#d9c7a2', { roughness: 0.9 }), pale = std('#fbf6ea', { roughness: 0.6 }), glass = std('#23394a', { roughness: 0.12, metalness: 0.3 }), copper = std('#6fa58f', { roughness: 0.6 }), gold = std('#dcae4a', { roughness: 0.3, metalness: 0.7 }), dark = std('#3b3f45', { roughness: 0.6 }), red = std('#c8202c', { roughness: 0.6 });
 
@@ -42,5 +56,6 @@ export default {
     const masts = moorings(place, P, D, { n: 60, gap: 6, out: [6, 20], rnd, ok: (x, z) => D(x, z) < 240 && !port.some((q) => Math.hypot(q.x - x, q.z - z) < 5) }); scatter(cyl(0.05, 0.09, 13, 5).translate(0, 6.5, 0), pale, masts, { cast: false, reach: 260, cell: 700 }); scatter(new THREE.SphereGeometry(1, 10, 6).scale(1.1, 0.7, 3.6), pale, masts, { cast: false, reach: 260, cell: 700 });
     // ---- la piscina olimpica fra la strada e il porto, col trampolino e i ponti blu
     { let b = null; for (let f = 0.7; f < 0.93; f += 0.004) for (const s of [1, -1]) { const p = track.at(L * f, s * (wall + 13)), d = D(p.x, p.z); if (P(p.x, p.z) < -0.05 && d > wall + 10 && (!b || d > b.d)) b = { ...p, d }; } if (b) raise(b.x, b.z, b.h, (g) => { g.add(put(box(19, 0.6, 42), std('#e9e2d2', { roughness: 0.85 }), 0, 0.3, 0), put(box(12, 0.62, 30), std('#2fb4de', { roughness: 0.06, emissive: '#0a5f80', emissiveIntensity: 0.4 }), 0, 0.33, 0), put(box(0.5, 9, 0.5), pale, 0, 4.5, 17.5), put(box(1.6, 0.25, 5), std('#1f7fc8'), 0, 8.8, 15.6), put(box(1.6, 0.25, 4), std('#1f7fc8'), 0, 5, 15.8)); for (let i = -2; i <= 2; i++) g.add(put(box(0.12, 0.64, 29.6), std(i % 2 ? '#d3202a' : '#f6f6f3'), i * 2.1, 0.345, 0)); }, 14); }
+    yield* fine();
   },
 };

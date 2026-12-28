@@ -2,9 +2,13 @@
 
 Ogni pista ha un file, `<id>.js`, con due funzioni. **Si modifica solo il file della propria pista.**
 
-- `ricetta(w, K)` → oggetto che cambia la ricetta di partenza `w` (vedi `PLACES` e `BASE` in `../formula.js`). `K` contiene `NOON GREY GOLD DUSK NIGHT LAWN PARCHED SAND PAVED TUFT TOWN GREENS PINES DRY WALLS WHITES METAL` e le funzioni `oak(n) pines(n) palms(n) hills() peaks() skyline(n)`.
-  Campi utili: `wood`, `curb` (2 colori dei cordoli), `runoff` (colore vie di fuga), `tyres`, `crowd`, `seats`, `flags`, `stands` (quante tribune in tutto, di serie 13), `ground`, `tint` (`{ f, s, g, d, r, p, o, t, m: ['#colore', 0..1] }`, colori del suolo per tipo), `casa` (`{ muri:[], tetti:[], stile:[], tegole:0..1, alto:'vetro', vetroDa:48 }`), `look(b, r)` (aspetto di ogni edificio, sostituisce `casa`), `wild` (quanto è fitto il bosco), `steep`.
+**Tutte le 23 piste usano gli stessi attrezzi** (`codex-comuni.js`): così cielo, alberi, box, cartelloni, tribune e bandiere hanno lo stesso stile dappertutto. In cima a ogni file c'è `ambiente`, la scheda della pista; il resto del file aggiunge solo ciò che c'è lì e basta.
+
+- `ambiente`: `nome`, `luogo` (vanno sui cartelloni), `livrea` [scuro, chiaro, vivo], `bandiera` (strisce orizzontali; i disegni particolari sono in `bandiere`), `seme`, `alberi` (quanti al massimo), `altezza`, `cielo` [basso, medio, alto], `suolo` (3 colori), `luce`, `sole`, `nuvolosita`, `asfalto`, `righe`. Vegetazione: `palme`, `pini` (a ombrello), `abeti` (con `misto`: quale dei tre tipi resta di latifoglie), `cespugli`, `filari` `[[x, z, x2, z2, tipo]]`, `giri` (quanti tentativi), `vicino` e `fitto` (quanto si addensa vicino alla strada), `bosco` (quanto si toccano le chiome).
+  In `ambiente.ricetta` si cambia la ricetta di partenza (`PLACES` e `BASE` in `../formula.js`): `curb` (2 colori dei cordoli), `runoff` (vie di fuga), `tyres`, `crowd`, `seats`, `flags`, `stands` (quante tribune, di serie 13), `tint` (`{ f, s, g, d, r, p, o, t, m: ['#colore', 0..1] }`, colori del suolo per tipo), `casa` (`{ muri:[], tetti:[], stile:[], tegole:0..1, alto:'vetro', vetroDa:48 }`), `look(b, r)` (aspetto di ogni edificio, sostituisce `casa`), `wild`, `steep`.
   Stili di facciata: `riviera terrazze vetro casa pietra capannone`. Tetti: `piatto tegole lamiera`.
+- `ricetta: (w) => gara(w, ambiente)`, uguale per tutte.
+- `const { sito, fila, fine, bandiera, insegna, lato } = circuito(k, ambiente)` all'inizio di `arredo`, `yield* fine()` alla fine. `lato` è il lato dei box (1 o -1): i box stanno a `x = 43 * lato`, le tribune di fronte a `-43 * lato`; per andare verso la strada si usa `-lato` dalla parte dei box e `+lato` dall'altra. Pezzi pronti: `loggia`, `anello`, `reticolo`, `boxVetrati`, `proiettori`.
 - `arredo(k)` costruisce i luoghi famosi. Può essere un generatore (`*arredo(k) { ...; yield; ... }`): un `yield` ogni pochi millisecondi di lavoro.
 
 `k` contiene: `THREE track W place group ground(x,z) D(x,z) P(x,z) taken want scatter loft rnd pick std put bake face seeded beats wall half L spot(x,z) toRoad curve skip`.

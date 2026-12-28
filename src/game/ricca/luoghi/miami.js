@@ -1,8 +1,29 @@
 // Miami: lo stadio con le quattro guglie e la grande tettoia, il finto porticciolo, palme e colori pastello.
 import { tools } from './comuni.js';
+import { loggia, bianco, acciaio, gara, circuito } from './codex-comuni.js';
+
+const ambiente = {
+  nome: 'MIAMI', luogo: 'FLORIDA', livrea: ['#17505a', '#f4eee4', '#c0587f'], bandiera: ['#f3efe6'],
+  seme: 305, alberi: 720, altezza: 13, palme: true, nuvolosita: 0.7, sole: [-0.5, 0.72, 0.48],
+  filari: [[60, -170, 60, 200, 1], [-62, -170, -62, 200, 1]],
+  cielo: ['#e6e6da', '#84b3ca', '#3f7fa8'], suolo: ['#536b3b', '#718a4b', '#99aa66'],
+  luce: { sun: ['#fff0d4', 3.7], fog: ['#d3dedc', 160, 880] },
+  ricetta: { seats: ['#2f8289', '#bf6483'], crowd: ['#2f8a8f', '#c56a8a', '#efe9dc', '#d9b852'], runoff: '#2b7c84', curb: ['#eeebe1', '#2b8a8c'], tyres: ['#bf6483', '#2f8a8c'], sausage: '#bf6483', wild: 5, stands: 14, tint: { p: ['#8a8d8b', 0.75] },
+    casa: { muri: ['#edd7d9', '#d6e4df', '#ede3cb', '#edece9', '#edd0bd', '#d9dee6'], tetti: ['#c69377', '#dfdbd2', '#b9836a'], stile: ['terrazze', 'casa'] }, pool: { c: ['#4f9fa6', '#1f6580'], foam: 0.2, clear: 0.3 } },
+};
+
 export default {
-  ricetta: (w, K) => ({ ground: { ...K.LAWN, stripe: 0.2 }, wood: K.palms(420), wild: 5, tint: { p: ['#9da1a4', 0.75] }, casa: { muri: ['#ffe3ea', '#dff5f1', '#fff3d6', '#ffffff', '#ffd9c4', '#e4ecfb'], tetti: ['#c98a6a', '#e8e4dc', '#b8765a'], stile: ['terrazze', 'casa'] }, curb: ['#f8f8f4', '#12b5b0'], astro: '#12a8b8', sausage: '#ff5fa2', stands: 14 }),
+  ricetta: (w) => gara(w, ambiente),
   *arredo(k) {
+    const { sito, fila, fine, bandiera, lato } = circuito(k, ambiente); yield;
+    // Terrazze bianche sopra i box e tende a vela, una verde acqua e una rosa.
+    fila(41 * lato, -88, 11, 16, (s) => { loggia(s, -9 * lato, lato, 16, 11, '#2f8a8c'); s.box(bianco, -9 * lato, 17.2, 0, 22, 0.4, 16.2); });
+    fila(-41 * lato, -120, 12, 20, (s, i) => {
+      s.disco(acciaio, 0, 9, 0, 0.35, 24, 0.35);
+      const c = ['#3f9196', '#ece7da', '#c97893'][i % 3];
+      for (const v of [-1, 1]) s.box(c, 1.5 * lato, 18.2, v * 4.6, 19, 0.2, 9.8).rotation.set(v * 0.42, 0, 0.1 * lato);
+    });
+    yield;
     const { put, THREE, wall, L, track, D, P, rnd, pick, std, want } = k, t = tools(k), { box, cyl, mat, white, steel, glass } = t;
     t.raise(t.free(-99, -58, 48), 48, (g) => { const bowl = (r0, r1, y0, y1, m) => g.add(put(new THREE.CylinderGeometry(r1, r0, y1 - y0, 40, 1, true).scale(1, 1, 0.82), m, 0, (y0 + y1) / 2, 0)), D2 = (c, r = 0.8) => mat(c, r, 0, { side: THREE.DoubleSide }); bowl(43, 47, 0, 16, D2('#e6e2da')); bowl(24, 34, 1, 8, D2('#2f8f94')); bowl(35, 45, 9, 20, D2('#f07a3a')); g.add(put(cyl(24, 24, 0.6, 40).scale(1, 1, 0.82), mat('#4f9a3e', 1), 0, 0.6, 0)); for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; g.add(put(box(1.4, 19, 2.6), white, Math.cos(a) * 47, 9.5, Math.sin(a) * 38.5, [0, -a, 0])); }
       const roof = new THREE.RingGeometry(29, 57, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2).scale(1.05, 1, 0.92); g.add(put(roof, D2('#f8f8f6', 0.5), 0, 29, 0)); for (const x of [-1, 1]) for (const z of [-1, 1]) { g.add(put(cyl(0.5, 1.3, 52, 10), white, x * 44, 26, z * 38)); for (const [e, f] of [[0.4, 0.9], [0.9, 0.4], [0.35, 0.35]]) g.add(t.pipe([[x * 44, 50, z * 38], [x * 42 * e, 29.2, z * 37 * f]], 0.16, steel, 2, 5)); } }, { r: 0.2, clear: 62 });
@@ -13,5 +34,6 @@ export default {
     const A = t.free(-250, -150, 10), B = t.free(60, 160, 10); for (const p of [A, B]) t.raise(p, 7, (g) => g.add(put(cyl(1, 1.6, 24, 12), white, 0, 12, 0), put(box(12, 1.2, 1.2), mat('#ff5fa2'), 0, 24, 0)));
     // ombrelloni e lettini lungo le tribune
     const um = []; for (let i = 0; i < 900 && um.length < 90; i++) { const p = track.at(rnd() * L, (rnd() > 0.5 ? 1 : -1) * (wall + 6 + rnd() * 12)); if (D(p.x, p.z) < wall + 5 || P(p.x, p.z) > -0.3 || k.taken.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 2)) continue; um.push({ x: p.x, z: p.z, r: rnd() * 6, c: pick(['#ff5fa2', '#12b5b0', '#ffffff', '#ffd21f']) }); } k.scatter(cyl(0.05, 1.9, 0.8, 10).translate(0, 2.7, 0), std('#ffffff', { roughness: 0.7 }), um); k.scatter(cyl(0.05, 0.05, 2.6, 5).translate(0, 1.3, 0), white, um, { cast: false });
+    yield* fine();
   },
 };

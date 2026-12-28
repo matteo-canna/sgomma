@@ -37,3 +37,15 @@ test('formula: ogni circuito si può correre anche allo specchio', async () => {
   const { PLANET_TRACKS, variant } = await import('../src/game/tracks.js'), { makeTrack } = await import('../src/game/track.js');
   for (const t of PLANET_TRACKS.filter((q) => q.long)) { const a = makeTrack(t), b = makeTrack(variant(t, '~specchio')); assert.ok(Math.abs(a.length - b.length) < 2, t.id); assert.equal(a.bridges.length, b.bridges.length, t.id); }
 });
+
+test('stile: tutte le 23 piste usano la stessa scheda e gli stessi attrezzi, ognuna coi suoi colori', async () => {
+  const { FORMULA: W } = await import('../src/game/ricca/formula.js'), { readFileSync } = await import('node:fs'), livree = new Set(), nomi = new Set();
+  for (const [id, w] of Object.entries(W)) {
+    const src = readFileSync(new URL(`../src/game/ricca/luoghi/${id}.js`, import.meta.url), 'utf8');
+    if (id !== 'silverstone') { assert.match(src, /ricetta: \(w\) => gara\(w, ambiente\)/, id); assert.match(src, /circuito\(k, ambiente\)/, id); assert.match(src, /yield\* fine\(\)/, id); }
+    assert.equal(w.clouds, null, `${id}: nuvole di prima`); assert.equal(w.wood.n, 0, `${id}: alberi di prima`); assert.deepEqual(w.atlas, ['formula'], id);
+    assert.ok(w.ads.length >= 3 && w.ads.every(([a, b, t]) => /^#/.test(a) && /^#/.test(b) && t), id); assert.ok(!w.ads.some(([, , t]) => /SGOMMA|TURBO|DIVANO|PECORA/.test(t)), `${id}: cartelloni di prima`);
+    livree.add(w.ads.map((a) => a.slice(0, 2).join()).join()); nomi.add(w.ads[0][2]);
+  }
+  assert.equal(livree.size, 23); assert.equal(nomi.size, 23);
+});

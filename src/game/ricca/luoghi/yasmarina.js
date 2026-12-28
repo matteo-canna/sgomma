@@ -1,8 +1,31 @@
 // Yas Marina: l'albergo a guscio di luci che scavalca la pista, il porto degli yacht, il grande tetto rosso, le tribune a vela.
 import { tools } from './comuni.js';
+import { anello, loggia, proiettori, bianco, acciaio, gara, circuito } from './codex-comuni.js';
+
+const ambiente = {
+  nome: 'YAS MARINA', luogo: 'ABU DHABI', livrea: ['#1f4257', '#f3ede0', '#3a88a6'], bandiera: ['#3f7d50', '#f1ede4', '#26282c'],
+  seme: 268, alberi: 760, altezza: 13, palme: true, righe: 0, giri: 520, vicino: 27, nuvolosita: 0.42, sole: [-0.62, 0.42, 0.66],
+  filari: [[58, -190, 58, 210, 1], [-62, -190, -62, 210, 1], [40, 260, 230, 420, 1]],
+  cielo: ['#f0c39c', '#a08fb4', '#46548c'], suolo: ['#ab9068', '#c0a67c', '#d1bb94'],
+  luce: { sun: ['#ffcfa2', 3.86], hemi: ['#cdc6e6', '#a88f7e', 1.85], fog: ['#d3a795', 150, 860] },
+  ricetta: { seats: ['#3a88a6', '#e4dfd2'], crowd: ['#ebe6d9', '#3a88a6', '#a83a42', '#3f7d50'], runoff: '#346f8c', curb: ['#ebe8dd', '#357ea2'], wild: 6, stands: 16, yachts: 0, quay: 5, tint: { p: ['#b1a48f', 0.8], g: ['#688248', 0.6] },
+    casa: { muri: ['#f1f0ee', '#e9e1ee', '#dde6ee', '#eadfcf'], stile: ['terrazze', 'vetro'] }, pool: { c: ['#3f7f9c', '#1c4a6c'], foam: 0.15, clear: 0.25 } },
+};
+
 export default {
-  ricetta: (w, K) => ({ wood: K.palms(420), wild: 6, stands: 14, yachts: 0, quay: 5, tint: { p: ['#c4b8a4', 0.8], g: ['#6f9448', 0.6] }, casa: { muri: ['#ffffff', '#f4ecff', '#e6f2ff', '#f6ead8'], stile: ['terrazze', 'vetro'] }, curb: ['#f6f4ee', '#1f7fd0'], astro: '#1f7fd0' }),
+  ricetta: (w) => gara(w, ambiente),
   *arredo(k) {
+    const { sito, fila, fine, bandiera, lato } = circuito(k, ambiente); yield;
+    proiettori(k, sito);
+    fila(43 * lato, -88, 11, 16, (s) => { loggia(s, -10 * lato, lato, 16, 11, '#3a88a6'); s.box('#fffade', -20.8 * lato, 16.4, 0, 0.3, 0.2, 16); });
+    // Le grandi vele bianche sopra la tribuna, tese da un albero inclinato.
+    fila(-43 * lato, -112, 9, 25, (s, i) => {
+      anello(s, 7 * lato, 24, '#3a88a6', -lato);
+      s.trave(acciaio, 0.5, [-10 * lato, 4, 0], [-3 * lato, 31, 0]);
+      for (const v of [-1, 1]) { s.box(bianco, 5 * lato, 24.4, v * 6.1, 25, 0.3, 13).rotation.set(v * 0.34, 0, 0.12 * lato); s.trave(acciaio, 0.1, [-3 * lato, 31, 0], [17 * lato, 23.6, v * 11.6]); }
+      if (i % 3 === 1) bandiera(s, -8 * lato, 25, 0, 7);
+    });
+    yield;
     const { put, THREE, wall, L, track, D, P, group, ground, moorings, place, want, rnd, pick, skip, taken, beats } = k, t = tools(k), { box, cyl, ball, mat, lume, white, glass, steel } = t;
     // l'albergo: due corpi ai lati, il ponte in alto, e sopra tutto una rete di rombi luminosi che cambia colore
     { let f = 0.904, b = 9; for (let q = 0.88; q < 0.935; q += 0.004) { const c = Math.max(k.curve(L * q - 20), k.curve(L * q), k.curve(L * q + 20)); if (c < b) { b = c; f = q; } } const c = track.at(L * f), g = new THREE.Group(), room = [1, -1].map((s) => { let r = wall + 3; while (r < wall + 34) { const p = track.at(L * f, s * (r + 1)); if (D(p.x, p.z) < r - 1) break; r += 1; } return s * Math.min(wall + 30, r - 4); });
@@ -16,5 +39,6 @@ export default {
     // torre col ristorante e vele d'ombra lungo il lungomare
     t.raise(t.free(17, -45, 9), 8, (g) => { g.add(put(cyl(2.4, 3.4, 44, 18), white, 0, 22, 0), put(cyl(9, 5, 5, 26), glass, 0, 45, 0), put(cyl(9.6, 9.6, 1, 26), lume('#7fd0ff', 1.6), 0, 48, 0), put(cyl(0.1, 0.5, 14, 6), steel, 0, 55, 0)); });
     const sails = []; for (let i = 0; i < 1600 && sails.length < 44; i++) { const p = track.at(rnd() * L, (rnd() > 0.5 ? 1 : -1) * (wall + 8 + rnd() * 12)); if (D(p.x, p.z) < wall + 7 || P(p.x, p.z) > -0.3 || taken.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + 5)) continue; taken.push({ x: p.x, z: p.z, r: 5 }); sails.push({ x: p.x, z: p.z, r: p.h + rnd() }); } k.scatter(cyl(0.1, 5, 3.4, 4).translate(0, 6, 0), mat('#ffffff', 0.6, 0, { side: THREE.DoubleSide }), sails); k.scatter(cyl(0.14, 0.18, 7.4, 6).translate(0, 3.7, 0), steel, sails, { cast: false });
+    yield* fine();
   },
 };

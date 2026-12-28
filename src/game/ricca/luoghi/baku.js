@@ -1,8 +1,22 @@
 // Baku: le mura della città vecchia, la Torre della Vergine, il palazzo del governo ad archi, le tre torri a fiamma, il lungomare.
 import { tools } from './comuni.js';
+import { loggia, bianco, gara, circuito } from './codex-comuni.js';
+
+const ambiente = {
+  nome: 'BAKU', luogo: 'CASPIAN', livrea: ['#1f4b5c', '#f2ebdc', '#a8333b'], bandiera: ['#2f8fb0', '#b22a38', '#3f8a55'],
+  seme: 640, alberi: 520, altezza: 12, nuvolosita: 0.36, sole: [-0.6, 0.5, 0.62],
+  cielo: ['#ebe2cc', '#8ab0c4', '#457a9f'], suolo: ['#8a8171', '#9f9584', '#b3a996'],
+  luce: { sun: ['#ffe8c6', 3.78], fog: ['#dcd8ca', 180, 930] },
+  ricetta: { seats: ['#2f7f97', '#a8333b'], crowd: ['#2f7f97', '#a8333b', '#3f7d50', '#ebe5d6'], runoff: '#706d66', wild: 4, verde: 0.25, ramp: 24, stands: 9, walls: { c: '#c4ae84' }, yachts: 0, curb: ['#ebe8dd', '#38809e'], tyres: ['#38809e', '#e6e2d6'],
+    tint: { p: ['#9d937f', 0.85], g: ['#688248', 0.55] }, casa: { niente: true, stile: ['pietra', 'pietra', 'terrazze'], muri: ['#ddcca9', '#d6c095', '#e2d6bb', '#d2b78d', '#dbc7a3'], tegole: 0.12, vetroDa: 52, vetri: ['#a9bfca', '#bccad0', '#97b0bd'] }, pool: { c: ['#4f8f9f', '#1f566f'], foam: 0.2, clear: 0.3 } },
+};
+
 export default {
-  ricetta: (w, K) => ({ wood: { ...K.palms(240), of: [{ p: 'Palma', a: 'spiaggia', w: 0.5, c: ['#58a251', '#6fb05a'], s: [0.9, 0.5], wind: true, lean: true }, { p: 'Pioppo', a: 'natura', w: 0.5, c: ['#5f8a42', '#4f7a38'] }, { p: 'Quercia', a: 'natura', w: 0.5, c: K.GREENS }] }, wild: 4, verde: 0.25, ramp: 24, stands: 9, tint: { p: ['#b3a68c', 0.85], g: ['#6f9448', 0.55] }, walls: { c: '#d8bd86' }, yachts: 0, casa: { niente: true, stile: ['pietra', 'pietra', 'terrazze'], muri: ['#ecd6a8', '#e2c48c', '#f3e4c2', '#dcb880', '#e9cfa0'], tegole: 0.12, vetroDa: 52, vetri: ['#bcd4e0', '#d3e2ea', '#a9c4d2'] }, curb: ['#f4f2ec', '#2f8fc8'], tyres: ['#2f8fc8', '#f4f4f0'] }),
+  ricetta: (w) => gara(w, ambiente),
   *arredo(k) {
+    const { sito, fila, fine, bandiera, lato } = circuito(k, ambiente); yield;
+    fila(41 * lato, -88, 11, 16, (s, i) => { loggia(s, -9 * lato, lato, 16, 11, '#2f7f97'); s.box(bianco, -9 * lato, 16.6, 0, 21, 0.4, 16.1); if (i % 3 === 1) bandiera(s, -6 * lato, 16.6, 0, 6.5); });
+    yield;
     const { put, THREE, wall, L, track, D, P, ground, std, taken, skip, group } = k, t = tools(k), { box, cyl, mat, white, glass, steel } = t, sand = mat('#d9b982', 0.95), sand2 = mat('#c4a068', 0.95);
     // la Torre della Vergine: cilindro di pietra a fasce con lo sperone
     t.raise(t.free(-74, -773, 14), 14, (g) => { for (let i = 0; i < 14; i++) g.add(put(cyl(9 - i * 0.06, 9.1 - i * 0.06, 2.1, 30), i % 2 ? sand2 : sand, 0, 1 + i * 2.05, 0)); g.add(put(box(7, 28, 6), sand, 9.4, 14, 0), put(cyl(3, 3, 28, 16), sand, 13, 14, 0), put(cyl(8.6, 8.6, 1, 30), sand2, 0, 29.4, 0)); for (let i = 0; i < 7; i++) g.add(put(box(0.6, 1.8, 0.4), glass, -2 + (i % 3) * 2, 5 + i * 3.3, 8.8)); });
@@ -14,5 +28,6 @@ export default {
     for (const [dx, dz, h] of [[0, 0, 150], [36, 16, 128], [-30, 22, 118]]) t.raise(t.free(-235 + dx, -1130 + dz, 20), 15, (g) => { const pr = [[11, 0], [15, h * 0.22], [14.5, h * 0.45], [10, h * 0.7], [4.6, h * 0.9], [0.1, h]].map(([r, y]) => new THREE.Vector2(r, y)), G = new THREE.LatheGeometry(new THREE.SplineCurve(pr).getPoints(20), 22), p = G.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * 0.62 + (p.getY(i) / h) ** 2 * 11); G.computeVertexNormals(); g.add(put(G, mat('#4f8fb4', 0.12, 0.55), 0, 0, 0)); for (let y = 8; y < h * 0.8; y += 9) g.add(put(new THREE.TorusGeometry(1, 0.03, 4, 26).rotateX(Math.PI / 2), mat('#c4dcea', 0.3, 0.4), 0, y, 0)); }, { r: 0.5, y: 0 });
     // lungomare: lampioni bianchi e panchine d'acqua
     const l = []; for (let d = L * 0.72; d < L * 0.985; d += 17) for (const s of [1, -1]) { const p = track.at(d, s * (wall + 4)); if (D(p.x, p.z) > wall + 3 && P(p.x, p.z) < -0.1) l.push({ x: p.x, z: p.z, r: p.h }); } k.scatter(cyl(0.12, 0.2, 7, 8).translate(0, 3.5, 0), white, l, { cast: false }); k.scatter(t.ball(0.55, 10, 8).translate(0, 7.3, 0), t.lume('#fff2d0', 1), l, { cast: false });
+    yield* fine();
   },
 };

@@ -1,4 +1,4 @@
-import { loggia, reticolo, anello, gara, circuito, bianco, acciaio } from './codex-comuni.js';
+import { loggia, reticolo, anello, proiettori, gara, circuito, bianco, acciaio } from './codex-comuni.js';
 
 const ambiente = {
   nome: 'LUSAIL', luogo: 'QATAR', livrea: ['#57243d', '#f4eee3', '#792744'], bandiera: ['#88233f'],
@@ -19,30 +19,7 @@ export default {
       loggia(s, 11, -1, 16, 11, '#7b1d3f');
       s.box('#fffade', 22, 15, 0, 0.5, 0.21, 16);
     });
-    // Alone ellittico dietro le ottiche. Due piani incrociati per la vista radente.
-    const T = k.THREE, alone = k.face(128, 128, (c) => {
-      const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-      for (const [t, colore] of [[0, '#fffdefff'], [0.09, '#fff4d690'], [0.31, '#d8eaff30'], [1, '#a3cbff00']]) g.addColorStop(t, colore);
-      c.fillStyle = g; c.fillRect(0, 0, 128, 128);
-    });
-    const vetroFaro = new T.MeshBasicMaterial({ map: alone, blending: T.AdditiveBlending, opacity: 0.74,
-      transparent: true, depthWrite: false, side: T.DoubleSide });
-    const aloneFaro = new T.PlaneGeometry(10.2, 7.1);
-    // Batterie di proiettori inclinati verso il nastro di gara.
-    for (let i = 0; i < 96; i++) {
-      const d = k.L * i / 96, lato = i % 2 ? 1 : -1;
-      const p = k.track.at(d, lato * k.place.f * 25), s = sito(p.x * k.place.f, p.z, 3, true);
-      if (!s) continue;
-      s.g.rotation.y = p.h * k.place.f;
-      s.disco(acciaio, 0, 8, 0, 0.24, 19, 0.24);
-      s.box('#1d2c3e', 0, 17, 0, 0.6, 2.8, 5);
-      for (const d of [-1, 1]) {
-        s.trave(acciaio, 0.07, [0, 13, 0], [0, 16.5, d * 2.4]);
-        const l = k.put(aloneFaro, vetroFaro, -lato * 0.81, 17, 0);
-        l.rotation.y = d * 0.785; s.g.add(l);
-      }
-      for (const z of [-1.6, 0, 1.6]) s.box('#fffade', -lato * 0.41, 17, z, 0.35, 2.2, 1.4).rotation.z = -lato * 0.25;
-    }
+    proiettori(k, sito);
     fila(45, -140, 18, 15, (s, i) => {
       if (i % 3 === 1) bandiera(s, 0, 21.6, 0, 6.3);
       anello(s, -9, 15, '#831937');
