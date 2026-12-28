@@ -1,6 +1,8 @@
 import { loggia, reticolo, gara, circuito, bianco, acciaio, vetro } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.041, 'T1'], [0.255, 'T5'], [0.333, 'T7'], [0.445, 'T9'], [0.49, 'T10'], [0.654, 'LA MONUMENTAL'], [0.749, 'T15'], [0.848, 'T18'], [0.93, 'T22']],
+  ponti: [0.154, 0.54, 0.97],
   nome: 'MADRID', luogo: 'ESPAÑA', livrea: ['#232f43', '#ece7d9', '#ae2c39'],
   bandiera: ['#aa242d', '#edbd36', '#edbd36', '#aa242d'], seme: 295, alberi: 320, altezza: 11,
   nuvolosita: 0.24, pini: true, sole: [-0.73, 0.51, 0.45], righe: 0.045,
