@@ -1,3 +1,4 @@
+import { bordopista } from './bordopista.js';
 import { cantiere, acciaio, superfici, chioma, ombre, velature, facciata, pennoni, spettatori, officine } from './codex-comuni.js';
 
 // Bordure dei campi dietro l'ex aeroporto. Si lasciano libere le visuali
@@ -384,6 +385,13 @@ function hamilton(k, sito, vetri, bandiera) {
   }
 }
 
+const ambiente = {
+  nome: 'SILVERSTONE', luogo: 'BRITAIN', seme: 1948,
+  livrea: ['#192946', '#f3f1e7', '#b72842'], suolo: ['#597039'],
+  curve: [[0.044, 'COPSE'], [0.135, 'MAGGOTTS'], [0.181, 'BECKETTS'], [0.209, 'CHAPEL'], [0.385, 'STOWE'], [0.461, 'VALE'], [0.482, 'CLUB'], [0.598, 'ABBEY'], [0.635, 'FARM'], [0.678, 'VILLAGE'], [0.699, 'THE LOOP'], [0.723, 'AINTREE'], [0.851, 'BROOKLANDS'], [0.892, 'LUFFIELD'], [0.944, 'WOODCOTE']],
+  ponti: [0.104, 0.315, 0.797],
+};
+
 export default {
   ricetta: (w) => ({
     look: (b) => ({
@@ -425,6 +433,7 @@ export default {
     yield* filari(k, sito, alberi);
     ombre(k, alberi, piazzale, WING, ANGOLO); yield;
     fine(); yield;
+    yield* bordopista(k, ambiente);
     velature(k);
   },
 };
