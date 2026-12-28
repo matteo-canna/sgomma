@@ -44,7 +44,7 @@ test('stile: tutte le 23 piste usano la stessa scheda e gli stessi attrezzi, ogn
     const src = readFileSync(new URL(`../src/game/ricca/luoghi/${id}.js`, import.meta.url), 'utf8');
     if (id !== 'silverstone') { assert.match(src, /ricetta: \(w\) => gara\(w, ambiente\)/, id); assert.match(src, /circuito\(k, ambiente\)/, id); assert.match(src, /yield\* fine\(\)/, id); }
     assert.equal(w.clouds, null, `${id}: nuvole di prima`); assert.equal(w.wood.n, 0, `${id}: alberi di prima`); assert.deepEqual(w.atlas, ['formula'], id);
-    assert.ok(w.ads.length >= 3 && w.ads.every(([a, b, t]) => /^#/.test(a) && /^#/.test(b) && t), id); assert.ok(!w.ads.some(([, , t]) => /SGOMMA|TURBO|DIVANO|PECORA/.test(t)), `${id}: cartelloni di prima`);
+    assert.ok(w.ads.length >= 3 && w.ads.every(([a, b, t]) => /^#/.test(a) && /^#/.test(b) && t), id); assert.ok(!w.ads.some(([, , t]) => /FORMULA FOLLE|TURBO|DIVANO|PECORA/.test(t)), `${id}: cartelloni di prima`);
     livree.add(w.ads.map((a) => a.slice(0, 2).join()).join()); nomi.add(w.ads[0][2]);
   }
   assert.equal(livree.size, 23); assert.equal(nomi.size, 23);

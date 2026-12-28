@@ -112,8 +112,8 @@ fine = []                                                                       
 for s in (1, -1):
     for x_, z_ in ((0.2, 0.75), (0.2, 1.05), (0.24, 1.2), (0.2, 1.75)): fine += bolt((x_ * s, float(np.interp(z_, [k[0] for k in NOSE], [k[4] for k in NOSE])) - 0.006 - 0.05 * x_, z_), (0.2, 0, 0))
 hn = merge('muso_alto', [hn, *fine], 35); job(ln, hn, 'classico', ('fianchi', 'ala', 'telaio')); fine = []
-fine += [stand(words(INK, 'SGOMMA', 0.085, 0.004), (0.66 * s, 0.292 , 2.27 - 0.33 * 0.44 + 0.03), (1, 0, -0.42 * s), (0, 0.35, -1)) for s in ()]
-for s in (1, -1): fine += [cling(stand(words(DEEP, 'SGOMMA', 0.125, 0.006), (0.9 * s, 0.4, 0.115), (0, 0, -s), (0, 1, 0)), pods, 0.009)]
+fine += [stand(words(INK, 'FORMULA FOLLE', 0.047, 0.004), (0.66 * s, 0.292 , 2.27 - 0.33 * 0.44 + 0.03), (1, 0, -0.42 * s), (0, 0.35, -1)) for s in ()]
+for s in (1, -1): fine += [cling(stand(words(DEEP, 'FORMULA FOLLE', 0.07, 0.006), (0.9 * s, 0.4, 0.115), (0, 0, -s), (0, 1, 0)), pods, 0.009)]
 for s in (1, -1):
     for y_, z_ in ((0.58, 0.36), (0.58, -0.05), (0.3, 0.36), (0.3, -0.35)): o = merge('v', bolt((0, 0, 0), X90), 0); o.data.transform(Matrix.Translation(G(0.93 * s, y_, z_))); fine.append(cling(o, pods, 0.0))
     for i in range(-4, 5): fine += [box(BLACKP, (0.735 * s + 0.032 * i, 0.4, 0.36), (0.006, 0.26, 0.01), 0.001), box(BLACKP, (0.735 * s, 0.4 + 0.025 * i, 0.365), (0.3, 0.005, 0.01), 0.001)]
@@ -214,7 +214,7 @@ for i in range(30):
 def bent(m, text, size, r, turn_, s):
     o = wrapx(words(m, text, size, 0.005, 0.0, 1.1), 0.012); co = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', co); co = co.reshape(-1, 3); a = co[:, 0] / r * -s + turn_; q = r + co[:, 1]; x_ = np.interp(q, curve[2:4, 0], [0.222, 0.222]) + 0.0015 + co[:, 2] * 0.6
     o.data.vertices.foreach_set('co', np.stack([x_ * s, -(-q * np.sin(a) * -1) * 1.0, q * np.cos(a)], 1).astype(np.float32).ravel()); o.data.update(); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(o.data); b.free(); return o
-for s in (1, -1): hi += [bent(YEL, 'SGOMMA', 0.088, 0.352, k, s) for k in (0.0, PI)] + [bent(INK, 'SOFT', 0.05, 0.352, k, s) for k in (PI / 2, -PI / 2)]
+for s in (1, -1): hi += [bent(YEL, 'FORMULA FOLLE', 0.07, 0.352, k, s) for k in (0.0, PI)] + [bent(INK, 'SOFT', 0.05, 0.352, k, s) for k in (PI / 2, -PI / 2)]
 ht = merge('copertone_alto', hi, 35); tyre['gabbia'] = 0.012; job(tyre, ht, 'classico', ('cerchio',))
 H = [lathe(GUN, [(0.268, -0.17), (0.28, -0.196), (0.268, -0.205), (0.25, -0.196), (0.236, -0.15), (0.222, -0.06), (0.222, 0.06), (0.236, 0.15), (0.25, 0.196), (0.268, 0.205), (0.28, 0.196), (0.268, 0.17)], 34)]
 for s in (1, -1):

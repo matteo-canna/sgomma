@@ -1,7 +1,7 @@
 # Lista grafica: dalle "dodici parole" al gioco
 
 Scritta il 25 dicembre 2026 da un video di ali.builds.things (https://www.instagram.com/reels/DhVKMwOzeMP/): la stessa corsa nel deserto, prima piatta e poi con dodici tecniche aggiunte una alla volta. Il video è stato visto senza audio, dai titoli e dalle immagini.
-Sgomma resta un cartone: dal video si prende la luce, non la ruggine. Vincoli: 60 fps in quattro, tutto gratis, 141 KB liberi nel pacchetto, quindi solo effetti calcolati e nessuna immagine nuova.
+Formula Folle resta un cartone: dal video si prende la luce, non la ruggine. Vincoli: 60 fps in quattro, tutto gratis, 141 KB liberi nel pacchetto, quindi solo effetti calcolati e nessuna immagine nuova.
 
 ## Prima di cominciare
 - [ ] Rimisurare i 60 fps a Mac freddo: è il punto di partenza per capire quanto costa ogni effetto.

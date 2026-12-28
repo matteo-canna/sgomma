@@ -1,9 +1,9 @@
 {
   "name": "sgomma",
-  "productName": "Sgomma",
-  "version": "3.0.0",
+  "productName": "Formula Folle",
+  "version": "3.1.0",
   "description": "Gioco di kart multiplayer: il telefono è il telecomando",
-  "author": "Sgomma",
+  "author": "Formula Folle",
   "private": true,
   "type": "module",
   "main": "electron/main.js",

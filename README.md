@@ -1,14 +1,14 @@
-# Sgomma
+# Formula Folle
 
-![Sgomma](public/copertina.jpg)
+![Formula Folle](public/copertina.jpg)
 
 Gioco di kart multiplayer: lo schermo è il Mac, il volante è il telefono.
 
 - **Web app:** https://sgomma.matteo-parkfinder.workers.dev
-- **App Mac:** [scarica Sgomma-mac.dmg](https://github.com/matteo-canna/sgomma/releases/latest/download/Sgomma-mac.dmg) (Intel e Apple Silicon). La prima volta va permessa da Impostazioni di Sistema, Privacy e sicurezza, «Apri comunque». All'avvio si aggiorna da sola all'ultima versione pubblicata.
+- **App Mac:** [scarica Formula-Folle-mac.dmg](https://github.com/matteo-canna/sgomma/releases/latest/download/Formula-Folle-mac.dmg) (Intel e Apple Silicon). La prima volta va permessa da Impostazioni di Sistema, Privacy e sicurezza, «Apri comunque». All'avvio si aggiorna da sola all'ultima versione pubblicata.
 
 ## Come si gioca (da leggere ad alta voce)
-Benvenuti a Sgomma! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare (o inclini il telefono), e il kart accelera da solo. A destra c'è un tasto grande: in curva tienilo premuto mentre sterzi per derapare e lascialo per la spinta; sul dritto, tenendolo, freni. Quando prendi una scatola gialla, toccalo una volta per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!
+Benvenuti a Formula Folle! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare (o inclini il telefono), e il kart accelera da solo. A destra c'è un tasto grande: in curva tienilo premuto mentre sterzi per derapare e lascialo per la spinta; sul dritto, tenendolo, freni. Quando prendi una scatola gialla, toccalo una volta per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!
 
 ## Modalità e aiuti
 Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
@@ -35,7 +35,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
 - **Quattordici piste**, tutte larghe 32 metri, con saliscendi e curve inclinate; sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo. Foresta ha anche un ponte.
 - **Grande albero**, la prima mappa del pianeta Foresta: 3 km, larga 40 metri, solo turbo, niente rampe né ostacoli. Si corre dal GP, con la sua musica. Pesa 9,4 MB: l'app la scarica dal sito la prima volta, poi si gioca anche senza rete.
-- **Limite online:** il ponte gratuito ha un tetto giornaliero, che riparte a mezzanotte UTC. Il gioco avvisa all'80% e al 95%, e se è finito dice fra quanto si torna online. Il conto (`/limite.json`) riguarda solo Sgomma: altri progetti sullo stesso account Cloudflare non ci sono.
+- **Limite online:** il ponte gratuito ha un tetto giornaliero, che riparte a mezzanotte UTC. Il gioco avvisa all'80% e al 95%, e se è finito dice fra quanto si torna online. Il conto (`/limite.json`) riguarda solo Formula Folle: altri progetti sullo stesso account Cloudflare non ci sono.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo, o dell'ultimo gol, al rallentatore: un tocco lo salta. Se lo si guarda diventa un video, da salvare sul Mac o da mandare agli amici dal telefono.
 - **Campionato:** punti, vittorie, coppe, titoli e record delle piste restano da una serata all'altra. Si apre dal Mac; ognuno vede il suo posto nell'Album, dentro al Profilo. Le persone si riconoscono dal nome.

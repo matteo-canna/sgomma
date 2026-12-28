@@ -35,9 +35,9 @@
   "sha256": "647f34da24add38352a95755c655ed692556fb98cfb1950eb4d2f8e89eb99693"
  },
  "classico": {
-  "file": "classico-15f3ad58.pezzo",
-  "size": 1392085,
-  "sha256": "15f3ad583d89afc04827d50d8b59f8525b68fa6eef66bedafcc9e2de34e19e0e"
+  "file": "classico-13fc00df.pezzo",
+  "size": 1545889,
+  "sha256": "13fc00df19d6394ed57ebf8b841a190d3861ec8d73fc676d61f88d4765909cb2"
  },
  "coniglio": {
   "file": "coniglio-5a3412d1.pezzo",
@@ -105,9 +105,9 @@
   "sha256": "cc51e62f4fef3dcac080c5e90ef73dc4f8fc854d8821c662bec685ddd65d2ef3"
  },
  "monoposto": {
-  "file": "monoposto-c42547f7.pezzo",
-  "size": 890641,
-  "sha256": "c42547f7a57566c5c30b9e7cee86ccadac5e3d605a9c7daad28b3a7a17569457"
+  "file": "monoposto-920a8c32.pezzo",
+  "size": 1000165,
+  "sha256": "920a8c32999f20918c762562fb431d33579f8cce1c1bacc274c0f2d474342902"
  },
  "mucca": {
   "file": "mucca-c568e3ee.pezzo",

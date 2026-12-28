@@ -11,7 +11,8 @@ app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 
 // Solo in sviluppo: un sito finto e una cartella a parte per provare gli aggiornamenti.
 const dev = app.isPackaged ? {} : process.env;
-if (dev.SGOMMA_DATI) app.setPath('userData', dev.SGOMMA_DATI);
+// L'app si chiamava Sgomma: la cartella dei dati resta quella, o profili, campionato e album sparirebbero.
+app.setPath('userData', dev.SGOMMA_DATI ?? join(app.getPath('appData'), 'Sgomma'));
 const SITE = dev.SGOMMA_SITO ?? 'https://sgomma.matteo-parkfinder.workers.dev';
 const BUNDLED = fileURLToPath(new URL('../app-web', import.meta.url)), STORE = join(app.getPath('userData'), 'giochi');
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
