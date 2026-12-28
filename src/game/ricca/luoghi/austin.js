@@ -1,6 +1,8 @@
 import { loggia, reticolo, gara, circuito, bianco, vetro } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.064, 'T1'], [0.112, 'T2'], [0.163, 'THE ESSES'], [0.271, 'T7'], [0.352, 'T10'], [0.421, 'T11'], [0.648, 'T12'], [0.721, 'T15'], [0.807, 'T18'], [0.863, 'T19'], [0.914, 'T20']],
+  ponti: [0.038, 0.529, 0.963],
   nome: 'AUSTIN', luogo: 'TEXAS', livrea: ['#202f52', '#eee8d9', '#b52935'], bandiera: ['#ece8de', '#bc2838'],
   seme: 704, alberi: 710, altezza: 12, nuvolosita: 0.49, sole: [-0.69, 0.63, 0.39],
   filari: [[-65, 217, 96, 238, 1], [402, -127, 620, 12, 0], [603, 432, 810, 490, 3]],
