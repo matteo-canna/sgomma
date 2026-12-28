@@ -27,13 +27,13 @@ function relief(img, [lo, hi], wrap) {
 
 /** Luce del giorno, notte e aria azzurra sul bordo: uguali per tutto quello che sta sul pianeta. */
 const AIR = 'uniform vec3 uSun;varying vec3 vOff;', DUSK = `{vec3 D=normalize(vOff);float day=dot(D,uSun),lit=smoothstep(-.16,.3,day);vec3 low=mix(vec3(1.25,.72,.5),vec3(1.),smoothstep(-.05,.42,day));
-  outgoingLight=outgoingLight*mix(vec3(.05,.075,.13),low,lit);float rim=pow(1.-clamp(D.z,0.,1.),4.);outgoingLight+=vec3(.2,.42,.8)*rim*(smoothstep(-.35,.6,day)*.4+.02);}`;
-function dress(mat, uni, { head = '', vhead = '', vert = '', map = '', end = '' } = {}) {
+  outgoingLight=outgoingLight*mix(vec3(.05,.075,.13),low,lit);float rim=pow(1.-clamp(D.z,0.,1.),4.);outgoingLight+=RIMC*rim*(smoothstep(-.35,.6,day)*.4+.02);}`;
+export function dress(mat, uni, { head = '', vhead = '', vert = '', map = '', end = '', edge = 'vec3(.2,.42,.8)' } = {}) { // `edge`: il colore dell'aria sul bordo
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uni);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 uMid;varying vec3 vOff;${vhead}`).replace('#include <project_vertex>', `#include <project_vertex>\nvOff=mvPosition.xyz-uMid;${vert}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${AIR}${head}`).replace('#include <opaque_fragment>', `${end}${DUSK}\n#include <opaque_fragment>`); if (map) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', map);
-  }; mat.customProgramCacheKey = () => vhead + vert + map + end + head; return mat;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${AIR}${head}`).replace('#include <opaque_fragment>', `${end}${DUSK.replace('RIMC', edge)}\n#include <opaque_fragment>`); if (map) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', map);
+  }; mat.customProgramCacheKey = () => vhead + vert + map + end + head + edge; return mat;
 }
 
 /** Carica il pianeta. `fine`: tutto il dettaglio (Mac); altrimenti metà bosco e un terreno più semplice (telefono). */

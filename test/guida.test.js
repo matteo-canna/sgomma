@@ -75,3 +75,8 @@ test('cruscotto: la marcia sale con la velocità, da fermi è in folle; il semaf
   assert.deepEqual(dash(0), { kmh: 0, gear: 'N', rev: 0 }); let was = 0; for (let v = 1; v < 85; v += 0.5) { const d = dash(v); assert.ok(d.gear >= was && d.gear <= 8 && d.rev >= 0 && d.rev <= 1, `${v}`); was = d.gear; } assert.equal(was, 8); assert.equal(dash(-10).kmh, 44);
   let n = 0; const seen = []; for (let t = -6; t < 1; t += 1 / 60) { const l = lamps(t); if (l !== n) { seen.push(l); n = l; } } assert.deepEqual(seen, [1, 2, 3, 4, 5, 0]); assert.equal(lamps(-0.01), 5); assert.equal(lamps(0), 0);
 });
+test('pianeta Formula: cinque autodromi ben distanti, e ogni pista ha un disegno da metterci', async () => {
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../src/pianeta-formula.js', import.meta.url), 'utf8'), spots = JSON.parse(/SPOTS = (\[\[.*?\]\])/.exec(src)[1]), first = /FIRST = \[(.*?)\]/.exec(src)[1].match(/\w+/g), shapes = JSON.parse(readFileSync(new URL('../src/contenuti/tracciati.json', import.meta.url), 'utf8')), size = Number(/SIZE = ([\d.]+)/.exec(src)[1]), R = Math.PI / 180;
+  assert.equal(spots.length, first.length); for (const id of first) assert.ok(def(id), id); for (const t of FORMULA) { const s = shapes[t.id]; assert.ok(s?.length > 100, t.id); assert.ok(Math.max(...s.map(Math.abs)) * size < 32, t.id); }
+  const v = spots.map(([a, o]) => [Math.cos(a * R) * Math.sin(o * R), Math.sin(a * R), Math.cos(a * R) * Math.cos(o * R)]); for (let i = 0; i < v.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.acos(v[i].reduce((s, x, k) => s + x * v[j][k], 0)) / R > 66);
+});
