@@ -1,6 +1,8 @@
 import { loggia, reticolo, gara, circuito, bianco, acciaio } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.268, 'T1'], [0.306, 'T3'], [0.458, 'T4'], [0.509, 'T6'], [0.588, 'ESES'], [0.704, 'T11'], [0.838, 'T12'], [0.875, 'ESTADIO'], [0.944, 'PERALTADA']],
+  ponti: [0.157, 0.397, 0.795],
   nome: 'MÉXICO', luogo: 'CDMX', livrea: ['#174239', '#efefe5', '#ac2932'], bandiera: ['#f0eee3'],
   seme: 322, alberi: 1460, altezza: 20, nuvolosita: 0.56, sole: [-0.39, 0.78, 0.46],
   filari: [[-64, 165, -49, 484, 2], [-260, 415, -416, 369, 1], [62, 30, 67, 493, 0]],
