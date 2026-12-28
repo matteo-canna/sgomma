@@ -200,7 +200,7 @@ function onPad(pid, d, near = null) {
   if (d?.t === 'hello') {
     const name = String(d.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 12) || 'Pilota', want = String(d.char);
     if (!p) { p = { pid, slot: null, on: true, left: 0, since: Date.now(), seen: Date.now(), input: { s: 0, g: false, b: false }, last: '' }; players.set(pid, p); }
-    Object.assign(p, { name, want, on: true, last: '', seq: 0, uses: Number(d.u) || 0, horns: Number(d.h) || 0, look: okLook(p, d.look) }); setAid(p, d.aid);
+    Object.assign(p, { name, want, on: true, last: '', ers: '', ersSlow: '', seq: 0, uses: Number(d.u) || 0, horns: Number(d.h) || 0, look: okLook(p, d.look) }); setAid(p, d.aid);
     if (p.slot === null) seat(p);
     else if (phase === 'lobby' || phase === 'end') { const mine = p.char; p.char = null; p.char = freeChar(charById(want) ? want : mine); }
     const k = kartOf(p); if (k) k.auto = false;
@@ -680,11 +680,11 @@ function drawPure(h, k) {
   setText(h, 'volt', `${live}${k.elec}${k.empty && !k.elec}${k.refill > 0.12}${k.ers >= ERS.full}`, () => { h.el.classList.toggle('elec', !!k.elec); h.ers.classList.toggle('on', !!k.elec); h.ers.classList.toggle('out', !k.elec && k.ers < 0.3); h.ers.classList.toggle('back', k.refill > 0.12); h.ers.classList.toggle('full', k.ers >= ERS.full); h.ers.hidden = k.done !== null; });
 }
 /** La carica al telefono: fitta sulla via diretta, che non costa niente; dal ponte solo quando cambia di mezzo secondo o si accende e si spegne. */
-function tellCharge() {
+function tellCharge(now) {
   if (!race.pure || (phase !== 'race' && phase !== 'count')) return;
   for (const p of players.values()) {
-    const k = p.on && kartOf(p); if (!k) continue; const on = k.elec ? 1 : 0, back = k.refill > 0.12 ? 1 : 0, v = Math.round(k.ers * 10), key = `${v}${on}${back}`, slow = `${Math.ceil(k.ers * 2)}${on}`; if (key === p.ers) continue;
-    const d = { t: 'ers', v, on, back }; if (p.direct?.send(d)) p.ers = key; else if (slow !== p.ersSlow) { p.ersSlow = slow; p.ers = key; link.send({ to: p.pid, d }); }
+    const k = p.on && kartOf(p); if (!k) continue; const on = k.elec ? 1 : 0, back = k.refill > 0.12 ? 1 : 0, v = Math.round(k.ers * 10), key = `${v}${on}${back}`, slow = `${Math.ceil(k.ers * 2)}${on}`; if (key === p.ers && now - (p.ersAt ?? 0) < 400) continue; // la via diretta può perdere un messaggio: ogni tanto si ripete
+    const d = { t: 'ers', v, on, back }; if (p.direct?.send(d)) { p.ers = key; p.ersAt = now; } else if (slow !== p.ersSlow) { p.ersSlow = slow; p.ers = key; link.send({ to: p.pid, d }); }
   }
 }
 
@@ -753,7 +753,7 @@ function frame(now) {
   if (seen || now > idleAt) { idleAt = now + 900; scene.sync(acc / DT, dt, now / 1000, phase === 'race' ? 1 : 0); scene.render(views, dt, now / 1000); } if (film) filmer.frame(); if (seen) { drawHud(); drawMap(); }
   listen();
   engine(phase === 'race' || phase === 'count' ? race.karts.filter((k) => k.human).slice(0, 4).map((k) => k.v) : []);
-  if (now - tellAt > 100) { tellAt = now; checkSilent(); tellPads(); tellCharge(); }
+  if (now - tellAt > 100) { tellAt = now; checkSilent(); tellPads(); tellCharge(now); }
 }
 /** Roulette, micce, salti e gomme: si ascolta la gara com'è adesso, solo se nel frattempo è andata avanti. */
 const ear = makeEar(); let earRace = null, earAt = 0;
