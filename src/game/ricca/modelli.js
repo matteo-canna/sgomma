@@ -1,6 +1,6 @@
 // Modelli fatti in Blender (sorgenti in modelli/*.py): caricamento, versione da lontano, vernice.
 import * as THREE from 'three';
-import { put, rimmed } from './base.js';
+import { put, rimmed, softened } from './base.js';
 import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { insist } from './insisti.js';
 import { isFar, openWorld } from './scarica.js';
@@ -30,7 +30,7 @@ async function read(id) {
   // Le coordinate della texture sono capovolte rispetto a quelle di three: il rilievo va girato con loro.
   const skin = { map, roughnessMap: stuff, metalnessMap: stuff, normalMap, normalScale: new THREE.Vector2(1, -1), roughness: 1, metalness: 1 };
   if (livery) { livery.magFilter = livery.minFilter = THREE.NearestFilter; livery.generateMipmaps = false; livery.anisotropy = 1; livery.needsUpdate = true; } // numeri di zona: non si sfumano
-  return { livery, parts: Object.fromEntries(Object.entries(unpack(gunzipSync(new Uint8Array(g)))).map(([name, s]) => [name, shape(s)])), skin, plain: rimmed(new THREE.MeshStandardMaterial(skin)) };
+  return { livery, parts: Object.fromEntries(Object.entries(unpack(gunzipSync(new Uint8Array(g)))).map(([name, s]) => [name, shape(s)])), skin, plain: softened(rimmed(new THREE.MeshStandardMaterial(skin))) };
 }
 
 /** Più pezzi fermi in uno solo, tenendo separate la versione vicina e quella lontana. */

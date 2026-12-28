@@ -80,6 +80,12 @@ function decal(id) {
   return stickers.get(id);
 }
 
+const whirlGeo = new THREE.CircleGeometry(0.312, 28); let whirl = null;
+/** Un cerchio che gira forte: anelli sfumati di metallo scuro attorno al dado. */
+function whirlSkin() {
+  if (whirl) return whirl; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); for (const [r, a] of [[64, 'rgba(22,24,29,.96)'], [60, 'rgba(70,75,84,.95)'], [55, 'rgba(38,41,48,.95)'], [44, 'rgba(52,56,64,.94)'], [33, 'rgba(34,37,43,.95)'], [22, 'rgba(58,62,70,.96)'], [12, 'rgba(24,26,31,1)'], [6, 'rgba(150,156,166,1)']]) { const g = x.createRadialGradient(64, 64, Math.max(0, r - 9), 64, 64, r); g.addColorStop(0, a); g.addColorStop(1, a.replace(/,[\d.]+\)$/, ',0.55)')); x.fillStyle = g; x.beginPath(); x.arc(64, 64, r, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (whirl = std('#ffffff', { map: t, transparent: true, depthWrite: false, roughness: 0.4, metalness: 0.3 }));
+}
 const plaque = new THREE.PlaneGeometry(0.38, 0.38);
 const flameGeo = [[0.23, 1.5], [0.12, 0.9]].map(([r, l]) => new THREE.ConeGeometry(r, l, 14, 1, true).translate(0, l / 2, 0));
 const flameMat = [['#ff7a12', 3], ['#fff0a0', 5]].map(([col, hot]) => new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(hot), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
@@ -156,9 +162,12 @@ export function dress(k, id, look = {}) {
   if (mono) for (const [i, [x, z, y, wide, big]] of MONO.wheels.entries()) for (const s of [1, -1]) { const w = new THREE.Object3D(); w.position.set(x * s, y, z); w.scale.set(wide, big, big); w.spin = new THREE.Object3D(); w.front = !i; w.y0 = y; k.wheels.push(w); }
   else for (const [x, z] of [[1, 1.2], [-1, 1.2], [1.08, -1.1], [-1.08, -1.1]]) { const w = new THREE.Object3D(), back = z < 0; w.position.set(x, back ? 0.47 : 0.43, z); if (back) w.scale.setScalar(1.09); w.spin = new THREE.Object3D(); w.front = !back; w.y0 = w.position.y; k.wheels.push(w); }
   const m = new THREE.Matrix4();
-  k.roll = () => { k.wheels.forEach((w, i) => { w.updateMatrix(); w.spin.updateMatrix(); four.setMatrixAt(i, m.multiplyMatrices(w.matrix, w.spin.matrix)); }); four.instanceMatrix.needsUpdate = true; }; k.roll(); k.add(four);
+  // Da lanciati i raggi dei cerchi non si distinguono più: davanti a ogni ruota compare un disco sfumato, sempre più pieno.
+  const discs = mono ? new THREE.InstancedMesh(whirlGeo, whirlSkin().clone(), 4) : null, out = new THREE.Matrix4(); if (discs) { discs.frustumCulled = false; discs.count = 0; discs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); k.add(discs); }
+  k.whirl = discs && ((v) => { const a = Math.min(1, Math.max(0, (v - 15) / 20)); discs.count = a > 0.03 ? 4 : 0; discs.material.opacity = a * 0.95; });
+  k.roll = () => { k.wheels.forEach((w, i) => { w.updateMatrix(); w.spin.updateMatrix(); four.setMatrixAt(i, m.multiplyMatrices(w.matrix, w.spin.matrix)); if (discs?.count) discs.setMatrixAt(i, m.multiplyMatrices(w.matrix, out.makeRotationY(Math.sign(w.position.x) * Math.PI / 2).setPosition(Math.sign(w.position.x) * 0.214, 0, 0))); }); four.instanceMatrix.needsUpdate = true; if (discs?.count) discs.instanceMatrix.needsUpdate = true; }; k.roll(); k.add(four);
   // Fiamme a due strati, abbastanza accese da far scattare il bagliore.
   k.jet = mono ? MONO.jet : null; k.flames = [1, -1].flatMap((s) => flameGeo.map((g, i) => { const f = put(g, flameMat[i], 0.5 * s, 0.99, -2.08, [-Math.PI / 2 - 0.2, 0, 0]); f.visible = false; k.body.add(f); return f; }));
-  k.trifles = [k.sw, k.lids, ...k.scarf]; k.glow = glow; k.specks = [glow, tag]; // dettagli che nei riquadri piccoli si vedono solo da vicino
+  k.trifles = [k.sw, k.lids, ...k.scarf, ...(discs ? [discs] : [])]; k.glow = glow; k.specks = [glow, tag]; // dettagli che nei riquadri piccoli si vedono solo da vicino
   k.rich = true; return k;
 }

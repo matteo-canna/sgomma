@@ -1,7 +1,7 @@
 // La strada dei circuiti veri: asfalto con la traiettoria gommata, giunti e rattoppi; cordoli a denti dove servono; barriere a blocchi; piazzole della griglia.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { colorMap, hook, layers, normalMap, seeded, std } from './base.js';
+import { colorMap, hook, layers, normalMap, seeded, std, tint } from './base.js';
 
 const rgb = (hex) => { const c = Number.parseInt(hex.slice(1), 16); return [c >> 16, (c >> 8) & 255, c & 255]; }, ease = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
 
@@ -14,11 +14,16 @@ export function raceLine(track) {
   return { n, ds, lat, bend, brake, at: (d) => { const u = (((d / ds) % n) + n) % n, i = Math.floor(u), f = u - i; return lat[i] * (1 - f) + lat[w(i + 1)] * f; } };
 }
 
+/** Di notte sul bagnato si specchiano i lampioni e le finestre: scie di luce allungate verso chi guarda, più nitide nelle pozzanghere. */
+const SHINE = `
+if(umido>0.&&paint<.5){ vec3 sV=normalize(vW-cameraPosition),sN=normalize(mix(inverseTransformDirection(normal,viewMatrix),vec3(0.,1.,0.),.72+.22*pozza)),sR=reflect(sV,sN); float sa=(atan(sR.z,sR.x)/6.28318+.5)*34.,si=floor(sa),sk=h2(vec2(si,3.)),sw=mix(.13,.07,pozza),sx=(fract(sa)-.5-(sk-.5)*.4)/sw,sy=max(sR.y,0.);
+  float sl=exp(-sx*sx)*smoothstep(.0,.05,sy)*exp(-sy*mix(4.5,7.,sk))*(.35+.65*sk),sf=.16+.84*pow(1.-max(0.,-sV.y),3.); vec3 sc=sk<.45?vec3(1.,.72,.38):sk<.75?vec3(1.,.93,.82):vec3(.5,.72,1.); gl_FragColor.rgb+=sc*sl*sf*umido*mix(.75,1.7,pozza); }`;
+
 /** Materiale dell'asfalto. `tiles`: quante volte la trama si ripete in un giro (serve a ritrovare i metri percorsi). */
 export function tarmacF1(track, W, way, { LIGHT, HAZE, lamp, line }) {
   const px = new Uint8Array(1024 * 4), half = track.half, tiles = Math.round(track.length / 16); for (let i = 0; i < 1024; i++) { const u = i / 1024 * line.n, k = Math.floor(u) % line.n, j = (k + 1) % line.n, f = u - Math.floor(u), m = (a) => a[k] * (1 - f) + a[j] * f; px.set([(m(line.lat) / half * 0.5 + 0.5) * 255, Math.min(1, m(line.bend) * 38) * 255, m(line.brake) * 255, 255], i * 4); }
   const gara = new THREE.DataTexture(px, 1024, 1); gara.wrapS = THREE.RepeatWrapping; gara.magFilter = gara.minFilter = THREE.LinearFilter; gara.needsUpdate = true; const town = track.town ? 1 : 0;
-  const m = hook(std('#ffffff', { map: way.map, normalMap: way.normal, roughness: 0.9 }), { head: `${LIGHT} uniform sampler2D gara;`, uniforms: { ...lamp, gara: { value: gara } }, haze: HAZE, key: `asfalto-f1-${town}`,
+  const m = hook(std('#ffffff', { map: way.map, normalMap: way.normal, roughness: 0.9 }), { head: `${LIGHT} uniform sampler2D gara;`, uniforms: { ...lamp, gara: { value: gara } }, haze: (W.night ? SHINE : '') + HAZE, key: `asfalto-f1-${town}${W.night ? '-notte' : ''}`,
     color: `float gd=vMapUv.y/${tiles.toFixed(1)}, gm=gd*${track.length.toFixed(1)}, gx=(vMapUv.x-.5)*${(half * 2).toFixed(1)}; vec3 gg=texture2D(gara,vec2(gd,.5)).rgb; float gl=gx-(gg.r-.5)*${(half * 2).toFixed(1)}, near=smoothstep(70.,8.,distance(vW,cameraPosition)), paint=step(.62,min(diffuseColor.r,diffuseColor.b));
       float sasso=h2(floor(vW.xz*38.)), sasso2=h2(floor(vW.xz*17.+3.)); vec3 ac=diffuseColor.rgb*(1.+near*((sasso-.5)*.34+(sasso2-.5)*.18)); ac=mix(ac,ac*.82+.05,near*step(.955,sasso));
       float corsia=floor((gx+${half.toFixed(1)})/4.); float stesa=h2(vec2(corsia,floor(gm/118.+corsia*.37))); ac*=.93+.13*stesa; float giunto=abs(fract((gx+${half.toFixed(1)})/4.)-.5); ac*=1.-.26*smoothstep(.485,.497,giunto)*(.6+.4*n2(vec2(gm*.3,corsia))); float taglio=abs(fract(gm/118.+corsia*.37)-.5); ac*=1.-.3*smoothstep(.4985,.4995,taglio);
@@ -26,8 +31,13 @@ export function tarmacF1(track, W, way, { LIGHT, HAZE, lamp, line }) {
       float gomma=exp(-gl*gl/9.)*(.5+.5*max(gg.g,gg.b)), solchi=exp(-pow((abs(gl)-.95)/.42,2.))*(.35+.65*max(gg.g,gg.b)); ac*=1.-.34*gomma-.17*solchi;
       float str=n2(vec2(gl*5.5+floor(gm/70.)*7.,gm*.035)); ac*=1.-.42*gg.b*smoothstep(.62,.72,str)*smoothstep(4.4,1.2,abs(gl));
       float briciole=smoothstep(2.8,4.6,abs(gl))*smoothstep(9.,5.5,abs(gl))*gg.g*step(.9,h2(floor(vW.xz*vec2(21.,24.)+7.)))*near; ac*=1.-.3*briciole;
-      ac=mix(vec3(dot(ac,vec3(.3333))),ac,.55)*vec3(1.03,1.,.965); diffuseColor.rgb=mix(ac,diffuseColor.rgb*(.86+.14*n2(vW.xz*3.))*(1.-.25*gomma),paint); float lucido=gomma*(1.-paint);`,
-    late: 'roughnessFactor=mix(roughnessFactor,.62,clamp(lucido,0.,1.)*.8);' });
+      ac=mix(vec3(dot(ac,vec3(.3333))),ac,.55)*vec3(1.03,1.,.965); diffuseColor.rgb=mix(ac,diffuseColor.rgb*(.86+.14*n2(vW.xz*3.))*(1.-.25*gomma),paint); float lucido=gomma*(1.-paint);
+      // Angoli: contro il cordolo e l'erba l'asfalto prende meno luce.
+      diffuseColor.rgb*=1.-.3*smoothstep(${(half - 1.3).toFixed(1)},${half.toFixed(1)},abs(gx));
+      // Bagnato: si asciuga prima dove passano le gomme; le pozzanghere stanno nelle conche e verso i bordi.
+      float umido=0.,pozza=0.; if(uWet>0.){ umido=clamp(uWet*1.25-gomma*.55*(1.-uRain)*(1.-uWet*.5),0.,1.); float conca=n2(vW.xz*vec2(.085,.11))*.68+n2(vW.xz*.37+4.)*.32+.12*smoothstep(3.,${half.toFixed(1)},abs(gx)); pozza=smoothstep(.56,.68,conca)*smoothstep(.45,.95,umido)*(1.-.6*gomma); diffuseColor.rgb*=mix(1.,${W.night ? '.36' : '.55'},umido); diffuseColor.rgb*=1.-.35*pozza; }`,
+    late: `roughnessFactor=mix(roughnessFactor,.62,clamp(lucido,0.,1.)*.8); if(umido>0.){ roughnessFactor=mix(roughnessFactor,mix(.36,.05,pozza),umido); normal=normalize(mix(normal,nonPerturbedNormal,clamp(umido*.55+pozza,0.,1.)));
+      if(uRain>0.&&near>.02){ vec2 gc=vW.xz*2.3,gi=floor(gc),gf=fract(gc)-.5; float gr=h2(gi),gt=fract(uT*(1.1+gr)+gr*7.); vec2 go=gf-vec2(h2(gi+3.)-.5,h2(gi+9.)-.5)*.5; float gd2=length(go),gw=sin((gd2-gt*.42)*46.)*smoothstep(.09,0.,abs(gd2-gt*.42))*(1.-gt); normal=normalize(normal+(viewMatrix*vec4(go.x,0.,go.y,0.)).xyz/max(gd2,.02)*gw*.55*near*uRain*(.25+.75*pozza)); } }` });
   m.normalScale.setScalar(0.75); return m;
 }
 
@@ -60,7 +70,7 @@ export function kerbsF1(group, track, W, runs, line) {
 /** Barriere a blocchi delle curve: moduli di plastica legati fra loro, due file di gomme fasciate dietro. */
 export function blocksF1(track, W, places, scatter) {
   const [a, b] = W.tyres, N = 256, n = layers(256, [[5, 0.5], [40, 0.5]], 51), h = new Float32Array(N * N), map = colorMap(N, (x, y, i) => { const v = (y % 86) / 86, groove = v < 0.09 || v > 0.93, edge = x < 5 || x > 250, belt = y > 112 && y < 144 && x % 128 > 50 && x % 128 < 78; h[i] = groove || edge ? 0 : belt ? 1.2 : 0.85; const k = (groove || edge ? 0.55 : belt ? 0.35 : 1) * (0.93 + n[i] * 0.22) * (0.8 + 0.2 * (1 - y / N)); return [255 * k, 255 * k, 255 * k]; });
-  const block = new THREE.BoxGeometry(0.95, 1.15, 1.94).translate(0, 0.575, 0), m = std('#ffffff', { map, normalMap: normalMap(N, h, 2.5), roughness: 0.55 }); scatter(block, m, places.map((o, i) => ({ ...o, c: Math.floor(i / 3) % 2 ? a : b })), { cell: 520 });
+  const block = tint(new THREE.BoxGeometry(0.95, 1.15, 1.94, 1, 3, 1).translate(0, 0.575, 0), (q, c) => c.setScalar(q.y < 0.05 ? 0.42 : q.y < 0.5 ? 0.86 : 1)) /* scure in basso, dove toccano terra */, m = std('#ffffff', { map, normalMap: normalMap(N, h, 2.5), roughness: 0.55, vertexColors: true }); scatter(block, m, places.map((o, i) => ({ ...o, c: Math.floor(i / 3) % 2 ? a : b })), { cell: 520 });
 }
 
 /** Le piazzole della griglia: la staffa bianca, il numero giallo e la riga centrale. */
@@ -70,4 +80,11 @@ export function gridF1(group, track, spots) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = std('#ffffff', { map: t, transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), pos = [], uv = [], ix = [];
   spots.forEach(([d, lat], i) => { for (const [a, b, u, v] of [[2.9, 1.75, 0, 1], [2.9, -1.75, 1, 1], [-4, 1.75, 0, 0], [-4, -1.75, 1, 0]]) { const p = track.at(d + a, lat - b); pos.push(p.x, p.y + 0.045, p.z); uv.push(u, v); } ix.push(...[0, 2, 1, 1, 2, 3].map((k) => k + i * 4)); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]]; g.setIndex(ix); g.computeVertexNormals(); } const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; group.add(o);
+}
+
+/** L'ombra che si raccoglie al piede dei muretti: una striscia sola per lato, lungo tutta la pista. */
+export function footShade(group, track, spans) {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 4; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 32, 0); g.addColorStop(0, 'rgba(8,10,16,0)'); g.addColorStop(0.7, 'rgba(8,10,16,.28)'); g.addColorStop(1, 'rgba(8,10,16,.6)'); x.fillStyle = g; x.fillRect(0, 0, 32, 4);
+  const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), list = []; for (const [a, b] of spans) for (const s of [1, -1]) list.push(strip(track, a, b, () => [[(track.wall - 0.9) * s, 0.03], [(track.wall + 0.05) * s, 0.03]], 8, 3));
+  const o = new THREE.Mesh(mergeGeometries(list), m); o.renderOrder = 1; group.add(o);
 }

@@ -1,6 +1,7 @@
 // Polvere, fumo, scintille, segni delle gomme: riserve fisse, niente si crea durante la gara.
 import * as THREE from 'three';
-import { layers } from './base.js';
+import { RAIN, WET as DAMP, layers } from './base.js';
+import { on } from './atmosfera.js';
 import { SLIDE } from '../sim.js';
 import { makeTrails } from './elettrica.js';
 
@@ -39,32 +40,35 @@ function cloud(max, glow) {
 }
 
 /** Strisce nere: un anello di tratti, i più vecchi vengono riscritti. */
-function skids(max) {
+function skids(max, { color = '#15161a', wide = 0.2, alpha = 0.5, map = null } = {}) {
   const g = new THREE.BufferGeometry(), pos = new Float32Array(max * 12), col = new Float32Array(max * 16), ix = []; for (let i = 0; i < max; i++) { const k = i * 4; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
-  const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#15161a', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); o.frustumCulled = false; o.renderOrder = 1;
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix); if (map) { const uv = new Float32Array(max * 8); for (let i = 0; i < max; i++) uv.set([0, 0, 1, 0, 0, 1, 1, 1], i * 8); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+  const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, map, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); o.frustumCulled = false; o.renderOrder = 1;
   const last = new Map(); let next = 0;
   return {
     mesh: o,
-    lift(key) { last.delete(key); },
+    lift(key) { last.delete(key); }, tint(c) { o.material.color.set(c); },
     wipe() { col.fill(0); last.clear(); g.attributes.color.needsUpdate = true; },
     draw(key, x, z, h, high) {
-      const w = 0.2, a = [x + Math.cos(h) * w, z - Math.sin(h) * w, x - Math.cos(h) * w, z + Math.sin(h) * w], b = last.get(key);
+      const w = wide, a = [x + Math.cos(h) * w, z - Math.sin(h) * w, x - Math.cos(h) * w, z + Math.sin(h) * w], b = last.get(key);
       if (b && Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.35) return; if (high) { a[4] = high(a[0], a[1]) + 0.045; a[5] = high(a[2], a[3]) + 0.045; } else a[4] = a[5] = 0.045; last.set(key, a); if (!b || Math.hypot(b[0] - a[0], b[1] - a[1]) > 4) return;
       const i = next; next = (next + 1) % max; [b[0], b[4], b[1], b[2], b[5], b[3], a[0], a[4], a[1], a[2], a[5], a[3]].forEach((v, j) => { pos[i * 12 + j] = v; });
-      for (let j = 0; j < 4; j++) col.set([1, 1, 1, 0.5], i * 16 + j * 4); g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
+      for (let j = 0; j < 4; j++) col.set([1, 1, 1, alpha], i * 16 + j * 4); g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true;
     },
   };
 }
 
 const WET = { sapone: '#d8f6ff', ghiaccio: '#ffffff', giungla: '#bfeedd' }, DRY = { deserto: '#f0c48a', autunno: '#e0c090', vulcano: '#a08a88', spiaggia: '#f4dfae', formaggio: '#ffe08a' };
+/** Il solco: terra smossa, scura nel mezzo e con un orlo chiaro ai lati. */
+function rut() { const c = document.createElement('canvas'); c.width = 32; c.height = 32; const x = c.getContext('2d'); for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) { const u = Math.abs(i - 15.5) / 16, edge = u > 0.66 && u < 0.9, v = edge ? 215 : 70 + Math.random() * 50, a = u > 0.9 ? 0 : edge ? 0.6 : 0.95; x.fillStyle = `rgba(${v},${v},${v},${a * (0.75 + Math.random() * 0.25)})`; x.fillRect(i, j, 1, 1); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 export function makeEffects() {
+  const ruts = skids(900, { color: '#8a7350', wide: 0.27, alpha: 0.8, map: rut() });
   const smoke = cloud(900, false), light = cloud(700, true), marks = skids(1400), group = new THREE.Group(), R = () => Math.random() - 0.5, was = []; let ground = ['#b99a63', '#4f9a35'], puff = '#eef0f2', lit = 1; const base = (y) => { smoke.floor = light.floor = y; return y; };
-  const volts = makeTrails(16); let clock = 0; group.add(marks.mesh, smoke.mesh, volts.mesh, light.mesh);
+  const volts = makeTrails(16); let clock = 0; group.add(marks.mesh, ruts.mesh, smoke.mesh, volts.mesh, light.mesh);
   return {
     group,
     /** `dust`: polvere e zolle nel colore del mondo; `smoke`: fumo delle gomme. */
-    reset(dust, smoke) { ground = dust ?? ground; puff = smoke ?? '#eef0f2'; lit = smoke ? 1.7 : 1; marks.wipe(); volts.wipe(); was.length = 0; },
+    reset(dust, smoke) { ground = dust ?? ground; puff = smoke ?? '#eef0f2'; lit = smoke ? 1.7 : 1; marks.wipe(); ruts.wipe(); ruts.tint(new THREE.Color(ground[0]).multiplyScalar(0.62)); volts.wipe(); was.length = 0; },
     lens(px) { smoke.px.value = light.px.value = px; },
     /** Vapore della patata: poco all'inizio, tanto quando sta per scoppiare. */
     steam(x, y, z, dt, hurry) { base(y - 3); if (Math.random() < dt * (5 + hurry * 14)) smoke.add(x + R() * 0.5, y, z + R() * 0.5, R(), 1.6 + Math.random(), R(), { color: hurry > 0.6 ? '#8a6a5a' : '#f4f4f4', life: 0.6, from: 0.16, to: 0.7, alpha: 0.4 }); },
@@ -86,10 +90,13 @@ export function makeEffects() {
         for (const side of [1, -1]) {
           const [x, z] = at(1.05 * side, -1.15), g = base(level ? level(x, z) : 0), key = i * 2 + (side > 0 ? 1 : 0);
           if (!air && !k.off && (k.drift || k.spin > 0) && v > 5) marks.draw(key, x, z, h, level); else marks.lift(key);
+          if (!air && k.off && v > 3 && on('solchi')) ruts.draw(key, x, z, h, level); else ruts.lift(key);
+          // Sul bagnato ogni ruota alza una nube d'acqua, che chi segue si trova davanti.
+          if (DAMP.value > 0.3 && !air && v > 14 && Math.random() < 1.1 * n * DAMP.value) smoke.add(x, g + 0.25, z, -fx * v * 0.1 + rx * side * 1.6 + R() * 2, 1.6 + Math.random() * 2, -fz * v * 0.1 + rz * side * 1.6 + R() * 2, { color: '#d3dce4', life: 0.4 + Math.random() * 0.45, from: 0.7, to: 3.6 + v * 0.03, alpha: 0.075 + 0.035 * RAIN.value, fall: 1.5, hot: 1.02 });
           if (k.drift && !air) {
             const tone = k.charge > SLIDE.huge ? '#b44cff' : k.charge > SLIDE.big ? '#ff7a1a' : k.charge > SLIDE.small ? '#ffd21f' : '#4bc4ff';
             for (let j = 0; j < 2; j++) if (Math.random() < 0.75 * n) light.add(x, g + 0.15, z, -fx * v * 0.25 + rx * side * 3 + R() * 5, 2 + Math.random() * 4, -fz * v * 0.25 + rz * side * 3 + R() * 5, { color: tone, life: 0.22 + Math.random() * 0.25, from: 0.34, to: 0.06, alpha: 1, fall: 15, hot: 3.4 });
-            if (Math.random() < 0.55 * n) smoke.add(x, g + 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: puff, life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4, hot: lit });
+            if (Math.random() < 0.55 * n * (1 - 0.9 * Math.min(1, DAMP.value * 1.4))) smoke.add(x, g + 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: puff, life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4, hot: lit });
           }
           if (k.off && !air && v > 6 && Math.random() < 0.6 * n) { smoke.add(x, g + 0.2, z, R() * 3, 1.2 + Math.random() * 1.5, R() * 3, { color: ground[0], life: 0.7 + Math.random() * 0.4, from: 0.5, to: 2.3, alpha: 0.42 }); if (Math.random() < 0.5) smoke.add(x, g + 0.2, z, R() * 5 - fx * 4, 3 + Math.random() * 4, R() * 5 - fz * 4, { color: ground[1], life: 0.6, from: 0.22, to: 0.16, alpha: 1.6, fall: 16, drag: 0.4 }); }
           // Gocce dalle ruote dove è bagnato, un filo di polvere dietro a chi corre dove è secco.

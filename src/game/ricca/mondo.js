@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RAMP } from '../sim.js';
 import { CUT } from '../track.js';
 import { buildStadium, rim } from './stadio.js';
-import { CLOCK, JOY, CLOTH, EDGE, HAZE, LEAVES, LIGHT, LUME, bake, colorMap, hook, layers, normalMap, put, seeded, std, tint } from './base.js';
+import { PARTED, CLOCK, JOY, CLOTH, EDGE, HAZE, LEAVES, LIGHT, LUME, bake, colorMap, hook, layers, normalMap, put, seeded, std, tint } from './base.js';
 import { lighten, load, makeCrowd } from './modelli.js';
 import { atlasesOf, recipeOf } from './ricette.js';
 import { AIR, CLIP, POOLS, roadLook, soilLook } from './suolo.js';
@@ -14,7 +14,7 @@ import { buildBridge, buildFlyover } from './bosco.js';
 import { alberoSteps } from './albero.js';
 import { formulaGate, formulaSet } from './formula.js';
 import { buildCity, buildPools, buildWalls, houseLook, moorings, readPlace, soft, soilTint } from './luogo.js';
-import { blocksF1, gridF1, kerbsF1, raceLine, strip, tarmacF1 } from './asfalto.js';
+import { footShade, blocksF1, gridF1, kerbsF1, raceLine, strip, tarmacF1 } from './asfalto.js';
 import { LUOGHI } from './luoghi/tutti.js';
 
 const WIND = (k) => `float bend = max(0., transformed.y)*${k}; transformed.x += sin(uT*1.7+iw.x*.21+iw.z*.17)*bend; transformed.z += cos(uT*1.3+iw.z*.23)*bend*.6;`;
@@ -104,7 +104,7 @@ export function* worldSteps(track) {
   const dust = layers(256, [[6, 0.6], [24, 0.6], [70, 0.7]], 63), earth = W.soil.map(rgb), soil = colorMap(256, (x, y, i) => mix(earth[0], earth[1], CLIP(0.5 + dust[i]))), soilM = hook(std('#ffffff', { map: soil, normalMap: normalMap(256, dust, 2.4), roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { color: 'float edge=abs(vMapUv.x-.5)*2.; float ragged=n2(vW.xz*1.6)*.55+n2(vW.xz*5.)*.25; diffuseColor.a*=smoothstep(1.,.62,edge+ragged*.6);', key: 'terra' });
   if (!A) for (const s of [-1, 1]) for (const [a, b] of spans) { const m = loft(track, [[(half - 0.2) * s, 0.02], [(half + 1.6) * s, 0.02], [(half + 3.4) * s, 0.02]], 5, soilM, a, b); m.renderOrder = -1; group.add(m); }
   const grit = seeded(9), pair = W.curb.map(rgb), stripes = colorMap(128, (x, y) => { const d = Math.min(Math.abs(y - 64), y, 128 - y), k = 0.94 + grit() * 0.06; return pair[y < 64 ? 0 : 1].map((v) => v * k * (d < 1 ? 0.7 : 1)); }), curbM = std('#ffffff', { map: stripes, roughness: 0.6, ...(W.road.glow > 1 ? { emissive: '#ffffff', emissiveMap: stripes, emissiveIntensity: 0.35 } : {}) });
-  const bows = W.f1 ? cornersOf(track) : null; if (racing) kerbsF1(group, track, W, bows, racing); else if (!A) for (const s of [-1, 1]) for (const [ka, kb] of [[0, L]]) group.add(loft(track, [[half, 0.03], [half + 0.12, 0.1], [half + 0.8, 0.15], [half + 1.3, 0.12], [half + 1.42, 0.0]].map(([a, y]) => [a * s, y]), 4.4, curbM, ka, kb));
+  const bows = W.f1 ? cornersOf(track) : null; if (racing) { kerbsF1(group, track, W, bows, racing); footShade(group, track, spans); } else if (!A) for (const s of [-1, 1]) for (const [ka, kb] of [[0, L]]) group.add(loft(track, [[half, 0.03], [half + 0.12, 0.1], [half + 0.8, 0.15], [half + 1.3, 0.12], [half + 1.42, 0.0]].map(([a, y]) => [a * s, y]), 4.4, curbM, ka, kb));
 
   yield;
   // ---------------------------------------------------------------- barriere: gomme nelle curve, pannelli sui rettilinei
@@ -172,7 +172,7 @@ export function* worldSteps(track) {
   if (W.tufts) {
     const T = W.tufts, blades = [], up = []; { const r = seeded(12); for (let b = 0; b < 6; b++) { const a = r() * 6.28, ox = Math.cos(a) * r() * 0.3, oz = Math.sin(a) * r() * 0.3, h = 0.65 + r() * 0.45, w = 0.045, lx = Math.cos(a) * 0.22, lz = Math.sin(a) * 0.22, px = -Math.sin(a) * w, pz = Math.cos(a) * w; blades.push(ox - px, 0, oz - pz, ox + px, 0, oz + pz, ox + lx, h, oz + lz, ox + px, 0, oz + pz, ox - px, 0, oz - pz, ox + lx, h, oz + lz); for (let v = 0; v < 6; v++) up.push(0, 1, 0); } }
     const tuft = new THREE.BufferGeometry(); tuft.setAttribute('position', new THREE.Float32BufferAttribute(blades, 3)); tuft.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3)); tint(tuft, (q, c) => c.set(q.y > 0.1 ? '#ffffff' : '#a9c98a'));
-    const bladeM = hook(new THREE.MeshLambertMaterial({ vertexColors: true }), { move: WIND('.13'), key: 'fili' }), tufts = [], daisies = [];
+    const bladeM = hook(new THREE.MeshLambertMaterial({ vertexColors: true }), { move: WIND('.13') + (W.f1 ? PARTED : ''), key: `fili${W.f1 ? '-f1' : ''}` }), tufts = [], daisies = [];
     for (let i = 0, n = T.n ?? 26000; i < n; i++) { const out = i % 5 < 2, lat = out ? wall + 0.5 + rnd() * 9 : half + 1.7 + rnd() * (wall - half - 2.2), td = rnd() * L, p = track.at(td, rnd() > 0.5 ? lat : -lat); if ((hills?.onBridge(td) && !out) || track.inCut(p.x, p.z) || (out && (D(p.x, p.z) < wall || P(p.x, p.z) > -0.1))) continue; tufts.push({ x: p.x, z: p.z, r: rnd() * 6, s: out ? 0.65 + rnd() * 0.6 : 0.34 + rnd() * 0.24, c: T.c[i & 3] }); if (T.flowers && i % 15 === 0) daisies.push({ x: p.x + 0.3, z: p.z, r: rnd() * 6, s: out ? 1.35 : 0.8 + rnd() * 0.35, c: T.flowers[(i >> 4) & 3] }); }
     scatter(tuft, bladeM, tufts, { cell: 34, cast: false, reach: 95 });
     if (daisies.length) scatter(posy(), petals(), daisies, { cell: 34, cast: false, reach: 85 });
@@ -236,8 +236,8 @@ export function* worldSteps(track) {
   want('folla', 'Gomme', tyres, { reach: 34, max: 420 }); ['Orsetto', 'Coniglietto', 'Micio'].forEach((name, i) => want('folla', name, fans.filter((_, j) => j % 3 === i), { reach: 40, max: 260, cast: false, move: CHEER }));
 
   // Tutto ciò che si ripete arriva dai modelli di Blender, appena caricati. Un materiale per atlante e per movimento.
-  let gone = false; const skins = new Map(), skinOf = (a, m, o) => {
-    if (o.sky) return new THREE.MeshLambertMaterial({ map: m.skin.map, emissive: W.clouds.emissive, emissiveIntensity: 0.62, fog: false });
+  let gone = false; const puffs = [], skins = new Map(), skinOf = (a, m, o) => {
+    if (o.sky) { const q = new THREE.MeshLambertMaterial({ map: m.skin.map, emissive: W.clouds.emissive, emissiveIntensity: 0.62, fog: false }); puffs.push(q); return q; }
     const move = o.move ?? (o.wind ? WIND('.011') : ''), key = `${a}|${move}|${!!o.wind}|${!!o.clear}`; if (!skins.has(key)) skins.set(key, hook(new THREE.MeshStandardMaterial({ ...m.skin, fog: !o.clear, envMapIntensity: a === 'natura' ? 0.8 : 1, side: move && a !== 'folla' ? THREE.DoubleSide : THREE.FrontSide }), { move, color: `${a === 'natura' ? 'diffuseColor.rgb*=1.+.55*texture2D(roughnessMap,vRoughnessMapUv).r;' : ''}${T0.ember && a === own ? 'diffuseColor.rgb*=mix(vec3(1.),vec3(.8,.6,.5),smoothstep(.02,.14,diffuseColor.r-diffuseColor.g));' : ''}${LUME(W.glow)}`, head: LIGHT, uniforms: lamp, late: EDGE('lRim') + (o.wind ? LEAVES : ''), haze: HAZE, key: `arredo-${a === 'natura'}-${W.glow}-${move}-${!!o.wind}-${!!T0.ember && a === own}`, mask: true })); if (T0.relief && a === own) skins.get(key).normalScale = m.skin.normalScale.clone().multiplyScalar(T0.relief); return skins.get(key);
   };
   const place = (a, m) => { if (!m || gone) return; for (const j of jobs) if (j.a === a) { const g = m.parts[j.p]; if (!g) { console.warn('Manca il modello', a, j.p); continue; }
@@ -298,10 +298,10 @@ export function* worldSteps(track) {
   if (W.bubbles) { const list = Array.from({ length: W.bubbles }, () => { const p = track.at(rnd() * L, (rnd() > 0.5 ? 1 : -1) * (12 + rnd() * 50)); return { x: p.x, z: p.z, y: 3 + rnd() * 22, s: 0.5 + rnd() * rnd() * 2.6 }; }); scatter(new THREE.SphereGeometry(1, 20, 14), bubbleSkin(), list, { cell: 120, cast: false }); }
 
   return {
-    group, crowd, W, sun: SUN, arrived, ground,
+    group, crowd, W, sun: SUN, arrived, ground, lamp, puffs,
     tick(t, joy = 0) { CLOCK.value = t; JOY.value = joy; for (const f of beats) f(t); },
     /** Erba e fiori si disegnano solo vicino a chi guarda. `px`: quanti punti di schermo fa un metro a un metro. */
-    around(view, cam, dark, on, px, lazy = false) { for (const m of near) m.visible = on && m.boundingSphere.center.distanceTo(cam.position) < m.reach; crowd.aim(view, cam, dark, 56, px, lazy); air?.look(cam.position, px); },
+    around(view, cam, dark, on, px, lazy = false, half = 56) { for (const m of near) m.visible = on && m.boundingSphere.center.distanceTo(cam.position) < m.reach; crowd.aim(view, cam, dark, half, px, lazy); air?.look(cam.position, px); },
     /** Libera la memoria della scheda grafica; gli atlanti dei modelli restano per la prossima volta. */
     drop() { gone = true; const kept = new Set(); for (const a of atlasesOf(track)) load(a).then((m) => m && Object.values(m.skin).forEach((v) => kept.add(v))).catch(() => {}); Promise.resolve().then(() => group.traverse((o) => { if (!o.geometry) return; o.geometry.dispose(); o.dispose?.(); for (const m of [o.material].flat()) { for (const v of Object.values(m)) if (v?.isTexture && !v.userData.atlas) v.dispose(); m.dispose(); } })); wet?.dispose(); },
   };

@@ -30,12 +30,14 @@ import { addDuels, hottest, rivalOf } from './game/rivali.js';
 import { makeScene } from './game/scene.js';
 import { STEPS, makeSchool, schoolTick } from './game/school.js';
 import { COUNTDOWN, DT, LAPS, MAX_KARTS, POINTS, STEER_MAX, bestow, gap, makeRace, mates, standings, step, threat, useItem } from './game/sim.js';
+import { SKIES, pickSky } from './game/meteo.js';
+import { mute } from './game/ricca/atmosfera.js';
 import { ERS, dash, knowBest, lamps, study } from './game/guida.js';
 import { CUP_RACES, addBonus, addCupRace, addRace, addTeamRace, cupDone, formTeams, newCup, packSeries, pickTrack, ranking, teamPoints, turnover, unpackSeries } from './game/series.js';
 import { makeTrack } from './game/track.js';
 import { MOVER_NAMES, PLANET_TRACKS, STADIUM, TRACKS, trackById, variant } from './game/tracks.js';
 import { FAR, bring, isFar, isWorld } from './game/ricca/scarica.js';
-import { atlasesOf } from './game/ricca/ricette.js';
+import { atlasesOf, recipeOf } from './game/ricca/ricette.js';
 import { makeStand } from './game/tribuna.js';
 import { cleanLook, randomLook } from './garage.js';
 import { directHost } from './direct.js';
@@ -57,7 +59,7 @@ const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL ?? '').replace(/\/$/, '');
 // Solo in sviluppo: ?giri=1 accorcia la gara, ?pista=ghiaccio la sceglie e __race espone lo stato ai test.
 const laps = () => (import.meta.env.DEV && Number(new URLSearchParams(location.search).get('giri'))) || LAPS;
 if (import.meta.env.DEV) window.__race = () => ({ race, phase, players, series, cup, tuner, scene, season, clip });
-const forced = import.meta.env.DEV && new URLSearchParams(location.search).get('pista');
+const forced = import.meta.env.DEV && new URLSearchParams(location.search).get('pista'), wantSky = import.meta.env.DEV && new URLSearchParams(location.search).get('meteo'); let lastSky = null; // il cielo dell'ultima gara sul pianeta Formula
 
 // ---------------------------------------------------------------- giocatori
 /** pid -> { name, char, slot, on, wait, input, last, side, aid, horns } ; slot null = in attesa di posto */
@@ -439,6 +441,7 @@ async function launch(asCup, plan) {
   dye(); const grid = [...rest.slice(0, rivals(ps.length)).map((c) => ({ char: c.id, name: c.name, human: false, team: line?.free.shift() })), ...ps.map((p) => ({ char: p.char, name: p.name, human: true, pid: p.pid, team: line?.teams.get(p.pid), aid: p.aid }))];
   const pure = track.pure && now === 'gara', kind = pure ? 'formula' : now, fresh = kind !== 'gara' && kind !== shownRule; shownRule = kind; ruleCard();
   race = makeRace(track, grid, { laps: laps(), mode: now, caos: chaos, level: skill, intro: fresh ? 3 : 0, ...modeData });
+  if (race.pure) { const W = recipeOf(track); race.sky = lastSky = SKIES[wantSky] ? wantSky : pickSky(track.base, { night: !!W.night, late: W.sky.halo === '#ffa860' }, lastSky); }
   race.karts.forEach((k, i) => { k.pid = grid[i].pid ?? null; k.look = worn(k.char, players.get(k.pid)?.look ?? randomLook()); if (k.pid) knowBest(k, bestTimes(season, track.id, k.name)); });
   school = null; raceId = randomCode(12); stood = new Map(); tape = makeReplay(race); stand = race.pure ? null : makeStand(standEvents, bestow); // sul pianeta Formula nessun regalo dalla tribuna
   feud = line ? null : hottest(duels, ps.map((p) => p.pid));
@@ -465,7 +468,7 @@ function startFilm() {
   const star = tape.star; if (!star) return false;
   phase = 'replay'; hush(); song(null); const ended = standings(race)[0]; film = tape.start(); film.log = race.log?.at(-1); clip = null;
   filmer.start(race.ball ? `${film.log?.own ? 'Autogol' : 'Gol'} di ${star.name}!` : star.slot === ended.slot ? `Vince ${star.name}!` : `${star.name}: ${star.place}º posto`, race.ball ? `Kart-Calcio, ${race.goals.join(' a ')}` : `${track.name}, ${clock(star.done)}`); film.star = star; film.hit = false; document.body.classList.add('film'); $('film').hidden = false; $('big').classList.remove('pop'); $('big').textContent = '';
-  views = [{ slot: null, pose: race.ball ? goalCam(race, tape.side) : finishCam(track, star), x: 0, y: 0, w: 1, h: 1 }]; $('huds').replaceChildren(); huds = []; $('map').hidden = $('teamHud').hidden = $('order').hidden = true; play('replay', 'tow'); setTimeout(() => film && say('replay', star.name, 1e6), 300); refresh(); return true;
+  views = [{ slot: null, star: race.ball ? undefined : star.slot, pose: race.ball ? goalCam(race, tape.side) : finishCam(track, star), x: 0, y: 0, w: 1, h: 1 }]; $('huds').replaceChildren(); huds = []; $('map').hidden = $('teamHud').hidden = $('order').hidden = true; play('replay', 'tow'); setTimeout(() => film && say('replay', star.name, 1e6), 300); refresh(); return true;
 }
 const filmer = makeFilmer($('game'), tap); let clip = null; // il video dell'ultimo arrivo: { id, type, bytes, n }
 function stopFilm() { if (!film) return; filmer.stop().then((v) => { if (!v) return; clip = { ...v, id: randomCode(8), n: pieces(v.bytes) }; refresh(); }).catch(() => {}); film.stop(); film = null; document.body.classList.remove('film'); $('film').hidden = true; }
@@ -561,7 +564,7 @@ const quote = (char, when) => { const l = lines[char]?.[when] ?? []; return l[Ma
 const gridOf = (n) => (n <= 4 ? [2, 2] : n <= 6 ? [3, 2] : n <= 9 ? [3, 3] : n <= 12 ? [4, 3] : [4, 4]);
 function setViews() {
   const hs = race.karts.filter((k) => k.human);
-  if (phase === 'end') views = [{ slot: null, pose: hall.hero(star), x: 0, y: 0, w: 1, h: 1 }];
+  if (phase === 'end') views = [{ slot: null, star, pose: hall.hero(star), x: 0, y: 0, w: 1, h: 1 }];
   else if (phase === 'lobby') views = [{ slot: null, pose: hall.pose, x: 0, y: 0, w: 1, h: 1 }];
   else if (hs.length === 1) views = [{ slot: hs[0].slot, x: 0, y: 0, w: 1, h: 1 }];
   else if (hs.length === 2) views = hs.map((k, i) => ({ slot: k.slot, x: i / 2, y: 0, w: 0.5, h: 1 }));
@@ -765,7 +768,7 @@ function listen() {
   if (phase !== 'race' && phase !== 'count') { earRace = null; return rub(); }
   if (earRace !== race) { earRace = race; earAt = race.time; ear.reset(); }
   const gone = race.time - earAt; if (gone <= 0) return; earAt = race.time;
-  const { cues, flow } = ear.hear(race, gone); for (const c of cues) playAt(c.loud, c.name); rub(flow);
+  const { cues, flow } = ear.hear(race, gone); flow.pioggia = scene.weather.rain; if (race.pure && scene.weather.rain > 0.25 && !race.wetSaid) { race.wetSaid = true; if (race.time > 8) say('pioggia', standings(race)[0].name, race.time); } for (const c of cues) playAt(c.loud, c.name); rub(flow);
 }
 /** I fatti del Kart-Calcio. Vero se l'evento è già stato raccontato tutto. */
 function match(e, who, human) {
@@ -886,6 +889,8 @@ $('bots').replaceChildren(...Array.from({ length: MAX_KARTS }, (_, n) => { const
 $('level').replaceChildren(...LEVELS.map(({ id }, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = id[0].toUpperCase() + id.slice(1); b.onclick = () => { unlock(); setLevel(n); }; return b; }));
 $('modesClose').onclick = closeSheets;
 addEventListener('keydown', (e) => {
+  // In gara sul pianeta Formula, E accende e spegne tutti gli effetti nuovi: per vedere la differenza e se il Mac ce la fa.
+  if (e.key?.toLowerCase() === 'e' && !e.metaKey && !e.ctrlKey && race.pure && (phase === 'race' || phase === 'count') && !/INPUT/.test(e.target.tagName)) { const off = mute(); for (const k of race.karts) if (k.human) note(k, off ? 'Effetti spenti' : 'Effetti accesi', 1.4); }
   if (phase === 'replay') { play('clic'); return skipFilm(); }
   if (e.key === 'Escape') { openCard(false); if (!$('awards').hidden) hidePrizes(); return closeSheets(); }
   if (e.key === 'Enter' && document.activeElement === document.body && free() && $('awards').hidden && $('cups').hidden && $('modes').hidden && $('season').hidden && $('pins').hidden) go();

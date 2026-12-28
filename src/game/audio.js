@@ -90,7 +90,7 @@ export function engine(speeds) {
 }
 
 /** Suoni continui: gomme che stridono, freni, erba, aria. Livelli da 0 a 1; senza argomenti tacciono. */
-const RUBS = { gomme: ['bandpass', 1500, 5, 0.16], freni: ['bandpass', 2300, 7, 0.14], erba: ['lowpass', 420, 0.7, 0.22], aria: ['bandpass', 700, 0.8, 0.1] };
+const RUBS = { gomme: ['bandpass', 1500, 5, 0.16], freni: ['bandpass', 2300, 7, 0.14], erba: ['lowpass', 420, 0.7, 0.22], aria: ['bandpass', 700, 0.8, 0.1], pioggia: ['highpass', 2600, 0.4, 0.05] };
 export function rub(levels = {}) {
   if (ctx?.state !== 'running') return;
   if (!rubs) {

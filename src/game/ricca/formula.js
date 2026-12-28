@@ -48,7 +48,14 @@ const BASE = { ground: LAWN, tufts: TUFT, soil: ['#b99a68', '#cdb084'], road: { 
 const lift = (w) => (w.town && !w.night ? { ...w, light: { ...w.light, hemi: [...w.light.hemi.slice(0, 2), 1.75], env: 0.8 } } : w);
 /** `atlas[0]` è quello degli arredi propri; gli altri si aggiungono secondo ciò che la ricetta nomina. */
 const K = { NOON, GREY, GOLD, DUSK, NIGHT, LAWN, PARCHED, SAND, PAVED, TUFT, TOWN, GREENS, PINES, DRY, WALLS, WHITES, METAL, oak, pines, palms, hills, peaks, skyline };
-export const FORMULA = Object.fromEntries(Object.entries(PLACES).map(([id, r]) => { const w0 = { ...BASE, ...r, luogo: true, rings: [], houses: null, marks: [] }, w = { ...w0, ...LUOGHI[id].ricetta(w0, K) }, extra = [...w.wood.of, ...w.marks, ...w.edge].map((k) => k.a).filter((a) => a && a !== 'natura' && a !== 'folla'); return [id, { ...lift(w), id, atlas: [...new Set(['formula', ...extra])] }]; }));
+/** Il tono di ogni circuito nell'immagine finale: [ombre, luci, quanto colore, quanto contrasto]; le prime due sono rosso, verde e blu attorno a 1. */
+const TONO = {
+  melbourne: [[0.97, 1, 1.05], [1.03, 1.02, 0.96], 1.06, 0.08], shanghai: [[1.02, 0.98, 1.03], [1.03, 1, 0.97], 0.98, 0.12], suzuka: [[1, 0.98, 1.06], [1.05, 0.99, 1.01], 1.05, 0.1], miami: [[0.96, 1, 1.09], [1.05, 0.99, 1.03], 1.14, 0.08], montreal: [[0.96, 0.99, 1.07], [1.03, 1.02, 0.98], 1.04, 0.1], monaco: [[0.95, 1, 1.08], [1.06, 1.01, 0.94], 1.08, 0.1],
+  barcellona: [[1.02, 0.98, 1], [1.06, 1.01, 0.92], 1.04, 0.1], spielberg: [[0.96, 1.02, 1.04], [1.02, 1.03, 0.97], 1.1, 0.08], silverstone: [[0.97, 1, 1.05], [1, 1.01, 1], 0.98, 0.12], spa: [[0.94, 1.01, 1.05], [0.99, 1.02, 1], 0.96, 0.16], budapest: [[1.03, 0.98, 0.97], [1.07, 1.01, 0.9], 1.04, 0.1], zandvoort: [[0.98, 1, 1.05], [1.05, 1.02, 0.95], 1.05, 0.08],
+  monza: [[1, 0.99, 1.02], [1.06, 1.02, 0.92], 1.08, 0.12], madrid: [[1.03, 0.98, 0.99], [1.07, 1, 0.92], 1.04, 0.12], baku: [[0.98, 0.99, 1.06], [1.06, 1.01, 0.93], 1.03, 0.12], sepang: [[0.95, 1.03, 1.01], [1.01, 1.03, 0.96], 1.1, 0.12], singapore: [[0.94, 1.01, 1.12], [1.05, 0.99, 1], 1.1, 0.16], austin: [[1.03, 0.98, 1], [1.07, 1, 0.93], 1.06, 0.12],
+  messico: [[1.03, 0.97, 1.03], [1.05, 1.02, 0.94], 1.12, 0.1], interlagos: [[0.96, 1.03, 1], [1.04, 1.03, 0.92], 1.12, 0.1], lasvegas: [[1.03, 0.94, 1.14], [1.06, 0.98, 1.03], 1.16, 0.18], lusail: [[1.02, 0.97, 1.08], [1.06, 1.01, 0.94], 1.04, 0.16], yasmarina: [[1.03, 0.95, 1.1], [1.08, 1, 0.93], 1.1, 0.14],
+};
+export const FORMULA = Object.fromEntries(Object.entries(PLACES).map(([id, r]) => { const w0 = { ...BASE, ...r, luogo: true, rings: [], houses: null, marks: [] }, w = { ...w0, ...LUOGHI[id].ricetta(w0, K) }, extra = [...w.wood.of, ...w.marks, ...w.edge].map((k) => k.a).filter((a) => a && a !== 'natura' && a !== 'folla'); return [id, { ...lift(w), id, tinta: TONO[id], atlas: [...new Set(['formula', ...extra])] }]; }));
 
 /** Rete di protezione: un disegno solo ripetuto lungo la pista. */
 let net = null;
