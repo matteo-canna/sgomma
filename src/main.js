@@ -30,7 +30,7 @@ import { addDuels, hottest, rivalOf } from './game/rivali.js';
 import { makeScene } from './game/scene.js';
 import { STEPS, makeSchool, schoolTick } from './game/school.js';
 import { COUNTDOWN, DT, LAPS, MAX_KARTS, POINTS, STEER_MAX, bestow, gap, makeRace, mates, standings, step, threat, useItem } from './game/sim.js';
-import { ERS, knowBest, study } from './game/guida.js';
+import { ERS, dash, knowBest, lamps, study } from './game/guida.js';
 import { CUP_RACES, addBonus, addCupRace, addRace, addTeamRace, cupDone, formTeams, newCup, packSeries, pickTrack, ranking, teamPoints, turnover, unpackSeries } from './game/series.js';
 import { makeTrack } from './game/track.js';
 import { MOVER_NAMES, PLANET_TRACKS, STADIUM, TRACKS, trackById, variant } from './game/tracks.js';
@@ -580,18 +580,18 @@ function setViews() {
     el.style.cssText = `left:${v.x * 100}%;top:${v.y * 100}%;width:${v.w * 100 / small}%;height:${v.h * 100 / small}%;transform:scale(${small});transform-origin:0 0;--c:${k.team === null ? shade(k.char).color : TEAM_COLORS[k.team]};border-width:${v.y > 0 ? 3 : 0}px ${v.x + v.w < 0.99 ? 3 : 0}px ${v.y + v.h < 0.99 ? 3 : 0}px ${v.x > 0 ? 3 : 0}px`;
     el.style.setProperty('--p', shade(k.char).color); el.style.setProperty('--px', `${1 / small}px`); el.innerHTML = `<div class="paint" hidden>${SPLATS}</div><div class="who">${FACES[k.char]}<span></span></div><div class="slot" hidden></div><div class="lap"><span></span><u></u></div><div class="gap"></div><div class="pos"></div><div class="aim"><svg viewBox="0 0 64 64"><path d="M40 8L14 32l26 24V42h14V22H40z" fill="#ffd21f" stroke="#16181d" stroke-width="6" stroke-linejoin="round"/></svg><i></i></div><div class="alert" hidden></div><div class="msg"></div><div class="task" hidden></div>`;
     if (k.team !== null) el.querySelector('.who').insertAdjacentHTML('beforeend', badge(k.team));
-    if (race.pure) { el.classList.add('pure'); el.querySelector('.lap').insertAdjacentHTML('beforeend', '<b></b><div class="sett"><i></i><i></i><i></i></div>'); el.insertAdjacentHTML('beforeend', '<div class="tempo" hidden><b></b><span></span><em></em></div><div class="ers"><b>Boost</b><div><i></i><u></u></div><span></span></div>'); }
+    if (race.pure) { el.classList.add('pure'); el.querySelector('.lap').insertAdjacentHTML('beforeend', '<b></b><div class="sett"><i></i><i></i><i></i></div>'); el.insertAdjacentHTML('beforeend', '<div class="tempo" hidden><b></b><span></span><em></em></div><div class="ers"><div class="leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b class="gear">N</b><b class="kmh"><s>0</s>km/h</b><b class="name">Boost</b><div class="cell"><i></i><u></u></div><span></span></div>'); }
     el.querySelector('.who span').textContent = k.name; $('huds').append(el);
     huds.push({ k, el, gap: el.querySelector('.gap'), alert: el.querySelector('.alert'), aim: el.querySelector('.aim'), slot: el.querySelector('.slot'), lap: el.querySelector('.lap'), pos: el.querySelector('.pos'), msg: el.querySelector('.msg'), task: el.querySelector('.task'), paint: el.querySelector('.paint'), now: el.querySelector('.lap b'), sett: el.querySelector('.sett'), tempo: el.querySelector('.tempo'), ers: el.querySelector('.ers'), seen: {} });
   }
-  const m = $('map'), alone = hs.length === 1; m.hidden = phase === 'lobby'; m.classList.toggle('alone', alone && !race.ball); $('order').hidden = !alone || phase === 'lobby' || phase === 'end' || !!race.ball || !!school; $('order').replaceChildren(...($('order').hidden ? [] : race.karts.map((k) => { const li = document.createElement('li'); li.style.setProperty('--c', shade(k.char).color); li.innerHTML = '<span></span><em></em>'; li.firstChild.textContent = k.name; li.classList.toggle('me', k.human); return li; }))); orderAt = 0; $('order').style.setProperty('--rows', race.karts.length);
+  const m = $('map'), alone = hs.length === 1; m.hidden = phase === 'lobby'; m.classList.toggle('alone', alone && !race.ball); $('order').hidden = !alone || phase === 'lobby' || phase === 'end' || !!race.ball || !!school; $('order').replaceChildren(...($('order').hidden ? [] : race.karts.map((k) => { const li = document.createElement('li'); li.style.setProperty('--c', shade(k.char).color); li.innerHTML = '<span></span><em></em>'; li.firstChild.textContent = k.name; li.classList.toggle('me', k.human); return li; }))); orderAt = 0; $('order').style.setProperty('--rows', race.karts.length); $('order').dataset.t = track.name;
   m.style.cssText = alone ? (race.ball ? 'right:18px;bottom:54px' : '') : hs.length === 2 ? 'left:50%;bottom:12px;transform:translateX(-50%)' : hs.length <= 4 ? 'left:50%;top:50%;transform:translate(-50%,-50%)' : `left:${{ 3: 66.67, 4: 50 }[gridOf(hs.length)[0]]}%;top:${{ 2: 50, 3: 66.67, 4: 50 }[gridOf(hs.length)[1]]}%;transform-origin:100% 50%;transform:translate(-101%,-50%) scale(${hs.length <= 6 ? 0.8 : hs.length <= 12 ? 0.62 : 0.5})`; // a sinistra dell'incrocio: a destra ci sono nomi e posizioni
 }
 let teamShown = '', orderAt = 0;
 /** Chi corre da solo ha accanto l'ordine d'arrivo: al massimo otto righe, la sua compresa. */
 function drawOrder(line) {
   const box = $('order'), now = performance.now(); if (box.hidden || now < orderAt) return; orderAt = now + 350; const me = line.findIndex((k) => k.human), from = Math.max(0, Math.min(line.length - 8, me - 5)), first = line[0];
-  line.forEach((k, i) => { const li = box.children[k.slot], t = (first.dist - k.dist) / Math.max(12, k.v); li.style.transform = `translateY(${(i - from) * 2.3}rem)`; li.style.opacity = i < from || i >= from + 8 ? 0 : 1; li.classList.toggle('viola', race.pure && race.best.lap?.slot === k.slot); li.lastChild.textContent = !i || race.limit || phase !== 'race' || k.done !== null ? '' : `+${t < 99 ? t.toFixed(1).replace('.', ',') : '99'}`; });
+  line.forEach((k, i) => { const li = box.children[k.slot], t = Math.max(0, first.dist - k.dist) / Math.max(12, k.v); li.style.transform = `translateY(${(i - from) * 2.3}rem)`; li.style.opacity = i < from || i >= from + 8 ? 0 : 1; li.classList.toggle('viola', race.pure && race.best.lap?.slot === k.slot); li.dataset.p = i + 1; li.lastChild.textContent = !i || race.limit || phase !== 'race' || k.done !== null ? '' : `+${t < 99 ? t.toFixed(1).replace('.', ',') : '99'}`; });
 }
 const mmss = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 /** La riga in alto al centro: squadre, punti e tempo, oppure la mini-regola in corso. */
@@ -630,7 +630,7 @@ function drawHud() {
   $('rule').hidden = !(phase === 'count' && race.time < -COUNTDOWN + 0.2);
   for (const h of huds) {
     const { k } = h, now = performance.now();
-    setText(h, 'pos', k.place, (v) => { const was = h.place; h.place = v; h.pos.innerHTML = `<b>${v}<small>º</small></b>`; h.pos.classList.toggle('first', v === 1); if (was && phase === 'race') kick(h.pos, v < was ? 'up' : 'down', ['up', 'down']); });
+    setText(h, 'pos', k.place, (v) => { const was = h.place; h.place = v; h.pos.innerHTML = race.pure ? `<b><small>P</small>${v}</b>` : `<b>${v}<small>º</small></b>`; h.pos.classList.toggle('first', v === 1); if (was && phase === 'race') kick(h.pos, v < was ? 'up' : 'down', ['up', 'down']); });
     setText(h, 'lap', school ? `Passo ${lesson(k.slot).n}/${STEPS.length}` : race.ball ? `${k.pts} gol` : race.limit ? `${Math.floor(k.pts)} ${race.mode === 'corona' ? 's' : Math.floor(k.pts) === 1 ? 'punto' : 'punti'}` : `Giro ${k.lap}/${race.laps}`, (v) => { h.lap.firstChild.textContent = v; kick(h.lap, 'bump'); });
     setText(h, 'way', race.limit || school ? 0 : k.done !== null ? 1 : Math.round((((k.dist % track.length) + track.length) % track.length) / track.length * 80) / 80, (v) => { h.lap.children[1].style.transform = `scaleX(${v})`; }); if (race.pure) drawPure(h, k);
     setText(h, 'item', k.item, (v) => { if (v) h.slot.innerHTML = `${ITEMS[v].svg}<small>${ITEMS[v].name}</small>`; h.slot.hidden = !v; });
@@ -674,8 +674,10 @@ function drawPure(h, k) {
   setText(h, 'ora', k.done !== null ? (tm.last ? lapTime(tm.last) : '') : live ? lapTime(Math.max(0, race.time - tm.from)).slice(0, -2) : '0,0', (v) => { h.now.textContent = v; });
   setText(h, 'sett', `${tm.tones}|${live ? j : 3}|${tm.n > 2 && tm.n < 3 * race.laps}`, () => { [...h.sett.children].forEach((i, n) => { i.className = tm.tones[n] ?? ''; i.classList.toggle('ora', live && n === j); }); });
   // Appena finito un giro i tre colori restano accesi finché non si chiude il primo settore di quello nuovo.
+  setText(h, 'fin', k.done !== null, (v) => { h.el.classList.toggle('fin', v); });
   if (live) setText(h, 'part', Math.round(part * 50) / 50, (v) => { h.sett.style.setProperty('--f', v); });
   const c = k.chip?.until > race.time ? k.chip : null; setText(h, 'chip', c?.n ?? 0, () => { h.tempo.hidden = !c; if (!c) return; const [t, v, d] = h.tempo.children; t.textContent = c.title; v.textContent = c.t; d.textContent = c.d; h.tempo.dataset.k = c.tone; h.tempo.classList.toggle('big', c.big); kick(h.tempo, 'in'); });
+  { const d = dash(k.done === null && race.time > 0 ? k.v : 0), t = performance.now(); setText(h, 'gear', d.gear, (v) => { h.ers.children[1].textContent = v; }); setText(h, 'leds', Math.round(d.rev * 12), (n) => { [...h.ers.children[0].children].forEach((i, x) => i.classList.toggle('on', x < n)); }); if (t > (h.kmhAt ?? 0)) { h.kmhAt = t + 90; setText(h, 'kmh', d.kmh, (v) => { h.ers.children[2].firstChild.textContent = v; }); } }
   setText(h, 'ers', Math.round(k.ers * 20) / 20, (v) => { h.ers.style.setProperty('--f', v / ERS.full); h.ers.lastChild.textContent = `${v.toFixed(1).replace('.', ',')} s`; });
   setText(h, 'volt', `${live}${k.elec}${k.empty && !k.elec}${k.refill > 0.12}${k.ers >= ERS.full}`, () => { h.el.classList.toggle('elec', !!k.elec); h.ers.classList.toggle('on', !!k.elec); h.ers.classList.toggle('out', !k.elec && k.ers < 0.3); h.ers.classList.toggle('back', k.refill > 0.12); h.ers.classList.toggle('full', k.ers >= ERS.full); h.ers.hidden = k.done !== null; });
 }
@@ -683,8 +685,8 @@ function drawPure(h, k) {
 function tellCharge(now) {
   if (!race.pure || (phase !== 'race' && phase !== 'count')) return;
   for (const p of players.values()) {
-    const k = p.on && kartOf(p); if (!k) continue; const on = k.elec ? 1 : 0, back = k.refill > 0.12 ? 1 : 0, v = Math.round(k.ers * 10), key = `${v}${on}${back}`, slow = `${Math.ceil(k.ers * 2)}${on}`; if (key === p.ers && now - (p.ersAt ?? 0) < 400) continue; // la via diretta può perdere un messaggio: ogni tanto si ripete
-    const d = { t: 'ers', v, on, back }; if (p.direct?.send(d)) { p.ers = key; p.ersAt = now; } else if (slow !== p.ersSlow) { p.ersSlow = slow; p.ers = key; link.send({ to: p.pid, d }); }
+    const k = p.on && kartOf(p); if (!k) continue; const on = k.elec ? 1 : 0, back = k.refill > 0.12 ? 1 : 0, v = Math.round(k.ers * 10), q = race.time > 0 ? Math.round(Math.abs(k.v) * 10) / 10 : 0, key = `${v}${on}${back}/${q}`, slow = `${Math.ceil(k.ers * 2)}${on}`; if (key === p.ers && now - (p.ersAt ?? 0) < 400) continue; // la via diretta può perdere un messaggio: ogni tanto si ripete
+    const d = { t: 'ers', v, on, back, q }; if (p.direct?.send(d)) { p.ers = key; p.ersAt = now; } else if (slow !== p.ersSlow) { p.ersSlow = slow; p.ers = key; link.send({ to: p.pid, d }); }
   }
 }
 
@@ -729,7 +731,7 @@ function drawBall(x, X, Y, px) { const b = race.ball; x.beginPath(); x.arc(X(b.x
 function bigText(t) { const b = $('big'); b.dataset.t = t; b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 
 // ---------------------------------------------------------------- ciclo
-let idleAt = 0, lookAt = 0, dareAt = 0, cheerAt = 28, last = performance.now(), acc = 0, lastCount = 4, tellAt = 0, opened = false;
+let idleAt = 0, lookAt = 0, dareAt = 0, cheerAt = 28, last = performance.now(), acc = 0, lastCount = 4, tellAt = 0, opened = false, lamped = 0; // `lamped`: luci del via accese
 function frame(now) {
   requestAnimationFrame(frame);
   const real = (now - last) / 1000, dt = Math.min(0.1, real); last = now; acc += dt;
@@ -739,6 +741,8 @@ function frame(now) {
   if (phase === 'lobby' || ceremony) { hall.tick(now); acc = 0; }
   while (acc >= DT) { acc -= DT; if (phase === 'replay') { if (!film.play(DT)) { film.stop = () => {}; stopFilm(); endRace(); break; } if (!film.hit && film.time > tape.finishAt) { film.hit = true; scene.confetti(film.star.x, 2.5, film.star.z, 80); play('tifo', 'tow'); } continue; } step(race, inputs); tape?.record(); solo?.rec.step(race.time); if (school) for (const slot of schoolTick(race, school, inputs, DT)) { play('conferma', 'votato'); fx(slot, 'mini'); } for (const k of race.karts) k.lapMsg = Math.max(0, (k.lapMsg ?? 0) - DT); events(); }
   if (phase === 'count' && feud && race.time > -COUNTDOWN) { const { from, to, n } = feud, [a, b] = [to, from].map((id) => players.get(id)?.name); feud = null; if (a && b) { say('rivalita', a, race.time, String(n), b); play('sfida', 'avviso'); } }
+  if (race.pure && phase === 'count' && race.time < 0) { const n = lamps(race.time); if (n !== lamped) { lamped = n; const box = $('lamps'); box.hidden = !n; box.classList.remove('off'); [...box.children].forEach((i, x) => i.classList.toggle('on', x < n)); if (n) { play('conto1', 'count'); for (const k of race.karts) if (k.human) fx(k.slot, `l${n}`); } } lastCount = 1; }
+  if (race.pure && lamped && race.time >= 0) { lamped = 0; $('lamps').classList.add('off'); setTimeout(() => { if (!lamped) $('lamps').hidden = true; }, 900); }
   if (phase === 'count') { const n = Math.ceil(-race.time); if (n < lastCount && n > 0) { lastCount = n; bigText(String(n)); play(`conto${n}`, 'count'); for (const k of race.karts) if (k.human) fx(k.slot, `n${n}`); } if (race.time >= 0) { for (const k of race.karts) if (k.human) fx(k.slot, 'via'); phase = 'race'; opened = false; cheerAt = 28; } }
   // La partenza si commenta quando c'è davvero qualcuno in testa.
   if (phase === 'race' && !school && !opened && race.time > 2.2) { opened = true; if (!race.ball) say(race.pure ? 'partenzaformula' : 'partenza', standings(race)[0].name, race.time); }
@@ -831,7 +835,7 @@ const quota = watchQuota(() => (inApp ? PUBLIC_URL : location.origin), paintQuot
 let where = 'Mi collego…'; const over0 = () => phase === 'end';
 function refresh() {
   if (free()) dye();
-  document.body.classList.toggle('racing', phase === 'race' || phase === 'count');
+  document.body.classList.toggle('racing', phase === 'race' || phase === 'count'); document.body.classList.toggle('f1', !!race.pure && (phase === 'race' || phase === 'count')); if (phase !== 'race' && phase !== 'count') { $('lamps').hidden = true; lamped = 0; } // il tema del pianeta Formula vive solo dal via al traguardo
   $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('dash').hidden = !free(); $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count'; $('tools').hidden = phase === 'replay'; $('lostPin').hidden = !free();
   const squad = pairs() ? teamsNow() : null, spare = [...(squad?.free ?? [])];
   const ps = seated(), rest = CHARS.filter((c) => !ps.some((p) => p.char === c.id)), wild = rivals(Math.max(1, ps.length));

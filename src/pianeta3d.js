@@ -1,11 +1,12 @@
 // I pianeti in 3D. Chi ha un modello di Blender in src/pianeti/<id>/ usa quello (pianeta-modello.js); gli altri hanno terra, mare e nuvole dipinti una volta sola e le piste come linee di luce.
 import * as THREE from 'three';
 import { DAYLIGHT, hasModel, loadModel } from './pianeta-modello.js';
+import { AIR, makeFormula } from './pianeta-formula.js';
 import SHAPES from './contenuti/tracciati.json' with { type: 'json' };
 
 /** Dove sta ogni pista sul suo pianeta (latitudine, longitudine) e il colore della terra lì intorno. I nomi che non sono piste danno solo il colore. */
 export const PLACES = { foresta: { albero: [16, 24, '#c4692c'], a: [44, -20, '#8c3f22'], b: [-12, -22, '#d39a3a'], c: [-30, 34, '#7a4a24'], d: [48, 62, '#5d6b34'], e: [8, 76, '#a8451f'], f: [-26, 96, '#cf8a34'], g: [34, 118, '#93481f'], h: [-6, 140, '#6a6a30'], i: [28, 172, '#d07c2e'], j: [-40, 160, '#8a3b20'], k: [6, -150, '#c98b35'], l: [40, -108, '#71401f'], m: [-20, -84, '#b9541f'] },
-  formula: { melbourne: [-38, 145, '#5f9a48'], shanghai: [31, 121, '#7f8f6a'], suzuka: [38, 150, '#5f8f50'], miami: [22, -84, '#3fb0a8'], montreal: [50, -72, '#5f9455'], monaco: [39, 18, '#d8b48c'], barcellona: [25, -3, '#b8a45c'], spielberg: [58, 40, '#5a9a52'], silverstone: [66, -22, '#6fa356'], spa: [52, 4, '#3f7a45'], budapest: [38, 48, '#a8a052'], zandvoort: [74, 30, '#d9c288'], monza: [7, 14, '#6a9a4c'], madrid: [12, -28, '#c8a878'], baku: [20, 64, '#d2b080'], sepang: [8, 96, '#4a9248'], singapore: [-14, 112, '#3f7f88'], austin: [40, -108, '#a89a58'], messico: [6, -112, '#5f9a50'], interlagos: [-26, -52, '#4f9a42'], lasvegas: [62, -140, '#b070c0'], lusail: [-8, 52, '#c8a470'], yasmarina: [-20, 78, '#d8b890']} };
+  formula: { melbourne: [-50, 172, '#5f9a48'], shanghai: [50, 159, '#7f8f6a'], suzuka: [9, 178, '#5f8f50'], miami: [-19, -95, '#3fb0a8'], montreal: [18, -111, '#5f9455'], monaco: [0, 16, '#d8b48c'], barcellona: [-18, -25, '#b8a45c'], spielberg: [50, 89, '#5a9a52'], silverstone: [50, -68, '#6fa356'], spa: [25, -22, '#3f7a45'], budapest: [18, 56, '#a8a052'], zandvoort: [50, 19, '#d9c288'], monza: [-50, 13, '#6a9a4c'], madrid: [6, -63, '#c8a878'], baku: [-6, 94, '#d2b080'], sepang: [19, 127, '#4a9248'], singapore: [-18, 143, '#3f7f88'], austin: [-9, -146, '#a89a58'], messico: [-50, -127, '#5f9a50'], interlagos: [-50, -57, '#4f9a42'], lasvegas: [50, -140, '#b070c0'], lusail: [-25, 54, '#c8a470'], yasmarina: [-50, 100, '#d8b890']} };
 const PLACES_IDS = Object.keys(PLACES);
 const dir = (lat, lon) => { const a = lat * Math.PI / 180, o = lon * Math.PI / 180; return [Math.cos(a) * Math.sin(o), Math.sin(a), Math.cos(a) * Math.cos(o)]; };
 const NOISE = `vec3 h3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453)*2.-1.;}
@@ -13,6 +14,12 @@ float gn(vec3 p){vec3 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(mix(d
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*gn(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 const FULL = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 
+/** La mappa del pianeta Formula: rosso = altezza, verde = grana, blu = terra. Le piste stanno sempre sulla terra. */
+function bakeRed(gl, w, places) {
+  const at = Object.values(places), many = at.length, to = new THREE.WebGLRenderTarget(w, w / 2, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, anisotropy: 4 }), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: FULL, uniforms: { at: { value: at.map((p) => new THREE.Vector3(...dir(p[0], p[1]))) } }, fragmentShader: `varying vec2 v;uniform vec3 at[${many}];${NOISE}void main(){float o=(v.x-.5)*6.2831853,a=(v.y-.5)*3.1415927;vec3 p=vec3(cos(a)*sin(o),sin(a),cos(a)*cos(o)),q=p+.1*vec3(fbm(p*2.6),fbm(p*2.6+9.),fbm(p*2.6+21.));float near=0.;
+    for(int i=0;i<${many};i++)near=max(near,1.-smoothstep(.17,.42,distance(q,at[i])));float e=fbm(p*1.9+3.)*1.05+fbm(p*5.)*.18+near*.3-.05;gl_FragColor=vec4(clamp(smoothstep(-.02,.05,e)*.45+e*.7,0.,1.),.5+fbm(p*14.)*.5,smoothstep(-.012,.012,e),1.);}` }));
+  gl.setRenderTarget(to); gl.render(quad, new THREE.Camera()); gl.setRenderTarget(null); quad.material.dispose(); quad.geometry.dispose(); return to;
+}
 /** Terra, mare e nuvole si disegnano una volta sola in una mappa: poi ruotare non costa quasi nulla. Le nuvole, `sky`, sono le stesse per tutti. */
 function bake(gl, w, places, sky) {
   const at = Object.values(places), many = at.length, target = () => new THREE.WebGLRenderTarget(w, w / 2, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, anisotropy: 4 });
@@ -59,8 +66,8 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
   }
   function add(id) {
   const body = new THREE.Group(), modeled = hasModel(id), light = sun.clone(), uni = { sun: { value: light } }, globe = { body, light, model: null, born: modeled ? 0 : 1, at: at[id] = { x: 0, y: 0, r: 1 }, places: PLACES[id], home: Object.values(PLACES[id])[0], tilt: modeled ? TILT : 0, sway: 0, alone: Object.keys(PLACES[id]).filter((k) => SHAPES[k]).length === 1, lon: modeled ? 40 : 28, lat: 10, goal: null }; scene.add(body); globes.push(globe);
-  if (modeled) loadModel(id, gl, { fine }).then((m) => { body.add(m.body); globe.model = m; globe.lat = globe.home[0] - TILT; }).catch((e) => { console.error('Il modello del pianeta non si carica: resta quello dipinto.', e); globe.tilt = 0; globe.born = 1; classic(id, body, light); }); else classic(id, body, light);
-  const air = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform vec3 sun;void main(){float r=length(p);float a=exp(-abs(r-1.02)*26.)*.62+exp(-abs(r-1.02)*7.)*.12;float d=smoothstep(-.55,.9,dot(normalize(p),normalize(sun.xy)));gl_FragColor=vec4(vec3(.36,.62,1.)*a*(d*1.1+.04),a*d);}' })); air.position.z = -2; scene.add(air);
+  if (id === 'formula') { const f = makeFormula(gl, { map, fine, places: PLACES[id], light, bake: bakeRed }); globe.extra = f.extra; globe.formula = f; globe.fit = f.fit; body.add(f.body); scene.add(f.extra); globe.lon = -10; } else if (modeled) loadModel(id, gl, { fine }).then((m) => { body.add(m.body); globe.model = m; globe.lat = globe.home[0] - TILT; }).catch((e) => { console.error('Il modello del pianeta non si carica: resta quello dipinto.', e); globe.tilt = 0; globe.born = 1; classic(id, body, light); }); else classic(id, body, light);
+  const air = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({ uniforms: { ...uni, tone: { value: new THREE.Vector3(...(id === 'formula' ? AIR : [0.36, 0.62, 1])) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform vec3 sun,tone;void main(){float r=length(p);float a=exp(-abs(r-1.02)*26.)*.62+exp(-abs(r-1.02)*7.)*.12;float d=smoothstep(-.55,.9,dot(normalize(p),normalize(sun.xy)));gl_FragColor=vec4(tone*a*(d*1.1+.04),a*d);}' })); air.position.z = -2; scene.add(air);
   globe.air = air;
   }
   for (const id of PLACES_IDS) add(id);
@@ -79,7 +86,7 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
     at, ids: PLACES_IDS, speed: (v) => { speed = v; },
     /** Quanto si vedono le stelle: dietro ai testi devono quasi sparire. */ stars: (v) => { dim = v; },
     /** Porta una pista davanti, sul suo pianeta; gli altri, e tutti senza nome, girano da soli. */
-    look(id) { for (const g of globes) g.goal = g.places[id] ?? null; },
+    look(id) { for (const g of globes) { g.goal = g.places[id] ?? null; g.formula?.pick(g.goal && id); } },
     resize(w, h, k) { cam.right = wide = w; cam.bottom = -h; cam.updateProjectionMatrix(); stars.scale.set(w, h, 1); gl.setPixelRatio(1); gl.setSize(Math.round(w * k), Math.round(h * k), false); su.k.value = k; },
     frame(dt) {
       let lit = null; t.value += dt; su.a.value += (dim - su.a.value) * (1 - Math.exp(-dt * 4)); const a = 1 - Math.exp(-dt * 3.2);
@@ -88,7 +95,8 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
         if (g.goal) { g.lon += wrap(g.goal[1] - g.lon) * a; g.lat += (g.goal[0] - g.tilt * Math.min(1, Math.max(0, 1.35 - g.at.r / wide)) - g.lat) * a; }
         else if (!g.tilt) { g.lon -= speed * dt; g.lat += (12 - g.lat) * a * 0.5; }
         else { if (g.alone) { g.sway += speed * dt / SWAY; g.lon += wrap(g.home[1] + 3 + SWAY * Math.cos(g.sway) - g.lon) * a; } else g.lon -= speed * dt * (1.75 - 1.3 * Math.cos((g.lon - g.home[1]) * Math.PI / 180)); g.lat += (g.home[0] - g.tilt - g.lat) * a * 0.5; }
-        if (g.model && g.born < 1) g.born = Math.min(1, g.born + dt / 1.4); const { x, y, r } = g.at; g.body.rotation.set(g.lat * Math.PI / 180, -g.lon * Math.PI / 180, 0); for (const o of [g.body, g.air]) { o.visible = x + r * 1.3 > 0 && x - r * 1.3 < wide && y + r * 1.3 > 0 && y - r * 1.3 < -cam.bottom; o.position.x = x; o.position.y = -y; o.position.z = o === g.air ? -2 : 0; o.scale.setScalar(r); } // chi è fuori dallo schermo non si disegna
+        if (g.model && g.born < 1) g.born = Math.min(1, g.born + dt / 1.4); const { x, y, r } = g.at; g.body.rotation.set(g.lat * Math.PI / 180, -g.lon * Math.PI / 180, 0); for (const o of g.extra ? [g.body, g.air, g.extra] : [g.body, g.air]) { o.visible = x + r * 1.3 > 0 && x - r * 1.3 < wide && y + r * 1.3 > 0 && y - r * 1.3 < -cam.bottom; o.position.x = x; o.position.y = -y; o.position.z = o === g.air ? -2 : 0; o.scale.setScalar(r * (g.fit ?? 1)); } // chi è fuori dallo schermo non si disegna
+        if (g.formula && g.body.visible) g.formula.update(t.value, g.body.position, r * g.fit);
         if (g.model && g.body.visible) { g.model.update(t.value, g.light, g.body.position, r, gl.domElement.width / wide); if (!lit || r > lit.at.r) lit = g; }
       }
       if (lit) sunrise(lit, dt); gl.render(scene, cam);

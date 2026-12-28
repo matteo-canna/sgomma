@@ -260,7 +260,7 @@ function render() {
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
     if ($('drive').hidden) { sky.at = ''; match.shut(); if ($('dress') && !$('dress').hidden) $('dress').querySelector('.foot .slab').click(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
-    display.place(phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : st.score ? `${st.score[you.team]}–${st.score[1 - you.team]}` : `${you.pos}º`, phase === 'race' && !st.school && !st.score ? you.pos : 0);
+    display.place(phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : st.score ? `${st.score[you.team]}–${st.score[1 - you.team]}` : st.pure ? `P${you.pos}` : `${you.pos}º`, phase === 'race' && !st.school && !st.score ? you.pos : 0);
     $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.score ? `${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')} · ${you.pts} gol` : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.mini ?? `Giro ${you.lap}/${st.laps}`;
     stage.classList.toggle('hot', !!you.spud); display.wear(you.crown ? 'crown' : you.spud ? 'spud' : ''); display.dizzy(!!you.dizzy);
     display.item(you.item, you.roll);
@@ -489,12 +489,12 @@ const BUZZ = { bump: [18, 20, 26], regalo: [30, 30, 30], dispetto: [120, 40, 60]
 let heardFx = 0;
 function signal(d) {
   if (d.n && d.n <= heardFx && heardFx - d.n < 500) return; if (d.n) heardFx = d.n;
-  if (/^n\d$|^via$/.test(d.k)) { display.lights(d.k); voice.play(d.k); return buzz(d.k === 'via' ? 120 : 30); }
+  if (/^[nl]\d$|^via$/.test(d.k)) { display.lights(d.k); voice.play(d.k[0] === 'l' ? 'n1' : d.k); return buzz(d.k === 'via' ? 120 : 30); }
   jolt(d.k); display.react(d.k); if (d.k !== 'use') voice.play(d.k); buzz(BUZZ[d.k] ?? 35);
 }
 
 /** Carica del boost, in decimi di secondo. */
-const cell = (d) => display.battery(Math.max(0, Math.min(1, Number(d.v) / 50 || 0)), !!d.on, !!d.back);
+const cell = (d) => { if (Number.isFinite(d.q)) display.speed(d.q); display.battery(Math.max(0, Math.min(1, Number(d.v) / 50 || 0)), !!d.on, !!d.back); };
 /** Un giro o un settore da ricordare: resta in alto tre secondi. Anche questo arriva per due strade. */
 let heardTime = 0, chipOff = null;
 function record(d) { if (!(d.n > heardTime) && heardTime - d.n < 500) return; heardTime = d.n; const c = $('tempo'); c.textContent = `${d.x} ${d.v}`; c.dataset.k = d.c === 'viola' ? 'viola' : 'verde'; c.hidden = false; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); clearTimeout(chipOff); chipOff = setTimeout(() => { c.hidden = true; }, 3400); }

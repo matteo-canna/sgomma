@@ -5,6 +5,11 @@
 export const ERS = { full: 5, push: 1.27, rate: 3.4, lap: 7.5, least: 0.25 };
 /** Quando una curva conta come curva: sotto `from` è un rettilineo, da `to` in su ricarica al massimo. */
 const BEND = { from: 0.0035, to: 0.013 };
+/** Il cruscotto: da metri al secondo ai numeri che si leggono in tv. Marcia da 1 a 8, `rev` = quante luci del cambio (0-1). */
+const GEARS = [0, 68, 108, 146, 182, 216, 250, 284, 340];
+export function dash(v) { const kmh = Math.round(Math.abs(v) * 4.4); let g = 1; while (g < 8 && kmh >= GEARS[g]) g++; return { kmh, gear: kmh < 3 ? 'N' : g, rev: kmh < 3 ? 0 : clamp(0.28 + 0.72 * (kmh - GEARS[g - 1]) / (GEARS[g] - GEARS[g - 1]), 0, 1) }; }
+/** Le cinque luci del via: quante sono accese a `t` secondi dalla partenza (negativi prima). Allo spegnimento si va. */
+export const lamps = (t) => (t >= 0 ? 0 : clamp(Math.floor((t + 3.5) / 0.62) + 1, 0, 5));
 export const SECTORS = 3;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 

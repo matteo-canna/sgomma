@@ -6,7 +6,7 @@ import { sounds } from '../src/contenuti/schermo.js';
 import { bestTimes, emptySeason, fastestEver, keepTimes, loadSeason } from '../src/game/campionato.js';
 import { CHARS } from '../src/game/characters.js';
 import { pickDares } from '../src/game/dares.js';
-import { ERS, knowBest, mineBest, study } from '../src/game/guida.js';
+import { ERS, dash, knowBest, lamps, mineBest, study } from '../src/game/guida.js';
 import { danger, mapsOf, planetById } from '../src/game/pianeti.js';
 import { DT, makeRace, step } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
@@ -70,4 +70,12 @@ test('ali mobili: aprendosi si sdraiano tutte e due, davanti abbassando il bordo
   const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../src/game/ricca/kart.js', import.meta.url), 'utf8'), at = (n) => new RegExp(`${n}: \\[([\\d.-]+), ([\\d.-]+), ([\\d.-]+)`).exec(src).slice(1).map(Number);
   // Il bordo libero di ogni ala nel modello (modelli/monoposto.py): altezza e avanti, da chiusa.
   for (const [name, y, z, from, to] of [['AlaDavanti', 0.493, 2.516, 0.2, 0.13], ['AlaDietro', 1.13, -2.62, 0.2, 0.05]]) { const [py, pz, turn] = at(name), dy = y - py, dz = z - pz, now = dy * Math.cos(turn) - dz * Math.sin(turn); assert.ok(Math.abs(dy) > from && Math.abs(now) < to, `${name}: ${dy} -> ${now}`); }
+});
+test('cruscotto: la marcia sale con la velocità, da fermi è in folle; il semaforo ne accende una alla volta e si spegne al via', () => {
+  assert.deepEqual(dash(0), { kmh: 0, gear: 'N', rev: 0 }); let was = 0; for (let v = 1; v < 85; v += 0.5) { const d = dash(v); assert.ok(d.gear >= was && d.gear <= 8 && d.rev >= 0 && d.rev <= 1, `${v}`); was = d.gear; } assert.equal(was, 8); assert.equal(dash(-10).kmh, 44);
+  let n = 0; const seen = []; for (let t = -6; t < 1; t += 1 / 60) { const l = lamps(t); if (l !== n) { seen.push(l); n = l; } } assert.deepEqual(seen, [1, 2, 3, 4, 5, 0]); assert.equal(lamps(-0.01), 5); assert.equal(lamps(0), 0);
+});
+test('pianeta Formula: le piste sul globo non si toccano', async () => {
+  const { readFileSync } = await import('node:fs'), P = new Function(`return ${readFileSync(new URL('../src/pianeta3d.js', import.meta.url), 'utf8').match(/export const PLACES = (\{[^]*?\} \});/)[1]}`)().formula, R = Math.PI / 180, v = Object.values(P).map(([a, o]) => [Math.cos(a * R) * Math.sin(o * R), Math.sin(a * R), Math.cos(a * R) * Math.cos(o * R)]);
+  for (let i = 0; i < v.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.acos(v[i].reduce((s, x, k) => s + x * v[j][k], 0)) / R > 34);
 });
