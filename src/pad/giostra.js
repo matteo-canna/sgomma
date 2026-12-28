@@ -1,4 +1,4 @@
-// Il kart in 3D sulla pedana del garage. I modelli si scaricano solo quando si apre il garage: chi gioca con i dati del telefono non li paga.
+// Il kart in 3D sulla pedana, nel Profilo e nei risultati. I modelli si scaricano solo quando si apre il Profilo: chi gioca con i dati del telefono non li paga.
 import { cleanLook } from '../garage.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');

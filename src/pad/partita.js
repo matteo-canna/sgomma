@@ -6,12 +6,11 @@ import { drawing } from '../tracciati.js';
 
 const esc = (t) => { const e = document.createElement('i'); e.textContent = t; return e.innerHTML; };
 const LATER = [['Sfida', 'pilota-volpe', 'pilota-panda'], ['Battaglia', 'hat-coroncina'], ['Tornei', 'coppa-campione'], ['Allenamento', 'hat-casco']]; // sul telefono per ora si sceglie solo il GP: il resto si vede, in grigio, con il suo disegno
-/** `act`: { send(messaggio), profile(), prefs(), last(), look(pista), sky() } */
+/** `act`: { send(messaggio), last(), look(pista), sky() } */
 export function makeMatch(act) {
   const box = document.createElement('main'); box.id = 'match'; box.className = 'screen'; box.hidden = true;
-  box.innerHTML = `<nav class="cima"><button type="button" class="slab" data-k="profile">Profilo</button><button type="button" class="slab" data-k="prefs">Impostazioni</button></nav><div id="matchBody"></div><div class="foot"><p role="status"></p><button type="button" class="go"></button></div>`;
+  box.innerHTML = `<div id="matchBody"></div><div class="foot"><p role="status"></p><button type="button" class="go"></button></div>`;
   document.body.append(box); const body = box.querySelector('#matchBody'), foot = box.querySelector('.foot'), go = foot.querySelector('.go'), note = foot.querySelector('p');
-  for (const b of box.querySelectorAll('.cima [data-k]')) b.onclick = () => act[b.dataset.k]();
   let drawn = '', st = null, near = null, shown = null; const all = (sel, job) => { for (const b of body.querySelectorAll(sel)) b.onclick = () => job(b.dataset.k); };
   /** `near`: il pianeta che guarda da vicino chi non comanda, mentre gli altri scelgono ancora. */
   const close = () => near ?? (st.step === 'pronti' ? st.gp.p : null);
