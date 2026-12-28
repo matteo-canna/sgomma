@@ -182,5 +182,5 @@ export function aiBox(race, k, dt, sterzo = 0) {
 export function tempoQuali(race, k) {
   if (k.giro !== null) return k.giro; const L = race.track.length, fatto = clamp(k.dist / L, 0.02, 1); return Math.max(race.time - (k.tm?.from ?? 0), 1) / fatto + (k.human ? 1e3 : 0);
 }
-/** La griglia che esce dalla qualifica: i kart dal più veloce. Chi non ha finito il giro parte dietro. */
-export const griglia = (race) => [...race.karts].sort((a, b) => tempoQuali(race, a) - tempoQuali(race, b)).map((k) => ({ slot: k.slot, pid: k.pid ?? null, char: k.char, name: k.name, human: k.human, t: k.giro }));
+/** La griglia che esce dalla qualifica: i kart dal più veloce. Una persona che non finisce il giro parte dietro, senza tempo; al computer rimasto a metà giro si dà il tempo che stava facendo. */
+export const griglia = (race) => [...race.karts].sort((a, b) => tempoQuali(race, a) - tempoQuali(race, b)).map((k) => ({ slot: k.slot, pid: k.pid ?? null, char: k.char, name: k.name, human: k.human, t: k.giro ?? (k.human ? null : tempoQuali(race, k)) }));

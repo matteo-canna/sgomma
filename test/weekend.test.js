@@ -34,6 +34,10 @@ test('in qualifica si parte lanciati, senza toccarsi, e la griglia segue i tempi
   // chi parte in fondo non è svantaggiato: a parità di passo il tempo è lo stesso
   const pari = gara(t, 8, { quali: true, laps: 1 }); for (const k of pari.karts) Object.assign(k, { skill: 0.95, aiLat: 0, stats: pari.karts[0].stats, char: pari.karts[0].char }); corri(pari, 100, { basta: (x) => x.over }); const tt = pari.karts.map((k) => k.giro); assert.ok(Math.max(...tt) - Math.min(...tt) < 0.5, tt.join());
 });
+test('se le persone finiscono prima, anche i computer hanno un tempo in griglia', () => {
+  const r = gara(pista('silverstone'), 5, { quali: true, laps: 1, level: 0 }, 1); corri(r, 100, { basta: (x) => x.karts[4].dist > x.track.length * 0.9 }); r.karts[4].giro = 44; const g = griglia(r); assert.equal(g[0].slot, 4); assert.ok(g.every((x) => x.t !== null && x.t >= 44 && x.t < 75), JSON.stringify(g.map((x) => x.t)));
+  corri(r, 100, { basta: (x) => x.karts.slice(0, 4).every((k) => k.giro !== null) }); for (const x of g.slice(1)) assert.ok(Math.abs(x.t - r.karts[x.slot].giro) < 2.5, 'la stima è vicina al vero');
+});
 test('chi non finisce il giro di qualifica parte dietro', () => {
   const r = gara(pista('monza'), 4, { quali: true, laps: 1 }, 1); corri(r, 130, { basta: (x) => x.over, mani: () => { if (r.time > 10) r.karts[3].v = 0; return []; } }); assert.equal(griglia(r).at(-1).slot, 3); assert.equal(griglia(r).at(-1).t, null);
 });
