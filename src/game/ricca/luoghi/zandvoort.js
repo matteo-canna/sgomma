@@ -1,7 +1,28 @@
-// zandvoort: ciò che questo posto ha di suo, oltre ai dati veri (contenuti/luoghi/zandvoort.json).
+import { cantiere, bianco } from './codex-comuni.js';
+
 export default {
-  /** Cambia la ricetta: `w` è quella di partenza (formula.js), `K` gli strumenti comuni (ore del giorno, boschi, terreni). */
-  ricetta: (w, K) => ({}),
-  /** Costruisce i luoghi famosi. `k` = strumenti di mondo.js (vedi luoghi/LEGGIMI.md). Può essere un generatore. */
-  arredo(k) {},
+  ricetta: (w) => ({ crowd: ['#ff6500', '#ff8000', '#f3540d', '#faf5e8'], seats: ['#f46819', '#eb8931'], tint: { d: ['#eed39f', 0.6] } }),
+  arredo(k) {
+    const { sito, fine } = cantiere(k);
+    // Cordoni di sabbia con ciuffi di sparto sul crinale.
+    for (let i = 0; i < 165; i++) {
+      const d = k.L * (0.13 + 0.78 * k.rnd()), p = k.track.at(d, k.place.f * (i % 2 ? 1 : -1) * (38 + k.rnd() * 42));
+      const s = sito(p.x * k.place.f, p.z, 14, true);
+      if (!s) continue;
+      const h = 6 + k.rnd() * 6;
+      s.cupola('#dec58e', 0, -3, 0, 14, h, 11);
+      for (let j = 0; j < 42; j++) {
+        const x = k.rnd() * 18 - 9, z = k.rnd() * 12 - 6, y = h * Math.sqrt(1 - (x / 14) ** 2 - (z / 11) ** 2);
+        s.box(j % 3 ? '#91a252' : '#c6b875', x, y - 2.6, z, 0.16, 1.5, 0.28).rotation.z = 0.3 + k.rnd() * 0.35;
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const s = sito(122 + i * 19, -370, 10);
+      if (!s) continue;
+      const h = 21 + i % 3 * 6;
+      s.libera(); s.box('#dfd2bd', 0, h / 2 - 3, 0, 14, h + 6, 12);
+      for (let y = 4; y <= h; y += 3) s.box(bianco, -6, y, 0, 5, 0.5, 13);
+    }
+    fine();
+  },
 };
