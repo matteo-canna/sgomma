@@ -74,9 +74,9 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
     if (day.castShadow && day.shadow.size !== r) { day.shadow.size = r; const c = day.shadow.camera, w = r * 1.3; c.left = c.bottom = -w; c.right = c.top = w; c.near = r * 0.4; c.far = r * 3.6; c.updateProjectionMatrix(); day.shadow.normalBias = r * 0.004; day.shadow.bias = -0.0006; }
     pace = dt > 0.024 && dt < 0.05 ? pace + 1 : Math.max(0, pace - 0.5); if (pace > 90) { pace = 0; if (day.castShadow) day.castShadow = false; else for (const o of globes) o.model?.thin(); }
   }
-  let speed = 6, wide = 1, dim = 1; const wrap = (d) => ((d + 540) % 360) - 180;
+  let speed = 6, spin = false, wide = 1, dim = 1; const wrap = (d) => ((d + 540) % 360) - 180;
   return {
-    at, ids: PLACES_IDS, speed: (v) => { speed = v; },
+    at, ids: PLACES_IDS, speed: (v) => { speed = v; }, /** Il giro completo, sempre alla stessa velocità, anche per chi di solito dondola. */ spin: (v) => { spin = v; },
     /** Quanto si vedono le stelle: dietro ai testi devono quasi sparire. */ stars: (v) => { dim = v; },
     /** Porta una pista davanti, sul suo pianeta; gli altri, e tutti senza nome, girano da soli. */
     look(id) { for (const g of globes) g.goal = g.places[id] ?? null; },
@@ -86,6 +86,7 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
       for (const g of globes) {
         // Un pianeta modellato con una pista sola dondola e la mostra sempre; con più piste fa il giro, più piano davanti alla prima. Nel tuffo la vista si raddrizza, così si scende sulla pista.
         if (g.goal) { g.lon += wrap(g.goal[1] - g.lon) * a; g.lat += (g.goal[0] - g.tilt * Math.min(1, Math.max(0, 1.35 - g.at.r / wide)) - g.lat) * a; }
+        else if (spin && g.tilt) { g.lon -= speed * dt; g.lat += (g.home[0] - g.tilt - g.lat) * a * 0.5; }
         else if (!g.tilt) { g.lon -= speed * dt; g.lat += (12 - g.lat) * a * 0.5; }
         else { if (g.alone) { g.sway += speed * dt / SWAY; g.lon += wrap(g.home[1] + 3 + SWAY * Math.cos(g.sway) - g.lon) * a; } else g.lon -= speed * dt * (1.75 - 1.3 * Math.cos((g.lon - g.home[1]) * Math.PI / 180)); g.lat += (g.home[0] - g.tilt - g.lat) * a * 0.5; }
         if (g.model && g.born < 1) g.born = Math.min(1, g.born + dt / 1.4); const { x, y, r } = g.at; g.body.rotation.set(g.lat * Math.PI / 180, -g.lon * Math.PI / 180, 0); for (const o of [g.body, g.air]) { o.visible = x + r * 1.3 > 0 && x - r * 1.3 < wide && y + r * 1.3 > 0 && y - r * 1.3 < -cam.bottom; o.position.x = x; o.position.y = -y; o.position.z = o === g.air ? -2 : 0; o.scale.setScalar(r); } // chi è fuori dallo schermo non si disegna
