@@ -40,3 +40,31 @@ Ho confrontato quattro viste per circuito con il ramo main al commit bb7afe5. Pe
 - Ho controllato i vertici delle geometrie aggiunte sulle 22 varianti normali e specchiate. Il margine orizzontale minimo rilevato oltre la barriera è 2,91 m per le parti basse. La quota minima rilevata sopra la strada è 9,90 m. Il controllo a campione sui vertici non misura tutti i punti interni delle superfici.
 - Per gli arredi aggregati ho rilevato fino a 49.284 triangoli e quattro chiamate di disegno per pista. Il conteggio esclude il paesaggio generato dal motore comune.
 - npm test ha superato 440 test su 440. npm run build:app ha prodotto il pacchetto da 5,02 MB con avviso sui blocchi JavaScript superiori a 500 kB.
+
+## Dieci circuiti con Silverstone come riferimento
+
+La base del confronto è il commit `70f91d8` sul ramo `formula-codex`. Ho spostato le tecniche di Silverstone in `codex-comuni.js` per riutilizzare asfalto, griglia, cordoli, recinzioni, ombre a terra, nuvole, vetrate, pubblico e interni dei box. Il Wing, la seconda griglia e gli arredi specifici restano nel file di Silverstone. Le altre dieci piste hanno una sola griglia e rispettano il lato effettivo delle autorimesse. Geometria della strada, collisioni e fisica restano invariate.
+
+Ho confrontato i riferimenti fotografici delle pagine indicate sopra con quattro inquadrature di gara per ogni circuito, prima e dopo, a 1024 × 576 con le stesse quattro vetture. Le fotografie servono da riferimento visivo. Tutte le nuove trame del gioco sono disegnate dal codice.
+
+| Circuito | Riscontro in pista e limiti | Triangoli | Disegni |
+| --- | --- | ---: | ---: |
+| Shanghai | Vetrate delle gallerie, diagonali e dischi a loto in fondo al rettilineo. Il sostegno dei dischi è semplificato. | 18.174 | 10 |
+| Barcellona | Travi rosse, coronamento della torre e chiome dei pini. La copertura esterna conserva i moduli della tribuna originale. | 16.300 | 10 |
+| Budapest | Lamelle sul rettilineo e terrazze sui pendii. La distribuzione di gazebo e tifosi è indicativa. | 20.552 | 10 |
+| Zandvoort | Box sul lato opposto, tifosi arancioni e vegetazione costiera. Le dune aggiunte seguono un profilo procedurale. | 30.332 | 10 |
+| Madrid | Portico riallineato alla sagoma del centro congressi e vetrate lungo il viale. Le facciate sono interpretazioni degli edifici della fiera. | 22.656 | 9 |
+| Sepang | Bordo curvo, nervature della copertura e palmeti. La membrana è approssimata da una superficie suddivisa. | 22.150 | 11 |
+| Austin | Torre lungo la salita, bandiere texane e stelle nelle vie di fuga. I tubi rossi sono segmentati. | 13.584 | 9 |
+| Città del Messico | Doppia tribuna nel tratto dello stadio e nervature sulla cupola del [Palacio de los Deportes](https://en.wikipedia.org/wiki/Palacio_de_los_Deportes). I varchi seguono il tracciato del gioco. | 22.560 | 11 |
+| Interlagos | Logge in salita e profilo di case e torri oltre la pista. L'abitato oltre i dati cartografici è ricostruito per gruppi. | 36.874 | 13 |
+| Lusail | Proiettori, riflessi e superficie dello stadio con l'esposizione notturna del gioco. Gli aloni sono piani semitrasparenti. | 28.982 | 11 |
+
+I conteggi riguardano il gruppo di arredi locale e il piano delle nuvole, quando presente, nella variante normale. Non comprendono il resto del mondo né i passaggi per le ombre. La versione specchiata di ogni pista rientra negli stessi limiti. I valori sono conteggi di geometrie e materiali, non misure dei fotogrammi al secondo.
+
+### Collaudo
+
+- Ho campionato anche l'interno dei triangoli, con passo massimo di 0,8 m sulle superfici statiche, nelle venti varianti. Per le parti basse il margine minimo rilevato oltre il muro è 2,91 m a Sepang. Per le parti sopra la strada la quota minima rilevata è 11,81 m a Zandvoort. Ho corretto gli sbalzi di Barcellona, i bordi delle dune, il portico di Madrid e gli aloni di Lusail prima della verifica finale.
+- Le 40 coppie sono state acquisite in Chromium con il motore di gioco. Ho controllato le immagini dalla telecamera di gara e la galleria alle larghezze di 1366, 390 e 320 pixel. Non ho misurato la fluidità su Mac o telefono fisici.
+- `npm test` ha superato 440 test su 440. `npm run build:app` ha prodotto un pacchetto da 5,04 MB. Vite segnala ancora blocchi JavaScript superiori a 500 kB.
+- Per Silverstone ho ripetuto quattro inquadrature a 1280 × 720 con i sorgenti di partenza e quelli finali. Tre immagini coincidono pixel per pixel. Davanti ai vecchi box la differenza riguarda 36 pixel su 921.600 in un solo blocco JPEG di 8 × 8, senza cambiamenti visibili all'inquadratura.
