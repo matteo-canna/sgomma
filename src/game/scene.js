@@ -179,7 +179,8 @@ export function makeScene(canvas) {
   // Scatole: tutte in un disegno solo.
   const crateGeo = new RoundedBoxGeometry(1.9, 1.9, 1.9, 2, 0.3), crateMat = new THREE.MeshPhysicalMaterial({ map: boxTex, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#ffb300', emissiveMap: boxTex, emissiveIntensity: 0.35 }); let crates = null; const cratePose = new THREE.Object3D();
   function makeCrates(n) {
-    const o = new THREE.InstancedMesh(crateGeo, crateMat, Math.max(1, n)); /* senza scatole resta un posto vuoto, grande zero */ o.castShadow = true; o.customDepthMaterial = DARK.plain; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o;
+    const o = new THREE.InstancedMesh(crateGeo, crateMat, Math.max(1, n)); o.visible = n > 0; // il posto in più serve solo alla prova generale: non si vede
+    o.castShadow = true; o.customDepthMaterial = DARK.plain; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o;
   }
   // Scia: nastri d'aria tesi fra chi sta davanti e chi segue. Un disegno solo per tutti.
   const WISPS = [[-1.75, 0.6], [1.75, 0.6], [-1.35, 1.9], [1.35, 1.9]], TAIL = 3, wakeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { t: { value: 0 } },

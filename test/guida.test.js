@@ -66,3 +66,8 @@ test('testi e sfide parlano di guida', () => {
   for (const w of ['settore', 'verde', 'viola', 'elettrico', 'elettricofine', 'scarica', 'piena', 'corrente']) assert.ok(sounds[w], w);
   const t = makeTrack(def('monza')); for (let n = 0; n < 60; n++) for (const d of pickDares({ people: [{ pid: 'a', char: 'orso', level: n % 3 / 2 }], lists, night: new Map(), used: new Map(), track: t, mode: 'gara', rng: rng(n) }).values()) assert.ok(['sorpassi', 'testa', 'rimonta', 'vittorie', 'podi', 'gare', 'piste', 'personaggi'].includes(d.misura), d.misura);
 });
+test('ali mobili: aprendosi si sdraiano tutte e due, davanti abbassando il bordo dietro e dietro alzando quello davanti', async () => {
+  const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../src/game/ricca/kart.js', import.meta.url), 'utf8'), at = (n) => new RegExp(`${n}: \\[([\\d.-]+), ([\\d.-]+), ([\\d.-]+)`).exec(src).slice(1).map(Number);
+  // Il bordo libero di ogni ala nel modello (modelli/monoposto.py): altezza e avanti, da chiusa.
+  for (const [name, y, z, from, to] of [['AlaDavanti', 0.493, 2.516, 0.2, 0.13], ['AlaDietro', 1.13, -2.62, 0.2, 0.05]]) { const [py, pz, turn] = at(name), dy = y - py, dz = z - pz, now = dy * Math.cos(turn) - dz * Math.sin(turn); assert.ok(Math.abs(dy) > from && Math.abs(now) < to, `${name}: ${dy} -> ${now}`); }
+});

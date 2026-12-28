@@ -658,10 +658,12 @@ const plusMinus = (d) => (d === null || d === undefined ? '' : `${d < 0 ? '−' 
 /** Il cartello con la regola, prima del via: sul pianeta Formula spiega il boost. */
 function ruleCard() { const m = MODES[modeNow()], pure = shownRule === 'formula'; $('ruleName').textContent = pure ? 'Conta solo la guida' : m.name; $('ruleText').textContent = pure ? 'Tieni premuto Boost sul telefono nei rettilinei: 5 secondi, a pezzi o tutti insieme. In curva si ricarica.' : m.brief; }
 /** Fine di un settore o di un giro: cartello nella schermata di chi lo ha fatto, viola a tutti per il giro più veloce, record personali da ricordare. */
+/** Il primo che passa è per forza il più veloce: se per lui è un record personale il cartello lo dice col verde. */
+const toneOf = (e) => (e.first && e.record ? 'verde' : e.tone);
 function timing(e, k) {
   const lap = e.type === 'laptime', top = e.top && !e.first, title = lap ? (top ? (e.record ? 'Giro veloce e tuo record' : 'Giro veloce') : e.record ? 'Giro record personale' : `Giro ${e.lap}`) : top ? (e.record ? `Settore ${e.j + 1} viola e tuo record` : `Settore ${e.j + 1} viola`) : e.record ? `Settore ${e.j + 1} record personale` : `Settore ${e.j + 1}`;
   if (!lap && e.j === 2) k.lastSector = { title, e }; // il terzo settore arriva insieme al giro: si dicono in un cartello solo
-  else { const big = top || e.record, s3 = lap ? k.lastSector : null, also = s3 && !big && (s3.e.record || (s3.e.top && !s3.e.first)); k.chip = { title: also ? s3.title : title, t: lapTime(also ? s3.e.t : e.t), d: plusMinus(also ? s3.e.delta : e.delta), tone: also ? s3.e.tone : e.tone, until: race.time + (big || also ? 3.4 : 2.2), big: big || also, n: ++chips }; if (k.human && k.chip.big) { fx(k.slot, k.chip.tone); const p = players.get(k.pid), m = { t: 'tempo', x: k.chip.title, v: k.chip.t, c: k.chip.tone, n: ++told }; if (p?.on) { p.direct?.send(m); link.send({ to: k.pid, d: m }); } } }
+  else { const big = top || e.record, s3 = lap ? k.lastSector : null, also = s3 && !big && (s3.e.record || (s3.e.top && !s3.e.first)); k.chip = { title: also ? s3.title : title, t: lapTime(also ? s3.e.t : e.t), d: plusMinus(also ? s3.e.delta : e.delta), tone: toneOf(also ? s3.e : e), until: race.time + (big || also ? 3.4 : 2.2), big: big || also, n: ++chips }; if (k.human && k.chip.big) { fx(k.slot, k.chip.tone); const p = players.get(k.pid), m = { t: 'tempo', x: k.chip.title, v: k.chip.t, c: k.chip.tone, n: ++told }; if (p?.on) { p.direct?.send(m); link.send({ to: k.pid, d: m }); } } }
   if (lap && top) { say('giroveloce', k.name, race.time); for (const o of race.karts) if (o !== k && o.human && !(o.chip?.until > race.time && o.chip.big)) o.chip = { title: `Giro veloce: ${k.name}`, t: lapTime(e.t), d: '', tone: 'viola', until: race.time + 2.8, big: true, n: ++chips }; }
   if (k.pid && k.human && !k.auto) { if (lap && e.record) k.newBest = true; if (keepTimes(season, track.id, k.name, k.tm.best) && lap) saveSeason(); }
 }
@@ -854,6 +856,7 @@ function refresh() {
   $('start').disabled = !ready; $('start').textContent = !over ? 'Inizia la gara' : cupOn() ? 'Prossima gara' : isGp() ? 'Un altro GP' : cup ? 'Gara singola' : 'Rivincita';
   $('cup').hidden = !!cup || isSoon('cups'); $('school').hidden = over || isSoon('school'); $('prizes').hidden = !over || !hasPrizes(); $('mode').disabled = cupOn();
   const m = MODES[modeNow()], face = `<span><b>${m.name}</b><small>${pairs() ? `${badge(0)}${names[0]} – ${names[1]}${badge(1)}` : m.brief}</small></span>${cupOn() ? '' : '<i>Cambia</i>'}`; if ($('mode').dataset.k !== face) { $('mode').dataset.k = face; $('mode').innerHTML = face; }
+  $('caos').parentElement.hidden = onF1(); // sul pianeta Formula non ci sono scatole: il caos non c'entra
   for (const b of $('caos').children) b.setAttribute('aria-pressed', Number(b.dataset.n) === chaos); for (const b of $('level').children) b.setAttribute('aria-pressed', Number(b.dataset.n) === skill);
   { const n = Math.max(1, ps.filter((p) => p.on).length); for (const b of $('bots').children) { const k = Number(b.dataset.n); b.setAttribute('aria-pressed', k === rivals(n)); b.disabled = k > MAX_KARTS - n; } }
   for (const b of $('modeList').children) b.setAttribute('aria-pressed', b.dataset.id === mode);

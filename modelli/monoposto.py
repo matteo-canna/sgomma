@@ -50,13 +50,12 @@ def foil(m, span, z0, chord, y0, tilt, camber=0.12, thick=0.1, n=14, sweep=0.0, 
 # ali: tre elementi davanti e tre dietro. Il primo è fermo; gli altri due sono pezzi a parte, che il gioco apre col boost: davanti si abbassano dietro (perno sul bordo d'attacco),
 # dietro si sdraiano (perno sul bordo d'uscita, come le vere). I perni stanno in src/game/ricca/kart.js, `MONO.flaps`.
 F = [foil(CARBON, 1.2, 3.06, 0.3, 0.2, 0.05, 0.05, 0.12, 16, 0.16, 0.0)]
-AV = [foil(Z[4], 1.185, 2.84, 0.23, 0.245, 0.3, 0.08, 0.11, 16, 0.12), foil(Z[4], 1.185, 2.66, 0.2, 0.33, 0.52, 0.09, 0.1, 16, 0.08)]
+AV = [foil(Z[4], 1.185, 2.84, 0.23, 0.235, 0.4, 0.08, 0.11, 16, 0.12), foil(Z[4], 1.185, 2.665, 0.21, 0.345, 0.78, 0.09, 0.1, 16, 0.08), box(Z[6], (0, 0.488, 2.46), (2.3, 0.01, 0.016), 0.003, (0.78, 0, 0))]
 DI = [foil(Z[5], 0.645, -2.62, 0.25, 1.13, 0.45, 0.1, 0.1, 10, 0.0, 0.03), foil(Z[5], 0.645, -2.8, 0.22, 1.265, 0.72, 0.1, 0.1, 10, 0.0, 0.02), box(Z[6], (0, 1.4, -2.958), (1.28, 0.012, 0.018), 0.003, (-0.72, 0, 0))]
-DI += [box(CARBON, (x_, 1.205, -2.7), (0.012, 0.06, 0.2), 0.004, (0.45, 0, 0)) for x_ in (-0.3, 0.3)]
 for s in (1, -1):
     F += [plate(Z[4], [], 0, 0)] if False else []
-    e = shape('paratia', [(1.2 * s, y_, z_) for y_, z_ in ((0.14, 2.98), (0.14, 2.42), (0.42, 2.36), (0.46, 2.5), (0.3, 2.9))] + [(1.232 * s, y_, z_) for y_, z_ in ((0.14, 2.98), (0.14, 2.42), (0.42, 2.36), (0.46, 2.5), (0.3, 2.9))], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), *[(i, 5 + i, 5 + (i + 1) % 5, (i + 1) % 5) for i in range(5)]], Z[4]); b = bmesh.new(); b.from_mesh(e.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(e.data); b.free(); F.append(e)
-    F += [box(CARBON, (1.19 * s, 0.135, 2.7), (0.13, 0.014, 0.56), 0.004), box(Z[6], (1.234 * s, 0.32, 2.62), (0.006, 0.03, 0.3), 0.001, (0.12, 0, 0)), box(Z[1], (0.1 * s, 0.3, 2.86), (0.022, 0.15, 0.2), 0.008, (-0.2, 0, 0))]
+    e = shape('paratia', [(1.2 * s, y_, z_) for y_, z_ in ((0.14, 2.98), (0.14, 2.42), (0.51, 2.35), (0.56, 2.47), (0.33, 2.9))] + [(1.232 * s, y_, z_) for y_, z_ in ((0.14, 2.98), (0.14, 2.42), (0.51, 2.35), (0.56, 2.47), (0.33, 2.9))], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), *[(i, 5 + i, 5 + (i + 1) % 5, (i + 1) % 5) for i in range(5)]], Z[4]); b = bmesh.new(); b.from_mesh(e.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(e.data); b.free(); F.append(e)
+    F += [box(CARBON, (1.19 * s, 0.135, 2.7), (0.13, 0.014, 0.56), 0.004), box(Z[6], (1.234 * s, 0.36, 2.6), (0.006, 0.03, 0.3), 0.001, (0.3, 0, 0)), box(Z[1], (0.1 * s, 0.3, 2.86), (0.022, 0.15, 0.2), 0.008, (-0.2, 0, 0))]
 F += [foil(Z[5], 0.66, -2.36, 0.33, 1.05, 0.14, 0.1, 0.12, 10, 0.02, 0.04), tube(CARBON, (0, 1.155, -2.47), 0.026, 0.24, (PI / 2, 0, 0), 14, 0.008), box(CARBON, (0, 1.09, -2.47), (0.018, 0.1, 0.2), 0.005), along(POLISH, (0, 1.155, -2.58), (0, 1.175, -2.68), 0.009, 8)]  # attuatore
 pts = ((0.45, -2.4), (0.94, -2.4), (1.13, -2.08), (1.25, -1.4), (1.3, -0.95), (0.9, -0.95)); FN = shape('pinna', [(e_ * 0.011, *p_) for e_ in (-1, 1) for p_ in pts], [tuple(range(6)), tuple(range(6, 12))[::-1], *[(i, 6 + i, 6 + (i + 1) % 6, (i + 1) % 6) for i in range(6)]], Z[3]); b = bmesh.new(); b.from_mesh(FN.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(FN.data); b.free(); F += [FN, box(Z[6], (0, 1.17, -1.86), (0.026, 0.03, 0.42), 0.002, (-0.16, 0, 0))]
 for s in (1, -1):

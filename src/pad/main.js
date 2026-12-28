@@ -281,6 +281,7 @@ function render() {
 }
 /** Caos, bravura e numero dei computer: li cambia solo chi comanda. */
 function paintHost() {
+  $('caos').hidden = $('caos').previousElementSibling.hidden = !!planetById(st?.gp?.p)?.monoposto; // sul pianeta Formula non ci sono scatole
   for (const [id, k] of [['level', st?.level], ['caos', st?.caos]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k); for (const b of $('audio').lastElementChild.children) b.setAttribute('aria-pressed', b.dataset.k === st?.vol);
   if (st?.bots) for (const b of $('bots').children) { const k = Number(b.dataset.k); b.setAttribute('aria-pressed', k === st.bots.n); b.disabled = k > st.bots.most; }
   paintAids(); paintCtl();
@@ -314,7 +315,7 @@ function wait(title, text) {
   if (st?.votes) for (const b of $('tracks').children) { b.setAttribute('aria-pressed', st.vote === b.dataset.id); b.lastChild.textContent = st.votes[b.dataset.id] || ''; }
   const rank = st?.rank?.length > 1 ? st.rank : null;
   $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? `${st.cup.gp ? 'GP' : 'Torneo'} finito` : `${st.cup.gp ? 'GP' : 'Torneo'} ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(', ')}` : '';
-  $('results').hidden = !st?.res; { const q = st?.phase === 'end' ? st.best : null, el = $('laps'); el.hidden = !(q?.mine || q?.top); el.replaceChildren(...(el.hidden ? [] : [q.mine && [`Il tuo giro migliore: ${q.mine}`, q.record ? 'verde' : ''], q.top && [q.top.me ? 'È il giro più veloce della gara' : `Giro veloce: ${q.top.n} ${q.top.t}`, 'viola']]).filter(Boolean).map(([t, k]) => { const s = document.createElement('span'); s.textContent = t; if (k) s.className = k; return s; })); }
+  $('results').hidden = !st?.res; { const q = st?.phase === 'end' ? st.best : null, el = $('laps'); el.hidden = !(q?.mine || q?.top); el.replaceChildren(...(el.hidden ? [] : [q.mine && [`Il tuo giro migliore: ${q.mine}${q.record ? ', record personale' : ''}`, q.record ? 'verde' : ''], q.top && [q.top.me ? 'È il giro più veloce della gara' : `Giro veloce: ${q.top.n} ${q.top.t}`, 'viola']]).filter(Boolean).map(([t, k]) => { const s = document.createElement('span'); s.textContent = t; if (k) s.className = k; return s; })); }
   $('results').replaceChildren(...(st?.res ?? []).map((r, i) => {
     const li = document.createElement('li'); li.classList.toggle('me', r.slot === st.you?.slot); li.style.setProperty('--n', i); if (r.team !== null) li.dataset.team = r.team;
     for (const [tag, text2] of [['b', `${i + 1}º`], ['i', r.cpu ? `${r.name} (CPU)` : r.name], ['span', r.time], ['u', r.pts ? `+${r.pts}` : '']]) { const e = document.createElement(tag); e.textContent = text2; e.style.fontStyle = 'normal'; li.append(e); } if (r.char && FACES[r.char]) li.children[0].insertAdjacentHTML('afterend', FACES[r.char]);

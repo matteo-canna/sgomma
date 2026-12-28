@@ -21,7 +21,7 @@ export function makeTrails(max) {
     vertexShader: 'attribute vec4 info; attribute vec3 tint; varying vec4 i; varying vec3 c; varying float z; void main(){ i=info; c=tint; vec4 q=modelViewMatrix*vec4(position,1.); z=-q.z; gl_Position=projectionMatrix*q; }',
     fragmentShader: `varying vec4 i; varying vec3 c; varying float z; uniform float t; const vec3 lime=vec3(.62,1.,.06);
       float h(float n){ return fract(sin(n*127.1)*43758.5); } float bolt(float x,float s){ float k=floor(x),f=fract(x); return mix(h(k+s),h(k+1.+s),f)*2.-1.; }
-      void main(){ float a=abs(i.x),old=clamp(i.y,0.,1.),live=(1.-old)*(1.-old)*i.z*smoothstep(1.6,4.5,z); vec3 k; float A;
+      void main(){ float a=abs(i.x),old=clamp(i.y,0.,1.),live=(1.-old)*(1.-old)*i.z*(i.w<.5?smoothstep(1.6,4.5,z):smoothstep(3.,8.5,z)*.8); vec3 k; float A;
         if(i.w<.5){ // il tappeto sulla strada: corpo nel colore della scuderia, bordi color batteria, scariche bianche che corrono all'indietro
           float tick=floor(t*20.),m=old*40.,e=smoothstep(.98,.7,a),rim=smoothstep(.74,.86,a)*smoothstep(1.,.9,a),run=smoothstep(.35,1.,sin(m*.9-t*52.)*.5+.5);
           float zig=0.; for(int n=0;n<3;n++){ float o=float(n),p=(bolt(m*1.7+o*9.,tick+o*31.)*.34+bolt(m*4.1+o*5.,tick+o*17.)*.16)+(o-1.)*.36; zig+=smoothstep(.055,.0,abs(i.x-p))*step(.25,h(tick+o*3.)); }

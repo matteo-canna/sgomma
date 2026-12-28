@@ -33,7 +33,7 @@ const chassis = (base) => frames[base] ??= fuse([model(base).parts.Scocca, model
 /** Fari: metà distanza, altezza, avanti, raggio, spessore. Le carrozzerie del garage hanno i loro. */
 const HEAD = { kart: [0.37, 0.57, 1.985, 0.1, 0.06], classico: [0.325, 0.545, 2.05, 0.066, 0.03] };
 /** La monoposto: ruote [mezza carreggiata, avanti, altezza, larghezza, grandezza], testa del pilota, volante, targa, scarico. */
-const MONO = { wheels: [[1.06, 1.95, 0.48, 0.8, 1], [1.03, -1.75, 0.49, 1.12, 1.02]], head: [0.62, 0.02, -0.06], sw: [0.88, 0.36, -0.5], tag: [0.86, -2.53, 0.56], jet: [0.0, 0.64, -2.5], flaps: { AlaDavanti: [0.245, 2.84, 0.42], AlaDietro: [1.41, -2.965, -0.62] } }; // `flaps`: perno [altezza, avanti] e quanto gira l'ala quando si apre
+const MONO = { wheels: [[1.06, 1.95, 0.48, 0.8, 1], [1.03, -1.75, 0.49, 1.12, 1.02]], head: [0.62, 0.02, -0.06], sw: [0.88, 0.36, -0.5], tag: [0.86, -2.53, 0.56], jet: [0.0, 0.64, -2.5], flaps: { AlaDavanti: [0.235, 2.84, -0.42, 0.022], AlaDietro: [1.41, -2.965, -0.62] } }; // `flaps`: perno [altezza, avanti] quanto gira l'ala quando si apre e quanto si solleva, per non toccare quella fissa
 /** Fari e fanalini in un solo pezzo, più accesi del bianco: fanno scattare il bagliore. */
 const lamps = (garage, base) => {
   if (base === 'monoposto') return new THREE.Mesh(lights.mono ??= mergeGeometries([tint(new THREE.BoxGeometry(0.11, 0.13, 0.03).translate(0, 0.47, -2.5), (q, c) => c.setRGB(2.9, 0.08, 0.06)), ...[1, -1].map((s) => tint(new THREE.BoxGeometry(0.014, 0.24, 0.012).translate(0.673 * s, 1.09, -3.039), (q, c) => c.setRGB(2.4, 0.08, 0.06)))]), GLOW);
@@ -133,8 +133,8 @@ export function dress(k, id, look = {}) {
   const glow = lamps(garage, base), tag = add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, mono ? MONO.tag[0] : 0.68, mono ? MONO.tag[1] : -1.912, [mono ? 0.1 : 0, Math.PI, 0])); if (mono) tag.scale.setScalar(MONO.tag[2]);
   k.body.add(add(piece(garage ? own.Motore : chassis(base), metal, NEAR), true), glow, tag); if (!mono) k.body.add(add(piece(parts.Corpo, fur, NEAR), true)); // nella monoposto il pilota è scolpito con la tuta
   // Le ali mobili: due pezzi col loro perno, che `spread` apre (1) e chiude (0). Con un modello scaricato prima che ci fossero, restano com'erano.
-  k.flaps = mono ? Object.entries(MONO.flaps).filter(([n]) => own[n]).map(([n, [y, z, turn]]) => { const g = new THREE.Group(); g.position.set(0, y, z); g.add(add(piece(own[n], metal, NEAR, 0, -y, -z), true)); g.turn = turn; k.body.add(g); return g; }) : [];
-  k.open = 0; k.spread = (to, dt) => { k.open += (to - k.open) * (1 - Math.exp(-dt * (to ? 15 : 11))); for (const g of k.flaps) g.rotation.x = g.turn * k.open; };
+  k.flaps = mono ? Object.entries(MONO.flaps).filter(([n]) => own[n]).map(([n, [y, z, turn, lift = 0]]) => { const g = new THREE.Group(); g.position.set(0, y, z); g.add(add(piece(own[n], metal, NEAR, 0, -y, -z), true)); g.turn = turn; g.lift = lift; g.y0 = y; k.body.add(g); return g; }) : [];
+  k.open = 0; k.spread = (to, dt) => { k.open += (to - k.open) * (1 - Math.exp(-dt * (to ? 15 : 11))); for (const g of k.flaps) { g.rotation.x = g.turn * k.open; g.position.y = g.y0 + g.lift * k.open; } };
   if (garage) k.body.add(add(piece(garage, painted(c.color, false, look.body), NEAR), true));
   if (look.sticker) for (const g of [...fender, nose(garage ? look.body : base, garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
   k.sw = new THREE.Group(); k.sw.position.set(0, mono ? MONO.sw[0] : 1.05, mono ? MONO.sw[1] : 0.5); k.sw.rotation.x = mono ? MONO.sw[2] : -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));
