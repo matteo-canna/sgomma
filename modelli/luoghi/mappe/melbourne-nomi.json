@@ -1,0 +1,807 @@
+[
+[
+"Middle Park Community Centre",
+237,
+228,
+7,
+409
+],
+[
+"Halcyon Days",
+120,
+683,
+7,
+131
+],
+[
+"Port Phillip Animal Hospital (temp relocated to Richardson St)",
+164,
+533,
+3,
+190
+],
+[
+"Parks Victoria Albert Park Office and Depot",
+-26,
+293,
+10,
+966
+],
+[
+"Beaurepaire Pavilion",
+-78,
+101,
+6,
+792
+],
+[
+"Middle Park Bowling Club",
+77,
+179,
+7,
+763
+],
+[
+"Tacco & Tosca",
+193,
+151,
+7,
+91
+],
+[
+"Eng Medical Centre",
+181,
+135,
+6,
+93
+],
+[
+"Victorian Wine Centre Wine bar & bottle shop",
+176,
+136,
+6,
+130
+],
+[
+"The Armstrong Street Food Store",
+187,
+134,
+6,
+126
+],
+[
+"empress",
+194,
+133,
+6,
+58
+],
+[
+"IGA",
+183,
+107,
+6,
+339
+],
+[
+"Star Pharmacy",
+177,
+109,
+7,
+152
+],
+[
+"Journeys by design",
+174,
+110,
+7,
+92
+],
+[
+"Middle Park Post Office",
+171,
+110,
+7,
+98
+],
+[
+"cups and cones",
+169,
+111,
+7,
+96
+],
+[
+"Victors Dry Cleaners",
+167,
+111,
+7,
+87
+],
+[
+"Little Buddha",
+162,
+112,
+6,
+96
+],
+[
+"Middle Park Nails",
+165,
+113,
+7,
+54
+],
+[
+"Middle Park Hotel",
+138,
+118,
+10,
+461
+],
+[
+"The Roti Man",
+147,
+141,
+7,
+121
+],
+[
+"Health 104",
+136,
+107,
+8,
+175
+],
+[
+"Carmelite Tennis Club",
+83,
+96,
+7,
+94
+],
+[
+"Pavilion",
+-31,
+-15,
+5,
+1180
+],
+[
+"Albert Park Fitness",
+-31,
+-42,
+6,
+1203
+],
+[
+"Albert Park Indoor Sports Centre",
+-31,
+-63,
+6,
+1174
+],
+[
+"Middle Park Football Club",
+-31,
+-84,
+6,
+1185
+],
+[
+"South Melbourne Women's Football Club",
+-31,
+-134,
+6,
+1153
+],
+[
+"Michael Strugnell",
+254,
+-182,
+3,
+133
+],
+[
+"Port Phillip Animal Hospital",
+200,
+-88,
+8,
+197
+],
+[
+"Hectors Corner",
+189,
+105,
+6,
+193
+],
+[
+"Gumtree",
+215,
+129,
+3,
+148
+],
+[
+"Vitality",
+220,
+137,
+7,
+187
+],
+[
+"La Catalana",
+221,
+128,
+3,
+75
+],
+[
+"Ned's",
+225,
+127,
+7,
+118
+],
+[
+"The Village Store",
+219,
+128,
+3,
+70
+],
+[
+"Armstrong Street Medical Centre",
+240,
+127,
+7,
+150
+],
+[
+"Cowderoy's Dairy",
+216,
+-405,
+7,
+82
+],
+[
+"Cox-McKenzie Pavillion",
+21,
+-480,
+8,
+425
+],
+[
+"Holdsworth Pavillion",
+-32,
+-590,
+4,
+524
+],
+[
+"Blackie Ironmonger Stand",
+-101,
+-638,
+5,
+612
+],
+[
+"Shane Warne Stand",
+-79,
+-671,
+5,
+787
+],
+[
+"Australian and New Zealand College of Anaesthetists",
+-260,
+-629,
+8,
+847
+],
+[
+"Hannah and Daryl Cohen Family Building",
+-364,
+-652,
+9,
+2741
+],
+[
+"7-Eleven",
+-313,
+-703,
+3,
+116
+],
+[
+"Cancer Council Victoria",
+-363,
+-578,
+11,
+1765
+],
+[
+"Consulate General of the Republic of Indonesia",
+-300,
+-465,
+8,
+809
+],
+[
+"Monarch",
+-278,
+-495,
+9,
+2657
+],
+[
+"Lakeside",
+-265,
+-524,
+38,
+1357
+],
+[
+"Cricket Victoria Headquarters",
+-158,
+-618,
+8,
+3155
+],
+[
+"Stuart King Pavillion",
+-104,
+-555,
+6,
+267
+],
+[
+"David Mandie Pavillion",
+75,
+-278,
+3,
+626
+],
+[
+"Powerhouse Function Centre",
+-266,
+-320,
+5,
+2405
+],
+[
+"Pullman Melbourne Albert Park",
+-343,
+-380,
+12,
+2308
+],
+[
+"Aurora",
+-405,
+-362,
+65,
+1278
+],
+[
+"580 StKilda Road",
+-414,
+-338,
+58,
+1170
+],
+[
+"YVE Apartments",
+-426,
+-315,
+67,
+2182
+],
+[
+"Simmonds Homes - Head Office",
+-459,
+-252,
+37,
+1165
+],
+[
+"Grosvenor",
+-427,
+-238,
+45,
+1685
+],
+[
+"The Jewel",
+-476,
+-222,
+27,
+1318
+],
+[
+"Mantra St Kilda Road",
+-468,
+-238,
+50,
+1230
+],
+[
+"L’Oréal Australia",
+-484,
+-208,
+47,
+1273
+],
+[
+"Scala Apartments",
+-454,
+-171,
+18,
+1669
+],
+[
+"Bayview on the Park",
+-436,
+-196,
+14,
+2341
+],
+[
+"Newburn Flats",
+-572,
+44,
+16,
+491
+],
+[
+"Chevron Apartments",
+-579,
+-221,
+43,
+3098
+],
+[
+"Parque Apartments",
+-541,
+-305,
+18,
+2598
+],
+[
+"Ormond Hall",
+-553,
+-350,
+6,
+2783
+],
+[
+"The Commons Collective",
+-528,
+-341,
+10,
+1181
+],
+[
+"Albert Park Scout Hall",
+-100,
+809,
+8,
+275
+],
+[
+"St Silas Anglican Church",
+-27,
+799,
+5,
+527
+],
+[
+"Foodary",
+-38,
+790,
+7,
+156
+],
+[
+"Albert Park Medical Centre",
+35,
+765,
+7,
+126
+],
+[
+"Albert Park Medical Centre",
+37,
+769,
+7,
+70
+],
+[
+"Albert Park Preschool",
+2,
+759,
+4,
+277
+],
+[
+"Garden of Eden",
+-48,
+727,
+4,
+270
+],
+[
+"1st Victorian Sea Scouts",
+-330,
+433,
+5,
+333
+],
+[
+"Albert Sailing Club",
+-381,
+497,
+4,
+949
+],
+[
+"The Boatshed",
+-355,
+464,
+3,
+693
+],
+[
+"yna",
+-465,
+644,
+9,
+256
+],
+[
+"Badminton World",
+-342,
+744,
+6,
+59
+],
+[
+"Carl Nave",
+-343,
+738,
+6,
+216
+],
+[
+"Coppersmith",
+-337,
+726,
+10,
+359
+],
+[
+"Claremont",
+-339,
+698,
+6,
+1379
+],
+[
+"Centre for Musculoskeletal Medicine",
+-289,
+684,
+3,
+161
+],
+[
+"Lamaro's",
+-219,
+782,
+6,
+432
+],
+[
+"Bloom",
+-312,
+737,
+7,
+70
+],
+[
+"flourish paediatrics",
+-314,
+743,
+7,
+104
+],
+[
+"Aviser finance",
+-314,
+740,
+7,
+62
+],
+[
+"Martin Allen Antiques",
+-315,
+745,
+7,
+95
+],
+[
+"Napier Street Theatre",
+-300,
+839,
+7,
+175
+],
+[
+"Snap Printing",
+-362,
+778,
+3,
+186
+],
+[
+"Koolin-ngal Family Centre",
+-347,
+813,
+10,
+473
+],
+[
+"Clarendon Children's Centre",
+-340,
+801,
+9,
+308
+],
+[
+"Park Lane Cafe",
+-373,
+803,
+5,
+239
+],
+[
+"Dental on Clarendon",
+-377,
+809,
+7,
+220
+],
+[
+"Peter Gertler",
+-385,
+800,
+4,
+105
+],
+[
+"See Yup temple",
+-383,
+765,
+6,
+701
+],
+[
+"Emerald Hotel",
+-357,
+761,
+6,
+625
+],
+[
+"Lily Sands Inn",
+-468,
+689,
+10,
+240
+],
+[
+"Ideal T",
+-524,
+653,
+7,
+71
+],
+[
+"Rising Sun Hotel",
+-534,
+678,
+9,
+417
+],
+[
+"Lilian Cannam Kindergarten",
+-597,
+758,
+5,
+659
+],
+[
+"City Edge South Melbourne Apartment Hotel",
+-697,
+623,
+16,
+969
+],
+[
+"Long Dragon Dumpling House",
+-699,
+646,
+7,
+118
+],
+[
+"City Park Hotel",
+-685,
+691,
+7,
+706
+],
+[
+"The Emerald Apartments",
+-787,
+533,
+58,
+2131
+],
+[
+"St Kilda Road Towers",
+-798,
+426,
+45,
+2735
+],
+[
+"Albert Square",
+-767,
+527,
+6,
+2512
+],
+[
+"Australian Unity Building",
+-667,
+580,
+45,
+1116
+],
+[
+"424 Illoura",
+-789,
+350,
+24,
+2999
+],
+[
+"The Blackman",
+-733,
+221,
+6,
+533
+],
+[
+"Queens Domain",
+-701,
+276,
+38,
+1195
+],
+[
+"10 Queens Road",
+-721,
+305,
+48,
+753
+],
+[
+"Ansvar House",
+-769,
+315,
+36,
+1014
+]
+]

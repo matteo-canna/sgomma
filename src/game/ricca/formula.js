@@ -1,6 +1,7 @@
 // I 23 circuiti del pianeta Formula: la ricetta di ognuno (luce, terreno, alberi o palazzi, mare, notte) e l'arredo da corsa che hanno in comune.
 import * as THREE from 'three';
 import { bake, put, std } from './base.js';
+import { LUOGHI } from './luoghi/tutti.js';
 
 const GREENS = ['#6fb43e', '#5f9f3a', '#7fbf49', '#548f35'], PINES = ['#3f7f48', '#4b8f52', '#356f40'], DRY = ['#8f9a4a', '#a3a854', '#7c8a42'], WALLS = ['#f3dfc1', '#f0c9a0', '#e8b48c', '#f6ead6', '#e9d3b4', '#dca58a'], WHITES = ['#f4f2ec', '#e8e4da', '#dfe5ea', '#f1e6d4'], METAL = ['#dfe6ee', '#b9c7d4', '#8fa3b5', '#e8e0d0'];
 const ADS = [['#e8372c', '#ffffff', 'SGOMMA'], ['#ffd21f', '#16181d', 'TURBO!'], ['#1d4fd8', '#ffffff', 'DIVANO GP'], ['#ffffff', '#111318', 'PECORA CLUB']];
@@ -46,7 +47,8 @@ const BASE = { ground: LAWN, tufts: TUFT, soil: ['#b99a68', '#cdb084'], road: { 
 /** Fra i palazzi c'è molta ombra: la luce del cielo conta di più. */
 const lift = (w) => (w.town && !w.night ? { ...w, light: { ...w.light, hemi: [...w.light.hemi.slice(0, 2), 1.75], env: 0.8 } } : w);
 /** `atlas[0]` è quello degli arredi propri; gli altri si aggiungono secondo ciò che la ricetta nomina. */
-export const FORMULA = Object.fromEntries(Object.entries(PLACES).map(([id, r]) => { const w = { ...BASE, ...r }, extra = [...w.wood.of, ...w.marks, ...w.edge].map((k) => k.a).filter((a) => a && a !== 'natura' && a !== 'folla'); return [id, { ...lift(w), id, atlas: [...new Set(['formula', ...extra])] }]; }));
+const K = { NOON, GREY, GOLD, DUSK, NIGHT, LAWN, PARCHED, SAND, PAVED, TUFT, TOWN, GREENS, PINES, DRY, WALLS, WHITES, METAL, oak, pines, palms, hills, peaks, skyline };
+export const FORMULA = Object.fromEntries(Object.entries(PLACES).map(([id, r]) => { const w0 = { ...BASE, ...r, luogo: true, rings: [], houses: null, marks: [] }, w = { ...w0, ...LUOGHI[id].ricetta(w0, K) }, extra = [...w.wood.of, ...w.marks, ...w.edge].map((k) => k.a).filter((a) => a && a !== 'natura' && a !== 'folla'); return [id, { ...lift(w), id, atlas: [...new Set(['formula', ...extra])] }]; }));
 
 /** Rete di protezione: un disegno solo ripetuto lungo la pista. */
 let net = null;
@@ -60,7 +62,7 @@ const sign = (w, h, draw) => { const c = document.createElement('canvas'); c.wid
  * L'arredo da corsa: tribune, box, reti, palazzi, torri faro, vie di fuga, cartelli dei metri, portale con i semafori.
  * `kit`: gli strumenti di mondo.js. Restituisce i tifosi da sedere: { x, y, z, r, s, c }.
  */
-export function formulaSet({ track, W, want, group, loft, D, P, taken, ground, rnd, pick, curve, scatter, runs, town }) {
+export function formulaSet({ place, track, W, want, group, loft, D, P, taken, ground, rnd, pick, curve, scatter, runs, town }) {
   const { half, wall } = track, L = track.length, fans = [], fits = (x, z, r, gap = 2.5) => D(x, z) > wall + r + gap && P(x, z) < -0.1 && taken.every((q) => (q.x - x) ** 2 + (q.z - z) ** 2 > (q.r + r) ** 2), under = (d) => track.bridges.some((b) => d > b.d0 - 30 && d < b.d1 + 30);
   // Un edificio largo `w` e profondo `h`, con il davanti a `lat` metri dal centro: è dritto anche dove la strada curva, quindi si prova il suo rettangolo vero contro tutta la pista.
   const room = (d, s, lat, w, h) => { const o = track.at(d, s * (lat + h / 2)), fx = Math.sin(o.h), fz = Math.cos(o.h), ox = -fz * s, oz = fx * s; for (let a = -4; a <= 4; a++) for (const b of [-0.5, 0, 0.5]) { const x = o.x + fx * a / 8 * w + ox * b * h, z = o.z + fz * a / 8 * w + oz * b * h; if (D(x, z) < wall + 1.6 || P(x, z) > -0.1) return false; } return !under(d) && taken.every((q) => Math.hypot(q.x - o.x, q.z - o.z) > q.r + Math.max(w, h) * 0.45); };
@@ -72,9 +74,10 @@ export function formulaSet({ track, W, want, group, loft, D, P, taken, ground, r
   const garages = []; for (let d = -76; d <= 78; d += 30.5) if (room(d, pit, wall + 3, 30, 14.5)) { const o = face(d, pit, wall + 11.6); garages.push({ ...o, c: W.seats[garages.length % W.seats.length] }); taken.push({ x: o.x, z: o.z, r: 15 }); const v = face(d, pit, wall + 30); if (fits(v.x, v.z, 8)) want('formula', 'Motorhome', [{ ...v, r: v.r + Math.PI / 2, c: pick(W.crowd) }], { reach: 70 }); } want('formula', 'Box', garages, { reach: 130 });
   for (const d of [0, -40, 40, -80, 80, 120]) if (n < 6 && stand(d, -pit, n)) n++;
   // Le altre tribune: fuori dalle curve più strette, dove si vedono i sorpassi.
-  const spots = []; for (let d = 130; d < L - 130; d += 12) spots.push([Math.max(curve(d - 8), curve(d), curve(d + 8)), d]); spots.sort((a, b) => b[0] - a[0]); const done = [];
-  for (const [, d] of spots) { if (n >= 13 + (W.standsMore ?? 0)) break; if (done.some((q) => Math.abs(q - d) < 60)) continue; const s = -Math.sign(track.curv[Math.floor(d / track.step) % track.N]) || 1; for (const e of [30, -34, 0]) if (stand(d + e, s, n)) { n++; done.push(d); break; } }
-  // Città: palazzi in fila lungo i muri, e una seconda fila dietro.
+  const done = []; for (const q of place?.stands ?? []) { if (n >= 24) break; const d = q.u * L; if (d < 100 || d > L - 100 || done.some((o) => Math.abs(o - d) < 34)) continue; for (const e of [0, 12, -12]) if (stand(d + e, q.s, n)) { n++; done.push(d); break; } } // prima quelle vere
+  const spots = []; for (let d = 130; d < L - 130; d += 12) spots.push([Math.max(curve(d - 8), curve(d), curve(d + 8)), d]); spots.sort((a, b) => b[0] - a[0]);
+  for (const [, d] of spots) { if (n >= (W.stands ?? 13) + (W.standsMore ?? 0)) break; if (done.some((q) => Math.abs(q - d) < 60)) continue; const s = -Math.sign(track.curv[Math.floor(d / track.step) % track.N]) || 1; for (const e of [30, -34, 0]) if (stand(d + e, s, n)) { n++; done.push(d); break; } }
+  // Città inventata: solo dove una ricetta la chiede. Palazzi in fila lungo i muri, e una seconda fila dietro.
   if (W.houses) { const H = W.houses, SIZE = { Palazzo: [14, 13], Condominio: [16, 13], Torre: [19, 19], Albergo: [51, 25] }, lists = {}; let i = 0;
     for (let row = 0; row < (H.deep ?? 1); row++) for (const s of [1, -1]) for (let d = 20 + row * 7; d < L - 10; d += H.every * (0.85 + rnd() * 0.3)) { const p = H.p[i++ % H.p.length], [w, h] = SIZE[p], lat = wall + 4 + row * 17; if (!room(d, s, lat, w, h)) continue; const o = face(d, s, lat + h / 2); taken.push({ x: o.x, z: o.z, r: Math.max(w, h) * 0.47 }); (lists[p] ??= []).push({ ...o, y: -0.4, s: 1, sy: 0.85 + rnd() * 0.5, c: pick(H.c) }); }
     for (const [p, list] of Object.entries(lists)) want('formula', p, list, { reach: 110 }); }
