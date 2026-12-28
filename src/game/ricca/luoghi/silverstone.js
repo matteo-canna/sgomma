@@ -1,91 +1,325 @@
-import { loggia, reticolo, cantiere, bianco, acciaio, boxVetrati } from './codex-comuni.js';
+import { cantiere, acciaio } from './codex-comuni.js';
 
-// La traiettoria segue l'apice e si allarga prima della frenata.
-// Attributi aggiunti alla sola superficie locale, senza spostarne i vertici.
-function usura(k) {
+// Un solo campione lungo 64 metri per residui di gomma, striature e rappezzi.
+// I mipmap attenuano il dettaglio radente in lontananza.
+function residui(k) {
+  const r = k.seeded(921);
+  const t = k.face(1024, 2048, (x) => {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1024, 2048);
+    for (let i = 0; i < 460; i++) {
+      const u = 512 + (r() + r() - 1) * 295, v = r() * 2048, l = 16 + r() * 640;
+      const g = x.createLinearGradient(0, v, 0, v + l);
+      g.addColorStop(0, '#00000000'); g.addColorStop(0.5, '#00000023'); g.addColorStop(1, '#00000000');
+      x.fillStyle = g; x.fillRect(u, v, 0.35 + r() * 4, l);
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = r() * 1024, b = r() * 1800;
+      x.fillStyle = '#0606060a'; x.fillRect(a, b, 90 + r() * 180, r() * 280);
+    }
+    // Accumuli di gomma fuori traiettoria.
+    for (let i = 0; i < 230; i++) {
+      const u = 512 + (i % 2 ? 1 : -1) * (200 + r() * 286), v = r() * 2048;
+      for (let j = 0; j < 47; j++) {
+        const a = u + (r() - r()) * 50, b = v + (r() - r()) * 115;
+        x.fillStyle = j % 3 ? '#242326ca' : '#38333684';
+        x.fillRect(a, b, 0.5 + r() * 2.7, 0.5 + r() * 3);
+      }
+    }
+  });
+  t.colorSpace = k.THREE.NoColorSpace;
+  t.wrapS = t.wrapT = k.THREE.RepeatWrapping;
+  return t;
+}
+
+// Usiamo la superficie esistente, senza decalcomanie sospese o modifiche alle collisioni.
+function usura(k, o) {
   const { curv, step } = k.track, n = curv.length;
   const curva = (d) => {
     let c = 0;
     for (let j = -6; j <= 6; j++) c += curv[(Math.round(d / step) + j + n) % n] * (7 - Math.abs(j));
     return Math.tanh(c * 1.25);
   };
+  const m = o.material, uv = o.geometry.attributes.uv, metri = k.L / Math.round(k.L / 16);
+  const dati = new Float32Array(4 * uv.count);
+  for (let i = 0; i < uv.count; i++) {
+    const d = uv.getY(i) * metri, avanti = curva(d + 42), qui = curva(d);
+    dati[i * 4] = 0.5 + 0.27 * qui - 0.15 * avanti - 0.09 * curva(d - 35);
+    dati[i * 4 + 1] = Math.max(0, Math.abs(avanti) - Math.abs(qui) * 0.6);
+    dati[i * 4 + 2] = d;
+    dati[i * 4 + 3] = qui;
+  }
+  o.geometry.setAttribute('solco', new k.THREE.BufferAttribute(dati, 4));
+  const base = m.onBeforeCompile;
+  m.customProgramCacheKey = () => 'silverstone-pista';
+  // La mappa resta di proprietà del materiale e viene liberata insieme al mondo.
+  m.roughnessMap = residui(k);
+  m.onBeforeCompile = (shader, renderer) => {
+    base(shader, renderer);
+    shader.uniforms.giro = { value: new k.THREE.Vector3(k.L, k.half, k.place.f) };
+    shader.vertexShader = 'attribute vec4 solco; varying vec4 vSolco;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSolco=solco;');
+    shader.fragmentShader = 'varying vec4 vSolco; uniform vec3 giro;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      float distPista=distance(vW,cameraPosition);
+      float vicino=1.-smoothstep(18.,95.,distPista);
+      float d=vSolco.z, u=vMapUv.x;
+      float dx=u-vSolco.x;
+      float gomma=exp(-dx*dx*49.);
+      float freno=abs(abs(dx+.015*sin(d*.12))-.042);
+      float scia=1.-smoothstep(.004,.012,freno);
+      float righe=n2(vec2(dx*290.,d*.12))-.5;
+      float ghiaia=n2(vW.xz*26.)-.5;
+      float residuo=texture2D(roughnessMap,vec2(.5+dx,vMapUv.y*.25)).r;
+      float bordo=smoothstep(.15,.35,abs(dx));
+      float deposito=mix(.75,1.35,abs(vSolco.w)*bordo);
+      float solchi=exp(-abs(abs(dx)-.042)*87.)*(.25+.75*abs(vSolco.w));
+      diffuseColor.rgb*=max(.15,1.13-.36*gomma-.22*solchi-.48*vSolco.y*scia+vicino*(ghiaia*.35+gomma*righe*.27));
+      diffuseColor.rgb*=max(.12,1.-(1.-residuo)*deposito);
+      // Piazzole sfalsate, riferimento giallo e linea di separazione della corsia box.
+      float x=(u-.5)*2.*giro.y*giro.z;
+      float z=d>giro.x*.8 ? d-giro.x : d;
+      if(d>giro.x*.4 && d<giro.x*.7) z=d-giro.x*.56;
+      float pos=-z-5.8-step(0.,x)*4.3;
+      float lato=abs(x)-3.6;
+      float fila=mod(pos+4.3,8.6)-4.3;
+      float usato=.67+.25*ghiaia+.09*righe;
+      float aa=clamp(distPista*.0014,.012,.22);
+      float estremi=max(abs(lato)-1.4,abs(fila)-.08);
+      float lati=max(abs(abs(lato)-1.34)-.067,abs(fila-.92)-.99);
+      float griglia=(1.-smoothstep(-aa,aa,min(estremi,lati)))*step(-1.,pos)*step(pos,94.);
+      float box=abs(x-9.15)-.075;
+      float riga=(1.-smoothstep(-aa,aa,box))*step(-110.,z)*step(z,81.);
+      float rif=max(abs(lato)-.68,abs(fila-1.6)-.065);
+      float giallo=(1.-smoothstep(-aa,aa,rif))*step(-1.,pos)*step(pos,94.);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.74,.66),max(griglia,riga)*usato);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.52,.045),giallo*usato);
+    `).replace('#include <roughnessmap_fragment>', `
+      float roughnessFactor=clamp(roughness+.04-.13*gomma+.08*(1.-residuo)+.07*ghiaia,.48,.94);
+    `);
+  };
+}
+
+// Maglia più fine e montanti zincati. Il materiale di serie è condiviso fra i circuiti.
+function recinzione(k, m) {
+  const rete = m.clone();
+  rete.map = k.face(512, 512, (x) => {
+    x.strokeStyle = '#66717a'; x.lineWidth = 1.65;
+    x.beginPath();
+    for (let i = -512; i < 512; i += 32) {
+      x.moveTo(i, 0); x.lineTo(i + 512, 512);
+      x.moveTo(i + 512, 0); x.lineTo(i, 512);
+    }
+    x.stroke();
+    for (let j = 0; j < 512; j += 128) {
+      x.fillStyle = '#394249'; x.fillRect(0, j, 512, 4);
+      x.fillStyle = '#abb3b7'; x.fillRect(0, j, 512, 1);
+    }
+    x.fillStyle = '#30393d'; x.fillRect(0, 0, 13, 512);
+    x.fillStyle = '#879198'; x.fillRect(1, 0, 5, 512);
+  });
+  rete.map.wrapS = rete.map.wrapT = k.THREE.RepeatWrapping;
+  rete.alphaTest = 0.085;
+  rete.depthWrite = false;
+  return rete;
+}
+
+function superfici(k) {
+  let rete, cordoli;
+  for (const o of k.group.children) {
+    const m = o.material;
+    if (!m) continue;
+    if (m.customProgramCacheKey() === 'strada-asfalto-0') usura(k, o);
+    if (m.transparent && m.alphaTest === 0.32 && m.map?.image.width === 256) {
+      rete ??= recinzione(k, m);
+      o.material = rete;
+    }
+    if (m.map?.image.width === 128 && m.roughness === 0.6 && !cordoli) {
+      cordoli = m;
+      const r = k.seeded(416);
+      const vernice = k.face(512, 512, (x) => {
+        k.W.curb.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, i * 256, 512, 256); });
+        for (let j = 0; j < 4800; j++) {
+          const u = r() ** 2 * 512;
+          x.fillStyle = r() < 0.84 ? '#16141030' : '#beb9af43';
+          x.fillRect(u, r() * 512, 0.7 + r() * 3, 0.8 + r() * 22);
+        }
+        for (let j = 0; j < 512; j += 64) {
+          x.fillStyle = '#18181468'; x.fillRect(0, j, 512, 2);
+          x.fillStyle = '#faf4db58'; x.fillRect(0, j + 2, 512, 3);
+        }
+      });
+      vernice.wrapT = k.THREE.RepeatWrapping;
+      m.map = vernice;
+    }
+  }
+}
+
+// Sagome con rami biforcati e gruppi di foglie, illuminate dalla sommità.
+function chioma(k, tipo) {
+  const T = k.THREE, r = k.seeded(798 + tipo * 317);
+  const map = k.face(512, 512, (x) => {
+    const alto = tipo === 2, siepe = tipo === 3, centro = siepe ? 300 : alto ? 218 : 208;
+    const colori = ['#182119', '#222f1b', '#304322', '#455725', '#576c2e', '#71863d', '#93a74f', '#b6be68'];
+    const rami = [];
+    function ramo(a, b, u, v, w) {
+      x.strokeStyle = w > 6 ? '#483d31' : '#2c2d20'; x.lineWidth = w;
+      x.beginPath(); x.moveTo(a, b); x.lineTo(u, v); x.stroke();
+    }
+    ramo(256, 512, 253, centro, 15);
+    ramo(262, 512, 258, centro, 3);
+    for (let i = 0; i < 38; i++) {
+      const t = i * 2.4, d = Math.sqrt((i + r()) / 38);
+      const Y = centro + Math.cos(t) * d * (alto ? 170 : 126);
+      const X = 252 + Math.sin(t) * d * (alto ? 133 : 169) + r() * 12;
+      const a = 254 + (X - 254) * 0.39, b = Y * 0.59 + centro * 0.41 + 49;
+      ramo(254, centro + 135 + r() * 47, a, b, 3 + r() * 4);
+      ramo(a, b, X, Y, 2.8);
+      for (let j = 0; j < 5; j++) {
+        const u = X + (r() - 0.5) * 76, v = Y + (r() - 0.5) * 68;
+        ramo(X, Y, u, v, 1.5);
+        rami.push([u, v, 15 + r() * 28, r() * 2]);
+      }
+    }
+    // I ciuffi in basso coprono quelli più lontani, con luce sulle foglie esterne.
+    rami.sort((a, b) => a[1] - b[1]);
+    for (const [a, b, raggio, tono] of rami) {
+      for (let j = 0; j < 210; j++) {
+        const angolo = r() * 6.283, d = Math.sqrt(r()), dx = Math.cos(angolo) * d, dy = Math.sin(angolo) * d;
+        const luce = tono + (centro - b) / 95 - 2 * dy + 0.6 * dx + r() * 2.4;
+        x.fillStyle = colori[Math.max(0, Math.min(7, Math.floor(luce)))];
+        const w = 1.5 + r() * (j < 95 ? 9 : 3.5);
+        x.fillRect(a + dx * raggio, b + dy * raggio, w, w * (0.45 + r() * 0.6));
+      }
+    }
+  });
+  return new T.MeshBasicMaterial({ map, color: ['#f5f4e3', '#d2dcd4', '#dfe9ff', '#f7e9bc'][tipo], alphaTest: 0.42, side: T.DoubleSide });
+}
+
+// La vegetazione segue i boschi e le siepi della mappa. Restano aperti i prati interni.
+function* filari(k, sito, alberi) {
+  const T = k.THREE, r = k.seeded(132), piano = new T.PlaneGeometry();
+  const foglie = [], f = k.place.f;
+  for (let tipo = 0; tipo < 4; tipo++) { foglie.push(chioma(k, tipo)); yield; }
+  const fabbricati = k.place.buildings.map((b) => ({ x: b.x, z: b.z, r: Math.sqrt(b.area) * 0.65 }));
+  function albero(x, z, tipo, h) {
+    const w = tipo === 3 ? h * 2.3 : tipo === 2 ? h * 0.52 : h * (0.76 + r() * 0.3);
+    if (fabbricati.some((b) => (x * f - b.x) ** 2 + (z - b.z) ** 2 < (b.r + 2) ** 2)) return;
+    const s = sito(x, z, w / 2, true);
+    if (!s) return;
+    const ang = r() * Math.PI;
+    alberi.push([s.g.position.x, z, w, h]);
+    for (const a of [ang, ang + Math.PI / 2]) {
+      const m = k.put(piano, foglie[tipo], 0, h * (tipo === 3 ? 0.36 : 0.41), 0);
+      m.scale.set(w, h, 1); m.rotation.y = a; s.g.add(m);
+    }
+  }
+  for (const p of k.place.trees) albero(p.x * f, p.z, r() < 0.3 ? 2 : 1, 10 + r() * 8);
+  const [ox, oz, passo] = k.place.raw.griglia;
+  for (let j = 0; j < k.place.n; j += 2) for (let i = 0; i < k.place.n; i += 2) {
+    const x = ox + (i + r()) * passo, z = oz + (j + r()) * passo;
+    const c = k.place.kind(x * f, z);
+    if (c === 'f' && k.D(x * f, z) < 280) albero(x, z, r() < 0.24 ? 2 : j % 4 === 0 ? 1 : 0, 13 + r() * 12);
+  }
+  for (let j = 0; j < 215; j++) {
+    if (j % 40 === 0) yield;
+    const d = k.L * r(), lato = r() < 0.5 ? -1 : 1, offset = 37 + r() * 85;
+    for (let i = 0; i < 12; i++) {
+      const p = k.track.at(d + i * 6, lato * (offset + r() * 19) * f);
+      const zona = k.place.kind(p.x, p.z);
+      if (zona !== 'f' && zona !== 'g' && zona !== 's' && zona !== 'o') continue;
+      const bassa = zona === 's' || i % 4 === 0;
+      albero(p.x * f, p.z, bassa ? 3 : j % 3, bassa ? 3 + r() * 2.5 : 10 + r() * 10);
+    }
+  }
+}
+
+// Occlusione diffusa sotto le chiome e gli edifici, anche oltre il raggio delle ombre dinamiche.
+function ombre(k, alberi) {
+  const lato = 1280, T = k.THREE;
+  const luce = k.face(1024, 1024, (x) => {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1024, 1024);
+    x.translate(512, 512); x.scale(1024 / lato, -1024 / lato);
+    x.translate(-k.cx, -k.cz);
+    function ombra(a, b, r) {
+      const sfuma = x.createRadialGradient(a, b, 0, a, b, r);
+      sfuma.addColorStop(0, '#0000009c'); sfuma.addColorStop(0.5, '#00000068'); sfuma.addColorStop(1, '#00000000');
+      x.fillStyle = sfuma; x.fillRect(a - r, b - r, 2 * r, 2 * r);
+    }
+    for (const p of k.taken) ombra(p.x, p.z, p.r * 1.4);
+    // Le ombre dinamiche coprono solo la zona attorno alla telecamera.
+    const [sx, sy, sz] = k.W.sun;
+    for (const [a, b, w, h] of alberi) {
+      ombra(a - 0.34 * h * sx / sy, b - 0.34 * h * sz / sy, w * 0.54);
+      ombra(a - 0.58 * h * sx / sy, b - 0.58 * h * sz / sy, w * 0.67);
+    }
+    for (const p of k.place.buildings) ombra(p.x, p.z, Math.min(42, Math.sqrt(p.area)));
+  });
+  luce.colorSpace = T.NoColorSpace;
+  const origin = new T.Vector3(k.cx, k.cz, lato), materiali = new Set();
   for (const o of k.group.children) {
     const m = o.material, key = m?.customProgramCacheKey?.();
-    if (key !== 'strada-asfalto-0') continue;
-    const uv = o.geometry.attributes.uv, metri = k.L / Math.round(k.L / 16);
-    const dati = new Float32Array(2 * uv.count);
-    for (let i = 0; i < uv.count; i++) {
-      const d = uv.getY(i) * metri, avanti = curva(d + 42), qui = curva(d);
-      dati[i * 2] = 0.5 + 0.26 * qui - 0.12 * avanti - 0.08 * curva(d - 35);
-      dati[i * 2 + 1] = Math.max(0, Math.abs(avanti) - Math.abs(qui) * 0.6);
-    }
-    o.geometry.setAttribute('solco', new k.THREE.BufferAttribute(dati, 2));
+    if (key !== 'campo-silverstone-false' && key !== 'bordo-silverstone') continue;
+    if (materiali.has(m)) continue;
+    materiali.add(m);
     const base = m.onBeforeCompile;
-    m.customProgramCacheKey = () => key + '-silverstone';
+    m.aoMap = luce; m.customProgramCacheKey = () => key + '-ombre';
     m.onBeforeCompile = (shader, renderer) => {
       base(shader, renderer);
-      shader.vertexShader = 'attribute vec2 solco; varying vec2 vSolco;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSolco=solco;');
-      shader.fragmentShader = 'varying vec2 vSolco;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
-        #include <color_fragment>
-        float vicino=1.-smoothstep(18.,95.,distance(vW,cameraPosition));
-        float dx=vMapUv.x-vSolco.x;
-        float gomma=exp(-dx*dx*46.);
-        float frenata=abs(abs(dx+.012*sin(vMapUv.y*1.6))-.046);
-        float scia=1.-smoothstep(.004,.016,frenata);
-        float righe=n2(vec2(dx*290.,vMapUv.y*1.9))-.5;
-        float graniglia=n2(vW.xz*26.)-.5;
-        diffuseColor.rgb*=1.08-.38*gomma-.51*vSolco.y*scia+vicino*(graniglia*.36+gomma*righe*.19);
+      shader.uniforms.campo = { value: origin };
+      shader.fragmentShader = 'uniform vec3 campo;\n' + shader.fragmentShader.replace('#include <aomap_fragment>', `
+        vec2 stCampo=(vW.xz-campo.xy)/campo.z+.5;
+        float ombra=texture2D(aoMap,stCampo).r;
+        float taglio=n2(vW.xz*1.9)+.65*n2(vW.xz*10.);
+        float lucePrato=(1.+.26*(taglio-.825))*mix(.95,1.05,smoothstep(.35,.65,fract(vW.x*.035+vW.z*.08)));
+        float fattore=lucePrato*mix(.22,1.,ombra);
+        reflectedLight.indirectDiffuse*=fattore;
+        reflectedLight.directDiffuse*=fattore;
       `);
     };
   }
 }
 
-// Chiome a più strati. Due sagome incrociate per ogni albero della fascia lontana.
-function filari(k, sito) {
-  const T = k.THREE, r = k.seeded(132), piano = new T.PlaneGeometry();
-  const foglie = [0, 1, 2].map((tipo) => {
-    const map = k.face(512, 512, (ctx) => {
-      ctx.fillStyle = '#443d30'; ctx.fillRect(247, 185, 18, 327);
-      for (let j = 0; j < 140; j++) {
-        const a = r() * 6.283, d = Math.sqrt(r()), x = 256 + Math.sin(a) * d * 190;
-        const y = 206 + Math.cos(a) * d * 153 + r() * 30;
-        ctx.strokeStyle = '#393622'; ctx.lineWidth = 2 + r() * 3;
-        ctx.beginPath(); ctx.moveTo(256, 350); ctx.lineTo(x, y); ctx.stroke();
-        const luminosita = 17 + r() * 10 + (320 - y) * 0.035;
-        for (let q = 0; q < 105; q++) {
-          const t = r() * 6.283, rad = Math.sqrt(r()) * 48, dy = Math.cos(t) * rad;
-          ctx.fillStyle = 'hsl(' + (78 + tipo * 9) + ',35%,' + (luminosita - dy * 0.31 + r() * 6) + '%)';
-          ctx.beginPath(); ctx.arc(x + Math.sin(t) * rad, y + dy, 3 + r() * 9, 0, 6.284); ctx.fill();
-        }
+// Pannelli sulle ringhiere e teli di stoffa drappeggiati lungo le gradinate.
+function teli(k) {
+  const map = k.face(512, 256, (x) => {
+    x.fillStyle = '#172d56'; x.fillRect(0, 0, 512, 256);
+    function croce(c, w, diagonale) {
+      x.strokeStyle = c; x.lineWidth = w; x.beginPath();
+      if (diagonale) {
+        x.moveTo(0, 0); x.lineTo(512, 256); x.moveTo(0, 256); x.lineTo(512, 0);
+      } else {
+        x.moveTo(256, 0); x.lineTo(256, 256); x.moveTo(0, 128); x.lineTo(512, 128);
       }
-    });
-    return new T.MeshLambertMaterial({ map, alphaTest: 0.42, side: T.DoubleSide });
+      x.stroke();
+    }
+    croce('#f5f2e7', 49, true); croce('#bb2938', 17, true);
+    croce('#f5f2e7', 78, false); croce('#bb2938', 46, false);
+    for (let i = 0; i < 512; i++) {
+      x.fillStyle = 'rgba(0,0,0,' + (0.18 + 0.1 * Math.sin(i / 11) + 0.07 * Math.cos(i / 4)) + ')';
+      x.fillRect(i, 0, 1, 256);
+    }
   });
-  function albero(p, i) {
-    const s = sito(p.x * k.place.f, p.z, 5, true);
-    if (!s) return;
-    const h = 11 + r() * 13, w = 7 + r() * 7, ang = r() * Math.PI;
-    for (const a of [ang, ang + Math.PI / 2]) {
-      const m = k.put(piano, foglie[i % 3], 0, h / 2 - 1.5, 0);
-      m.scale.set(w, h, 1); m.rotation.y = a; s.g.add(m);
-    }
-  }
-  k.place.trees.forEach(albero);
-  for (let j = 0; j < 215; j++) {
-    const d = k.L * r(), lato = r() < 0.5 ? -1 : 1, offset = 58 + r() * 95;
-    for (let i = 0; i < 10; i++) {
-      const p = k.track.at(d + i * 6, lato * (offset + r() * 13) * k.place.f);
-      const zona = k.place.kind(p.x, p.z);
-      if (zona !== 'f' && zona !== 'g' && zona !== 's') continue;
-      if (zona !== 'f' && j % 3 !== 0) continue;
-      albero(p, i);
-    }
-  }
+  return k.std('#ffffff', { map, roughness: 1 });
+}
+
+// Padiglione su Woodcote, con terrazza affacciata sul cambio di direzione.
+function padiglione(sito, vetri) {
+  const s = sito(-47, -136, 12);
+  if (!s) return;
+  s.libera();
+  s.g.rotation.y = 0.44 * s.g.scale.x;
+  const b = s.box;
+  b('#b8b8b0', -1, 1.3, 0, 10, 7, 16);
+  b(vetri, 0, 6, 0, 12, 4, 16);
+  for (const h of [4, 8.3]) b('#e5e3d9', 1, h, 0, 15, 0.54, 18);
+  for (const z of [-8, -4, 0, 4, 8]) b('#e9e9df', 7.5, 3.2, z, 0.35, 10, 0.35);
+  for (const h of [4.5, 5, 5.4]) b('#39414b', 8, h, 0, 0.11, 0.12, 17);
+  for (const d of [-1, 1]) b('#3b4954', 1, 9.6, d * 4.5, 15.5, 0.44, 9.5).rotation.x = d * 0.25;
 }
 
 // Individua il lato esterno delle tribune già collocate lungo il tracciato.
 function tribune(k, sito) {
-  const { x, z, N } = k.track;
+  const { x, z, N } = k.track, bandiera = teli(k);
+  let settore = 0;
   for (const p of k.taken.filter((q) => q.r === 17)) {
     let vicino = Infinity, angolo = 0;
     for (let j = 0; j < N; j++) {
@@ -96,13 +330,30 @@ function tribune(k, sito) {
     if (!s) continue;
     s.g.rotation.y = angolo * k.place.f;
     const b = s.box;
-    // Fascia anteriore e sottotetto in lamiera con correnti a vista.
+    // Rivestimento grigio e parapetti lungo i due lati delle scale.
+    for (const lato of [-1, 1]) {
+      const v = lato * 18.6;
+      b('#344351', 2, 4.5, v, 9.6, 2, 0.22).rotation.z = 0.62;
+      b('#aeb5b6', 1, 7.6, v, 13, 0.1, 0.11).rotation.z = 0.62;
+      for (let j = 0; j < 5; j++) b('#626972', j * 2 - 3, 4 + j * 1.43, v, 0.14, 2.25, 0.14);
+    }
+    b('#253543', -5.7, 1.38, 0, 0.36, 1.18, 35);
+    b('#abb3ba', -5.7, 2.1, 0, 0.28, 0.18, 35);
+    if (settore % 3 !== 2) {
+      const v = (settore * 7) % 25 - 12;
+      b(bandiera, -5.98, 1.39, v, 0.14, 1.47, 2.94);
+    }
+    settore++;
     // Schermo frangivento, fascia di bordo e staffe dei proiettori.
     b('#343c43', -8.2, 13.45, 0, 0.45, 1.45, 36.9);
     for (let i = -16; i <= 16; i += 4) {
       b('#8c959b', -8.5, 13.6, i, 0.26, 1.55, 0.15);
       b('#262d31', -8.8, 13.1, i, 0.68, 0.34, 1.8);
       b('#c8c9bc', -9.13, 13.06, i, 0.06, 0.18, 1.62);
+    }
+    for (const a of [-18.4, 18.4]) {
+      b('#4f5557', -0.55, 13.72, a, 17.1, 1.62, 0.32);
+      b('#b5bdbe', -0.55, 14.56, a, 17.1, 0.28, 0.42);
     }
     b('#303943', -9, 14.6, 0, 0.6, 1.05, 37);
     b('#d5dad8', -9.35, 15, 0, 0.2, 0.18, 37);
@@ -159,8 +410,139 @@ function velature(k) {
   k.group.add(cielo);
 }
 
+// Vetrate continue con spandrel, telai, luci dei locali e ombra dei solai.
+function facciata(k) {
+  const r = k.seeded(719);
+  const map = k.face(1024, 256, (x) => {
+    const rett = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
+    const g = x.createLinearGradient(0, 0, 0, 256);
+    for (const [t, c] of [[0, '#18232a'], [0.2, '#4e6673'], [0.55, '#96afba'], [0.58, '#485961'], [0.73, '#253138'], [1, '#14212a']]) g.addColorStop(t, c);
+    rett(g, 0, 0, 1024, 256);
+    for (let a = 0; a < 1024; a += 64) {
+      rett('rgba(10,18,24,' + r() * 0.52 + ')', a, 0, 64, 256);
+      if (r() < 0.3) rett('#cdc6ae80', a, 8, 63, 28 + r() * 90);
+      rett('#d5e0dc', a + 8, 39, 43, 2);
+      rett('#18252d', a, 0, 4, 256); rett('#93a1a7', a, 0, 1, 256);
+    }
+    for (const y of [8, 63, 184, 245]) rett('#182127', 0, y, 1024, 5);
+  });
+  return k.std('#ffffff', { map, roughness: 0.27, metalness: 0.15 });
+}
+
+// Postazioni di servizio all'esterno delle curve, con pannelli arancioni e feritoie.
+function postazioni(k, sito, vetri) {
+  const f = k.place.f;
+  for (const [a, b, lato] of k.runs) {
+    const p = k.track.at(a + (b - a) * 0.78, -lato * (k.wall + 8.5));
+    const s = sito(p.x * f, p.z, 3.8, true);
+    if (!s) continue;
+    s.g.rotation.y = p.h + (lato * f < 0 ? 0 : Math.PI);
+    s.box('#495150', 0, 0, 0, 3.8, 3.5, 5.4);
+    s.box(vetri, 0, 2.45, 0, 3.6, 1.5, 5.2);
+    s.box('#dddfd9', -0.3, 3.34, 0, 4.8, 0.26, 5.8);
+    for (const z of [-2.5, 0, 2.5]) s.box('#e0e0d9', -1.88, 2.45, z, 0.17, 1.65, 0.18);
+    for (const z of [-2.1, 2.1]) s.box('#eb6328', -1.94, 1.12, z, 0.15, 1.12, 0.8);
+    s.box('#272e2f', 1, 4.3, 2.3, 0.09, 2.5, 0.09);
+  }
+}
+
+// Il giro del gioco parte dai vecchi box fra Woodcote e Copse.
+function nazionale(fila, vetri) {
+  fila(-36, -84, 10, 18, (s, i) => {
+    const b = s.box;
+    b('#565e62', -2, 3, 0, 14, 16, 18);
+    b(vetri, 4, 11.6, 0, 19, 3.2, 18);
+    b('#303b42', 5, 10, 0, 21, 0.7, 18);
+    b('#d5d8d6', 5, 13.4, 0, 22, 0.45, 18);
+    b('#868f92', 15.8, 13, 0, 0.32, 0.75, 18);
+    if (i === 0 || i === 9) {
+      const bordo = i === 0 ? -9.1 : 9.1;
+      b(vetri, 3, 7.8, bordo, 18, 3.4, 0.32);
+      b('#38464c', 3, 5.9, bordo, 18, 0.42, 0.5);
+      for (let x = -6; x <= 12; x += 3) b('#aeb5b6', x, 8, bordo, 0.22, 4, 0.5);
+    }
+    for (let z = -8; z < 9; z += 4) {
+      b('#c0c6c7', 14, 11.7, z, 0.22, 3.3, 0.2);
+      b('#30393e', 14.8, 10.65, z, 0.09, 1.15, 0.09);
+    }
+    b('#b5bdc1', 14.8, 11.22, 0, 0.13, 0.11, 18);
+    if (i !== 5) return;
+    b('#e1e3df', -1, 15, 0, 13, 3, 12);
+    b(vetri, 1, 17.5, 0, 17, 3, 13);
+    b('#d7dcde', 2, 19.1, 0, 20, 0.55, 14);
+    for (const z of [-4, 1, 3]) b('#353e43', 0, 21, z, 0.12, z === 1 ? 9 : 5, 0.12);
+  });
+}
+
+// Hamilton Straight, tra Club e Abbey. Un solo sistema di riferimento per le falde.
+function hamilton(k, sito, vetri) {
+  const angolo = 0.825, f = k.place.f;
+  const s = sito(-557, -260, 18), hotel = sito(-504, -317, 14);
+  if (!s || !hotel) return;
+  s.g.rotation.y = hotel.g.rotation.y = angolo * f;
+  const b = s.box, blu = '#202e40', alluminio = '#c9cdd0';
+  // Libera anche le estremità del fabbricato dagli arredi automatici.
+  for (let z = -99; z <= 81; z += 18) {
+    const [x, v] = k.spot(-557 + Math.sin(angolo) * z, -260 + Math.cos(angolo) * z);
+    k.taken.push({ x, z: v, r: 16 });
+  }
+  b('#383f45', 0, 3, -9, 25, 16, 198);
+  const quote = [16, 24, 15, 18, 14, 20, 14, 19, 14, 18, 13, 15];
+  for (let i = 0; i < 11; i++) {
+    const z = i * 18 - 99, h = quote[i], delta = quote[i + 1] - h;
+    const falda = (c, x, y, larghezza, spessore) => {
+      b(c, x, h + delta / 2 + y, z, larghezza, spessore, Math.hypot(18, delta)).rotation.x = -Math.atan(delta / 18);
+    };
+    // Tre autorimesse per campata, con imbotti e avvolgibili arretrati.
+    for (const v of [-6, 0, 6]) {
+      b('#181e21', 12.6, 2.45, z + v, 0.4, 5.5, 5.45);
+      b('#92999b', 13, 2.4, z + v - 2.82, 1.2, 6.4, 0.42);
+      b('#59636a', 13, 4.5, z + v, 0.38, 1.25, 5.5);
+      b('#deded6', 13.3, 4, z + v, 0.25, 0.11, 5.2);
+    }
+    b(vetri, 9.5, 8.5, z, 11, 6.2, 18);
+    for (const y of [5.6, 8.6, 11.6]) {
+      b(alluminio, 14, y, z, 5, 0.36, 18);
+      b(blu, 16.5, y + 0.3, z, 0.2, 0.5, 18);
+    }
+    for (let j = 0; j < 9; j++) {
+      const t = (j + 0.5) / 9, altezza = h + t * delta - 11.5;
+      b(j % 3 ? '#324553' : '#3f5362', 13, 11.5 + altezza / 2, z - 8 + j * 2, 3, altezza, 2);
+      b('#78838a', 14.6, 11.5 + altezza / 2, z - 9 + j * 2, 0.25, altezza, 0.11);
+    }
+    falda('#777e83', 4, 0, 33, 0.68);
+    falda('#1b252c', 19.8, -0.5, 1.5, 1.12);
+    falda(alluminio, 20.6, 0, 0.23, 0.72);
+    for (const x of [15, 16.5, 18]) falda('#3c464e', x, -0.48, 0.22, 0.3);
+    b('#59666e', 0, (h + 10) / 2, z - 9, 23, h - 10, 0.6);
+    s.trave(acciaio, 0.16, [15, 11, z - 9], [20, h - 1, z - 9]);
+  }
+  // Facciata opposta e passerella coperta, con travi a V e intradosso nervato.
+  const a = hotel.box;
+  a('#555d64', 1, 5.5, -9, 15, 19, 90);
+  for (let j = -2; j <= 2; j++) {
+    const z = j * 18 - 9;
+    a(vetri, -5, 9.5, z, 5, 13, 18);
+    for (let i = -8; i < 9; i += 4) a('#c49a64', -7.6, 10, z + i, 1.2, 13, 0.52);
+    for (const y of [3.5, 6.6, 9.7, 12.8, 16]) a('#dee0de', -6, y, z, 5, 0.38, 18);
+  }
+  const alto = Math.max(s.y, hotel.y, k.track.at(k.L * 0.55).y) + 12 - s.y;
+  b('#35424c', 42, alto, 0, 60, 0.84, 5.7);
+  b(alluminio, 42, alto + 4.3, 0, 60, 0.52, 5.6);
+  for (let j = 0; j < 15; j++) {
+    const x = 14 + j * 4;
+    b(vetri, x, alto + 2.2, 0, 4, 3.8, 4.4);
+    b('#192431', x, alto - 0.48, 0, 0.36, 0.3, 5.7);
+    for (const z of [-2.4, 2.4]) b(alluminio, x, alto + 2.2, z, 0.24, 5.6, 0.29).rotation.z = j % 2 ? 0.79 : -0.79;
+  }
+}
+
 export default {
   ricetta: (w) => ({
+    look: (b) => ({
+      style: b.h < 5 && b.area > 350 ? 'capannone' : 'vetro',
+      c: b.c === 'h' ? '#c1b6a4' : '#bfc6c9', roof: 'piatto', rc: '#73797d',
+    }),
     seats: ['#323f56', '#586779'], crowd: ['#3b4e66', '#8d3635', '#d2cfc0', '#263546', '#74675b'],
     ads: [['#1a243a', '#dddeda', 'SILVERSTONE'], ['#222d43', '#e3e1d9', '◆ ◆ ◆'], ['#24324b', '#eaeae5', 'BRITAIN'], ['#e1e2db', '#263343', 'SILVERSTONE']],
     road: { ...w.road, c: ['#403f40', '#62605d'], rough: 0.72, line: '#ebeae3' },
@@ -170,52 +552,29 @@ export default {
     light: { ...w.light, hemi: ['#d4def0', '#9d967e', 1.26], sun: ['#fff0d6', 3.65], fog: ['#d3d9dc', 115, 680] },
     ground: { ...w.ground, c: ['#596434', '#76813f', '#99a553'], stripe: 0.095 },
     tint: { o: ['#9a9b5b', 0.55], g: ['#758544', 0.35] },
-    wood: { ...w.wood, n: 130, of: w.wood.of.map((albero) => ({ ...albero, c: ['#405230', '#627439', '#455e34'] })) },
+    wood: { n: 0, of: [] },
+    edge: [], soil: ['#766442', '#958058'],
+    tufts: { n: 16000, c: ['#7f8e48', '#697a38', '#8e994d', '#a8a160'] },
   }),
-  arredo(k) {
+  *arredo(k) {
     const { sito, fila, fine } = cantiere(k);
-    usura(k);
-    tribune(k, sito);
-    // Ala spezzata sopra la vetrata dei box.
-    fila(-44, -138, 14, 18, (s, i) => {
-      boxVetrati(s, -1, 18, 14, '#263340');
-      // I garage comuni terminano prima delle logge.
-      if ((i < 4 || i > 11) && k.D(...k.spot(-33, -138 + i * 18)) > k.wall + 15) {
-        s.box('#495057', 11, 3, 0, 13, 14, 18);
-        s.box(s.pannello('vetri'), 17.6, 8, 0, 0.4, 3.2, 18);
-        for (const z of [-18 / 4, 18 / 4]) {
-          s.box('#252e36', 17.6, 2, z, 0.45, 6, 18 / 2 - 0.6);
-          for (let j = 0; j < 5; j++) s.box(acciaio, 17.9, j + 0.4, z, 0.15, 0.12, 18 / 2 - 0.6);
-        }
-      }
-      loggia(s, 12, -1, 18, 11, '#38434c');
-      const picco = [3, 4, 6, 5, 7, 10, 5][i >> 1], segno = i % 2 ? -1 : 1;
-      const angolo = -segno * Math.atan(picco / 18);
-      for (const x of [19, 25, 27]) s.box(x === 27 ? bianco : '#25313a', x, 15 + picco / 2, 0, 0.44, 1.5, Math.hypot(18, picco)).rotation.x = angolo;
-      // Lamelle del sottotetto, giunti e vetri inclinati sotto le punte.
-      for (let j = 0; j < 11; j++) {
-        s.box('#495057', 21 + j * 0.58, 14.45 + picco / 2, 0, 0.13, 0.2, Math.hypot(18, picco)).rotation.x = angolo;
-      }
-      for (let j = -8; j <= 8; j += 2) {
-        const h = picco * (9 + j * segno) / 18;
-        s.box('#9da4a6', 20.48, 15 + h / 2, j, 0.24, h, 0.13);
-      }
-      reticolo(s, 1, 14.5 + picco, 8.8 * segno, 26, 0, 1.4, acciaio);
-      for (let j = 0; j < 6; j++) {
-        const h = picco * (j + 0.5) / 6;
-        s.box(j % 2 ? '#435868' : '#354b59', 20, 15 + h / 2, (j - 2.5) * 3 * segno, 0.6, h, 3);
-      }
-      s.box(bianco, 10, 15 + picco / 2, 0, 34, 1, Math.hypot(18, picco)).rotation.x = -segno * Math.atan(picco / 18);
-      for (const x of [0, 12]) s.trave(acciaio, 0.38, [0, 12, 0], [x, 14 + picco, 9 * segno]);
-    });
+    superfici(k); yield;
+    tribune(k, sito); yield;
+    const vetri = facciata(k);
+    nazionale(fila, vetri);
+    hamilton(k, sito, vetri);
+    padiglione(sito, vetri);
+    postazioni(k, sito, vetri);
     for (const [x, z] of [[-315, 235], [-190, -310], [-650, -490], [-60, 98]]) {
       for (let i = 0; i < 48; i++) {
         const s = sito(x + i % 8 * 8, z + Math.floor(i / 8) * 7, 4, true);
         if (s) for (const d of [-1, 1]) s.box(['#33507a', '#eb6633', '#dbd8bb'][i % 3], d, 0.8, 0, 3.7, 0.15, 4).rotation.z = -d * 0.88;
       }
     }
-    filari(k, sito);
-    fine();
+    const alberi = [];
+    yield* filari(k, sito, alberi);
+    ombre(k, alberi); yield;
+    fine(); yield;
     velature(k);
   },
 };
