@@ -1,9 +1,9 @@
 // Come guida il computer: tre livelli di bravura e quattro caratteri.
-/** `skill`: velocità di punta; `wait`: calma nell'usare gli oggetti; `cut`: voglia di scorciatoie; `leash`: quanto aspetta o insegue le persone. */
+/** `skill`: velocità di punta; `wait`: calma nell'usare gli oggetti; `cut`: voglia di scorciatoie; `wit`: come spende il boost elettrico; `leash`: quanto aspetta o insegue le persone. */
 export const LEVELS = [
-  { id: 'facile', skill: [0.85, 0.035], wait: 1.7, cut: 0.4, leash: [0.74, 1.01] },
-  { id: 'normale', skill: [0.92, 0.045], wait: 1, cut: 1, leash: [0.84, 1.05] },
-  { id: 'tosto', skill: [0.968, 0.03], wait: 0.6, cut: 1.5, leash: [0.93, 1.08] },
+  { id: 'facile', skill: [0.85, 0.035], wait: 1.7, cut: 0.4, wit: 0, leash: [0.74, 1.01] },
+  { id: 'normale', skill: [0.92, 0.045], wait: 1, cut: 1, wit: 0.5, leash: [0.84, 1.05] },
+  { id: 'tosto', skill: [0.968, 0.03], wait: 0.6, cut: 1.5, wit: 1, leash: [0.93, 1.08] },
 ];
 /** Il carattere va col pilota: chi gioca impara a riconoscerlo. */
 export const NATURE = { volpe: 'furbo', gatto: 'furbo', camaleonte: 'furbo', unicorno: 'furbo', orso: 'grintoso', leone: 'grintoso', elefante: 'grintoso', squalo: 'grintoso', pinguino: 'prudente', panda: 'prudente', gufo: 'prudente', mucca: 'prudente', rana: 'pasticcione', maiale: 'pasticcione', coniglio: 'pasticcione', scimmia: 'pasticcione' };
@@ -16,7 +16,7 @@ export function mood(race, k, lat, near) {
   if (kind === 'pasticcione') return lat + Math.sin(t * 0.8 + k.slot * 2.1) * 1.9;
   if (t < 3.5) return lat;
   if (kind === 'prudente') { for (const { g, side } of near) if (g > -5 && g < 13 && Math.abs(side) < 3.6) lat -= (Math.sign(side) || 1) * 2.6; return lat; }
-  if (kind === 'grintoso') { // ogni tanto punta chi ha di fianco e gli dà una sportellata
+  if (kind === 'grintoso' && !race.pure) { // ogni tanto punta chi ha di fianco e gli dà una sportellata
     if (k.ram > 0) { k.ram -= 1 / 60; const prey = near.find((x) => x.o.slot === k.ramAt); if (prey && Math.abs(prey.g) < 7) return prey.o.lat; k.ram = 0; }
     k.calmFor = Math.max(0, (k.calmFor ?? 2) - 1 / 60);
     if (!k.calmFor) { const prey = near.find(({ g, side }) => Math.abs(g) < 4 && Math.abs(side) > 2.4 && Math.abs(side) < 7); if (prey) { k.ram = 0.9; k.ramAt = prey.o.slot; k.calmFor = 5 + race.rng() * 4; } }

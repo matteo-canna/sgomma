@@ -109,7 +109,7 @@ const aid = { gas: true, steer: store('sgomma.guida') === '1', hand: true }; // 
 let look = cleanLook((() => { try { return JSON.parse(store('sgomma.garage')); } catch { return null; } })());
 let seq = 0, uses = 0, horns = 0;
 const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look }); if (!direct.alive()) direct.start(); };
-const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); else if (d.t === 'fx') signal(d); else if (d.t === 'clip' && reel?.id === d.id) reel.job.take(d.i, d.b); });
+const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); else if (d.t === 'fx') signal(d); else if (d.t === 'ers') cell(d); else if (d.t === 'tempo') record(d); else if (d.t === 'clip' && reel?.id === d.id) reel.job.take(d.i, d.b); });
 const near = makeDelay(), far = makeDelay(), route = makeRoute(direct, { send: (o) => link.send(o), busy: () => link.busy() }, () => near.ms), delay = () => (direct.alive() && near.ms ? (route.sure() || !far.ms ? near.ms : Math.min(near.ms, far.ms)) : far.ms);
 let msAt = 0, badFor = { k: '', at: 0 };
 function showMs(n, way) {
@@ -256,6 +256,7 @@ function render() {
   if (phase !== 'lobby' || !st.dive) document.body.classList.remove('dive'); else if (sky.at === 'tuffo') return;
   document.documentElement.style.setProperty('--me', c.color); stage.style.setProperty('--deep', c.dark);
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
+  if (pure !== !!st.pure && (phase === 'count' || phase === 'race')) { pure = !!st.pure; stage.classList.toggle('pure', pure); release(); layout(); }
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
     if ($('drive').hidden) { sky.at = ''; match.shut(); if ($('dress') && !$('dress').hidden) $('dress').querySelector('.foot .slab').click(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
@@ -313,7 +314,7 @@ function wait(title, text) {
   if (st?.votes) for (const b of $('tracks').children) { b.setAttribute('aria-pressed', st.vote === b.dataset.id); b.lastChild.textContent = st.votes[b.dataset.id] || ''; }
   const rank = st?.rank?.length > 1 ? st.rank : null;
   $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? `${st.cup.gp ? 'GP' : 'Torneo'} finito` : `${st.cup.gp ? 'GP' : 'Torneo'} ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(', ')}` : '';
-  $('results').hidden = !st?.res;
+  $('results').hidden = !st?.res; { const q = st?.phase === 'end' ? st.best : null, el = $('laps'); el.hidden = !(q?.mine || q?.top); el.replaceChildren(...(el.hidden ? [] : [q.mine && [`Il tuo giro migliore: ${q.mine}`, q.record ? 'verde' : ''], q.top && [q.top.me ? 'È il giro più veloce della gara' : `Giro veloce: ${q.top.n} ${q.top.t}`, 'viola']]).filter(Boolean).map(([t, k]) => { const s = document.createElement('span'); s.textContent = t; if (k) s.className = k; return s; })); }
   $('results').replaceChildren(...(st?.res ?? []).map((r, i) => {
     const li = document.createElement('li'); li.classList.toggle('me', r.slot === st.you?.slot); li.style.setProperty('--n', i); if (r.team !== null) li.dataset.team = r.team;
     for (const [tag, text2] of [['b', `${i + 1}º`], ['i', r.cpu ? `${r.name} (CPU)` : r.name], ['span', r.time], ['u', r.pts ? `+${r.pts}` : '']]) { const e = document.createElement(tag); e.textContent = text2; e.style.fontStyle = 'normal'; li.append(e); } if (r.char && FACES[r.char]) li.children[0].insertAdjacentHTML('afterend', FACES[r.char]);
@@ -377,17 +378,19 @@ $('gear').onclick = () => { release(); push(true); $('tuneBody').append($('ctl')
 $('tuned').onclick = () => { closeTune(); tilt = makeTilt(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
-const stage = $('stage'), display = makeShow(stage, $, (k) => voice.play(k)), BUTTONS = ['item', 'horn'], circles = {};
-let turned = false, W = 0, H = 0;
+const stage = $('stage'), display = makeShow(stage, $, (k) => voice.play(k)), BUTTONS = ['item', 'boost', 'horn'], circles = {};
+let turned = false, W = 0, H = 0, pure = false; // `pure`: pianeta Formula, niente oggetti ma il tasto Boost
 const steerTouch = { id: null, x0: 0 }, rightTouches = new Map();
-const input = { s: 0, g: false, b: false };
+const input = { s: 0, g: false, b: false, e: false };
 
 function layout() {
   const vw = innerWidth, vh = innerHeight;
   display.resize(); turned = vh > vw; stage.classList.toggle('turned', turned); $('tune').classList.toggle('turned', turned); stage.classList.toggle('swap', hold.swap);
   [W, H] = turned ? [vh, vw] : [vw, vh];
   const R = W * 0.52, off = W * 0.48, big = Math.min(H * 0.64, R * 0.58), small = big * 0.33;
-  const pos = { item: [R - big * 0.68, H - big * 0.64, big], horn: [R - small * 0.72 - 6, H - big * 1.32, small] };
+  // Sul pianeta Formula i tasti grandi sono due, in diagonale: Boost sotto la punta del pollice, freno e derapata al solito posto.
+  const two = Math.min(H * 0.52, R * 0.45), pos = pure ? { item: [R - two * 0.62, H - two * 0.6, two], boost: [two * 0.62, H - two * 1.02, two], horn: [R - small * 0.72 - 6, H - two * 1.42, small] } : { item: [R - big * 0.68, H - big * 0.64, big], horn: [R - small * 0.72 - 6, H - big * 1.32, small] };
+  $('boost').hidden = !pure; $('item').querySelector('em').innerHTML = pure ? 'Dritto frena<br>In curva derapa' : 'Tieni premuto<br>per derapare';
   // Volante a destra: i tasti si specchiano, quello grande resta sotto il pollice.
   for (const [k, [x0, y, d]] of Object.entries(pos)) {
     const x = hold.swap ? R - x0 : x0; circles[k] = { x: hold.swap ? x : off + x, y, r: d / 2 };
@@ -398,7 +401,7 @@ addEventListener('resize', layout);
 const local = (e) => (turned ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY });
 
 /** Tutta la metà dei tasti vale come tasto grande, tranne il clacson: si gioca guardando lo schermo, non il telefono. */
-const pressed = (p) => (Math.hypot(p.x - circles.horn.x, p.y - circles.horn.y) < circles.horn.r * 1.25 ? 'horn' : 'item');
+const away = (p, k) => Math.hypot(p.x - circles[k].x, p.y - circles[k].y), pressed = (p) => (away(p, 'horn') < circles.horn.r * 1.25 ? 'horn' : pure && away(p, 'boost') < away(p, 'item') ? 'boost' : 'item');
 /** Il tasto grande: un tocco usa l'oggetto, tenerlo fa derapare. Senza oggetto in mano non c'è niente da distinguere e la derapata parte subito. */
 const TAP = 170; let downAt = 0, holding = null;
 const grab = (on) => { clearTimeout(holding); holding = null; if (input.b === on) return; input.b = on; $('item').classList.toggle('slide', on); refresh(); };
@@ -406,11 +409,12 @@ function refresh() {
   const on = new Set(rightTouches.values()), had = (k) => $(k).classList.contains('on');
   if (on.has('horn') && !had('horn')) { horns++; voice.play('horn'); }
   if (on.has('item') && !had('item')) { downAt = performance.now(); clearTimeout(holding); $('item').classList.add('on'); if ($('item').classList.contains('ready')) holding = setTimeout(grab, TAP, true); else grab(true); }
+  if (on.has('boost') && !had('boost')) { if (display.charge > 0.05) buzz(20); else { voice.play('empty'); buzz([25, 30, 25]); } } input.e = on.has('boost');
   for (const k of BUTTONS) if (had(k) !== on.has(k)) $(k).classList.toggle('on', on.has(k));
   push(); display.steer(input.s); display.pedals(true, input.b && Math.abs(input.s) <= 0.18);
 }
 /** Il pollice si alza dal tasto grande. `lost`: il telefono ha tolto il tocco da sé, non vale come uso. */
-function lift(lost) { const quick = performance.now() - downAt < TAP; if (quick && !lost) { uses++; buzz(15); voice.play($('item').classList.contains('ready') ? `use-${st?.you?.item}` : 'empty'); } grab(false); }
+function lift(lost) { const quick = performance.now() - downAt < TAP; if (quick && !lost && !pure) { uses++; buzz(15); voice.play($('item').classList.contains('ready') ? `use-${st?.you?.item}` : 'empty'); } grab(false); }
 const range = () => Math.min(90, W * 0.11);
 $('drive').addEventListener('pointerdown', (e) => {
   if (e.target.closest?.('#gear')) return; // è un pulsante, non la guida
@@ -426,6 +430,8 @@ $('drive').addEventListener('pointermove', (e) => {
     // Se il dito va oltre il massimo, il centro lo segue: invertire è immediato.
     if (Math.abs(d) > 1) { steerTouch.x0 = p.x - Math.sign(d) * r; d = Math.sign(d); }
     input.s = Math.abs(d) < 0.06 ? 0 : Math.sign(d) * Math.abs(d) ** 1.25;
+  } else if (pure && rightTouches.has(e.pointerId)) { // il pollice può scivolare da un tasto all'altro senza alzarsi: dalla curva dritto al boost
+    const was = rightTouches.get(e.pointerId), k = pressed(p); if (was === 'horn' || k === 'horn' || k === was || away(p, k) > circles[k].r) return; rightTouches.set(e.pointerId, k); if (was === 'item' && ![...rightTouches.values()].includes('item')) grab(false);
   } else return;
   refresh();
 });
@@ -438,7 +444,7 @@ const up = (e) => {
 $('drive').addEventListener('pointerup', up); $('drive').addEventListener('pointercancel', up);
 // Nessun dito sul vetro: qualunque cosa sia andata persa, lo sterzo torna dritto e il tasto si alza.
 for (const t of ['touchend', 'touchcancel']) document.addEventListener(t, (e) => { if (!e.touches.length && (steerTouch.id !== null || rightTouches.size)) { release(); push(); } });
-function release() { steerTouch.id = null; rightTouches.clear(); clearTimeout(holding); holding = null; input.s = 0; input.b = false; $('item').classList.remove('slide'); for (const k of BUTTONS) $(k).classList.remove('on'); display.steer(0); display.pedals(false, false); }
+function release() { steerTouch.id = null; rightTouches.clear(); clearTimeout(holding); holding = null; input.s = 0; input.b = input.e = false; $('item').classList.remove('slide'); for (const k of BUTTONS) $(k).classList.remove('on'); display.steer(0); display.pedals(false, false); }
 for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (!$('drive').hidden && !e.target.closest?.('#tune')) e.preventDefault(); }, { passive: false });
 document.addEventListener('visibilitychange', () => { 
@@ -454,11 +460,11 @@ document.addEventListener('visibilitychange', () => {
 let sentAt = 0, last = '', keys = '', queued = null; const lead = makeLead();
 function push(force) {
   if ($('drive').hidden || !link) return;
-  const now = performance.now(), late = route.every() - (now - sentAt), held = `${input.g}${input.b}${uses}/${horns}`, urgent = held !== keys;
+  const now = performance.now(), late = route.every() - (now - sentAt), held = `${input.g}${input.b}${input.e}${uses}/${horns}`, urgent = held !== keys;
   if (late > 0 && !force && !urgent) { queued ??= setTimeout(() => { queued = null; push(); }, late); return; }
   // Con un ritardo vero il comando arriva tardi: mando dove sarà il dito, non dov'è.
   const s = lead(input.s, now / 1000, delay() / 2000 + 0.008);
-  const msg = { t: 'in', s: Math.round(s * hold.turn) / 100, g: input.g, b: input.b, u: uses, h: horns }, key = JSON.stringify(msg);
+  const msg = { t: 'in', s: Math.round(s * hold.turn) / 100, g: input.g, b: input.b, u: uses, h: horns, ...(pure ? { e: input.e } : {}) }, key = JSON.stringify(msg);
   if (Math.abs(s - input.s) > 0.01) queued ??= setTimeout(() => { queued = null; push(); }, 50); // il dito si è fermato? si corregge subito
   if (key === last && !force) return;
   sentAt = now; last = key; keys = held; msg.q = ++seq; if (!route.send(msg, urgent, now)) { last = ''; queued ??= setTimeout(() => { queued = null; push(); }, 25); }
@@ -470,7 +476,7 @@ setInterval(() => { if (!document.hidden && entered) { direct.send({ t: 'ping', 
 const moved = () => setTimeout(() => { if (direct.silence() < 500) return; near.clear(); far.clear(); if (entered && link) direct.start(); }, 700); addEventListener('online', moved); navigator.connection?.addEventListener?.('change', moved);
 const buzz = (ms) => navigator.vibrate?.(ms);
 /** Safari su iPhone non fa vibrare: ogni fatto importante si vede anche come lampo colorato e scossone del tasto giusto. */
-const JOLTS = { hit: 'bad', shrink: 'bad', dizzy: 'bad', paint: 'bad', glue: 'bad', crownlost: 'bad', starlost: 'bad', robbed: 'bad', blown: 'bad', dispetto: 'bad', spud: 'bad', alert: 'warn', mini: 'warn', boost: 'good', land: 'good', push: 'good', crown: 'good', star: 'good', steal: 'good', regalo: 'good', block: 'good', tow: 'good' };
+const JOLTS = { hit: 'bad', shrink: 'bad', dizzy: 'bad', paint: 'bad', glue: 'bad', crownlost: 'bad', starlost: 'bad', robbed: 'bad', blown: 'bad', dispetto: 'bad', spud: 'bad', alert: 'warn', mini: 'warn', scarica: 'warn', verde: 'verde', viola: 'viola', boost: 'good', land: 'good', push: 'good', crown: 'good', star: 'good', steal: 'good', regalo: 'good', block: 'good', tow: 'good' };
 function jolt(k) {
   const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
   if (k === 'pickup' || k === 'use') return again($('item'), 'pop'); if (!JOLTS[k]) return;
@@ -478,13 +484,19 @@ function jolt(k) {
 }
 
 /** Un fatto di gara dal Mac. Arriva per due strade: il secondo uguale si ignora. */
-const BUZZ = { bump: [18, 20, 26], regalo: [30, 30, 30], dispetto: [120, 40, 60], spud: [60, 30, 60, 30, 60], use: 20, hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] };
+const BUZZ = { bump: [18, 20, 26], regalo: [30, 30, 30], dispetto: [120, 40, 60], spud: [60, 30, 60, 30, 60], scarica: [25, 35, 25], verde: [30, 40, 60], viola: [30, 40, 30, 40, 120], use: 20, hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] };
 let heardFx = 0;
 function signal(d) {
   if (d.n && d.n <= heardFx && heardFx - d.n < 500) return; if (d.n) heardFx = d.n;
   if (/^n\d$|^via$/.test(d.k)) { display.lights(d.k); voice.play(d.k); return buzz(d.k === 'via' ? 120 : 30); }
   jolt(d.k); display.react(d.k); if (d.k !== 'use') voice.play(d.k); buzz(BUZZ[d.k] ?? 35);
 }
+
+/** Carica del boost, in decimi di secondo. */
+const cell = (d) => display.battery(Math.max(0, Math.min(1, Number(d.v) / 50 || 0)), !!d.on, !!d.back);
+/** Un giro o un settore da ricordare: resta in alto tre secondi. Anche questo arriva per due strade. */
+let heardTime = 0, chipOff = null;
+function record(d) { if (!(d.n > heardTime) && heardTime - d.n < 500) return; heardTime = d.n; const c = $('tempo'); c.textContent = `${d.x} ${d.v}`; c.dataset.k = d.c === 'viola' ? 'viola' : 'verde'; c.hidden = false; c.classList.remove('in'); void c.offsetWidth; c.classList.add('in'); clearTimeout(chipOff); chipOff = setTimeout(() => { c.hidden = true; }, 3400); }
 
 let lock = null;
 async function keepAwake() { try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch { /* non disponibile */ } }
@@ -539,6 +551,8 @@ function enter(c, twin = false) {
       else if (d.t === 'pong') { showMs(d.n, far); }
       else if (d.t === 'rtc') direct.signal(d);
       else if (d.t === 'fx') signal(d);
+      else if (d.t === 'ers') cell(d);
+      else if (d.t === 'tempo') record(d);
       else if (d.t === 'clip') { if (reel?.id === d.id) reel.job.take(d.i, d.b); }
     },
   });

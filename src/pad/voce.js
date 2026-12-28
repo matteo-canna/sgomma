@@ -2,7 +2,7 @@
 import SOUNDS from '../contenuti/telefono.json' with { type: 'json' };
 
 /** Quale suono per ogni fatto di gara; ciò che manca resta muto. */
-const FOR = { hit: 'colpo', shrink: 'colpo', dizzy: 'colpo', paint: 'colpo', glue: 'colpo', blown: 'colpo', robbed: 'colpo', crownlost: 'colpo', starlost: 'colpo', dispetto: 'colpo', spud: 'colpo', bump: 'botto', boost: 'turbo', push: 'turbo', crown: 'premio', star: 'premio', steal: 'premio', regalo: 'premio', block: 'premio', alert: 'conto', n3: 'conto', n2: 'conto', n1: 'conto', via: 'via', ready: 'pronto', up: 'sorpasso', use: 'usa', horn: 'clacson', code: 'codice', pickup: 'scatola', land: 'atterra', tow: 'scia', mini: 'avviso', empty: 'vuoto', tap: 'tocco' };
+const FOR = { hit: 'colpo', shrink: 'colpo', dizzy: 'colpo', paint: 'colpo', glue: 'colpo', blown: 'colpo', robbed: 'colpo', crownlost: 'colpo', starlost: 'colpo', dispetto: 'colpo', spud: 'colpo', bump: 'botto', boost: 'turbo', elettrico: 'boost', scarica: 'scarica', verde: 'verde', viola: 'viola', push: 'turbo', crown: 'premio', star: 'premio', steal: 'premio', regalo: 'premio', block: 'premio', alert: 'conto', n3: 'conto', n2: 'conto', n1: 'conto', via: 'via', ready: 'pronto', up: 'sorpasso', use: 'usa', horn: 'clacson', code: 'codice', pickup: 'scatola', land: 'atterra', tow: 'scia', mini: 'avviso', empty: 'vuoto', tap: 'tocco' };
 /** Ogni oggetto ha il suo suono quando lo si usa: « use-razzo » suona « usa-razzo », se c'è. */
 const nameOf = (what) => FOR[what] ?? (what?.startsWith('use-') ? (SOUNDS[`usa-${what.slice(4)}`] ? `usa-${what.slice(4)}` : 'usa') : undefined);
 

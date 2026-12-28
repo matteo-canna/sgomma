@@ -16,6 +16,7 @@ export const SOUNDS = {
   boom: ['boom'], block: ['block'], zap: ['zap'], shrink: ['shrink'], paint: ['paint'], dizzy: ['dizzy'], glue: ['impiccicato'], blown: ['folata'], steal: ['preso'], robbed: ['rubato'], prank: ['pacco'],
   boost: (e) => [e.pad ? 'striscia' : 'boost'], drift: ['derapa'], slide: [], land: ['land'], tow: ['tow'], push: ['spinta'], cut: ['scorciatoia'], cutmiss: ['mancata'], respawn: ['ripesca'],
   bump: (e) => [e.other === undefined ? 'bump' : e.force > 0.55 ? 'sportellatona' : 'tamponamento'],
+  sector: (e) => (e.j === 2 ? [] : [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore']), laptime: (e) => [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore'], elec: ['elettrico'], elecoff: (e) => [e.empty ? 'scarica' : 'elettricofine'], elecfull: ['piena'],
   crown: ['corona'], crownlost: ['coronapersa'], crownback: ['stellona'], star: (e) => [e.big ? 'stellona' : 'stella'], starlost: ['stellapersa'],
   spud: ['patata'], spudpass: ['passata'], spudboom: ['scoppio'], mini: ['regola'], miniwarn: ['avviso'], miniend: ['regolafine'],
   whistle: ['fischio'], kick: ['pallone'], post: ['palo'], puff: ['usa-soffio'], golden: ['sfida'], save: ['parata'], goal: (e, { k }) => ['gol', 'tifo', ...(k?.human && !e.own ? ['urlo'] : [])], thud: ['sponda'], reset: ['rientro'],
@@ -72,7 +73,8 @@ export function makeEar() {
           else if ((p.v - k.v) / dt > TOP * 0.79 && k.v > 5 && !(k.bounced > 0)) top('freni', 0.3 + fast);
           if (k.off) top('erba', fast * 1.4);
         }
-        if (k.tow > 0.3 || k.boost > 0 || k.y > 0.4) top('aria', Math.max(k.tow * 0.7, k.boost > 0 ? 0.9 : 0, k.y > 0.4 ? 0.5 : 0) * Math.min(1, fast));
+        if (k.elec) beat(cues, live, `corrente${k.slot}`, 'corrente', 0.13, dt, 0.8);
+        if (k.tow > 0.3 || k.boost > 0 || k.elec || k.y > 0.4) top('aria', Math.max(k.tow * 0.7, k.boost > 0 || k.elec ? 0.9 : 0, k.y > 0.4 ? 0.5 : 0) * Math.min(1, fast));
         // Pericoli in arrivo: più sono vicini, più il suono è fitto.
         const t = threat(race, k); if (t) beat(cues, live, `razzo${k.slot}`, 'razzoarriva', pace(t.d, 0.42, 0.1, 80), dt);
         const s = race.spuds?.find((o) => o.holder === k.slot); if (s) beat(cues, live, `patata${s.id}`, 'ticchetta', pace(s.fuse, 0.9, 0.16, 9), dt);

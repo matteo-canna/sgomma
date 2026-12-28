@@ -1,5 +1,5 @@
 // Replay dell'arrivo: tiene gli ultimi secondi di gara e li rimette in scena al rallentatore.
-const KART = ['x', 'z', 'y', 'ox', 'oz', 'oy', 'h', 'oh', 'v', 'steer', 'drift', 'charge', 'boost', 'spin', 'safe', 'off', 'vy', 'shield', 'small', 'dizzy', 'glued', 'tow', 'wake', 'pull', 'prey', 'own'];
+const KART = ['x', 'z', 'y', 'ox', 'oz', 'oy', 'h', 'oh', 'v', 'steer', 'drift', 'charge', 'boost', 'spin', 'safe', 'off', 'vy', 'shield', 'small', 'dizzy', 'glued', 'tow', 'wake', 'pull', 'prey', 'own', 'elec', 'refill'];
 const LISTS = ['rockets', 'bombs', 'peels', 'glues', 'fakes'];
 export const TAKE = { before: 4.8, after: 1.2 }; // secondi prima e dopo il traguardo
 

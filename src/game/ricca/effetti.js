@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { layers } from './base.js';
 import { SLIDE } from '../sim.js';
+import { makeTrails } from './elettrica.js';
 
 /** Bozzi del fumo, uguali per tutti gli sbuffi ma girati e spostati a caso. */
 function lumps() { const n = 64, h = layers(n, [[4, 0.6], [9, 0.45], [20, 0.25]], 91), d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) d[i * 4] = d[i * 4 + 3] = Math.min(255, Math.max(0, 127 + h[i] * 200)); const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
@@ -59,11 +60,11 @@ function skids(max) {
 const WET = { sapone: '#d8f6ff', ghiaccio: '#ffffff', giungla: '#bfeedd' }, DRY = { deserto: '#f0c48a', autunno: '#e0c090', vulcano: '#a08a88', spiaggia: '#f4dfae', formaggio: '#ffe08a' };
 export function makeEffects() {
   const smoke = cloud(900, false), light = cloud(700, true), marks = skids(1400), group = new THREE.Group(), R = () => Math.random() - 0.5, was = []; let ground = ['#b99a63', '#4f9a35'], puff = '#eef0f2', lit = 1; const base = (y) => { smoke.floor = light.floor = y; return y; };
-  group.add(marks.mesh, smoke.mesh, light.mesh);
+  const volts = makeTrails(16); let clock = 0; group.add(marks.mesh, smoke.mesh, volts.mesh, light.mesh);
   return {
     group,
     /** `dust`: polvere e zolle nel colore del mondo; `smoke`: fumo delle gomme. */
-    reset(dust, smoke) { ground = dust ?? ground; puff = smoke ?? '#eef0f2'; lit = smoke ? 1.7 : 1; marks.wipe(); was.length = 0; },
+    reset(dust, smoke) { ground = dust ?? ground; puff = smoke ?? '#eef0f2'; lit = smoke ? 1.7 : 1; marks.wipe(); volts.wipe(); was.length = 0; },
     lens(px) { smoke.px.value = light.px.value = px; },
     /** Vapore della patata: poco all'inizio, tanto quando sta per scoppiare. */
     steam(x, y, z, dt, hurry) { base(y - 3); if (Math.random() < dt * (5 + hurry * 14)) smoke.add(x + R() * 0.5, y, z + R() * 0.5, R(), 1.6 + Math.random(), R(), { color: hurry > 0.6 ? '#8a6a5a' : '#f4f4f4', life: 0.6, from: 0.16, to: 0.7, alpha: 0.4 }); },
@@ -96,11 +97,13 @@ export function makeEffects() {
           if (DRY[W?.id] && !air && !k.off && !k.drift && v > 22 && Math.random() < 0.2 * n) smoke.add(x, g + 0.15, z, R(), 0.5 + Math.random() * 0.5, R(), { color: DRY[W.id], life: 0.8, from: 0.3, to: 1.7, alpha: 0.2 });
           if (k.boost > 0) for (let j = 0; j < 2; j++) if (Math.random() < 0.8 * n) { const [ex, ez] = at(0.5 * side, -2.4); light.add(ex, m.position.y + 1.05 * s, ez, -fx * 6 + R() * 2, R() * 2, -fz * 6 + R() * 2, { color: Math.random() > 0.4 ? '#ff7a1a' : '#ffd21f', life: 0.28 + Math.random() * 0.22, from: 0.3, to: 0.05, alpha: 1, hot: 3.2 }); }
         }
+        // Boost elettrico: scariche bianche e nel colore della scuderia da ruote e ala, oltre ai nastri di elettrica.js.
+        if (k.elec && !air) for (const side of [1, -1]) if (Math.random() < 0.85 * n) { const wing = Math.random() < 0.4, [ex, ez] = at((wing ? 0.67 : 1) * side, wing ? -2.95 : -2.3); light.add(ex, m.position.y + (wing ? 1.35 : 0.2) * s, ez, fx * v * 0.45 + rx * side * 2.5 + R() * 7, R() * 5 + 1.2, fz * v * 0.45 + rz * side * 2.5 + R() * 7, { color: Math.random() > 0.6 ? m.volt : Math.random() > 0.4 ? '#c9ff2e' : '#ffffff', life: 0.16 + Math.random() * 0.2, from: 0.24, to: 0.04, alpha: 1, fall: 4, hot: 3.6 }); }
         if (old.air && !air) for (let j = 0; j < 14; j++) { const a = (j / 14) * 6.28; smoke.add(m.position.x + Math.cos(a), m.low + 0.2, m.position.z + Math.sin(a), Math.cos(a) * 7, 0.8, Math.sin(a) * 7, { color: k.off ? ground[0] : '#e4e0d8', life: 0.6, from: 0.7, to: 2.2, alpha: 0.5 }); }
         if (v < 4 && !air && Math.random() < 0.12 * n) { const [ex, ez] = at(0.5 * (Math.random() > 0.5 ? 1 : -1), -2.2); smoke.add(ex, m.low + 1.05, ez, -fx * 1.5, 0.7, -fz * 1.5, { color: '#d8dadf', life: 0.8, from: 0.2, to: 0.9, alpha: 0.35 }); }
         was[i] = { air };
       });
-      smoke.tick(dt); light.tick(dt);
+      clock += dt; volts.tick(dt, clock, race, karts, (i) => karts[i].volt); smoke.tick(dt); light.tick(dt);
     },
   };
 }
