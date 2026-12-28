@@ -16,13 +16,13 @@ const SITE = dev.SGOMMA_SITO ?? 'https://sgomma.matteo-parkfinder.workers.dev';
 const BUNDLED = fileURLToPath(new URL('../app-web', import.meta.url)), STORE = join(app.getPath('userData'), 'giochi');
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-let win, server, home = null;
+let win, server, home = null, leaving = false;
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { win?.restore(); win?.focus(); });
 
 function openWindow() {
   win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 960, minHeight: 620, backgroundColor: '#1b1e26', title: 'Formula Folle',
+    width: 1440, height: 900, minWidth: 960, minHeight: 620, backgroundColor: '#07090e', title: 'Formula Folle',
     webPreferences: { backgroundThrottling: false },
   });
   // Nella finestra gira solo il gioco: tutto il resto si apre nel browser.
@@ -36,7 +36,7 @@ const show = (text, part, version) => win?.webContents.executeJavaScript(`{
   const $ = (id) => document.getElementById(id), text = ${JSON.stringify(text)}, part = ${JSON.stringify(part ?? null)}, version = ${JSON.stringify(version ?? null)};
   if (text) $('testo').textContent = text;
   if (version) $('versione').textContent = 'Versione ' + version;
-  document.body.className = part === null ? 'attesa' : '';
+  $('avvio').classList.toggle('attesa', part === null);
   $('quanto').textContent = part === null ? '' : Math.round(part * 100) + '%';
   $('barra').style.transform = part === null ? '' : 'translateX(' + (part * 100 - 100) + '%)';
 }`).catch(() => {});
@@ -71,7 +71,8 @@ async function boot() {
   await calm;
   if (!win) return;
   // Se una versione scaricata non si apre, si torna all'ultima buona (alla peggio quella dentro l'app).
-  while (!(await play(game.root)) && game.downloaded && win) { await reject(STORE, game.version); game = await installed(BUNDLED, STORE); }
+  // Se invece si sta chiudendo l'app, la pagina interrotta non è una versione difettosa.
+  while (!(await play(game.root)) && game.downloaded && win && !win.isDestroyed() && !leaving) { await reject(STORE, game.version); game = await installed(BUNDLED, STORE); }
 }
 
 app.whenReady().then(async () => {
@@ -88,5 +89,6 @@ app.whenReady().then(async () => {
     app.quit();
   }
 });
+app.on('before-quit', () => { leaving = true; });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => server?.close());

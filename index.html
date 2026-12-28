@@ -10,13 +10,19 @@
   <meta property="og:title" content="Formula Folle">
   <meta property="og:description" content="Kart tra amici: inquadra il QR e il telefono diventa il volante.">
   <meta property="og:image" content="https://sgomma.matteo-parkfinder.workers.dev/copertina.jpg">
-  <style>html{background:#07090e}#boot{position:fixed;inset:0;z-index:20;background:#07090e;transition:opacity .9s}#boot i{position:absolute;left:50%;top:50%;width:120px;height:1px;margin-left:-60px;background:rgb(255 255 255/.18);overflow:hidden}#boot i::after{content:'';position:absolute;inset:0;background:#fff;animation:b 1.3s cubic-bezier(.6,0,.2,1) infinite}@keyframes b{from{transform:translateX(-100%)}to{transform:translateX(100%)}}#boot.via{opacity:0;pointer-events:none}</style>
+  <style>html{background:#07090e}</style>
+  <link rel="preload" href="/avvio/folle.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/avvio/logo.webp" as="image">
+  <link rel="preload" href="/avvio/pianeta.webp" as="image">
+  <link rel="stylesheet" href="/avvio/avvio.css">
+  <!-- Nell'app Mac questa schermata continua quella di electron/avvio.html: niente entrata una seconda volta. -->
+  <script>if(/[?&]app=/.test(location.search))document.documentElement.classList.add('app')</script>
   <!-- Chi apre l'indirizzo dal telefono vuole giocare, non fare da schermo. -->
   <script>if(matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<600&&!/[?&]app=/.test(location.search))location.replace("/pad"+location.search)</script>
   <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-  <div id="boot" role="status" aria-label="Carico il gioco"><i></i></div>
+  <div id="boot" class="avvio attesa" role="status" aria-label="Carico il gioco"><i class="pianeta"></i><i class="logo"></i><div class="stato"><div class="riga"><span>Scaldo i motori…</span></div><div class="pista"><div class="barra"></div></div></div></div>
   <canvas id="game"></canvas>
   <div id="huds"></div>
   <canvas id="map" hidden></canvas>

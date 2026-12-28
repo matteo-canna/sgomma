@@ -587,4 +587,6 @@ async function open() {
   let p = null; try { p = await accounts.current(); } catch (e) { console.warn('Profilo non letto:', e.message); }
   if (!p) return begin(); wearProfile(p); if (wasDriving()) enter(code); else home();
 }
-open();
+/** Via la schermata di caricamento appena la prima schermata è decisa; mai oltre qualche secondo, anche se i profili non rispondono. */
+const ready = () => { const b = $('boot'); if (!b || b.classList.contains('via')) return; b.classList.add('via'); setTimeout(() => b.remove(), 800); };
+open().finally(ready); setTimeout(ready, 6000);

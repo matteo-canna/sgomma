@@ -1,4 +1,4 @@
-Il carattere Folle (folle.woff2, electron/titoli.woff2) è una versione modificata di Bakbak One:
+Il carattere Folle (folle.woff2, public/avvio/folle.woff2) è una versione modificata di Bakbak One:
 più pesante e più larga, solo maiuscole, A senza trattino, O e Q tonde. Vale la stessa licenza.
 
 Copyright 2021 The Bakbak One Project Authors (https://github.com/googlefonts/bakbak)

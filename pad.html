@@ -10,9 +10,17 @@
   <title>Formula Folle: telecomando</title>
   <link rel="icon" href="/icona-64.png">
   <link rel="apple-touch-icon" href="/icona-180.png">
+  <link rel="manifest" href="/telefono.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Formula Folle">
+  <style>html{background:#07090e}</style>
+  <link rel="preload" href="/avvio/folle.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/avvio/logo.webp" as="image">
+  <link rel="preload" href="/avvio/pianeta.webp" as="image">
+  <link rel="stylesheet" href="/avvio/avvio.css">
   <script type="module" src="/src/pad/main.js"></script>
 </head>
 <body>
+  <div id="boot" class="avvio attesa" role="status" aria-label="Carico il gioco"><i class="pianeta"></i><i class="logo"></i><div class="stato"><div class="riga"><span>Scaldo i motori…</span></div><div class="pista"><div class="barra"></div></div></div></div>
   <main id="door" class="screen" hidden>
     <button type="button" class="slab" id="toHome" hidden>Indietro</button>
     <h1>Formula Folle</h1>

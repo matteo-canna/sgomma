@@ -1,0 +1,12 @@
+{
+  "name": "Formula Folle",
+  "short_name": "Formula Folle",
+  "lang": "it",
+  "display": "standalone",
+  "background_color": "#07090e",
+  "theme_color": "#07090e",
+  "icons": [
+    { "src": "/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icona-android.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
