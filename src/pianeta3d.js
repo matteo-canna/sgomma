@@ -69,9 +69,10 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
   const n = 420, pos = new Float32Array(n * 3), mag = new Float32Array(n); for (let i = 0; i < n; i++) { pos.set([(i * 0.754877) % 1, -((i * 0.56984) % 1), 0], i * 3); mag[i] = ((i * 0.381966) % 1) ** 5; }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('mag', new THREE.BufferAttribute(mag, 1)); const su = { k: { value: 1 }, a: { value: 1 } };
   const stars = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: su, transparent: true, depthWrite: false, vertexShader: 'attribute float mag;varying float m;uniform float k;void main(){m=mag;gl_PointSize=(1.1+mag*2.2)*k;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float m;uniform float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.86,.92,1.),(.16+m*.8)*a*smoothstep(.5,.1,d));}' })); stars.frustumCulled = false; stars.position.z = -5000; scene.add(stars);
+  function shine(g, r) { const e = g.born * g.born * (3 - 2 * g.born); day.intensity = 4.7 * e; haze.intensity = 1.5 * e; day.target.position.copy(g.body.position); day.position.copy(g.body.position).addScaledVector(g.light, r * 2); }
   /** La luce segue il pianeta in primo piano, e all'inizio sorge. Se il computer fatica si spengono le ombre, poi metà degli alberi. */
   function sunrise(g, dt) {
-    const r = g.at.r, e = g.born * g.born * (3 - 2 * g.born); day.intensity = 4.7 * e; haze.intensity = 1.5 * e; day.target.position.copy(g.body.position); day.position.copy(g.body.position).addScaledVector(g.light, r * 2);
+    const r = g.at.r; shine(g, r);
     if (day.castShadow && day.shadow.size !== r) { day.shadow.size = r; const c = day.shadow.camera, w = r * 1.3; c.left = c.bottom = -w; c.right = c.top = w; c.near = r * 0.4; c.far = r * 3.6; c.updateProjectionMatrix(); day.shadow.normalBias = r * 0.004; day.shadow.bias = -0.0006; }
     pace = dt > 0.024 && dt < 0.05 ? pace + 1 : Math.max(0, pace - 0.5); if (pace > 90) { pace = 0; if (day.castShadow) day.castShadow = false; else for (const o of globes) o.model?.thin(); }
   }
@@ -82,6 +83,13 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
     /** Porta una pista davanti, sul suo pianeta; gli altri, e tutti senza nome, girano da soli. */
     look(id) { for (const g of globes) g.goal = g.formula ? (PLACES.formula[id] ? g.formula.pick(id) : null) : g.places[id] ?? null; },
     resize(w, h, k) { cam.right = wide = w; cam.bottom = -h; cam.updateProjectionMatrix(); stars.scale.set(w, h, 1); gl.setPixelRatio(1); gl.setSize(Math.round(w * k), Math.round(h * k), false); su.k.value = k; },
+    /** Un pianeta da solo, piccolo, copiato su un altro foglio quadrato: serve l'angolo in alto dello stesso disegno, che `frame` subito dopo rifà da capo. `turn`: di quanti gradi è girato. */
+    stamp(id, sheet, turn) {
+      const g = globes[PLACES_IDS.indexOf(id)], el = gl.domElement, k = el.width / wide, n = Math.min(sheet.width, el.width, el.height), m = n / k / 2, r = m * 0.9; if (g.model === null && g.tilt) return;
+      for (const o of globes) o.body.visible = o === g; for (const o of globes) o.air.visible = false; stars.visible = false; g.body.position.set(m, -m, 0); g.body.scale.setScalar(r); g.body.rotation.set((g.home[0] - g.tilt) * Math.PI / 180, (turn - g.home[1]) * Math.PI / 180, 0);
+      g.model?.update(t.value, g.light, g.body.position, r, k); shine(g, r); gl.setScissor(0, el.height - n, n, n); gl.setScissorTest(true); gl.render(scene, cam); gl.setScissorTest(false); stars.visible = true;
+      const x = sheet.getContext('2d'); x.clearRect(0, 0, sheet.width, sheet.height); x.drawImage(el, 0, 0, n, n, 0, 0, sheet.width, sheet.height);
+    },
     frame(dt) {
       let lit = null; t.value += dt; su.a.value += (dim - su.a.value) * (1 - Math.exp(-dt * 4)); const a = 1 - Math.exp(-dt * 3.2);
       for (const g of globes) {

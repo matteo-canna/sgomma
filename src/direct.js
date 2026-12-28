@@ -30,6 +30,8 @@ export function directPad(signal, onmessage) {
   const start = () => { misses = 0; again(); }, again = () => { if (globalThis.RTCPeerConnection) open().catch(() => {}); };
   return {
     start,
+    /** Chiude il canale: chi esce dalla partita non deve sembrare ancora lì. */
+    stop() { id++; p?.pc.close(); p = dc = null; heard = -Infinity; },
     signal(m) { if (m.id !== id || !p) return; (m.sdp ? p.remote(m.sdp) : p.ice(m.ice)).catch(() => {}); },
     alive: () => dc?.readyState === 'open' && now() - heard < 900,
     /** Da quanti millisecondi non si sente il gioco per la via diretta. */
