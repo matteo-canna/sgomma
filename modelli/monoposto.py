@@ -35,7 +35,7 @@ for s in (1, -1): fine += [o for z_ in (2.35, 1.75, 1.45) for o in bolt((0.1 * s
 fine += [box(DEEP, (0, 1.24, -0.6), (0.18, 0.16, 0.02), 0.002)]
 hb = merge('scocca_alta', [hb, *fine], 35); job(lb, hb, A, ('pance', 'fondo_', 'halo'))
 hp = give(sculpt('pance_alte', pods, (-0.98, 0.14, -1.85), (0.98, 0.95, 0.72), G_), SIDE); lp = light(hp, 'pance', 4200); fine = []
-for s in (1, -1): fine += [box(DEEP, (0.6 * s, 0.74, 0.48), (0.36, 0.13, 0.01), 0.001), cling(stand(words(Z[6], 'SGOMMA', 0.15, 0.006), (0.85 * s, 0.63, -0.1), (0, 0.17 * -s, -s), (0, 1, 0.0)), pods, 0.009)]
+for s in (1, -1): fine += [box(DEEP, (0.6 * s, 0.74, 0.48), (0.36, 0.13, 0.01), 0.001), cling(stand(words(Z[6], 'FORMULA FOLLE', 0.13, 0.006), (0.85 * s, 0.63, -0.1), (0, 0.17 * -s, -s), (0, 1, 0.0)), pods, 0.009)]
 hp = merge('pance_alte', [hp, *fine], 35); lp['gabbia'] = 0.026; job(lp, hp, A, ('scocca_', 'fondo_'))
 
 def plate(m, pts, y0, y1): n = len(pts); return shape('lastra', [(x_, y_, z_) for y_ in (y0, y1) for x_, z_ in pts], [tuple(range(n))[::-1], tuple(range(n, 2 * n)), *[(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]], m)
@@ -89,7 +89,7 @@ steer = job(merge('volante', V), None, A)
 prof = [(0.315, -0.19), (0.335, -0.22), (0.38, -0.235), (0.44, -0.228), (0.47, -0.2), (0.48, -0.13), (0.482, 0), (0.48, 0.13), (0.47, 0.2), (0.44, 0.228), (0.38, 0.235), (0.335, 0.22), (0.315, 0.19)]
 tyre = lathe(SLICK, prof, 36); tyre.name = 'copertone'; curve = np.array(prof); K = np.linspace(0, len(prof) - 1, 120); hi = [lathe(SLICK, [(float(np.interp(k, range(len(prof)), curve[:, 0])), float(np.interp(k, range(len(prof)), curve[:, 1]))) for k in K], 140)]
 i_ = src.index('def bent('); exec(src[i_:src.index('for s in (1, -1): hi += [bent')].replace('curve[2:4, 0], [0.222, 0.222]', 'curve[2:4, 0], [0.235, 0.228]'))
-for s in (1, -1): hi += [bent(YEL, 'SGOMMA', 0.07, 0.405, k, s) for k in (0.0, PI)] + [ring(YEL, (0.231 * s, 0, 0), 0.452, 0.0055, X90, 90, 5)]
+for s in (1, -1): hi += [bent(YEL, 'FORMULA FOLLE', 0.055, 0.405, k, s) for k in (0.0, PI)] + [ring(YEL, (0.231 * s, 0, 0), 0.452, 0.0055, X90, 90, 5)]
 ht = merge('copertone_alto', hi, 35); tyre['gabbia'] = 0.013; job(tyre, ht, A, ('cerchio',))
 C_ = [lathe(GUN, [(0.32, -0.19), (0.332, -0.214), (0.318, -0.222), (0.3, -0.2), (0.285, -0.1), (0.285, 0.1), (0.3, 0.2), (0.318, 0.222), (0.332, 0.214), (0.32, 0.19)], 34)]
 for s in (1, -1):

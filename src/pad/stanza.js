@@ -5,7 +5,7 @@ export const isCode = (c) => OK.test(c);
 export const cleanCode = (t) => String(t).toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, '').slice(0, 6);
 const HOME = /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)[\d.]+(?::\d+)?$/;
 
-/** Che cosa c'è nel QR: { code } per questa stessa pagina, { code, go } per un Mac sulla rete di casa, null se non è di Sgomma. */
+/** Che cosa c'è nel QR: { code } per questa stessa pagina, { code, go } per un Mac sulla rete di casa, null se non è di Formula Folle. */
 export function readQr(text, here) {
   if (isCode(text)) return { code: text };
   let u; try { u = new URL(text); } catch { return null; }

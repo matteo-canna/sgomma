@@ -6,7 +6,7 @@ import { randomCode } from '../src/net.js';
 const HERE = 'sgomma.esempio.dev';
 test('codice: ogni codice creato dal Mac si può scrivere, anche minuscolo e con spazi', () => { for (let i = 0; i < 500; i++) { const c = randomCode(); assert.ok(isCode(c)); assert.equal(cleanCode(` ${c.slice(0, 3).toLowerCase()} -${c.slice(3)}x`), c); } });
 test('codice: le lettere che si confondono non passano', () => { assert.equal(cleanCode('O0I1ab'), 'AB'); assert.equal(isCode('ABCDE'), false); });
-test('QR: vale solo quello di Sgomma', () => {
+test('QR: vale solo quello di Formula Folle', () => {
   assert.deepEqual(readQr(`https://${HERE}/pad?r=ABC234`, HERE), { code: 'ABC234' });
   assert.deepEqual(readQr('http://192.168.1.20:4747/pad?r=ABC234', HERE), { code: 'ABC234', go: 'http://192.168.1.20:4747/pad?r=ABC234' });
   assert.deepEqual(readQr('ABC234', HERE), { code: 'ABC234' });

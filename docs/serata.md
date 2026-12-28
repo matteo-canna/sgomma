@@ -37,7 +37,7 @@ Scalette e scheda di Gemini, giro 1.0. «Festa di Primavera», «Sfida nella Giu
 
 ---
 
-# Scheda di osservazione — Serata di prova "Sgomma"
+# Scheda di osservazione — Serata di prova "Formula Folle"
 
 **Data:** ____/____/202__ · **Amici presenti:** ____ · **Età:** ____ · **Versione:** ______  
 *(Da compilare guardando gli amici giocare dal divano, senza intervenire se non si bloccano davvero.)*

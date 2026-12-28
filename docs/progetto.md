@@ -1,4 +1,6 @@
-# Sgomma: scelte di progetto (24 dicembre 2026)
+# Formula Folle: scelte di progetto (24 dicembre 2026)
+
+**Il nome:** fino alla 3.0 il gioco si chiamava Sgomma. Il nome vecchio resta solo dove cambiarlo farebbe danni: l'indirizzo del sito (le app Mac installate si aggiornano da lì, e i profili online stanno in quel Worker), il repository, `appId`, la cartella `Application Support/Sgomma` dell'app Mac e le chiavi `sgomma.*` di telefono e Mac.
 
 **Cosa:** gioco di kart multiplayer per Mac, il telefono fa da telecomando tramite QR.
 **Perché:** serate con amici. Partite immediate, caos e rivincite veloci contano più del realismo.

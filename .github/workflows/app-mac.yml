@@ -22,29 +22,29 @@ jobs:
       - run: npm run dist:mac -- --publish never
       - name: Controlla la firma e che ci siano Intel e Apple Silicon
         run: |
-          app=$(find release -maxdepth 2 -name 'Sgomma.app' | head -1)
+          app=$(find release -maxdepth 2 -name 'Formula Folle.app' | head -1)
           codesign --verify --deep --strict "$app"
-          lipo -archs "$app/Contents/MacOS/Sgomma" | grep x86_64 | grep arm64
+          lipo -archs "$app/Contents/MacOS/Formula Folle" | grep x86_64 | grep arm64
           # Dentro ci deve essere il gioco, non un archivio vuoto.
           npx --no-install asar list "$app/Contents/Resources/app.asar" > dentro.txt; for f in /package.json /electron/main.js /server/local.js /shared/room.js /app-web/index.html /node_modules/ws/package.json; do grep -qx "$f" dentro.txt || { echo "Manca $f"; exit 1; }; done
-          cp release/Sgomma-*-mac-universale.dmg Sgomma-mac.dmg
+          cp release/Formula-Folle-*-mac-universale.dmg Formula-Folle-mac.dmg
       - name: Installa e apre l'app come farebbe una persona
         run: |
           sw_vers; uname -m
-          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" Sgomma-mac.dmg
-          vol=$(hdiutil attach -nobrowse Sgomma-mac.dmg | grep -o '/Volumes/.*' | tail -1); ls -la "$vol"
+          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" Formula-Folle-mac.dmg
+          vol=$(hdiutil attach -nobrowse Formula-Folle-mac.dmg | grep -o '/Volumes/.*' | tail -1); ls -la "$vol"
           test -L "$vol/Applications"
-          cp -R "$vol/Sgomma.app" /Applications/; hdiutil detach "$vol"
-          codesign --verify --deep --strict --verbose=2 /Applications/Sgomma.app
-          echo "Giudizio di Gatekeeper (senza account Apple a pagamento il rifiuto e' normale):"; spctl -a -vv /Applications/Sgomma.app || true; xattr -l /Applications/Sgomma.app || true
-          xattr -dr com.apple.quarantine /Applications/Sgomma.app
-          open /Applications/Sgomma.app
+          cp -R "$vol/Formula Folle.app" /Applications/; hdiutil detach "$vol"
+          codesign --verify --deep --strict --verbose=2 "/Applications/Formula Folle.app"
+          echo "Giudizio di Gatekeeper (senza account Apple a pagamento il rifiuto e' normale):"; spctl -a -vv "/Applications/Formula Folle.app" || true; xattr -l "/Applications/Formula Folle.app" || true
+          xattr -dr com.apple.quarantine "/Applications/Formula Folle.app"
+          open "/Applications/Formula Folle.app"
           for i in $(seq 1 40); do curl -sf http://localhost:4747/versione.json && break; sleep 2; done
-          echo; curl -sf http://localhost:4747/ | grep -q '<title>Formula Folle' && pgrep -fl 'Sgomma.app' | head -3
+          echo; curl -sf http://localhost:4747/ | grep -q '<title>Formula Folle' && pgrep -fl 'Formula Folle.app' | head -3
       - uses: actions/upload-artifact@v4
-        with: { name: Sgomma-mac, path: Sgomma-mac.dmg }
+        with: { name: Formula-Folle-mac, path: Formula-Folle-mac.dmg }
       - name: Mette l'app fra le Release
         if: startsWith(github.ref, 'refs/tags/v')
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release create "$GITHUB_REF_NAME" Sgomma-mac.dmg --title "Sgomma ${GITHUB_REF_NAME#v}" --notes "App per Mac Intel e Apple Silicon. La prima volta il Mac la blocca, perché non è firmata con un account Apple: apri Impostazioni di Sistema, Privacy e sicurezza, e scegli Apri comunque. Poi si aggiorna da sola."
+          gh release create "$GITHUB_REF_NAME" Formula-Folle-mac.dmg --title "Formula Folle ${GITHUB_REF_NAME#v}" --notes "App per Mac Intel e Apple Silicon. La prima volta il Mac la blocca, perché non è firmata con un account Apple: apri Impostazioni di Sistema, Privacy e sicurezza, e scegli Apri comunque. Poi si aggiorna da sola."

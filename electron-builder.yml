@@ -1,5 +1,5 @@
 appId: it.sgomma.kart
-productName: Sgomma
+productName: Formula Folle
 directories: { output: release, buildResources: build }
 files: [app-web/**, electron/**, server/local.js, shared/**, package.json, "!node_modules/**/*", "node_modules/ws/**"]
 mac:
@@ -12,5 +12,5 @@ mac:
   hardenedRuntime: false
   extendInfo:
     NSLocalNetworkUsageDescription: Serve a collegare direttamente i telefoni vicini, con meno ritardo nei comandi.
-  artifactName: Sgomma-${version}-mac-universale.${ext}
-dmg: { title: Sgomma }
+  artifactName: Formula-Folle-${version}-mac-universale.${ext}
+dmg: { title: Formula Folle }
