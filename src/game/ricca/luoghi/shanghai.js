@@ -1,6 +1,8 @@
 import { anello, reticolo, loggia, gara, circuito, bianco, acciaio } from './codex-comuni.js';
 
 const ambiente = {
+  curve: [[0.05, 'T1'], [0.1, 'T3'], [0.224, 'T6'], [0.299, 'T7'], [0.365, 'T8'], [0.407, 'T9'], [0.527, 'T12'], [0.569, 'T13'], [0.809, 'T14'], [0.88, 'T16']],
+  ponti: [0.158, 0.465, 0.706],
   nome: 'SHANGHAI', luogo: 'JIADING', livrea: ['#202f43', '#ecebe6', '#a32836'], bandiera: ['#cd2634'],
   seme: 115, alberi: 940, altezza: 16, nuvolosita: 0.88,
   filari: [[-25, -346, -26, -140, 2], [173, -457, 183, -29, 1], [-299, 203, -141, 161, 2]],
