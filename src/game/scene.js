@@ -5,11 +5,12 @@ import { GLUE, MAX_KARTS, SLIDE, SPIN } from './sim.js';
 import { makeLog } from './ricca/bosco.js';
 import { LUME, RIM, hook, makeFinish, std } from './ricca/base.js';
 import { LEVELS, makeStopwatch, pixelRatio } from './quality.js';
-import { dress, dressReady, ghost, spirit, torch, wardrobe } from './ricca/kart.js';
+import { blinkRear, dress, dressReady, ghost, spirit, torch, wardrobe } from './ricca/kart.js';
 import { DARK, VIEW, load, model, piece } from './ricca/modelli.js';
 import { spud as spudProto, bomb as bombProto, crown as crownProto, glueMats, peel as peelProto, rocket as rocketProto, star as starMesh } from './ricca/oggetti.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeEffects } from './ricca/effetti.js';
+import { volt } from './ricca/elettrica.js';
 import { worldSteps, makeSky } from './ricca/mondo.js';
 import { atlasesOf } from './ricca/ricette.js';
 import { makeBall } from './ricca/stadio.js';
@@ -178,7 +179,8 @@ export function makeScene(canvas) {
   // Scatole: tutte in un disegno solo.
   const crateGeo = new RoundedBoxGeometry(1.9, 1.9, 1.9, 2, 0.3), crateMat = new THREE.MeshPhysicalMaterial({ map: boxTex, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#ffb300', emissiveMap: boxTex, emissiveIntensity: 0.35 }); let crates = null; const cratePose = new THREE.Object3D();
   function makeCrates(n) {
-    const o = new THREE.InstancedMesh(crateGeo, crateMat, n); o.castShadow = true; o.customDepthMaterial = DARK.plain; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o;
+    const o = new THREE.InstancedMesh(crateGeo, crateMat, Math.max(1, n)); o.visible = n > 0; // il posto in più serve solo alla prova generale: non si vede
+    o.castShadow = true; o.customDepthMaterial = DARK.plain; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o;
   }
   // Scia: nastri d'aria tesi fra chi sta davanti e chi segue. Un disegno solo per tutti.
   const WISPS = [[-1.75, 0.6], [1.75, 0.6], [-1.35, 1.9], [1.35, 1.9]], TAIL = 3, wakeMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { t: { value: 0 } },
@@ -212,7 +214,7 @@ export function makeScene(canvas) {
   };
   function buildKarts() {
     for (const o of karts) stage.remove(o);
-    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night && !world.W.f1) m.add(headlights()); torch(m); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); stage.add(m); return m; });
+    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night && !world.W.f1) m.add(headlights()); torch(m); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); m.volt = volt(hue(k.char, k.look?.color).color); stage.add(m); return m; });
   }
   /** Il kart trasparente del record: `who` = { char, look }, o null per toglierlo. */
   let phantom = null, phantomFor = 0;
@@ -253,7 +255,7 @@ export function makeScene(canvas) {
   function emote(m, k, i, dt, t) {
     let beside = 0, near = 40; race.karts.forEach((o, j) => { if (j === i || m.spinning) return; const dx = karts[j].position.x - m.position.x, dz = karts[j].position.z - m.position.z, d = dx * dx + dz * dz; if (d < near && d > 1) { const side = Math.sin(m.rotation.y) * dz - Math.cos(m.rotation.y) * dx, ahead = Math.sin(m.rotation.y) * dx + Math.cos(m.rotation.y) * dz; if (ahead > -2.5) { near = d; beside = Math.max(-1, Math.min(1, -side / 3)) * 0.75; } } });
     const won = k.done !== null && race.time > 0, hot = race.spuds?.some((s) => s.holder === i), chased = race.rockets.some((r) => r.target === i);
-    const mood = k.spin > 0 || k.cry > t ? 'botta' : won ? (k.place <= 2 ? 'festa' : 'stanco') : hot || chased || k.dizzy > 0 ? 'paura' : k.boost > 0 || k.tow > 0.5 || k.drift ? 'grinta' : 'calmo';
+    const mood = k.spin > 0 || k.cry > t ? 'botta' : won ? (k.place <= 2 ? 'festa' : 'stanco') : hot || chased || k.dizzy > 0 ? 'paura' : k.boost > 0 || k.elec || k.tow > 0.5 || k.drift ? 'grinta' : 'calmo';
     m.feel(mood, dt, beside); m.head.rotation.y += m.look;
     const happy = won && k.place === 1, shaky = mood === 'paura' ? Math.sin(t * 42) * 0.035 : 0; m.head.rotation.x = mood === 'grinta' ? 0.12 : mood === 'botta' ? -0.25 + Math.sin(t * 19) * 0.2 : happy ? Math.sin(t * 11) * 0.22 : won && k.place === race.karts.length ? 0.3 : 0; m.head.rotation.z += shaky;
     const bounce = happy ? Math.abs(Math.sin(t * 8)) * 0.12 : 0, squash = k.y > 0.5 ? 0.07 : 0; m.head.scale.set(1 - squash * 0.5, 1 + squash + bounce, 1 - squash * 0.5);
@@ -278,6 +280,7 @@ export function makeScene(canvas) {
       m.body.position.y = Math.abs(k.v) > 1 ? Math.sin(t * 38 + i) * (k.off ? 0.09 : 0.018) : Math.sin(t * 24 + i) * 0.012;
       for (const w of m.wheels) { w.spin.rotation.x += (k.v / 0.43) * dt; if (w.front) w.rotation.y = -k.steer * 0.42; }
       m.sw.rotation.z = -k.steer * 1.4; m.head.rotation.y = -k.steer * 0.4;
+      if (m.spread) { m.spread(k.elec ? 1 : 0, dt); blinkRear(m, k.refill > 0 && Math.sin(t * 34) > 0); }
       for (const f of m.flames) { f.visible = k.boost > 0; f.scale.setScalar(0.8 + Math.random() * 0.5); }
       for (const s of m.sparks) { s.visible = k.drift !== 0 && Math.random() > 0.25; s.material.color.set(k.charge > SLIDE.huge ? '#c65cff' : k.charge > SLIDE.big ? '#ff9d1f' : k.charge > SLIDE.small ? '#ffd21f' : '#5fd0ff'); s.scale.setScalar(0.5 + Math.random()); s.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
       m.visible = !(k.safe > 0 && k.spin <= 0 && Math.sin(t * 40) > 0.4);
@@ -343,7 +346,7 @@ export function makeScene(canvas) {
     cam.position.set(at.x - fx * back, (high ? 5.9 : 4.0) + lift - up * back * 0.7 + (race.ball ? 0.9 : 0), at.z - fz * back);
     { const j = shake * 0.35 + (k.off && k.v > 10 ? 0.03 : 0); cam.position.x += (Math.random() - 0.5) * j; cam.position.y += (Math.random() - 0.5) * j; }
     cam.lookAt(at.x + fx * 5, 1.5 + lift + up * 5, at.z + fz * 5); if (!race.track.flat) cam.rotateZ(-cam.bank * 0.45);
-    const fov = (cam.aspect < 1.2 ? 74 : 64) + (k.boost > 0 ? 11 : k.tow * 5); cam.fov += (fov - cam.fov) * (1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix();
+    const fov = (cam.aspect < 1.2 ? 74 : 64) + (k.boost > 0 ? 11 : k.elec ? 12 : k.tow * 5); cam.fov += (fov - cam.fov) * (1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix();
   }
   /** Dove cade sullo schermo il punto `ahead` metri davanti al kart `i`, in frazioni della vista. */
   const aimed = new THREE.Vector3(), spot = (i, y = 0, ahead = 0) => { const o = race.karts[i], q = aimed.set(o.x + Math.sin(o.home ?? o.h) * ahead, (karts[i].low ?? 0) + y, o.z + Math.cos(o.home ?? o.h) * ahead).project(cams[0]); return [(q.x + 1) / 2, (1 - q.y) / 2]; };

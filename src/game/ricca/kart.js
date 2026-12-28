@@ -33,17 +33,19 @@ const chassis = (base) => frames[base] ??= fuse([model(base).parts.Scocca, model
 /** Fari: metà distanza, altezza, avanti, raggio, spessore. Le carrozzerie del garage hanno i loro. */
 const HEAD = { kart: [0.37, 0.57, 1.985, 0.1, 0.06], classico: [0.325, 0.545, 2.05, 0.066, 0.03] };
 /** La monoposto: ruote [mezza carreggiata, avanti, altezza, larghezza, grandezza], testa del pilota, volante, targa, scarico. */
-const MONO = { wheels: [[1.06, 1.95, 0.48, 0.8, 1], [1.03, -1.75, 0.49, 1.12, 1.02]], head: [0.62, 0.02, -0.06], sw: [0.88, 0.36, -0.5], tag: [1.13, -2.95, 0.6], jet: [0.0, 0.64, -2.5] };
+const MONO = { wheels: [[1.06, 1.95, 0.48, 0.8, 1], [1.03, -1.75, 0.49, 1.12, 1.02]], head: [0.62, 0.02, -0.06], sw: [0.88, 0.36, -0.5], tag: [0.86, -2.53, 0.56], jet: [0.0, 0.64, -2.5], flaps: { AlaDavanti: [0.235, 2.84, -0.42, 0.022], AlaDietro: [1.41, -2.965, -0.62] } }; // `flaps`: perno [altezza, avanti] quanto gira l'ala quando si apre e quanto si solleva, per non toccare quella fissa
 /** Fari e fanalini in un solo pezzo, più accesi del bianco: fanno scattare il bagliore. */
 const lamps = (garage, base) => {
-  if (base === 'monoposto') return new THREE.Mesh(lights.mono ??= mergeGeometries([tint(new THREE.BoxGeometry(0.11, 0.13, 0.03).translate(0, 0.47, -2.5), (q, c) => c.setRGB(2.9, 0.08, 0.06)), ...[1, -1].map((s) => tint(new THREE.BoxGeometry(0.014, 0.24, 0.012).translate(0.673 * s, 1.06, -2.994), (q, c) => c.setRGB(2.4, 0.08, 0.06)))]), GLOW);
+  if (base === 'monoposto') return new THREE.Mesh(lights.mono ??= mergeGeometries([tint(new THREE.BoxGeometry(0.11, 0.13, 0.03).translate(0, 0.47, -2.5), (q, c) => c.setRGB(2.9, 0.08, 0.06)), ...[1, -1].map((s) => tint(new THREE.BoxGeometry(0.014, 0.24, 0.012).translate(0.673 * s, 1.09, -3.039), (q, c) => c.setRGB(2.4, 0.08, 0.06)))]), GLOW);
   const key = garage ? 'garage' : base, at = garage ? null : HEAD[base]; if (!lights[key]) {
     const list = []; for (const s of [1, -1]) { list.push(tint(new THREE.BoxGeometry(0.3, 0.11, 0.05).translate(0.78 * s, 0.58, -1.965), (q, c) => c.setRGB(2.6, 0.09, 0.07))); if (at) list.push(tint(new THREE.SphereGeometry(1, 14, 10).scale(at[3], at[3], at[4]).translate(at[0] * s, at[1], at[2]), (q, c) => c.setRGB(1.9, 1.75, 1.35))); }
     lights[key] = mergeGeometries(list);
   }
   return new THREE.Mesh(lights[key], GLOW);
 };
-const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
+const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true }), DIM = new THREE.MeshBasicMaterial({ vertexColors: true, color: '#241012' });
+/** Il fanalino delle monoposto lampeggia mentre la batteria si ricarica, come sulle vere. */
+export const blinkRear = (k, off) => { if (k.jet) k.glow.material = off ? DIM : GLOW; };
 
 const plates = new Map();
 function plate(n) {
@@ -128,8 +130,11 @@ export function dress(k, id, look = {}) {
   const c = hue(id, look.color), mono = base === 'monoposto', team = mono ? teamOf(look.color) : null, metal = mono ? painted9(team) : painted(c.color, false, base), { parts, plain: fur } = driver, own = model(base).parts;
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
-  const glow = lamps(garage, base), tag = add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, mono ? MONO.tag[0] : 0.68, mono ? MONO.tag[1] : -1.912, [mono ? 0.25 : 0, Math.PI, 0])); if (mono) tag.scale.setScalar(MONO.tag[2]);
+  const glow = lamps(garage, base), tag = add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, mono ? MONO.tag[0] : 0.68, mono ? MONO.tag[1] : -1.912, [mono ? 0.1 : 0, Math.PI, 0])); if (mono) tag.scale.setScalar(MONO.tag[2]);
   k.body.add(add(piece(garage ? own.Motore : chassis(base), metal, NEAR), true), glow, tag); if (!mono) k.body.add(add(piece(parts.Corpo, fur, NEAR), true)); // nella monoposto il pilota è scolpito con la tuta
+  // Le ali mobili: due pezzi col loro perno, che `spread` apre (1) e chiude (0). Con un modello scaricato prima che ci fossero, restano com'erano.
+  k.flaps = mono ? Object.entries(MONO.flaps).filter(([n]) => own[n]).map(([n, [y, z, turn, lift = 0]]) => { const g = new THREE.Group(); g.position.set(0, y, z); g.add(add(piece(own[n], metal, NEAR, 0, -y, -z), true)); g.turn = turn; g.lift = lift; g.y0 = y; k.body.add(g); return g; }) : [];
+  k.open = 0; k.spread = (to, dt) => { k.open += (to - k.open) * (1 - Math.exp(-dt * (to ? 15 : 11))); for (const g of k.flaps) { g.rotation.x = g.turn * k.open; g.position.y = g.y0 + g.lift * k.open; } };
   if (garage) k.body.add(add(piece(garage, painted(c.color, false, look.body), NEAR), true));
   if (look.sticker) for (const g of [...fender, nose(garage ? look.body : base, garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
   k.sw = new THREE.Group(); k.sw.position.set(0, mono ? MONO.sw[0] : 1.05, mono ? MONO.sw[1] : 0.5); k.sw.rotation.x = mono ? MONO.sw[2] : -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));
@@ -154,6 +159,6 @@ export function dress(k, id, look = {}) {
   k.roll = () => { k.wheels.forEach((w, i) => { w.updateMatrix(); w.spin.updateMatrix(); four.setMatrixAt(i, m.multiplyMatrices(w.matrix, w.spin.matrix)); }); four.instanceMatrix.needsUpdate = true; }; k.roll(); k.add(four);
   // Fiamme a due strati, abbastanza accese da far scattare il bagliore.
   k.jet = mono ? MONO.jet : null; k.flames = [1, -1].flatMap((s) => flameGeo.map((g, i) => { const f = put(g, flameMat[i], 0.5 * s, 0.99, -2.08, [-Math.PI / 2 - 0.2, 0, 0]); f.visible = false; k.body.add(f); return f; }));
-  k.trifles = [k.sw, k.lids, ...k.scarf]; k.specks = [glow, tag]; // dettagli che nei riquadri piccoli si vedono solo da vicino
+  k.trifles = [k.sw, k.lids, ...k.scarf]; k.glow = glow; k.specks = [glow, tag]; // dettagli che nei riquadri piccoli si vedono solo da vicino
   k.rich = true; return k;
 }

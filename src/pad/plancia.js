@@ -1,6 +1,7 @@
 // La plancia del telecomando: quadrante dello sterzo, oggetti che girano, semaforo, scintille.
 // Qui c'è solo ciò che si vede; i comandi stanno in main.js.
 import { ITEMS } from '../art.js';
+import { dash } from '../game/guida.js';
 
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const STAR = '<svg viewBox="0 0 64 64"><path d="M4 32h56" stroke="#fff" stroke-width="4"/></svg>';
@@ -10,10 +11,12 @@ const HATS = {
   crown: '<svg viewBox="0 0 64 56"><path d="M6 50V16l14 12L32 6l12 22 14-12v34z" fill="#ffd21f" stroke="#16181d" stroke-width="5" stroke-linejoin="round"/></svg>',
   spud: '<svg viewBox="0 0 64 60"><path d="M14 34C10 18 24 7 38 10s18 16 14 28-16 16-26 13S16 42 14 34z" fill="#d09a55" stroke="#16181d" stroke-width="5"/><path d="M26 26h1M40 22h1M36 38h1" stroke="#6b4423" stroke-width="7" stroke-linecap="round"/></svg>',
 };
-const GOOD = new Set(['pickup', 'boost', 'land', 'push', 'crown', 'star', 'steal', 'regalo', 'block', 'tow']), BAD = new Set(['hit', 'crownlost', 'starlost', 'robbed', 'blown', 'dispetto']);
+const GOOD = new Set(['pickup', 'boost', 'land', 'push', 'crown', 'star', 'steal', 'regalo', 'block', 'tow', 'verde', 'viola']), BAD = new Set(['hit', 'crownlost', 'starlost', 'robbed', 'blown', 'dispetto']);
 
 export function makeShow(stage, $, say = () => {}) {
   const rim = $('rim'), hub = $('hub'), rail = $('rail'), fill = rail.children[0], knob = rail.children[1], slot = $('item');
+  const volante = $('volante'), leds = [...volante.querySelectorAll('.leds path')]; let marcia = 'N';
+  const cell = $('boost'), ring = cell.querySelector('.ring').lastElementChild; let charge = 1;
   let gas = false, dazed = false, turbo = 0, lastPos = 0, item, rolling = null, hat = '', locked = 0, reach = 0;
   const pace = () => stage.classList.toggle('fast', performance.now() < turbo);
   const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
@@ -29,7 +32,7 @@ export function makeShow(stage, $, say = () => {}) {
   const heart = () => (stage.classList.contains('swap') ? 0.76 : 0.24), show = (k) => { slot.children[1].innerHTML = ITEMS[k]?.svg ?? ''; };
   return {
     steer(s) {
-      rim.style.transform = `rotate(${s * 110}deg)`;
+      if (stage.classList.contains('pure')) volante.style.transform = `rotate(${s * 82}deg)`; else rim.style.transform = `rotate(${s * 110}deg)`;
       reach ||= rail.clientWidth / 2; fill.style.transform = `scaleX(${s})`; knob.style.transform = `translateX(${s * reach}px)`;
       const full = Math.abs(s) > 0.985 ? Math.sign(s) : 0; if (full !== locked) { locked = full; rail.classList.toggle('full', !!full); if (full) navigator.vibrate?.(8); }
     },
@@ -50,15 +53,24 @@ export function makeShow(stage, $, say = () => {}) {
       if (!roll && k !== item) { if (k) say('ready'); item = k; show(k); slot.lastElementChild.textContent = k ? ITEMS[k].name : ''; }
     },
     lights(k) {
-      const box = $('lights'); if (k === 'via') { again(box, 'via'); setTimeout(() => { box.hidden = true; }, 1100); return; }
+      const box = $('lights'); if (k[0] === 'l') { box.hidden = false; box.classList.remove('via'); [...box.children].forEach((l, i) => l.classList.toggle('red', i < Number(k[1]))); return; }
+      if (k === 'via') { again(box, 'via'); setTimeout(() => { box.hidden = true; }, 1100); return; }
       box.hidden = false; box.classList.remove('via'); const lit = 4 - Number(k[1]); [...box.children].forEach((l, i) => l.classList.toggle('red', i < lit));
     },
-    clear() { $('lights').hidden = true; $('bits').replaceChildren(); stage.classList.remove('turbo'); lastPos = 0; },
+    /** Il cruscotto sul volante da corsa: velocità in metri al secondo. */
+    speed(v) { const d = dash(v); $('kmh').textContent = d.kmh; if (d.gear !== marcia) { marcia = d.gear; $('marcia').textContent = marcia; } const n = Math.round(d.rev * leds.length); leds.forEach((l, i) => l.classList.toggle('on', i < n)); },
+    /** Batteria del boost: `v` 0-1, `on` = si sta usando, `back` = si sta ricaricando. */
+    battery(v, on, back) {
+      if (v !== charge) { charge = v; ring.style.strokeDashoffset = 100 - v * 100; cell.querySelector('b').textContent = (v * 5).toFixed(1).replace('.', ','); } cell.classList.toggle('back', !!back && !on); cell.classList.toggle('out', !on && v < 0.05); cell.classList.toggle('full', v >= 1);
+      if (on !== stage.classList.contains('elec')) { stage.classList.toggle('elec', on); if (on) say('elettrico'); }
+    },
+    get charge() { return charge; },
+    clear() { $('lights').hidden = true; stage.classList.remove('elec'); this.battery(1, false, false); this.speed(0); $('bits').replaceChildren(); stage.classList.remove('turbo'); lastPos = 0; },
     react(k) {
       if (k === 'boost' || k === 'push' || k === 'land') { again(stage, 'turbo'); const ms = k === 'land' ? 600 : 1400; turbo = performance.now() + ms; pace(); setTimeout(() => { pace(); if (performance.now() >= turbo) stage.classList.remove('turbo'); }, ms + 20); }
       if (BAD.has(k)) { hub.classList.remove('yay'); again(hub, 'ouch'); burst(PUFF, heart(), 0.5, 7); }
       if (GOOD.has(k)) { hub.classList.remove('ouch'); again(hub, 'yay'); }
-      if (['star', 'crown', 'steal', 'regalo', 'boost'].includes(k)) burst(STAR, heart(), 0.5);
+      if (['star', 'crown', 'steal', 'regalo', 'boost', 'verde', 'viola'].includes(k)) burst(STAR, heart(), 0.5);
       if (k === 'bump') { again(hub, 'knock'); burst(STAR, heart(), 0.5, 4); }
       if (k === 'shrink') again(hub, 'tiny');
       if (k === 'glue') { stage.classList.add('glued'); setTimeout(() => stage.classList.remove('glued'), 1800); }

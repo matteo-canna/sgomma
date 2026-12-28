@@ -47,19 +47,22 @@ def foil(m, span, z0, chord, y0, tilt, camber=0.12, thick=0.1, n=14, sweep=0.0, 
         for a, b in prof: v.append((t * span, y0 - droop * (1 - t * t) + (a * q[1] + b * q[0]) * ch, z0 - sweep * t * t - (a * q[0] - b * q[1]) * ch))
     for i in range(n): f += [(i * c + j, i * c + (j + 1) % c, (i + 1) * c + (j + 1) % c, (i + 1) * c + j) for j in range(c)]
     f += [tuple(range(c)), tuple(n * c + j for j in range(c))[::-1]]; o = shape('profilo', v, f, m); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(o.data); b.free(); return o
-# ali: tre elementi davanti e tre dietro
-F = [foil(CARBON, 1.2, 3.06, 0.3, 0.2, 0.05, 0.05, 0.12, 16, 0.16, 0.0), foil(Z[4], 1.2, 2.84, 0.23, 0.245, 0.3, 0.08, 0.11, 16, 0.12), foil(Z[4], 1.2, 2.66, 0.2, 0.33, 0.52, 0.09, 0.1, 16, 0.08)]
+# ali: tre elementi davanti e tre dietro. Il primo è fermo; gli altri due sono pezzi a parte, che il gioco apre col boost: davanti si abbassano dietro (perno sul bordo d'attacco),
+# dietro si sdraiano (perno sul bordo d'uscita, come le vere). I perni stanno in src/game/ricca/kart.js, `MONO.flaps`.
+F = [foil(CARBON, 1.2, 3.06, 0.3, 0.2, 0.05, 0.05, 0.12, 16, 0.16, 0.0)]
+AV = [foil(Z[4], 1.185, 2.84, 0.23, 0.235, 0.4, 0.08, 0.11, 16, 0.12), foil(Z[4], 1.185, 2.665, 0.21, 0.345, 0.78, 0.09, 0.1, 16, 0.08), box(Z[6], (0, 0.488, 2.46), (2.3, 0.01, 0.016), 0.003, (0.78, 0, 0))]
+DI = [foil(Z[5], 0.645, -2.62, 0.25, 1.13, 0.45, 0.1, 0.1, 10, 0.0, 0.03), foil(Z[5], 0.645, -2.8, 0.22, 1.265, 0.72, 0.1, 0.1, 10, 0.0, 0.02), box(Z[6], (0, 1.4, -2.958), (1.28, 0.012, 0.018), 0.003, (-0.72, 0, 0))]
 for s in (1, -1):
     F += [plate(Z[4], [], 0, 0)] if False else []
-    e = shape('paratia', [(1.2 * s, y_, z_) for y_, z_ in ((0.14, 2.98), (0.14, 2.42), (0.42, 2.36), (0.46, 2.5), (0.3, 2.9))] + [(1.232 * s, y_, z_) for y_, z_ in ((0.14, 2.98), (0.14, 2.42), (0.42, 2.36), (0.46, 2.5), (0.3, 2.9))], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), *[(i, 5 + i, 5 + (i + 1) % 5, (i + 1) % 5) for i in range(5)]], Z[4]); b = bmesh.new(); b.from_mesh(e.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(e.data); b.free(); F.append(e)
-    F += [box(CARBON, (1.19 * s, 0.135, 2.7), (0.13, 0.014, 0.56), 0.004), box(Z[6], (1.234 * s, 0.32, 2.62), (0.006, 0.03, 0.3), 0.001, (0.12, 0, 0)), box(Z[1], (0.1 * s, 0.3, 2.86), (0.022, 0.15, 0.2), 0.008, (-0.2, 0, 0))]
-F += [foil(Z[5], 0.66, -2.36, 0.33, 1.05, 0.14, 0.1, 0.12, 10, 0.02, 0.04), foil(Z[5], 0.66, -2.62, 0.2, 1.13, 0.42, 0.1, 0.1, 10, 0.0, 0.03), foil(Z[5], 0.66, -2.77, 0.16, 1.23, 0.66, 0.1, 0.1, 10, 0.0, 0.02)]
+    e = shape('paratia', [(1.2 * s, y_, z_) for y_, z_ in ((0.14, 2.98), (0.14, 2.42), (0.51, 2.35), (0.56, 2.47), (0.33, 2.9))] + [(1.232 * s, y_, z_) for y_, z_ in ((0.14, 2.98), (0.14, 2.42), (0.51, 2.35), (0.56, 2.47), (0.33, 2.9))], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), *[(i, 5 + i, 5 + (i + 1) % 5, (i + 1) % 5) for i in range(5)]], Z[4]); b = bmesh.new(); b.from_mesh(e.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(e.data); b.free(); F.append(e)
+    F += [box(CARBON, (1.19 * s, 0.135, 2.7), (0.13, 0.014, 0.56), 0.004), box(Z[6], (1.234 * s, 0.36, 2.6), (0.006, 0.03, 0.3), 0.001, (0.3, 0, 0)), box(Z[1], (0.1 * s, 0.3, 2.86), (0.022, 0.15, 0.2), 0.008, (-0.2, 0, 0))]
+F += [foil(Z[5], 0.66, -2.36, 0.33, 1.05, 0.14, 0.1, 0.12, 10, 0.02, 0.04), tube(CARBON, (0, 1.155, -2.47), 0.026, 0.24, (PI / 2, 0, 0), 14, 0.008), box(CARBON, (0, 1.09, -2.47), (0.018, 0.1, 0.2), 0.005), along(POLISH, (0, 1.155, -2.58), (0, 1.175, -2.68), 0.009, 8)]  # attuatore
 pts = ((0.45, -2.4), (0.94, -2.4), (1.13, -2.08), (1.25, -1.4), (1.3, -0.95), (0.9, -0.95)); FN = shape('pinna', [(e_ * 0.011, *p_) for e_ in (-1, 1) for p_ in pts], [tuple(range(6)), tuple(range(6, 12))[::-1], *[(i, 6 + i, 6 + (i + 1) % 6, (i + 1) % 6) for i in range(6)]], Z[3]); b = bmesh.new(); b.from_mesh(FN.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(FN.data); b.free(); F += [FN, box(Z[6], (0, 1.17, -1.86), (0.026, 0.03, 0.42), 0.002, (-0.16, 0, 0))]
 for s in (1, -1):
-    pts = ((0.72, -2.52), (0.72, -2.78), (1.0, -2.98), (1.37, -2.98), (1.37, -2.62), (1.22, -2.32), (0.98, -2.3)); e = shape('paratia', [(0.66 * s, *p_) for p_ in pts] + [(0.685 * s, *p_) for p_ in pts], [tuple(range(7)), tuple(range(7, 14))[::-1], *[(i, 7 + i, 7 + (i + 1) % 7, (i + 1) % 7) for i in range(7)]], Z[5]); b = bmesh.new(); b.from_mesh(e.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(e.data); b.free(); F.append(e)
-    F += [box(CARBON, (0.09 * s, 0.82, -2.44), (0.02, 0.54, 0.13), 0.007, (0.16, 0, 0)), box(Z[6], (0.688 * s, 1.3, -2.8), (0.005, 0.045, 0.32), 0.001), box(ROS_ if False else RED, (0.673 * s, 1.06, -2.985), (0.02, 0.26, 0.012), 0.003)]
+    pts = ((0.72, -2.52), (0.72, -2.78), (1.0, -3.02), (1.46, -3.04), (1.46, -2.66), (1.26, -2.34), (0.98, -2.3)); e = shape('paratia', [(0.66 * s, *p_) for p_ in pts] + [(0.685 * s, *p_) for p_ in pts], [tuple(range(7)), tuple(range(7, 14))[::-1], *[(i, 7 + i, 7 + (i + 1) % 7, (i + 1) % 7) for i in range(7)]], Z[5]); b = bmesh.new(); b.from_mesh(e.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(e.data); b.free(); F.append(e)
+    F += [box(CARBON, (0.09 * s, 0.82, -2.44), (0.02, 0.54, 0.13), 0.007, (0.16, 0, 0)), box(Z[6], (0.688 * s, 1.39, -2.84), (0.005, 0.045, 0.32), 0.001), box(RED, (0.673 * s, 1.09, -3.03), (0.02, 0.26, 0.012), 0.003)]
 F += [box(DEEP, (0, 0.47, -2.47), (0.17, 0.2, 0.05), 0.014)]
-wings = job(merge('ali', F), None, A, ('scocca_',))
+wings = job(merge('ali', F), None, A, ('scocca_', 'mobili_')); front = job(merge('mobili_av', AV), None, A, ('scocca_', 'ali')); rear = job(merge('mobili_di', DI), None, A, ('scocca_', 'ali'))
 # fondo, estrattore, alette davanti alle pance
 R = [plate(CARBON, [(0.3, 1.35), (0.36, 0.95), (0.94, 0.75), (0.98, 0.3), (0.98, -0.95), (0.7, -1.2), (0.62, -1.7), (-0.62, -1.7), (-0.7, -1.2), (-0.98, -0.95), (-0.98, 0.3), (-0.94, 0.75), (-0.36, 0.95), (-0.3, 1.35)], 0.115, 0.145), box(CARBON, (0, 0.24, -2.02), (1.24, 0.016, 0.7), 0.005, (0.3, 0, 0)), box(BLACKP, (0, 0.1, -0.2), (0.3, 0.02, 2.6), 0.005)]
 for s in (1, -1):
@@ -93,7 +96,7 @@ for s in (1, -1):
     C_ += [ring(Z[8], (0.21 * s, 0, 0), 0.304, 0.0075, X90, 34, 5), tube(GUN, (0.13 * s, 0, 0), 0.075, 0.06, X90, 18, 0.01), tube(BLUEH if s > 0 else REDH, (0.17 * s, 0, 0), 0.035, 0.04, X90, 6, 0.004), tube(DEEP, (0.02 * s, 0, 0), 0.285, 0.01, X90, 24, 0)]
     for i in range(10): a = i / 10 * 2 * PI; b_ = a + (0.12 if i % 2 else -0.12); C_.append(along(GUN, (0.14 * s, 0.06 * math.cos(a), 0.06 * math.sin(a)), (0.185 * s, 0.295 * math.cos(b_), 0.295 * math.sin(b_)), 0.0135, 5, 0.012))
 rim = job(merge('cerchio', C_), None, A, ('copertone',))
-for o_, k in ((tyre, 1.5), (rim, 1.0), (lp, 1.15), (lb, 1.1), (floor, 0.62), (steer, 0.7), (ls, 0.5), (wings, 0.95), (halo, 0.8)): o_['peso'] = k
+for o_, k in ((tyre, 1.5), (rim, 1.0), (lp, 1.15), (lb, 1.1), (floor, 0.62), (steer, 0.7), (ls, 0.5), (wings, 0.95), (front, 0.95), (rear, 1.05), (halo, 0.8)): o_['peso'] = k
 say('triangoli', {j[0].name: sum(len(f.vertices) - 2 for f in j[0].data.polygons) for j in JOBS})
 if OPT.get('prova'):
     LIV = {1: '#e0101c', 2: '#e0101c', 3: '#f6f6f6', 4: '#e0101c', 5: '#e0101c', 6: '#ffd21f', 7: '#16181c', 8: '#e0101c', 9: '#16181c'}
@@ -108,4 +111,4 @@ if OPT.get('prova'):
     copy(steer, (0, 0.88, 0.36), (1, 1, 1), (-0.5, 0, 0)); [setattr(o, 'hide_render', True) for o in (ht, rim, steer, tyre)]
     i_ = src.index('    bpy.ops.mesh.primitive_plane_add(size=60)'); body = src[i_:src.index("    sys.exit()", i_)]; body = body.replace("(4.2, 2.3, 6.2), (0, 0.55, 0.1)", "(4.6, 2.6, 6.6), (0, 0.5, 0.2)").replace("(-3.2, 2.4, -6.6), (0, 0.62, -0.3)", "(-3.6, 2.7, -7.2), (0, 0.6, -0.3)").replace("(8, 1.5, 0.6), (0, 0.6, 0.1)", "(9.5, 1.6, 0.4), (0, 0.6, 0)"); exec('\n'.join(l[4:] for l in body.split('\n'))); sys.exit()
 triangles(); stamp(A)
-deliver(A, [pack('Scocca', ['scocca_', 'pance', 'ali', 'halo', 'tuta']), pack('Motore', ['fondo_']), pack('Volante', ['volante']), pack('Ruota', ['copertone', 'cerchio'])])
+deliver(A, [pack('Scocca', ['scocca_', 'pance', 'ali', 'halo', 'tuta']), pack('Motore', ['fondo_']), pack('AlaDavanti', ['mobili_av']), pack('AlaDietro', ['mobili_di']), pack('Volante', ['volante']), pack('Ruota', ['copertone', 'cerchio'])])

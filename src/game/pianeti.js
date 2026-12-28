@@ -16,7 +16,7 @@ export function traits(m) {
   const t = trackById(m.id), ramps = t.ramps.length;
   return [`${String(m.km).replace('.', ',')} km`, ['', 'Facile', 'Media', 'Difficile'][m.difficile], ramps > 1 ? `${ramps} rampe` : ramps === 1 && 'Una rampa', t.grip < 0.8 && 'Scivolosa', (t.gravity ?? 1) < 1 && 'Poca gravità', t.cuts?.length && 'Scorciatoia', t.bridges && 'Ponte'].filter(Boolean);
 }
-export const danger = (m) => { const { mover } = trackById(m.id); return mover ? `Attenti a ${MOVER_NAMES[mover]}` : 'Nessun ostacolo: solo turbo'; };
+export const danger = (m) => { const { mover, pure } = trackById(m.id); return pure ? 'Sola guida: tre settori e il boost' : mover ? `Attenti a ${MOVER_NAMES[mover]}` : 'Nessun ostacolo: solo turbo'; };
 export const howMany = (p, one = 'mappa', more = 'mappe') => `${p.mappe.length} ${p.mappe.length === 1 ? one : more}`;
 /** Il pianeta di una pista. */
 export const homeOf = (id) => PLANETS.find((p) => p.mappe.some((m) => m.id === id));
