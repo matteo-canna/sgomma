@@ -86,8 +86,8 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
     /** Un pianeta da solo, piccolo, copiato su un altro foglio quadrato: serve l'angolo in alto dello stesso disegno, che `frame` subito dopo rifà da capo. `turn`: di quanti gradi è girato. */
     stamp(id, sheet, turn) {
       const g = globes[PLACES_IDS.indexOf(id)], el = gl.domElement, k = el.width / wide, n = Math.min(sheet.width, el.width, el.height), m = n / k / 2, r = m * 0.9; if (g.model === null && g.tilt) return;
-      for (const o of globes) o.body.visible = o === g; for (const o of globes) o.air.visible = false; stars.visible = false; g.body.position.set(m, -m, 0); g.body.scale.setScalar(r); g.body.rotation.set((g.home[0] - g.tilt) * Math.PI / 180, (turn - g.home[1]) * Math.PI / 180, 0);
-      g.model?.update(t.value, g.light, g.body.position, r, k); shine(g, r); gl.setScissor(0, el.height - n, n, n); gl.setScissorTest(true); gl.render(scene, cam); gl.setScissorTest(false); stars.visible = true;
+      const own = g.fit ?? 1; for (const o of globes) { o.body.visible = o === g; o.air.visible = false; if (o.extra) { o.extra.visible = o === g; if (o === g) { o.extra.position.set(m, -m, 0); o.extra.scale.setScalar(r * own * 0.8); } } }  stars.visible = false; g.body.position.set(m, -m, 0); g.body.scale.setScalar(r * own * (g.extra ? 0.8 : 1)); /* con l'anello serve più posto */ g.body.rotation.set((g.home[0] - g.tilt) * Math.PI / 180, (turn - g.home[1]) * Math.PI / 180, 0);
+      if (g.formula) g.formula.update(t.value, g.body.position, r * own * 0.8); else g.model?.update(t.value, g.light, g.body.position, r, k); shine(g, r); gl.setScissor(0, el.height - n, n, n); gl.setScissorTest(true); gl.render(scene, cam); gl.setScissorTest(false); stars.visible = true;
       const x = sheet.getContext('2d'); x.clearRect(0, 0, sheet.width, sheet.height); x.drawImage(el, 0, 0, n, n, 0, 0, sheet.width, sheet.height);
     },
     frame(dt) {
