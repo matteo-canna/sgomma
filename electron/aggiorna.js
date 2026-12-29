@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
 /** Cresce solo quando il gioco richiede un'app nuova da installare a mano. */
-export const SHELL = 2;
+export const SHELL = 3;
 const VERSION = /^\d+\.\d+\.\d+$/, MAX = 40e6;
 const FILE = /^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.(?:html|js|css|json|svg|png|jpg|webp|woff2?|webmanifest)$/;
 
