@@ -156,7 +156,7 @@ export function piano(tipo, vita, left, T, costo = SOSTA) {
   const cambia = costo + Math.min(...Object.keys(GOMME).map((k) => piano(k, 1, left, T, costo).s)); return cambia < resta ? { s: cambia, ora: true } : { s: resta, ora: false };
 }
 /** La ripartenza dai box: secondi di riflessi sotto cui è perfetta, dopo quanti si riparte da soli, quanto costa aver premuto prima, quanto è più corto il cambio gomme di chi deve premere, secondi di boost in regalo. */
-export const SOSTE = { top: 0.3, late: 0.5, presto: 0.35, meno: 0.35, gift: 0.8 };
+export const SOSTE = { top: 0.34, late: 0.55, presto: 0.35, meno: 0.38, gift: 0.8 };
 /** Quanti secondi costa in tutto una sosta. */
 export const SOSTA = 7.5;
 /** La gomma migliore per cominciare `n` giri. */
