@@ -546,7 +546,7 @@ function keepGhost(e, k) {
   if (!ghost) return; const rec = ghost.recs.get(k.slot); if (!rec) return; ghost.recs.set(k.slot, makeRecorder(k)); if (e.dirty || k.auto) return;
   if ((race.quali || e.lap > 1) && !race.gialle.some((g) => g.da <= e.lap && g.a >= e.lap) && !(k.meglio?.t <= e.t)) { const data = rec.pack(); if (data.length >= 400) k.meglio = { t: e.t, data }; } // il primo giro parte da fermi: in classifica non vale
   if (ghost.rivale && e.t < ghost.rivale.t) { note(k, `Battuto il fantasma di ${ghost.rivale.name}!`, 2.4); say('record', k.name, race.time); ghost.rivale = null; scene.setPhantom(ghost.old && { char: charById(ghost.old.char)?.id ?? 'volpe', look: cleanLook(ghost.old.look) }); }
-  if ( (ghost.old && e.t >= ghost.old.t)) return;
+  if (ghost.old && e.t >= ghost.old.t) return;
   const data = rec.pack(); if (data.length < 400) return; const first = !ghost.old; ghost.old = { t: e.t, name: k.name, char: k.char, look: k.look, data }; ghost.trail = makeTrail(data); ls(ghost.key, JSON.stringify(ghost.old)); if (ghost.rivale) return; scene.setPhantom({ char: k.char, look: k.look }); if (!first && !(k.noteUntil > race.time)) note(k, 'Battuto il fantasma!', 2);
 }
 /** Chi corre da solo ha accanto il suo giro migliore su questa pista. */
@@ -896,7 +896,7 @@ const motore = makeMotori(), radio = makeRadio(); let radioAt = 0, voci = 0;
 /** Un messaggio della radio: scritto nel riquadro di chi guida e, fino a quattro persone, letto dal Mac. Con più persone comincia col nome, così si sa per chi è. */
 function trasmetti(m) {
   if (radioWay === 'spenta') return; const k = race.karts[m.slot], people = race.karts.filter((o) => o.human).length; k.radio = { testo: m.testo, che: m.che, until: race.time + RADIO.show, n: ++voci };
-  const tutti = ['sicura', 'sicurabox', 'sicurafine'].includes(m.che); if (people > 4 && m.peso < 8) return; if (tutti && race.radioTutti === m.che) return; if (tutti) race.radioTutti = m.che; // la safety car si annuncia una volta per tutti
+  const tutti = ['sicura', 'sicurabox', 'sicurafine'].includes(m.che); if (people > 4 && !tutti && m.che !== 'vittoria') return; if (tutti && race.radioTutti === m.che) return; if (tutti) race.radioTutti = m.che; // la safety car si annuncia una volta per tutti
   playAt(0.8, 'radio'); if (radioWay === 'voce') setTimeout(() => { if (phase === 'race' || phase === 'replay') di(people > 1 && !tutti ? `${k.name}. ${m.testo}` : m.testo, m.peso, VOLUMES[vol][1]); }, 260);
 }
 /** Roulette, micce, salti e gomme: si ascolta la gara com'è adesso, solo se nel frattempo è andata avanti. */
