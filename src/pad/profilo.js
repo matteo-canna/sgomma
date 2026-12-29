@@ -10,6 +10,7 @@ import { makeSpin } from './giostra.js';
 const KINDS = [['char', 'Pilota'], ['color', 'Colore'], ['body', 'Kart'], ['hat', 'Cappello'], ['sticker', 'Adesivo']];
 const LISTS = { color: COLORS, char: CHARS.map((c) => ({ id: c.id, nome: c.name })), body: [{ id: null, nome: 'Di serie' }, ...GARAGE.body], hat: [{ id: null, nome: 'Niente' }, ...GARAGE.hat], sticker: [{ id: null, nome: 'Niente' }, ...GARAGE.sticker] };
 const picture = (k, id) => (k === 'color' ? `<em class="dab" style="--c:${hue(id).color};--dark:${hue(id).dark}"></em>` : k === 'char' ? FACES[id] : k === 'sticker' && id ? stickerSvg(id) : id || k === 'body' ? `<img src="${img(`${k}-${id ?? 'serie'}`)}" alt="">` : '<em></em>');
+const cue = (k) => { try { document.dispatchEvent(new CustomEvent('ff-cue', { detail: k })); } catch {} };
 /** Da un profilo qualsiasi, anche vuoto, a scelte che esistono. */
 export function tidy({ char, look } = {}) { const c = charById(char) ? char : CHARS[0].id, l = cleanLook(look); return { char: c, look: { ...l, color: l.color ?? c } }; }
 
@@ -49,21 +50,21 @@ export function customize({ name = '', save = null, album = null, rules = () => 
   const turn = (k) => { box.dataset.view = k; for (const b of views.children) b.setAttribute('aria-pressed', b.dataset.k === k); if (k === 'album') { album(); q('#album').scrollTop = 0; } spin.awake(k === 'kart'); };
   seg.replaceChildren(...KINDS.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = label; b.onclick = () => { kind = k; paint(); }; return b; }));
   views.hidden = q('#dice').hidden = !album; for (const b of views.children) b.onclick = () => turn(b.dataset.k);
-  q('#dice').onclick = () => { const any = (l) => l[Math.floor(Math.random() * l.length)], { busy } = rules(); look = { body: any(LISTS.body).id, hat: any(GARAGE.hat).id, sticker: any(GARAGE.sticker).id, color: any(COLORS.filter((c) => !busy.has(c.id))).id }; paint(); spin.face('body'); };
+  q('#dice').onclick = () => { const any = (l) => l[Math.floor(Math.random() * l.length)], { busy } = rules(); look = { body: any(LISTS.body).id, hat: any(GARAGE.hat).id, sticker: any(GARAGE.sticker).id, color: any(COLORS.filter((c) => !busy.has(c.id))).id }; cue('dice'); paint(); spin.face('body'); };
   field.hidden = !save; oops.hidden = true; input.value = name; input.oninput = () => { oops.hidden = true; tag.querySelector('b').textContent = input.value; };
   const uncover = cover(box, undo, ...(album ? [document.getElementById('cima')] : []));
   const draft = () => JSON.stringify([char, cleanLook(look)]), first = draft(), dirty = () => draft() !== first;
-  box.classList.toggle('tab', !!album); box.hidden = false; undo.hidden = q('.foot .slab').hidden = !!album;
+  box.classList.toggle('tab', !!album); box.hidden = false; cue('open'); undo.hidden = q('.foot .slab').hidden = !!album;
   return new Promise((done) => {
     const end = (v) => { open = null; spin.awake(false); box.hidden = undo.hidden = true; uncover(); done(v); };
     open = {
       shut: () => end(null),
-      paint, pick: (k, id) => { if (k === 'char') char = id; else look = { ...look, [k]: id }; paint(); spin.face(k); },
+      paint, pick: (k, id) => { if (k === 'char') { char = id; cue(`horn-${id}`); } else { look = { ...look, [k]: id }; cue(k === 'color' ? 'color' : k === 'body' ? 'kart' : 'part'); } paint(); spin.face(k); },
       leave: () => { const made = dirty() && { char, look: cleanLook(look), name }; end(made && !save ? made : null); if (made && save) save(made).catch((e) => console.warn('Profilo non salvato:', e.message)); },
     };
     ok.disabled = false; ok.onclick = async () => {
-      const mine = open, made = { char, look: cleanLook(look) }; if (!save) return end(made); const n = input.value.trim(); if (!n) { oops.textContent = 'Scrivi il tuo nome.'; oops.hidden = false; return; }
-      ok.disabled = true; try { await save({ ...made, name: n }); if (open === mine) end({ ...made, name: n }); } catch (e) { oops.textContent = e.message; oops.hidden = false; q('.picks').scrollTop = 0; } ok.disabled = false;
+      const mine = open, made = { char, look: cleanLook(look) }; if (!save) return end(made); const n = input.value.trim(); if (!n) { cue('error'); oops.textContent = 'Scrivi il tuo nome.'; oops.hidden = false; return; }
+      ok.disabled = true; try { await save({ ...made, name: n }); if (open === mine) end({ ...made, name: n }); } catch (e) { cue('error'); oops.textContent = e.message; oops.hidden = false; q('.picks').scrollTop = 0; } ok.disabled = false;
     };
     q('.foot .slab').onclick = undo.onclick = () => end(null);
     turn('kart'); paint();

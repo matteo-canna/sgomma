@@ -71,14 +71,20 @@ function open(kind, label, html) {
   return { box, $: (q) => box.querySelector(q), close() { view?.removeEventListener('resize', fit); view?.removeEventListener('scroll', fit); for (const x of under) x.inert = false; box.close(); box.remove(); } };
 }
 /** La riga sotto i campi: `bad` = è un errore. */
-function tell(note, text, bad = true) { note.textContent = text; note.classList.toggle('bad', bad && !!text); }
+const cue = (k) => { try { document.dispatchEvent(new CustomEvent('ff-cue', { detail: k })); } catch {} };
+function tell(note, text, bad = true) { note.textContent = text; note.classList.toggle('bad', bad && !!text); if (bad && text) cue('error'); }
 const PIN = (id) => `<div class="pin"><input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" enterkeyhint="go" aria-describedby="accNote"><span aria-hidden="true">${'<i></i>'.repeat(6)}</span></div>`;
 /** Sei caselle sopra un campo vero: le ultime due servono solo a chi vuole un PIN più lungo. */
 function pinField(box) {
-  const input = box.querySelector('.pin input'), cells = [...box.querySelectorAll('.pin i')];
-  const draw = () => { const v = input.value = input.value.replace(/\D/g, '').slice(0, 6); cells.forEach((c, i) => { c.textContent = i < v.length ? (input.type === 'text' ? v[i] : '●') : ''; c.classList.toggle('at', document.activeElement === input && i === Math.min(v.length, 5)); c.classList.toggle('more', i > 3 && v.length <= 4); }); };
+  const input = box.querySelector('.pin input'), cells = [...box.querySelectorAll('.pin i')]; let prev = 0;
+  const draw = (e) => {
+    const v = input.value = input.value.replace(/\D/g, '').slice(0, 6);
+    if (e?.type === 'input') { if (v.length > prev) cue(`digit${Math.min(5, v.length - 1)}`); else if (v.length < prev) cue('backspace'); }
+    prev = v.length;
+    cells.forEach((c, i) => { c.textContent = i < v.length ? (input.type === 'text' ? v[i] : '●') : ''; c.classList.toggle('at', document.activeElement === input && i === Math.min(v.length, 5)); c.classList.toggle('more', i > 3 && v.length <= 4); });
+  };
   for (const e of ['input', 'focus', 'blur']) input.addEventListener(e, draw); draw();
-  return { input, ok: () => /^(?:\d{4}|\d{6})$/.test(input.value), clear() { input.value = ''; draw(); }, show(on) { input.type = on ? 'text' : 'password'; draw(); } };
+  return { input, ok: () => /^(?:\d{4}|\d{6})$/.test(input.value), clear() { input.value = ''; prev = 0; draw(); }, show(on) { input.type = on ? 'text' : 'password'; draw(); } };
 }
 const paint = (el, char, color) => { const c = hue(char, color); el.style.setProperty('--c', c.color); el.style.setProperty('--dark', c.dark); };
 
@@ -110,6 +116,7 @@ const alike = (n) => n.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().re
 function welcome({ name, char, look }) {
   return new Promise((done) => {
     const w = open('page', 'Registrazione completata', '<div class="stage"><span class="face"></span></div><div class="fields"><h2></h2><p>La registrazione è completata. Per entrare usa Accedi, con il tuo nome e il tuo PIN.</p></div><div class="foot"><button type="button" class="go" autofocus>Torna all\'inizio</button></div>');
+    cue('login');
     paint(w.box, char, look.color); w.$('.face').innerHTML = FACES[char]; w.$('h2').textContent = `Fatto, ${name}!`; w.box.oncancel = (e) => { e.preventDefault(); w.$('.go').click(); }; w.$('.go').onclick = () => { w.close(); done(true); };
   });
 }

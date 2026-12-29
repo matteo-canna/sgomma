@@ -33,7 +33,7 @@ import { makeInvio, openClassifica, sfide } from './classifica.js';
 import { GIRI } from '../game/weekend.js';
 import { wave } from './sventola.js';
 import { makeShow } from './plancia.js';
-import { makeVoice } from './voce.js';
+import { makeVoice, uiCue } from './voce.js';
 import { pose } from './posa.js';
 import { FEEL, feel, makeLead, makeTilt } from './steer.js';
 import { mountTitle } from '../titolo.js';
@@ -182,7 +182,7 @@ const album = loadAlbum(store(KEEP_AS)); let found = [];
 function collect() {
   if (!st?.sum) { if (st?.phase !== 'end') found = []; return; }
   const fresh = addToAlbum(album, st.sum); if (!fresh) return;
-  store(KEEP_AS, JSON.stringify(album)); found = fresh; if (fresh.length) buzz([40, 40, 40, 40, 160]);
+  store(KEEP_AS, JSON.stringify(album)); found = fresh; if (fresh.length) { voice.play('crown'); buzz([40, 40, 40, 40, 160]); }
 }
 /** Il mio posto nel Campionato, con i titoli già vinti. */
 function paintSeason() {
@@ -214,10 +214,13 @@ $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
 for (const [id, key, slot] of [['assist', 'steer', 'sgomma.guida'], ['lineOn', 'line', 'sgomma.linea'], ['brakeOn', 'brake', 'sgomma.freno']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
 wave(); const voice = makeVoice(store('sgomma.voce') !== '0'); addEventListener('pointerdown', () => voice.wake(), { passive: true });
-// Ogni pulsante fa almeno un clic, se toccandolo non è già partito un suono suo. I due tasti di guida pensano da sé.
+// Suoni UI intelligenti: conferma, annulla, switch ON/OFF, errore su tasti disabilitati, logo turbo e feedback personalizzati.
+document.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:disabled'); if (b) { voice.wake(); voice.play('error'); } }, true);
 let pressedAt = 0; document.addEventListener('click', () => { pressedAt = performance.now(); }, true);
-document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b !== $('item') && b !== $('horn') && voice.since < pressedAt) voice.play('tap'); });
-$('voice').onclick = () => { voice.on = !voice.on; store('sgomma.voce', voice.on ? '1' : '0'); voice.wake(); setTimeout(() => voice.play('ready'), 60); buzz(15); again(); };
+document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && b !== $('item') && b !== $('horn') && b !== $('boost') && voice.since < pressedAt) voice.play(uiCue(b)); });
+document.addEventListener('ff-rev', () => { voice.wake(); voice.play('logo'); });
+document.addEventListener('ff-cue', (e) => { voice.wake(); voice.play(e.detail); });
+$('voice').onclick = () => { voice.on = !voice.on; store('sgomma.voce', voice.on ? '1' : '0'); voice.wake(); if (voice.on) setTimeout(() => voice.play('on'), 60); buzz(15); again(); };
 $('retry').onclick = () => location.reload();
 
 // ---- Stato mandato dal gioco
@@ -390,10 +393,10 @@ function paintCtl() {
 }
 for (const b of $('sides').querySelectorAll('button')) b.onclick = () => { hold.swap = b.dataset.k === '1'; store('sgomma.lato', b.dataset.k); buzz(15); layout(); paintCtl(); };
 for (const b of $('steer').querySelectorAll('button')) b.onclick = () => { tilting = b.dataset.k === '1'; felt = false; shown = 0; store('sgomma.tilt', b.dataset.k); if (tilting) askTilt(); buzz(15); paintHint(); paintCtl(); };
-for (const [k, slot] of [['lean', 'sgomma.gradi'], ['turn', 'sgomma.sterzata']]) for (const b of $(k).querySelectorAll('button')) b.onclick = () => { hold[k] = feel(k, hold[k] + Number(b.dataset.d) * FEEL[k].by); store(slot, hold[k]); buzz(10); paintCtl(); };
-function closeTune() { if ($('tune').hidden) return; $('tune').hidden = true; $('options').prepend($('ctl')); }
+for (const [k, slot] of [['lean', 'sgomma.gradi'], ['turn', 'sgomma.sterzata']]) for (const b of $(k).querySelectorAll('button')) b.onclick = () => { hold[k] = feel(k, hold[k] + Number(b.dataset.d) * FEEL[k].by); store(slot, hold[k]); voice.play(b.dataset.d === '1' ? 'stepUp' : 'stepDown'); buzz(10); paintCtl(); };
+function closeTune() { if ($('tune').hidden) return; $('tune').hidden = true; $('options').prepend($('ctl')); voice.play('close'); }
 $('saltaGP').onclick = () => link?.send({t:'skip'});
-$('gear').onclick = () => { release(); push(true); $('tuneBody').append($('ctl')); $('tune').hidden = false; layout(); paintCtl(); };
+$('gear').onclick = () => { release(); push(true); $('tuneBody').append($('ctl')); $('tune').hidden = false; voice.play('open'); layout(); paintCtl(); };
 $('tuned').onclick = () => { closeTune(); tilt = makeTilt(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
@@ -426,7 +429,7 @@ const TAP = 170; let downAt = 0, holding = null;
 const grab = (on) => { clearTimeout(holding); holding = null; if (input.b === on) return; input.b = on; $('item').classList.toggle('slide', on); refresh(); };
 function refresh() {
   const on = new Set(rightTouches.values()), had = (k) => $(k).classList.contains('on');
-  if (on.has('horn') && !had('horn')) { horns++; voice.play('horn'); }
+  if (on.has('horn') && !had('horn')) { horns++; const who = st?.you?.char ?? char; voice.play(who ? `horn-${who}` : 'horn'); }
   if (on.has('item') && !had('item')) { downAt = performance.now(); clearTimeout(holding); $('item').classList.add('on'); if ($('item').classList.contains('ready')) holding = setTimeout(grab, TAP, true); else grab(true); }
   if (on.has('boost') && !had('boost')) { if (display.charge > 0.05) buzz(20); else { voice.play('empty'); buzz([25, 30, 25]); } } input.e = on.has('boost');
   for (const k of BUTTONS) if (had(k) !== on.has(k)) $(k).classList.toggle('on', on.has(k));
@@ -530,11 +533,12 @@ function door(note = HELP, bad = false) {
   $('doorNote').textContent = canShoot || bad || note !== HELP ? note : `${note} Per inquadrarlo usa la fotocamera del telefono.`; $('doorNote').classList.toggle('bad', bad); show('door'); paintRoom();
 }
 function paintRoom() { const v = $('room').value, at = document.activeElement === $('room') ? Math.min(v.length, 5) : -1; [...$('typed').querySelectorAll('i')].forEach((b, i) => { b.textContent = v[i] ?? ''; b.className = i === at ? 'at' : ''; }); }
-$('room').oninput = () => { const v = $('room').value, c = cleanCode(v); if (c !== v) $('room').value = c; if ($('doorNote').classList.contains('bad')) { $('doorNote').classList.remove('bad'); $('doorNote').textContent = HELP; } paintRoom(); if (isCode(c)) enter(c); };
+let prevRoom = '';
+$('room').oninput = () => { const v = $('room').value, c = cleanCode(v); if (c !== v) $('room').value = c; if (c.length > prevRoom.length) voice.play(`digit${Math.min(5, c.length - 1)}`); else if (c.length < prevRoom.length) voice.play('backspace'); prevRoom = c; if ($('doorNote').classList.contains('bad')) { $('doorNote').classList.remove('bad'); $('doorNote').textContent = HELP; } paintRoom(); if (isCode(c)) enter(c); };
 $('room').onfocus = $('room').onblur = paintRoom;
 // Un codice sbagliato resta scritto: si cancella l'ultima lettera, o si ricomincia a scrivere da capo.
 $('room').addEventListener('beforeinput', (e) => { if (e.data && $('doorNote').classList.contains('bad') && $('room').value.length === 6) $('room').value = ''; });
-$('typed').onsubmit = (e) => { e.preventDefault(); const c = $('room').value; if (isCode(c)) enter(c); else { $('doorNote').textContent = 'Il codice ha 6 fra lettere e numeri.'; $('doorNote').classList.add('bad'); } };
+$('typed').onsubmit = (e) => { e.preventDefault(); const c = $('room').value; if (isCode(c)) enter(c); else { voice.play('error'); $('doorNote').textContent = 'Il codice ha 6 fra lettere e numeri.'; $('doorNote').classList.add('bad'); } };
 function stopScan() { unscan?.(); unscan = null; zoomTo = null; $('scan').hidden = true; }
 /** Lo zoom sul QR: con due dita, o con i tasti − e +. */
 let zoomTo = null, zoomed = 1; const fingers = new Map(); let pinch = null;
@@ -547,7 +551,7 @@ for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => { fin
 $('mirino').onclick = () => $('shoot').click();
 $('shoot').onclick = async () => {
   $('scan').hidden = false; $('zoom').hidden = true; fingers.clear(); pinch = null; const p = $('scan').querySelector('p'); p.textContent = 'Inquadra il QR sullo schermo del Mac';
-  try { const cam = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { p.textContent = 'Questo QR non è di Formula Folle'; return false; } buzz(40); $('scan').hidden = true; unscan = zoomTo = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) cam.stop(); else { unscan = cam.stop; zoomTo = cam.zoom; $('zoom').hidden = false; setZoom(1); } }
+  try { const cam = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { voice.play('error'); p.textContent = 'Questo QR non è di Formula Folle'; return false; } buzz(40); $('scan').hidden = true; unscan = zoomTo = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) cam.stop(); else { unscan = cam.stop; zoomTo = cam.zoom; $('zoom').hidden = false; setZoom(1); } }
   catch (e) { door(e?.name === 'NotAllowedError' ? 'La fotocamera è bloccata: consentila nelle impostazioni del browser, o scrivi il codice.' : 'La fotocamera non parte. Scrivi il codice.', true); }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('scan').hidden) stopScan(); });
@@ -623,6 +627,7 @@ function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) 
 /** Profilo e Impostazioni sono due finestre di vetro sopra alla pagina, una per volta: si aprono e si chiudono dalla loro icona, e aprirne una chiude l'altra. */
 function turnTab(k) {
   const was = tab; tab = k; if (was === 'profile') shutDress(); else if (was === 'prefs') { $('prefs').hidden = true; uncover(); tilt = makeTilt(); }
+  if (was && !k) voice.play('close'); else if (k === 'prefs') voice.play('open');
   document.body.toggleAttribute('data-tab', !!k); for (const b of $('cima').children) { const on = b.dataset.k === k, name = b.dataset.k === 'profile' ? 'Profilo' : 'Impostazioni'; b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? `Chiudi ${name}` : name); }
   if (k === 'profile') profile(); else if (k === 'prefs') prefs();
 }
@@ -656,7 +661,7 @@ async function open() {
   entrance = makeEntrance({
     // Chi è tornato indietro dalla home è ancora dentro: Accedi lo riporta lì. Se intanto si registra qualcun altro, esce.
     register: async () => { if (await accounts.openRegister({ customize }) && me) return leave(); begin(); },
-    login: async () => { if (me) return home(); const p = await accounts.openLogin(); if (!p) return; wearProfile(p); home(); },
+    login: async () => { if (me) return home(); const p = await accounts.openLogin(); if (!p) return; voice.play('login'); wearProfile(p); home(); },
     multi: () => (isCode(code) ? enter(code) : door()), // chi viene dal QR non riscrive il codice
     leave,
   });
