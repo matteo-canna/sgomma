@@ -113,7 +113,7 @@ export function makeFormula(gl, { fine, light }) {
   }
   const slots = SPOTS.map(([lat, lon], i) => { const c = spots[i], e = V(Math.cos(lon * R), 0, -Math.sin(lon * R)), g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.makeBasis(e, c, V(0, 0, 0).crossVectors(e, c)); body.add(g); return { g, id: null }; }), fill = (i, id) => { const s = slots[i]; if (s.id === id) return; s.g.clear(); s.id = id; s.g.add(build(id)); level(i, id); };
   FIRST.forEach((id, i) => fill(i, id));
-  // Nuvole basse, piccole e bianche, come sul pianeta Foresta.
+  // Nuvole basse, piccole e bianche, come su Pianeta Terra.
   { const rnd = dice(77), m = new THREE.InstancedMesh(piece('nube'), dress(new THREE.MeshLambertMaterial({ vertexColors: true }), uni, { edge: EDGE }), fine ? 13 : 8); for (let i = 0; i < m.count; i++) { const s = SPOTS[i % 5], p = dir((i % 2 ? 1 : -1) * (30 + rnd() * 26), s[1] + 36 + (rnd() - 0.5) * 60); Y.copy(p); X.set(-p.z, 0, p.x).normalize(); Z.crossVectors(X, Y); const k = 0.026 + rnd() * 0.022; m.setMatrixAt(i, M.makeBasis(X, Y, Z).scale(T.set(k, k * 0.8, k)).setPosition(p.multiplyScalar(1.13 + rnd() * 0.03))); } m.castShadow = true; m.frustumCulled = false; clouds.add(m); body.add(clouds); }
 
   // L'anello: asfalto, cordoli ai bordi, riga tratteggiata, traguardo.

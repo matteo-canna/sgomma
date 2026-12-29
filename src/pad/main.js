@@ -24,7 +24,7 @@ import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, prog
 import { drawCard } from './card.js';
 import { makeSpin } from './giostra.js';
 import { findAccounts, makeEntrance } from './ingresso.js';
-import { customize, leaveDress, refreshDress, tidy } from './profilo.js';
+import { cover, customize, leaveDress, refreshDress, shutDress, tidy } from './profilo.js';
 import { FAMILIES, PLANETS, familyOf, isSoon, planetById } from '../game/pianeti.js';
 import { gommeSeg, makeMatch } from './partita.js';
 import { GIRI } from '../game/weekend.js';
@@ -48,14 +48,14 @@ let char = store('sgomma.char'), entered = false, sheet = null, hostOn = false, 
 if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
-function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'prefs', 'match']) $(s).hidden = s !== id; $('undo').hidden = !BACK[id] || (id === 'door' && !accounts); for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; sky(id); if (id !== 'drive') { release(); closeTune(); } $('cima').hidden = !EVERYWHERE.has(id) || !(accounts ? me : link); $('cima').dataset.at = id; }
+let tab = null, uncover = null; // la finestra aperta dalle icone in alto: 'profile', 'prefs' o nessuna
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'match']) $(s).hidden = s !== id; $('undo').hidden = !BACK[id] || (id === 'door' && !accounts); for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; sky(id); if (id !== 'drive') { release(); closeTune(); } $('cima').hidden = !EVERYWHERE.has(id) || !(accounts ? me : link); if ($('cima').hidden && tab) { leaveDress(); turnTab(null); } }
 /** Le pagine con le due icone in alto a destra: tutte, da quando si sa chi gioca, tranne mentre si guida. */
-const EVERYWHERE = new Set(['home', 'door', 'match', 'wait', 'cups', 'prefs']);
+const EVERYWHERE = new Set(['home', 'door', 'match', 'wait', 'cups']);
 
 /** Il tasto Indietro è uno solo, uguale e nello stesso punto in ogni pagina: qui c'è dove porta. Manca solo nella prima pagina e mentre si guida. */
 const BACK = {
   home: () => { entrance.note(''); show('start0'); }, door: () => home(), join: () => exit(HELP), stop: () => exit(HELP), cups: () => { show('wait'); render(); },
-  prefs: () => { tilt = makeTilt(); if (link && st) { $('prefs').hidden = true; show('wait'); render(); } else if (fromDoor) door(); else home(); },
   match: () => { if (match.near()) match.away(); else if (st.cap && st.step !== 'scelta') goBack(st.step === 'pronti' ? 'pianeti' : 'scelta'); else exit(); },
   // Dalla sala chi comanda torna a che cosa si gioca (o alle piste del GP). Gli altri, e chi è a metà di un GP, escono dalla partita: per rientrare basta il codice.
   wait: () => { if (atStart) { atStart = false; render(); } else if (st?.you && st.cap && (st.phase === 'lobby' || st.phase === 'end') && !(st.cup && !st.cup.done)) { playing = false; goBack('scelta'); } else exit(); },
@@ -72,7 +72,7 @@ function exit(note = accounts ? `Sei uscito dalla partita ${code}.` : HELP) {
 let cosmo = null, scene = '';
 let still = () => null, spots = () => ({}), entitle = () => {}; const globe = (sel) => still(document.querySelector(sel)), wideView = () => innerWidth > innerHeight;
 const horizon = (up) => () => (wideView() ? { x: innerWidth * 0.26, y: innerHeight * (up < -0.2 ? 2.6 : 1.62 - up), r: innerHeight * 0.95 } : { x: innerWidth / 2, y: innerHeight * (1.36 - up), r: innerHeight * 0.6 });
-const SKY = { start0: horizon(0.24), home: horizon(0.24), door: horizon(-0.14), join: horizon(-0.65), wait: horizon(-0.65), cups: horizon(-0.65), prefs: horizon(-0.65), stop: horizon(0.1), attesa: horizon(-0.14), scelta: horizon(-0.14), sala: horizon(-0.14), pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, 
+const SKY = { start0: horizon(0.24), home: horizon(0.24), door: horizon(-0.14), join: horizon(-0.65), wait: horizon(-0.65), cups: horizon(-0.65), stop: horizon(0.1), attesa: horizon(-0.14), scelta: horizon(-0.14), sala: horizon(-0.14), pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, 
   // Da vicino il pianeta è largo quasi quanto lo schermo, e finisce sotto le schede di vetro. Di traverso sta intero, a sinistra.
   pronti: () => { const b = globe('#match .globe'); if (!b?.width) return horizon(0)(); const r = wideView() ? Math.min(b.width, b.height) * 0.46 : Math.min(innerWidth * 0.52, Math.max(innerHeight * 0.16, b.height * 0.86)); return { x: b.left + b.width / 2, y: wideView() ? b.top + b.height / 2 : b.top + r * 1.2, r }; }, };
 /** La schermata che si vede decide dove sta il pianeta. Dalla scelta ai pianeti quello in basso prima si allarga e riempie lo schermo (`via`), poi si torna indietro e si vedono tutti. In gara si spegne; la home ha la stessa vista della prima schermata. */
@@ -80,7 +80,7 @@ function sky(id = scene) {
   const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : match.view().at) : id === 'wait' && $('wait').matches('.sala') ? 'sala' : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
   const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, planetById(st.planets?.top)?.nome ?? 'GP'); const { planet: close, map } = match.view(), planet = key === 'pronti' ? close : key === 'sala' && st?.gp ? st.gp.p : null, tag = planet ? `${key} ${planet}` : key; if (tag === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive', opens = key === 'pianeti' && (sky.at === 'scelta' || sky.at === 'attesa'); sky.at = tag; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: planet ?? PLANETS[0].id, snap: first, time: key === 'pronti' ? 1.4 : 1.15, spin: key === 'pianeti', speed: key === 'pianeti' ? 26 : 4, via: opens ? () => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.hypot(innerWidth, innerHeight) / 2 }) : null, mini: key === 'scelta' ? () => document.querySelector('#match .gp canvas') : null, stars: { start0: 0.7, home: 0.7, pianeti: 0.6, pronti: 0.45, attesa: 0.25, scelta: 0.25, sala: 0.25, door: 0.25 }[key] ?? 0.1 }); if (key === 'pronti') cosmo.look(map);
 }
-setTimeout(() => import('../cosmo.js').then((m) => { ({ still, spots, entitle } = m); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false, rest: () => $('dress')?.hidden === false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
+setTimeout(() => import('../cosmo.js').then((m) => { ({ still, spots, entitle } = m); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false, rest: () => tab === 'prefs' || $('dress')?.hidden === false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 /** Tutto il telefono prende il colore di chi guida, barra di sistema compresa. */
@@ -228,6 +228,7 @@ function paintAids() { $('assist').setAttribute('aria-checked', aid.steer); $('v
 /** Le impostazioni si cambiano anche dalla home, senza una partita aperta. */
 const again = () => { if (link) render(); else { paintAids(); paintCtl(); } };
 function render() {
+  if (tab === 'prefs') { paintAids(); paintCtl(); }
   paintChars(); paintStand(); paintLive(); refreshDress();
   if (!hostOn && st) { $('net').textContent = 'Il gioco sul Mac non risponde. Aspetto…'; $('net').hidden = false; }
   if (!entered) return accounts ? undefined : show('join');
@@ -252,7 +253,6 @@ function render() {
     return;
   }
   if (was !== phase) { if (phase === 'end') fresh(); was = phase; }
-  if (!$('prefs').hidden) { paintAids(); paintCtl(); return; } // sta guardando le impostazioni
   if (phase !== 'lobby' || st.step !== 'pronti' || !st.cap || !st.gp.l.length) atStart = false;
   if (phase === 'lobby' && st.step && st.step !== 'classica' && !atStart) { match.paint(st); if ($('match').hidden) show('match'); else sky('match'); return; }
   match.shut();
@@ -375,7 +375,7 @@ const input = { s: 0, g: false, b: false, e: false };
 
 function layout() {
   const vw = innerWidth, vh = innerHeight;
-  display.resize(); turned = vh > vw; stage.classList.toggle('turned', turned); $('tune').classList.toggle('turned', turned); stage.classList.toggle('swap', hold.swap);
+  display.resize(); turned = vh > vw; stage.classList.toggle('turned', turned); for (const e of [stage, $('tune')]) e.classList.toggle('swap', hold.swap); $('tune').classList.toggle('turned', turned);
   [W, H] = turned ? [vh, vw] : [vw, vh];
   const R = W * 0.52, off = W * 0.48, big = Math.min(H * 0.64, R * 0.58), small = big * 0.33;
   // Sul pianeta Formula i tasti grandi sono due, in diagonale: Boost sotto la punta del pollice, freno e derapata al solito posto.
@@ -567,13 +567,19 @@ setInterval(() => {
 function wearProfile(p) { me = p; const t = tidy(p); char = t.char; look = t.look; $('name').value = p.name; store('sgomma.name', p.name); store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); entrance.greet({ ...p, ...t }); }
 function home() { tint(hue(char, look.color)); show('home'); }
 function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) ? 'Per entrare in questa partita serve un profilo.' : ''); show('start0'); }
+/** Profilo e Impostazioni sono due finestre di vetro sopra alla pagina, una per volta: si aprono e si chiudono dalla loro icona, e aprirne una chiude l'altra. */
+function turnTab(k) {
+  const was = tab; tab = k; if (was === 'profile') shutDress(); else if (was === 'prefs') { $('prefs').hidden = true; uncover(); tilt = makeTilt(); }
+  document.body.toggleAttribute('data-tab', !!k); for (const b of $('cima').children) b.setAttribute('aria-expanded', b.dataset.k === k);
+  if (k === 'profile') profile(); else if (k === 'prefs') prefs();
+}
 /** Le impostazioni del telecomando: sempre le stesse, dalla home o dalla partita. */
-let fromDoor = false;
-function prefs() { fromDoor = !$('door').hidden; $('change').hidden = !!accounts; paintAids(); paintCtl(); show('prefs'); $('options').scrollTop = 0; }
+function prefs() { $('change').hidden = !!accounts; paintAids(); paintCtl(); uncover = cover($('prefs'), $('cima')); $('prefs').hidden = false; $('options').scrollTop = 0; }
 /** Nome, pilota, colore e kart. In partita il Mac li vede subito; se il pilota ce l'ha già un altro, il Mac tiene quello di prima. */
 async function profile() {
   const mine = accounts && me, made = await customize({ name: $('name').value, ...(mine && me), char, look, rules, album: paintAlbum, save: mine ? async (p) => { wearProfile(await accounts.save(p)); if (link) hello(); } : null });
   if (made && !mine) { char = made.char; look = made.look; store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); if (link) hello(); }
+  if (tab === 'profile') turnTab(null);
   if (made && entrance && !entrance.screens.home.hidden) home();
 }
 /** In partita piloti e colori degli altri non si possono prendere; a squadre i colori sì. */
@@ -581,7 +587,7 @@ function rules() {
   const taken = new Set(st?.taken ?? []), busy = new Set(st?.busy ?? []); taken.delete(char); taken.delete(st?.you?.char);
   return { taken, busy, note: TEAMS.has(st?.mode) ? 'A squadre potete avere anche lo stesso colore.' : COLORS.some((c) => busy.has(c.id)) ? 'I colori spenti li ha già un altro.' : '' };
 }
-for (const b of $('cima').children) b.onclick = () => { buzz(10); if (b.dataset.k === 'prefs') prefs(); else profile(); };
+for (const b of $('cima').children) b.onclick = () => { buzz(10); turnTab(tab === b.dataset.k ? null : b.dataset.k); };
 const match = makeMatch({ look: (id) => cosmo?.look(id), sky: () => sky('match'), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);

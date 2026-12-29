@@ -1,7 +1,7 @@
 [
  {
   "id": "foresta",
-  "nome": "Foresta",
+  "nome": "Pianeta Terra",
   "testo": "Il bosco d'autunno: cascate, foglie rosse e un albero gigante.",
   "mappe": [
    { "id": "albero", "km": 3, "difficile": 2, "testo": "Strada larga fra le cascate, fino al grande albero. Lunga il doppio." }

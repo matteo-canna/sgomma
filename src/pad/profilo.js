@@ -26,13 +26,17 @@ function build() {
 export const refreshDress = () => open?.paint();
 /** Parte la gara: la finestra si chiude, e quello che si era scelto non va perso. */
 export const leaveDress = () => open?.leave();
+/** Si chiude dalla sua icona: vale solo quello che si è confermato. */
+export const shutDress = () => open?.shut();
+/** Sotto a una finestra si vede la pagina di prima, ma non si tocca: tutto fermo tranne `keep`. Restituisce la funzione che lo sblocca. */
+export function cover(...keep) { const under = [...document.body.children].filter((x) => !keep.includes(x) && !x.inert); for (const x of under) x.inert = true; return () => { for (const x of under) x.inert = false; }; }
 /**
  * Apre la schermata sopra a tutto. Restituisce { char, look }, o null se si annulla.
  * Con `save` si cambia anche il nome: riceve { char, look, name }; se lancia un errore si resta qui e lo si legge.
- * Con `album`, che lo disegna, ci sono anche l'album e il kart a caso. `rules` dice che cosa è già di un altro: { taken, busy, note }.
+ * Con `album`, che lo disegna, è la finestra dell'icona Profilo: ci sono anche l'album e il kart a caso, e niente Annulla né Indietro, perché si chiude dalla stessa icona. `rules` dice che cosa è già di un altro: { taken, busy, note }.
  */
 export function customize({ name = '', save = null, album = null, rules = () => ({ taken: new Set(), busy: new Set(), note: '' }), ...from } = {}) {
-  if (!box) build(); let { char, look } = tidy(from), kind = 'color', view = 'kart';
+  if (!box) build(); let { char, look } = tidy(from), kind = 'color';
   const q = (s) => box.querySelector(s), views = q('.views'), seg = q('.picks .seg'), tiles = q('.tiles'), tag = q('.tag'), field = q('.rename'), oops = q('.rename + p'), input = field.querySelector('input'), ok = q('.foot .go');
   const paint = () => {
     const c = hue(char, look.color), { taken, busy, note } = rules(); box.style.setProperty('--c', c.color); box.style.setProperty('--dark', c.dark); q('.kart').src = img(`pilota-${char}`);
@@ -42,18 +46,18 @@ export function customize({ name = '', save = null, album = null, rules = () => 
     LISTS[kind].forEach((x, i) => { const b = tiles.children[i]; b.setAttribute('aria-pressed', x.id === now); b.disabled = (kind === 'char' && taken.has(x.id)) || (kind === 'color' && busy.has(x.id)); });
     q('.note').hidden = kind !== 'color' || !note; q('.note').textContent = note; spin.show(char, look);
   };
-  const turn = (k) => { view = k; box.dataset.view = k; for (const b of views.children) b.setAttribute('aria-pressed', b.dataset.k === k); if (k === 'album') { album(); q('#album').scrollTop = 0; } spin.awake(k === 'kart'); };
+  const turn = (k) => { box.dataset.view = k; for (const b of views.children) b.setAttribute('aria-pressed', b.dataset.k === k); if (k === 'album') { album(); q('#album').scrollTop = 0; } spin.awake(k === 'kart'); };
   seg.replaceChildren(...KINDS.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = label; b.onclick = () => { kind = k; paint(); }; return b; }));
   views.hidden = q('#dice').hidden = !album; for (const b of views.children) b.onclick = () => turn(b.dataset.k);
   q('#dice').onclick = () => { const any = (l) => l[Math.floor(Math.random() * l.length)], { busy } = rules(); look = { body: any(LISTS.body).id, hat: any(GARAGE.hat).id, sticker: any(GARAGE.sticker).id, color: any(COLORS.filter((c) => !busy.has(c.id))).id }; paint(); spin.face('body'); };
   field.hidden = !save; oops.hidden = true; input.value = name; input.oninput = () => { oops.hidden = true; tag.querySelector('b').textContent = input.value; };
-  // Dietro si vede la pagina di prima, ma non si tocca.
-  const under = [...document.body.children].filter((x) => x !== box && x !== undo && !x.inert); for (const x of under) x.inert = true;
+  const uncover = cover(box, undo, ...(album ? [document.getElementById('cima')] : []));
   const draft = () => JSON.stringify([char, cleanLook(look)]), first = draft(), dirty = () => draft() !== first;
-  box.hidden = undo.hidden = false;
+  box.classList.toggle('tab', !!album); box.hidden = false; undo.hidden = q('.foot .slab').hidden = !!album;
   return new Promise((done) => {
-    const end = (v) => { open = null; spin.awake(false); box.hidden = undo.hidden = true; for (const x of under) x.inert = false; done(v); };
+    const end = (v) => { open = null; spin.awake(false); box.hidden = undo.hidden = true; uncover(); done(v); };
     open = {
+      shut: () => end(null),
       paint, pick: (k, id) => { if (k === 'char') char = id; else look = { ...look, [k]: id }; paint(); spin.face(k); },
       leave: () => { const made = dirty() && { char, look: cleanLook(look), name }; end(made && !save ? made : null); if (made && save) save(made).catch((e) => console.warn('Profilo non salvato:', e.message)); },
     };
@@ -61,8 +65,7 @@ export function customize({ name = '', save = null, album = null, rules = () => 
       const mine = open, made = { char, look: cleanLook(look) }; if (!save) return end(made); const n = input.value.trim(); if (!n) { oops.textContent = 'Scrivi il tuo nome.'; oops.hidden = false; return; }
       ok.disabled = true; try { await save({ ...made, name: n }); if (open === mine) end({ ...made, name: n }); } catch (e) { oops.textContent = e.message; oops.hidden = false; q('.picks').scrollTop = 0; } ok.disabled = false;
     };
-    // Dall'album si esce; se però ci sono scelte da confermare, prima si torna al kart.
-    q('.foot .slab').onclick = () => end(null); undo.onclick = () => (view === 'album' && (dirty() || (save && input.value.trim() !== name)) ? turn('kart') : end(null));
+    q('.foot .slab').onclick = undo.onclick = () => end(null);
     turn('kart'); paint();
   });
 }

@@ -1,4 +1,4 @@
-// Il Grande albero, prima mappa del pianeta Foresta: lunga il doppio delle altre, modellata in Blender e scaricata a parte.
+// Il Grande albero, prima mappa di Pianeta Terra: lunga il doppio delle altre, modellata in Blender e scaricata a parte.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ const def = trackById('albero'), track = makeTrack(def), rng = (s) => () => { s 
 const crew = (n) => CHARS.slice(0, n).map((c) => ({ char: c.id, name: c.name, human: false }));
 const finish = (t, n, seed) => { const race = makeRace(t, crew(n), { rng: rng(seed) }); while (!race.over && race.time < 330) step(race, []); return race; };
 
-test('albero: sta solo nel pianeta Foresta, senza rampe né ostacoli, e la scheda lo dice', () => {
+test('albero: sta solo su Pianeta Terra, senza rampe né ostacoli, e la scheda lo dice', () => {
   assert.ok(PLANET_TRACKS.includes(def) && !TRACKS.includes(def)); const p = planetById('foresta'), [m] = mapsOf(p);
   assert.deepEqual(allMaps(p), ['albero']); assert.equal(howMany(p), '1 mappa'); assert.equal(m.name, 'Grande albero');
   assert.equal(def.ramps.length + def.movers.length, 0); assert.equal(def.pads.length, 12); assert.equal(danger(m), 'Nessun ostacolo: solo turbo'); assert.deepEqual(traits(m), ['3 km', 'Media']);
