@@ -239,7 +239,7 @@ export function makeScene(canvas) {
   /** Il kart trasparente del record: `who` = { char, look }, o null per toglierlo. */
   let phantom = null, phantomFor = 0;
   function setPhantom(who) { const mine = ++phantomFor; if (phantom) stage.remove(phantom); phantom = null; if (!who) return; dressReady([who]).then(() => { if (mine !== phantomFor) return; phantom = spirit(makeKart(who.char, who.look)); phantom.visible = false; stage.add(phantom); }); }
-  function movePhantom(p) { if (!phantom) return; phantom.visible = !!p && !karts.some((m) => (m.position.x - p.x) ** 2 + (m.position.z - p.z) ** 2 < 4); if (p) { settle(phantom, p.x, p.y, p.z, p.h); for (const w of phantom.wheels) w.spin.rotation.x += 0.4; phantom.roll?.(); } }
+  function movePhantom(p) { if (!phantom) return; phantom.visible = !!p && !karts.some((m) => (m.position.x - p.x) ** 2 + (m.position.z - p.z) ** 2 < 4); if (p) { settle(phantom, p.x, p.y, p.z, p.h); for (const w of phantom.wheels) w.spin.rotation.x += 0.4; if (phantom.ride) { const now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0.001, now - (phantom.quando ?? now))), gira = Math.atan2(Math.sin((phantom.verso ?? p.h) - p.h), Math.cos((phantom.verso ?? p.h) - p.h)) / dt; phantom.quando = now; phantom.verso = p.h; phantom.piega = (phantom.piega ?? 0) + (Math.max(-1, Math.min(1, gira * 1.2)) - (phantom.piega ?? 0)) * Math.min(1, dt * 7); phantom.ride({ v: 42, piega: phantom.piega, done: null }, dt, now); } phantom.roll?.(); } }
   // La linea di guida (una per pista, accesa solo nei riquadri di chi la vuole), la safety car e il podio.
   let guida = null, sicura = null, podio = null;
   function linea(slot) { const k = slot === null ? null : race.karts[slot], vuole = !!k?.aid?.line && race.pure && !k.auto; if (vuole && !guida) stage.add((guida = makeGuida(race.track)).mesh); guida?.segui(vuole ? k : null, !!world.W.night); }
@@ -250,7 +250,7 @@ export function makeScene(canvas) {
   /** Mette in scena il podio: `list` = i primi tre [{ char, look }]; null lo toglie. Le macchine della gara si nascondono: resta quella di chi ha vinto. */
   async function premia(list, nome = '') {
     if (podio) stage.remove(podio.group); podio = null; if (!list?.length) return null; const mine = podio = { group: new THREE.Group(), at: 0, tick: () => [] }; stage.add(mine.group);
-    await dressReady(list); if (podio !== mine) return null; const auto = makeKart(list[0].char, list[0].look); for (const o of [auto.head, auto.busto, auto.tail, ...(auto.scarf ?? [])]) if (o) o.visible = false; for (const o of [auto.bubble, auto.stars, auto.goo, ...auto.flames, ...auto.sparks]) o.visible = false; auto.roll?.();
+    await dressReady(list); if (podio !== mine) return null; const auto = makeKart(list[0].char, list[0].look); for (const o of [auto.head, auto.busto, auto.tail, ...(auto.scarf ?? [])]) if (o) o.visible = false; for (const o of [auto.bubble, auto.stars, auto.goo, ...auto.flames, ...auto.sparks]) o.visible = false; auto.parcheggia?.(); auto.roll?.();
     const g = makePodio(list, { nome, auto }), p = race.track.at(PODIO); g.position.set(p.x, p.y, p.z); g.rotation.y = p.h; mine.group.add(g); mine.at = performance.now(); mine.tick = g.tick; return mine;
   }
   /** Chi è già in pista cambia vestito appena i modelli sono pronti. */
@@ -315,7 +315,7 @@ export function makeScene(canvas) {
       const head = lerpA(k.oh, k.h, alpha); m.head0 = head;
       m.slide = (m.slide ?? 0) + (k.drift * 0.34 - (m.slide ?? 0)) * 0.16;
       // Colpito: una capriola in avanti e un giro su sé stesso, attorno al centro del kart e non alle ruote.
-      const roll = k.spin > 0 ? 1 - k.spin / SPIN : 0, flip = roll * roll * (3 - 2 * roll) * Math.PI * 2, mid = 0.95 * m.scale.x; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, head - m.slide, X, Z), soft = m.lx === undefined ? 1 : 1 - Math.exp(-14 * dt); m.lx = (m.lx ?? 0) + (a - (m.lx ?? 0)) * soft; m.lz = (m.lz ?? 0) + (b - (m.lz ?? 0)) * soft; } m.rotation.set(flip + (m.lx ?? 0), head - m.slide + flip, m.lz ?? 0, 'YXZ'); m.home.copy(m.position); m.shadow.visible = !flip;
+      const roll = k.spin > 0 && !k.caduta ? 1 - k.spin / SPIN : 0, flip = roll * roll * (3 - 2 * roll) * Math.PI * 2, mid = 0.95 * m.scale.x; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, head - m.slide, X, Z), soft = m.lx === undefined ? 1 : 1 - Math.exp(-14 * dt); m.lx = (m.lx ?? 0) + (a - (m.lx ?? 0)) * soft; m.lz = (m.lz ?? 0) + (b - (m.lz ?? 0)) * soft; } m.rotation.set(flip + (m.lx ?? 0), head - m.slide + flip, m.lz ?? 0, 'YXZ'); m.home.copy(m.position); m.shadow.visible = !flip;
       if (flip) { const f = Math.sin(flip) * mid; m.position.x -= Math.sin(m.rotation.y) * f; m.position.z -= Math.cos(m.rotation.y) * f; m.position.y += mid * (1 - Math.cos(flip)) + Math.sin(roll * Math.PI) * 1.5; }
       m.body.rotation.z += (k.steer * 0.1 * Math.min(1, k.v / 20) - (k.nudge ?? 0) * 0.3 - m.body.rotation.z) * 0.2;
       m.body.position.y = Math.abs(k.v) > 1 ? Math.sin(t * 38 + i) * (k.off ? 0.09 : 0.018) : Math.sin(t * 24 + i) * 0.012;
@@ -329,6 +329,7 @@ export function makeScene(canvas) {
         const v = Math.min(1, Math.abs(k.v) / 30); m.shadow.visible = !flip && up < (on('ombra') ? 12 : 7); m.whirl?.(on('ruote') ? Math.abs(k.v) : 0);
         m.wheels.forEach((w, j) => { w.position.y = w.y0 + (k.y > 0.4 ? -0.1 : Math.sin(t * 31 + j * 2.1 + i) * (k.off ? 0.06 : 0.008) * v); });
         m.head.rotation.z = k.steer * 0.13; emote(m, k, i, dt, t); if (m.prop) m.prop.rotation.y = t * (3 + v * 40); m.head.position.y = 1.86 + Math.sin(t * 6 + i) * 0.012 + (k.done !== null && k.place === 1 ? Math.abs(Math.sin(t * 8)) * 0.07 : 0);
+        if (m.ride) { m.body.rotation.set(0, 0, 0); m.ride(k, dt, t, i); }
         m.roll(); if (m.tail) { m.tail.rotation.y = -0.75 + Math.sin(t * (3 + v * 6)) * 0.16 + k.steer * 0.35; m.tail.rotation.x = Math.sin(t * 4.3) * 0.08 - v * 0.12; } m.scarf.forEach((g, j) => { g.rotation.x = 0.95 + v * 0.5 + Math.sin(t * 15 + j * 1.7) * 0.16 * (0.3 + v); g.rotation.z = Math.sin(t * 9 + j) * 0.15; });
       }
     });
@@ -382,17 +383,17 @@ export function makeScene(canvas) {
     // Allo stadio la vista si gira un po' verso il pallone, senza togliere di vista dove si va.
     let want = aim; if (race.ball && race.ended === null) { const p = ball.ball.position, q = Math.atan2(p.x - m.home.x, p.z - m.home.z) - aim, off = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(off) < 1.9) want = aim + Math.max(-0.42, Math.min(0.42, off * 0.45)); }
     cam.yaw = lerpA(cam.yaw, want, 1 - Math.exp(-(race.ball ? 6 : 8) * dt));
-    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : 7.6) + k.v * 0.03 + (race.ball ? 2 : 0);
+    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : m.two ? 6.3 : 7.6) + k.v * 0.03 + (race.ball ? 2 : 0);
     // In salita si guarda verso la cima, in discesa verso il fondo; sulle curve inclinate anche l'orizzonte si piega un po'.
     let up = 0; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, cam.yaw, m.home.x, m.home.z), soft = cam.slope === undefined ? 1 : 1 - Math.exp(-5 * dt); cam.slope = (cam.slope ?? 0) + (-a - (cam.slope ?? 0)) * soft; cam.bank = (cam.bank ?? 0) + (b - (cam.bank ?? 0)) * soft; up = cam.slope; }
     const at = m.home, lift = m.low + m.up * 0.55;
-    cam.position.set(at.x - fx * back, (high ? 5.9 : 4.0) + lift - up * back * 0.7 + (race.ball ? 0.9 : 0), at.z - fz * back);
+    cam.position.set(at.x - fx * back, (high ? 5.9 : m.two ? 3.3 : 4.0) + lift - up * back * 0.7 + (race.ball ? 0.9 : 0), at.z - fz * back);
     // Si guarda un poco dentro la curva che arriva, così la corda si vede prima; la botta è una scossa morbida che si spegne da sola.
     let peek = 0; m.jolt = Math.max(0, (m.jolt ?? 0) - dt * 1.8);
     if (on('sguardo')) { const T = race.track, c = k.done === null ? T.curv[(k.idx + Math.round((16 + Math.abs(k.v) * 0.42) / T.step)) % T.N] : 0, to = Math.max(-1, Math.min(1, c * 70)) * 0.62 + k.steer * 0.2; cam.peek = (cam.peek ?? 0) + (to - (cam.peek ?? 0)) * (1 - Math.exp(-dt * 3)); peek = cam.peek; const j = m.jolt * m.jolt + (k.off && k.v > 10 ? 0.12 : 0) + shake * shake, t = performance.now() / 1000; cam.position.x += (Math.sin(t * 47) + Math.sin(t * 71 + 1)) * 0.055 * j; cam.position.y += (Math.sin(t * 53 + 2) + Math.sin(t * 83)) * 0.045 * j; cam.roll = Math.sin(t * 39 + 4) * 0.012 * j; }
     else { cam.peek = 0; cam.roll = 0; const j = shake * 0.35 + (k.off && k.v > 10 ? 0.03 : 0); cam.position.x += (Math.random() - 0.5) * j; cam.position.y += (Math.random() - 0.5) * j; }
     (cam.userData.pace ??= new THREE.Vector3()).set(Math.sin(k.dir ?? m.head0) * k.v, 0, Math.cos(k.dir ?? m.head0) * k.v);
-    cam.lookAt(at.x + fx * 5 - fz * peek, 1.5 + lift + up * 5, at.z + fz * 5 + fx * peek); if (cam.roll) cam.rotateZ(cam.roll); if (!race.track.flat) cam.rotateZ(-cam.bank * 0.45);
+    cam.lookAt(at.x + fx * 5 - fz * peek, 1.5 + lift + up * 5, at.z + fz * 5 + fx * peek); if (cam.roll) cam.rotateZ(cam.roll); if (m.two) cam.rotateZ(-(m.bike.roll ?? 0) * (k.caduta ? 0.05 : 0.13)); // in piega si piega un poco anche l'orizzonte if (!race.track.flat) cam.rotateZ(-cam.bank * 0.45);
     const fov = (cam.aspect < 1.2 ? 74 : 64) + (k.boost > 0 ? 11 : k.elec ? 12 : k.tow * 5); cam.fov += (fov - cam.fov) * (1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix();
   }
   /** Dove cade sullo schermo il punto `ahead` metri davanti al kart `i`, in frazioni della vista. */
@@ -442,5 +443,5 @@ export function makeScene(canvas) {
     renderer.shadowMap.autoUpdate = true;
     RIM.value.set(0); finish.show(views.length, q / sharp); clock.stop(); // ritratti e garage restano con la loro luce
   }
-  return { premia, podio: (calma) => podio?.tick((performance.now() - podio.at) / 1000, calma) ?? [], setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, weather: weather.now, boom, gust, confetti, clash, splash, setPhantom, movePhantom, cam: (i) => cams[i], renderer, stage, sun };
+  return { premia, podio: (calma) => podio?.tick((performance.now() - podio.at) / 1000, calma) ?? [], setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, weather: weather.now, boom, gust, confetti, clash, splash, cade: (i) => { karts[i].jolt = 1.35; }, setPhantom, movePhantom, cam: (i) => cams[i], renderer, stage, sun };
 }

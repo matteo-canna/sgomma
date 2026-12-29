@@ -10,6 +10,8 @@ const RIBBONS = [
   { x: 0.67, y: 1.32, z: -2.9, w: 0.2, up: 1, kind: 1 }, { x: -0.67, y: 1.32, z: -2.9, w: 0.2, up: 1, kind: 1 },
   { x: 0.98, y: 0.5, z: -2.2, w: 0.1, up: 1, kind: 1 }, { x: -0.98, y: 0.5, z: -2.2, w: 0.1, up: 1, kind: 1 },
 ];
+/** Sulle moto i nastri sono due sottili ai lati del codone, più quello sulla strada, stretto come la gomma. */
+const DUE = [[0, 0.07, -1.0, 0.42], [0.2, 1.52, -1.3, 0.16], [-0.2, 1.52, -1.3, 0.16], [0.3, 0.72, -1.0, 0.07], [-0.3, 0.72, -1.0, 0.07]];
 /** Il colore della scarica: quello della scuderia, ma acceso; chi è bianco, nero o argento l'ha color ghiaccio. */
 export function volt(color) { const c = new THREE.Color(color), o = {}; c.getHSL(o); return o.s < 0.28 || o.l > 0.93 || o.l < 0.05 ? new THREE.Color('#35e4ff') : c.setHSL(o.h, Math.max(0.92, o.s), Math.min(0.62, Math.max(0.5, o.l))); }
 export function makeTrails(max) {
@@ -40,7 +42,7 @@ export function makeTrails(max) {
         const l = past[i], o = karts[i]; if (!l || !o) return; for (const s of l) s.age += dt; while (l.length && l.at(-1).age > LIFE) l.pop();
         if (k.elec && k.v > 3) {
           o.updateMatrixWorld(); const e = o.matrixWorld.elements; side.set(-e[0], -e[1], -e[2]); up.set(e[4], e[5], e[6]);
-          const s = { age: 0, on: Math.min(1, (l[0]?.on ?? 0) + 0.34), at: RIBBONS.map((b) => { p.set(-b.x, b.y, b.z).applyMatrix4(o.matrixWorld); q.copy(b.up ? up : side).multiplyScalar(b.w); return [p.x - q.x, p.y - q.y, p.z - q.z, p.x + q.x, p.y + q.y, p.z + q.z]; }), x: o.position.x, z: o.position.z };
+          const s = { age: 0, on: Math.min(1, (l[0]?.on ?? 0) + 0.34), at: RIBBONS.map((q0, n) => { const b = o.two ? { ...q0, x: DUE[n][0], y: DUE[n][1], z: DUE[n][2], w: DUE[n][3] } : q0; p.set(-b.x, b.y, b.z).applyMatrix4(o.matrixWorld); q.copy(b.up ? up : side).multiplyScalar(b.w); return [p.x - q.x, p.y - q.y, p.z - q.z, p.x + q.x, p.y + q.y, p.z + q.z]; }), x: o.position.x, z: o.position.z };
           const b = l[1] ?? null; // il punto in testa segue la macchina; un altro si ferma ogni poco più di un metro
           if (l.length && b && Math.hypot(s.x - b.x, s.z - b.z) < EVERY) { s.on = l[0].on; l[0] = s; } else { l.unshift(s); if (l.length > PTS) l.pop(); }
         }

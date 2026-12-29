@@ -1,6 +1,6 @@
 # La moto da corsa del pianeta Moto, e il suo pilota in pezzi snodati. Proporzioni di un prototipo vero (interasse 1,42 m, ruote da 17), ingrandite una volta e mezza come tutto il gioco.
 # Le livree non stanno qui: la quarta immagine («livrea») dice la zona di ogni punto (1-9) e il gioco ci mette i colori della squadra (src/contenuti/squadre.json).
-#   python modelli/moto.py -- lato=2048 fili=4        (prova=cartella foto=davanti,fianco: solo le foto)
+#   python modelli/moto.py -- lato=2048 fili=4 livrea=1        (prova=cartella foto=davanti,fianco: solo le foto)
 # Posti fissi, li usa anche src/game/ricca/moto.js: assi delle ruote, perno dello sterzo, perno del forcellone, anche, pedane, manopole.
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'classico.py')).read(); exec(src[:src.index('# ------------------------------------------------------------------ carrozzeria')].replace('1 / 0.0175', '1 / 0.0105'))  # il carbonio ha una trama più fitta
@@ -13,12 +13,15 @@ PELLE = [None] * 10
 for n in (1, 2, 6, 7): m = mat('pelle_%d' % n, '#ffffff', 0.55, paint=1.0, grain=0.5, grain_scale=70); ZONES[m.name] = n; PELLE[n] = m
 PELLE[9] = mat('pelle_9', '#ffffff', 0.55, paint=1.0, grain=0.5, grain_scale=70); ZONES['pelle_9'] = 9
 FUME = mat('fume', '#10151c', 0.05, 0.1); ORO = metal('oro_forcella', '#d9a441', '#b98327', 0.24, 60, 0.05); CATENA = metal('catena_m', '#c7a355', '#8b7238', 0.36, 200, 0.3); RAD = mat('radiatore', '#1a1c20', 0.6, 0.6, grain=1.0, grain_scale=190); CARBDISC = metal('disco_c', '#3b3d42', '#26282c', 0.42, 150); SOLE = mat('suola', '#131417', 0.85, grain=0.6, grain_scale=60); SLIDER = metal('saponetta', '#d8dce2', '#a9aeb8', 0.5, 90, 0.3); REAR_L = mat('luce_dietro', '#ff2a1e', 0.2)
+def destra(o, x0=0.0):
+    """Specchia un pezzo di meccanica. Guardando avanti (+z) la destra è -x: catena a sinistra, scarico, frizione e vaschetta del freno a destra, come sulle vere."""
+    o.data.transform(Matrix.Translation(G(2 * x0, 0, 0)) @ Matrix.Diagonal((-1, 1, 1, 1))); o.data.flip_normals(); o.data.update(); return o
 GR = 0.0075 if not OPT.get('grezzo') else 0.017
 M_ = lambda N, L: (lambda op, a, b=0.0: math_(N, L, op, a, b))
 def pick(M, a, t, b): return M('ADD', M('MULTIPLY', a, M('SUBTRACT', 1.0, t)), M('MULTIPLY', t, b))
-def zoned(name, fn, rough=0.18):
+def zoned(name, fn, rough=0.18, paint=1.0):
     """Una pelle con la zona calcolata dalla posizione: così le strisce passano da un pezzo all'altro senza scalini."""
-    m = mat(name, '#ffffff', rough, paint=1.0); N, L, _ = nodes(m); x, y, z = where(N, L); M = M_(N, L); wire(m, blend_(N, L, '#ffffff', '#f2f2f2', noise_(N, L, 8)), 1.0, rough, 0.25); ZONES[name] = M('DIVIDE', fn(M, M('ABSOLUTE', x), y, z), 10.0); return m
+    m = mat(name, '#ffffff', rough, paint=1.0); N, L, _ = nodes(m); x, y, z = where(N, L); M = M_(N, L); wire(m, blend_(N, L, '#ffffff', '#f2f2f2', noise_(N, L, 8)), paint, rough, 0.25 if paint > 0.5 else 0.0); ZONES[name] = M('DIVIDE', fn(M, M('ABSOLUTE', x), y, z), 10.0); return m
 def stripe(M, v, c, w): return M('LESS_THAN', M('ABSOLUTE', M('SUBTRACT', v, c)), w)
 
 def cling(o, f, lift=0.004):
@@ -103,14 +106,14 @@ for s in (1, -1):
     R += [box(CARBON, (0.2 * s, 0.73, -0.44), (0.016, 0.2, 0.17), 0.012, (0.25, 0, 0), 3), tube(ALU, (0.285 * s, 0.66, -0.5), 0.021, 0.15, X90, 12, 0.004), *[ring(FRAME, ((0.24 + 0.025 * i) * s, 0.66, -0.5), 0.022, 0.0028, X90, 12, 4) for i in range(5)], box(CARBON, (0.215 * s, 0.77, -0.58), (0.01, 0.13, 0.1), 0.02, (0.2, 0, 0), 3), along(ALU, (0.225 * s, 0.655, -0.42), (0.235 * s, 0.645, -0.22), 0.011, 8), tube(ALU, (0.265 * s, 0.645, -0.215), 0.013, 0.07, X90, 10, 0.003), *bolt((0.212 * s, 0.8, -0.4), (0, 0, PI / 2), 0.012), *bolt((0.212 * s, 0.68, -0.4), (0, 0, PI / 2), 0.012)]
 # motore: carter, testate a V, coperchi, frizione a secco
 R += [box(CAST, (0, 0.55, 0.02), (0.36, 0.34, 0.46), 0.05, (0.1, 0, 0), 3), box(CAST, (0, 0.84, 0.22), (0.3, 0.26, 0.22), 0.04, (0.5, 0, 0), 3), box(BLACKP, (0, 0.96, 0.3), (0.31, 0.08, 0.24), 0.02, (0.5, 0, 0), 3), box(CAST, (0, 0.62, 0.36), (0.28, 0.2, 0.24), 0.04, (-0.5, 0, 0), 3), box(CAST, (0, 0.33, 0.0), (0.24, 0.14, 0.4), 0.04, seg=3)]
-R += [*[box(CAST, (0, 0.76 + 0.026 * i, 0.2 + 0.013 * i), (0.32, 0.007, 0.24), 0.002, (0.5, 0, 0)) for i in range(5)], tube(CAST, (0.195, 0.56, -0.04), 0.125, 0.06, X90, 28, 0.014), tube(DEEP, (0.227, 0.56, -0.04), 0.092, 0.006, X90, 26, 0), *[tube(ORO, (0.23, 0.56 + 0.058 * math.cos(a), -0.04 + 0.058 * math.sin(a)), 0.013, 0.012, X90, 10, 0.003) for a in np.arange(6) * PI / 3], ring(ORO, (0.228, 0.56, -0.04), 0.082, 0.006, X90, 28, 6), tube(CAST, (-0.195, 0.52, 0.02), 0.115, 0.05, X90, 26, 0.014), *[bolt((-0.222, 0.52 + 0.095 * math.cos(a), 0.02 + 0.095 * math.sin(a)), (0, 0, PI / 2), 0.009)[0] for a in np.arange(7) * PI / 3.5], stand(words(ALU, 'FF', 0.075, 0.01), (-0.222, 0.52, 0.02), (0, 0, 1), (0, 1, 0)), tube(REDH, (-0.18, 0.7, -0.12), 0.024, 0.05, X90, 14, 0.005)]
+R += [*[box(CAST, (0, 0.76 + 0.026 * i, 0.2 + 0.013 * i), (0.32, 0.007, 0.24), 0.002, (0.5, 0, 0)) for i in range(5)], tube(CAST, (0.195, 0.56, -0.04), 0.125, 0.06, X90, 28, 0.014), tube(DEEP, (0.227, 0.56, -0.04), 0.092, 0.006, X90, 26, 0), *[tube(ORO, (0.23, 0.56 + 0.058 * math.cos(a), -0.04 + 0.058 * math.sin(a)), 0.013, 0.012, X90, 10, 0.003) for a in np.arange(6) * PI / 3], ring(ORO, (0.228, 0.56, -0.04), 0.082, 0.006, X90, 28, 6), tube(CAST, (-0.195, 0.52, 0.02), 0.115, 0.05, X90, 26, 0.014), *[bolt((-0.222, 0.52 + 0.095 * math.cos(a), 0.02 + 0.095 * math.sin(a)), (0, 0, PI / 2), 0.009)[0] for a in np.arange(7) * PI / 3.5], destra(stand(words(ALU, 'FF', 0.075, 0.01), (-0.222, 0.52, 0.02), (0, 0, 1), (0, 1, 0)), -0.222), tube(REDH, (-0.18, 0.7, -0.12), 0.024, 0.05, X90, 14, 0.005)]
 R += [box(RAD, (0, 0.72, 0.565), (0.42, 0.42, 0.045), 0.012, (0.28, 0, 0)), box(ALU, (0, 0.93, 0.5), (0.44, 0.03, 0.06), 0.01, (0.28, 0, 0)), box(ALU, (0, 0.51, 0.63), (0.44, 0.03, 0.06), 0.01, (0.28, 0, 0)), *[box(ALU, (0, 0.55 + 0.05 * i, 0.64 - 0.0144 * i), (0.4, 0.005, 0.004), 0.0, (0.28, 0, 0), 1) for i in range(8)], box(RAD, (0, 0.36, 0.5), (0.3, 0.13, 0.04), 0.01, (0.1, 0, 0)), pipe(BLACKP, [(0.2, 0.93, 0.49), (0.22, 0.86, 0.38), (0.16, 0.78, 0.3)], 0.022, 5, 3), pipe(BLACKP, [(-0.2, 0.5, 0.62), (-0.23, 0.46, 0.5), (-0.17, 0.44, 0.3)], 0.022, 5, 3)]
 # scarichi: due collettori che girano sotto e un silenziatore basso a destra; il terzo e il quarto escono dal codone
 R += [pipe(TITAN, [(0.08, 0.62, 0.47), (0.1, 0.42, 0.52), (0.11, 0.27, 0.34), (0.13, 0.25, 0.0), (0.18, 0.3, -0.28), (0.225, 0.42, -0.46)], 0.034, 7, 4), pipe(TITAN, [(-0.08, 0.62, 0.47), (-0.1, 0.42, 0.52), (-0.08, 0.27, 0.32), (0.02, 0.25, 0.02), (0.14, 0.29, -0.26), (0.2, 0.4, -0.44)], 0.034, 7, 4), along(TITAN, (0.222, 0.41, -0.44), (0.29, 0.61, -0.98), 0.062, 24, 0.07), ring(GUN, (0.225, 0.42, -0.465), 0.063, 0.008, (PI / 2 + 0.35, 0, 0), 24, 6), along(GUN, (0.29, 0.61, -0.98), (0.294, 0.622, -1.012), 0.071, 24, 0.056), along(DEEP, (0.2935, 0.62, -1.008), (0.2945, 0.6235, -1.016), 0.047, 20), box(CARBON, (0.296, 0.545, -0.72), (0.012, 0.11, 0.34), 0.02, (-0.35, -0.12, 0), 3), box(CARBON, (0.24, 0.66, -0.74), (0.012, 0.2, 0.05), 0.006, (0.3, 0, 0.18))]
 for s in (1, -1): R += [along(TITAN, (0.05 * s, 1.27, -0.98), (0.052 * s, 1.36, -1.4), 0.036, 20, 0.04), ring(GUN, (0.052 * s, 1.36, -1.402), 0.038, 0.005, (PI / 2 + 0.2, 0, 0), 20, 6), along(DEEP, (0.052 * s, 1.3595, -1.398), (0.052 * s, 1.361, -1.405), 0.032, 18)]
 # cruscotto, cavi, sensori, ammortizzatore, serbatoio dell'olio
 R += [box(BLACKP, (0, 1.47, 0.79), (0.24, 0.14, 0.03), 0.014, (-0.9, 0, 0), 3), box(mat('schermo', '#0c1a24', 0.06), (0, 1.476, 0.777), (0.2, 0.105, 0.008), 0.004, (-0.9, 0, 0)), *[box(mat('led_%d' % i, h, 0.2), (-0.075 + 0.025 * i, 1.523, 0.742), (0.014, 0.006, 0.008), 0.002, (-0.9, 0, 0)) for i, h in enumerate(('#33e06a', '#33e06a', '#ffd21f', '#ffd21f', '#ff3b30', '#ff3b30', '#3f8bff'))], along(ORO, (0, 0.62, -0.42), (0.02, 0.92, -0.3), 0.032, 16), spring(YEL, (0, 0.62, -0.42), (0.02, 0.92, -0.3), 0.05, 0.011, 7), tube(BLUEH, (0.13, 1.0, -0.36), 0.026, 0.09, (0.3, 0, 0), 14, 0.006), pipe(BRAID, [(-0.17, 1.1, 0.42), (-0.21, 0.95, 0.3), (-0.2, 0.8, 0.1)], 0.009, 5, 2), pipe(REDH, [(0.12, 1.1, 0.4), (0.17, 1.0, 0.32), (0.16, 0.9, 0.24)], 0.007, 5, 2)]
-frame_ = job(merge('telaio_', R), None, A, ('carena_', 'serbatoio', 'codone'))
+frame_ = job(destra(merge('telaio_', R)), None, A, ('carena_', 'serbatoio', 'codone'))
 
 # ------------------------------------------------------------------ avantreno (gira con lo sterzo): canne, piastre, semimanubri, parafango, pinze
 def on(t, x=0.0, off=0.0):  # punto sull'asse della forcella: t=0 perno ruota, t=1 piastra alta
@@ -124,7 +127,7 @@ for s in (1, -1):
 F += [box(ALU, on(0.95), (0.4, 0.035, 0.11), 0.014, (-0.42, 0, 0), 3), box(CAST, on(0.68), (0.4, 0.05, 0.13), 0.016, (-0.42, 0, 0), 3), tube(POLISH, on(0.99), 0.032, 0.03, (-0.42, 0, 0), 6, 0.005), tube(BLACKP, (0.25, 1.41, 0.7), 0.03, 0.07, (0, 0, 0), 16, 0.008), tube(REDH, (0.25, 1.45, 0.7), 0.031, 0.014, (0, 0, 0), 16, 0.004), along(ALU, (-0.13, 1.27, 0.7), (0.13, 1.27, 0.7), 0.018, 14), along(CHROME, on(0.0, -0.2), on(0.0, 0.2), 0.02, 16)]
 def mud(p): q = np.sqrt((p[1] - FRONT[0]) ** 2 + (p[2] - FRONT[1]) ** 2); a = np.arctan2(p[2] - FRONT[1], p[1] - FRONT[0]); w = 0.115 - 0.028 * step(0.2, 1.15, a) - 0.02 * step(-0.6, -1.5, a); r = np.maximum(np.abs(q - 0.5 + 0.35 * p[0] ** 2 / 0.1) - 0.0085, np.abs(p[0]) - w); e = np.maximum(np.maximum(a - 1.12, -1.5 - a), r); f = np.maximum(slab([np.abs(p[0]), p[1], p[2]], (0.122, 0.62, 0.98), (0.011, 0.2, 0.12), 0.01), 0.36 - q); return join(e, np.maximum(f, q - 0.56), 0.02)
 hp = give(sculpt('parafango_alto', mud, (-0.16, 0.4, 0.5), (0.16, 1.0, 1.6), 0.0065 if not OPT.get('grezzo') else 0.012), Z[1]); lp = light(hp, 'parafango', 900); fine = [box(Z[6], (0, 0.951, 1.09), (0.03, 0.004, 0.34), 0.001, (0.05, 0, 0))]; hp = merge('parafango_alto', [hp, *fine], 35); job(lp, hp, A)
-fork = job(merge('forcella_', F), None, A, ('parafango',))
+fork = job(destra(merge('forcella_', F)), None, A, ('parafango',))
 
 # ------------------------------------------------------------------ forcellone, catena, corona, pinza e parafango dietro
 W_ = []
@@ -139,7 +142,7 @@ for q_, a in links: W_.append(box(CATENA, q_, (0.024, 0.024, 0.036), 0.007, (-a,
 W_ += [box(CARBON, (-0.225, 0.745, -0.58), (0.03, 0.012, 0.6), 0.004, (-0.12, 0, 0)), box(RED, (0.13, 0.36, -1.0), (0.05, 0.09, 0.12), 0.018, (0.4, 0, 0), 3), blade(CARBON, (-0.13, 0.3, -0.62), (0.13, 0.3, -0.62), 0.24, 0.24, 0.012, 0.18, 6), box(CARBON, (0.13, 0.4, -0.66), (0.012, 0.22, 0.06), 0.005), box(CARBON, (-0.13, 0.4, -0.66), (0.012, 0.22, 0.06), 0.005)]
 def hug(p): q = np.sqrt((p[1] - REAR[0]) ** 2 + (p[2] - REAR[1]) ** 2); a = np.arctan2(p[2] - REAR[1], p[1] - REAR[0]); return np.maximum(np.maximum(np.abs(q - 0.535 + 0.6 * p[0] ** 2) - 0.0085, np.abs(p[0]) - 0.165 + 0.03 * np.abs(a - 0.6)), np.maximum(a - 1.32, -0.25 - a))
 hh = give(sculpt('para_dietro_alto', hug, (-0.2, 0.5, -1.35), (0.2, 1.08, -0.4), 0.0075 if not OPT.get('grezzo') else 0.014), CARBON); lh = light(hh, 'para_dietro', 420); job(lh, hh, A)
-swing = job(merge('forcellone_', W_), None, A, ('para_dietro',))
+swing = job(destra(merge('forcellone_', W_)), None, A, ('para_dietro',))
 
 # ------------------------------------------------------------------ ruote: slick tonde, fascia di colore, cerchi a cinque razze, dischi in carbonio
 def wheel(name, R_, wide, front):
@@ -160,7 +163,7 @@ def wheel(name, R_, wide, front):
             C_ += [lathe(CARBDISC, [(0.15, 0.108 * s), (0.248, 0.108 * s), (0.25, 0.1 * s), (0.248, 0.092 * s), (0.15, 0.092 * s)], 48), tube(ALU, (0.1 * s, 0, 0), 0.075, 0.02, X90, 24, 0.004), *[along(ALU, (0.1 * s, 0.07 * math.cos(a), 0.07 * math.sin(a)), (0.1 * s, 0.155 * math.cos(a + 0.18), 0.155 * math.sin(a + 0.18)), 0.012, 6) for a in np.arange(8) * PI / 4], *[tube(ORO, (0.1 * s, 0.157 * math.cos(a), 0.157 * math.sin(a)), 0.011, 0.03, X90, 8, 0.002) for a in np.arange(8) * PI / 4 + 0.18]]
     else:
         C_ += [lathe(DISC, [(0.075, 0.118), (0.13, 0.118), (0.132, 0.112), (0.13, 0.106), (0.075, 0.106)], 36), lathe(ORO, [(0.11, -0.208), (0.158, -0.208), (0.162, -0.2145), (0.158, -0.221), (0.11, -0.221)], 40), *[along(ORO, (-0.2145, 0.05 * math.cos(a), 0.05 * math.sin(a)), (-0.2145, 0.115 * math.cos(a), 0.115 * math.sin(a)), 0.011, 6) for a in np.arange(5) * 2 * PI / 5], *[box(ORO, (-0.2145, 0.165 * math.cos(a), 0.165 * math.sin(a)), (0.011, 0.018, 0.012), 0.003, (a, 0, 0)) for a in np.arange(38) * 2 * PI / 38], tube(GUN, (-0.15, 0, 0), 0.055, 0.13, X90, 18, 0.006)]
-    r = job(merge(f'cerchio_{name}', C_), None, A, (f'copertone_{name}',)); return lo, hi, r
+    r = job(merge(f'cerchio_{name}', C_) if front else destra(merge(f'cerchio_{name}', C_)), None, A, (f'copertone_{name}',)); return lo, hi, r
 def lean_(o, k):
     """Meno triangoli ai pezzi di meccanica: quasi tutti stanno dietro alla carena."""
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = k; bpy.ops.object.modifier_apply(modifier='d'); return o
@@ -174,7 +177,7 @@ def bust(p):  # origine alle anche, collo in alto
     q = [np.abs(p[0]), p[1], p[2]]; d = join(ell(p, (0, 0.08, -0.01), (0.19, 0.17, 0.165)), horn(p, (0, 0.14, 0.0), (0, 0.5, 0.01), 0.165, 0.2, (1, 1, 1.25)), 0.09); d = join(d, ell(q, (0.12, 0.5, 0.0), (0.16, 0.13, 0.135)), 0.07); d = join(d, ell(p, (0, 0.54, -0.155), (0.105, 0.2, 0.1)), 0.05)
     d = join(d, horn(p, (0, 0.58, 0.0), (0, 0.69, 0.02), 0.09, 0.082), 0.04); d = cut(d, horn(p, (0, 0.66, 0.02), (0, 0.8, 0.03), 0.066, 0.075), 0.012); d = folds(d, p, 0.2, -0.004, 6); d = seam(d, p[0], 0.006, 0.004) if False else d; return np.where(p[2] < 0.02, seam(d, np.abs(p[0]) - 0.105 + 0.05 * (p[1] - 0.4), 0.005, 0.004), d)
 def bust_z(M, ax, y, z): s = M('GREATER_THAN', M('ADD', y, M('MULTIPLY', ax, 0.55)), 0.5); b = M('LESS_THAN', y, 0.12); c = stripe(M, M('ADD', y, M('MULTIPLY', ax, 0.55)), 0.48, 0.02); w = M('MULTIPLY', M('GREATER_THAN', ax, 0.13), M('LESS_THAN', y, 0.42)); return pick(M, pick(M, pick(M, pick(M, 1.0, w, 9.0), s, 9.0), b, 7.0), c, 6.0)
-def suit(name, fn): m = zoned(name, fn, 0.5); return m
+def suit(name, fn): return zoned(name, fn, 0.56, 0.1)  # pelle: opaca, senza lo strato lucido della carena
 fb = [box(BLACKP, (0, 0.33, 0.196), (0.012, 0.42, 0.006), 0.002), tube(ALU, (0, 0.52, 0.203), 0.009, 0.03, (0.2, 0, 0), 8, 0.002), stand(words(INK, 'FORMULA', 0.062, 0.006), (0, 0.6, -0.262), (-1, 0, 0), (0, 1, 0.12)), stand(words(INK, 'FOLLE', 0.062, 0.006), (0, 0.53, -0.265), (-1, 0, 0), (0, 1, 0.0)), box(ALCAN, (0, 0.045, -0.17), (0.2, 0.09, 0.02), 0.01, (0.1, 0, 0), 3)]
 for s in (1, -1): fb += [orb(CARBON, (0.235 * s, 0.56, 0.0), (0.052, 0.07, 0.075), (0, 0, -0.5 * s), 18, 10), ring(STITCH, (0.262 * s, 0.57, 0.0), 0.05, 0.0025, (0, 0, PI / 2 - 0.5 * s), 28, 4)]
 lb, hb = cloth('busto', bust, (-0.34, -0.12, -0.3), (0.34, 0.75, 0.24), suit('tuta_busto', bust_z), 2300, fb)

@@ -1,0 +1,10 @@
+[
+ { "id": "vulcano", "nome": "Vulcano", "c": ["#d9121a", "#d9121a", "#d9121a", "#f4f4f2", "#17191d", "#f4f4f2", "#17191d", "#e8b23a", "#17191d"] },
+ { "id": "tramonto", "nome": "Tramonto", "c": ["#ff6412", "#16224f", "#16224f", "#ff6412", "#ff6412", "#ffc21a", "#111622", "#ff6412", "#16224f"] },
+ { "id": "laguna", "nome": "Laguna", "c": ["#00a9b8", "#0d1a24", "#00a9b8", "#0d1a24", "#00a9b8", "#e8fbff", "#0d1a24", "#f2f4f5", "#0d1a24"], "hud": "#14c3d3" },
+ { "id": "girasole", "nome": "Girasole", "c": ["#ffcb05", "#1c49cf", "#ffcb05", "#1c49cf", "#1c49cf", "#ffffff", "#15181f", "#ffcb05", "#1c49cf"] },
+ { "id": "temporale", "nome": "Temporale", "c": ["#5a2fd0", "#1a1230", "#5a2fd0", "#c7ccd6", "#1a1230", "#d6ff3a", "#121018", "#c7ccd6", "#1a1230"], "hud": "#8a63ff" },
+ { "id": "menta", "nome": "Menta", "c": ["#4fdca6", "#f5f7f6", "#4fdca6", "#f5f7f6", "#ff3f8e", "#ff3f8e", "#15191a", "#ff3f8e", "#f5f7f6"] },
+ { "id": "ghiacciolo", "nome": "Ghiacciolo", "c": ["#f4f7fb", "#58b7ff", "#f4f7fb", "#e5232e", "#58b7ff", "#e5232e", "#141a24", "#f4f7fb", "#58b7ff"], "hud": "#8ccbff" },
+ { "id": "ramarro", "nome": "Ramarro", "c": ["#8ede00", "#14171a", "#14171a", "#8ede00", "#8ede00", "#8ede00", "#14171a", "#8ede00", "#14171a"] }
+]

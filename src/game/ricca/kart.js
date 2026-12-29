@@ -7,11 +7,13 @@ import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { stickerSvg } from '../../garage.js';
 import { DARK, fuse, lighten, load, model, painted, painted9, piece } from './modelli.js';
 import { hue, teamOf } from '../../colori.js';
+import { mountMoto, number } from './moto.js';
 
 /** Il kart di serie è «classico», che si scarica dal sito; le carrozzerie del garage montano ancora il telaio «kart». Finché classico non è arrivato si corre con quello. */
-const chassisOf = (look) => (teamOf(look?.color) && model('monoposto') ? 'monoposto' : look?.body || !model('classico') ? 'kart' : 'classico'), PATIENCE = 1500;
+const wheels = (look) => { const t = teamOf(look?.color); return t && (t.moto ? 'moto' : 'monoposto'); }; // su che cosa si corre con questa livrea
+const chassisOf = (look) => (wheels(look) && model(wheels(look)) ? wheels(look) : look?.body || !model('classico') ? 'kart' : 'classico'), PATIENCE = 1500;
 /** Gli atlanti che servono a vestire questi kart: { char, look }. */
-export const wardrobe = (karts) => [...new Set(['kart', ...karts.flatMap(({ char, look }) => [char, teamOf(look?.color) ? 'monoposto' : look?.body, look?.hat && 'cappelli'])].filter(Boolean))];
+export const wardrobe = (karts) => [...new Set(['kart', ...karts.flatMap(({ char, look }) => [char, wheels(look) ?? look?.body, look?.hat && 'cappelli'])].filter(Boolean))];
 export const dressReady = (karts) => Promise.all([...wardrobe(karts).map(load), karts.some((k) => !k.look?.body) && !model('classico') && Promise.race([load('classico'), new Promise((r) => setTimeout(r, PATIENCE))])]);
 /** La rana ha gli occhi in cima alla testa: il cappello sta dietro, più piccolo. */
 const FIT = { rana: { y: 0.2, z: -0.2, s: 0.78 }, squalo: { y: 0.1, z: 0.12, s: 0.8 }, unicorno: { y: 0.05, z: -0.05, s: 0.97 } };
@@ -129,17 +131,37 @@ export function ghost(k) {
 }
 
 /** Solo la testa di un pilota, col suo cappello: per chi sta in piedi, sul podio. Vuole il modello già caricato. */
-export function makeHead(id, look = {}) {
+export function makeHead(id, look = {}, play = false) {
   const driver = model(id), g = new THREE.Group(); if (!driver) return null; const add = (o) => { o.castShadow = true; return o; }; g.add(add(piece(driver.parts.Testa, driver.plain, NEAR))); g.lids = lids(id); g.add(g.lids); g.lids.visible = false; // occhi ben aperti, come a riposo
-  const hats = look.hat ? model('cappelli') : null; if (hats) { const felt = painted(hue(id, look.color).color, false, 'cappelli'), worn = new THREE.Group(), fit = FIT[id]; worn.add(add(piece(hats.parts[HATS[look.hat]], felt, NEAR))); if (fit) { worn.position.set(0, fit.y, fit.z); worn.scale.setScalar(fit.s); } g.add(worn); }
+  const hats = look.hat ? model('cappelli') : null; if (hats) { const felt = painted(hue(id, look.color).color, false, 'cappelli'), worn = new THREE.Group(), fit = FIT[id]; worn.add(add(piece(hats.parts[HATS[look.hat]], felt, NEAR))); if (play && look.hat === 'elica') { g.prop = piece(hats.parts.Elica, felt, NEAR, 0, 0.95, 0); worn.add(g.prop); } if (fit) { worn.position.set(0, fit.y, fit.z); worn.scale.setScalar(fit.s); } g.add(worn); }
   return g;
+}
+
+/** Gli occhi: si stringono, si chiudono, si voltano verso chi passa. */
+function faces(k) {
+  k.look = 0; k.mood = 'calmo'; k.feel = (mood, dt, side = 0) => {
+    k.blink -= dt; if (k.blink < -0.13) k.blink = 1.6 + Math.random() * 3.4; const to = k.blink < 0 ? 1.5 : MOODS[mood] ?? 0, f = 1 - Math.exp(-dt * (k.blink < 0 || mood === 'botta' ? 38 : 13)); k.lids.rotation.x += (to - 0.55 - k.lids.rotation.x) * f; k.lids.visible = k.lids.rotation.x > -0.5; k.look += (side - k.look) * (1 - Math.exp(-dt * 7)); k.mood = mood;
+  };
+}
+/** Il numero sul cupolino, steso sulla sua curva. */
+let brow = null;
+function browOf(g) { if (!brow) { const near = new THREE.BufferGeometry(); near.attributes = g.attributes; near.setIndex(new THREE.BufferAttribute(g.index.array.slice(0, g.cut), 1)); brow = new DecalGeometry(new THREE.Mesh(near), new THREE.Vector3(0, 1.4, 1.27), new THREE.Euler(-1.02, 0, 0), new THREE.Vector3(0.2, 0.2, 0.2)); } return brow; }
+/** Veste una moto: il pilota in sella è lo stesso del kart, con la tuta della squadra. I pezzi li muove moto.js. */
+function dressMoto(k, id, look, driver) {
+  const team = teamOf(look.color), own = model('moto').parts; k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
+  k.two = true; k.busto = null; k.flaps = []; k.jet = null; k.sw = new THREE.Group(); k.scarf = []; k.whirl = null; k.open = 0; k.spread = () => {};
+  const { crew, back } = mountMoto(k, team); k.head = makeHead(id, look, true); k.head.position.set(0, 1.86, -0.25); k.lids = k.head.lids; k.prop = k.head.prop ?? null; k.blink = 1 + Math.random() * 3; faces(k); crew.add(k.head); for (const o of k.head.children) o.castShadow = o !== k.lids;
+  k.tail = null; if (driver.parts.Coda) { k.tail = new THREE.Group(); k.tail.rotation.y = -0.75; const o = piece(driver.parts.Coda, driver.plain, NEAR); o.castShadow = true; k.tail.add(o); back.add(k.tail); }
+  const tag = new THREE.Mesh(browOf(own.Carena), number(CHARS.findIndex((x) => x.id === id) + 1, team.c[5] === team.c[0] ? '#ffffff' : team.c[5])); tag.matrixAutoUpdate = false; k.body.add(tag); const pose = k.pose; k.roll = () => { pose(); tag.matrix.copy(k.bodyMatrix()); tag.matrixWorldNeedsUpdate = true; };
+  k.flames = []; k.shadow.scale.set(0.62, 1, 0.92); k.shadow.z0 = 0.92; k.glow = k.lampada; k.trifles = [k.lids, tag]; k.specks = [k.lampada]; k.roll(); k.rich = true; return k;
 }
 
 /** Veste un kart già montato; scudo e stelle rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
 export function dress(k, id, look = {}) {
   k.shadow.material.opacity = 0.55;
   const driver = model(id), base = chassisOf(look); if (!model(base) || !driver) return enrich(k);
-  if (chassisOf(look) === 'monoposto') look = { ...look, body: null, sticker: null }; const suit = look.body ? model(look.body) : null, hats = look.hat ? model('cappelli') : null, garage = suit?.parts.Scocca;
+  if (base === 'moto') return dressMoto(k, id, look, driver);
+  if (base === 'monoposto') look = { ...look, body: null, sticker: null }; const suit = look.body ? model(look.body) : null, hats = look.hat ? model('cappelli') : null, garage = suit?.parts.Scocca;
   const c = hue(id, look.color), mono = base === 'monoposto', team = mono ? teamOf(look.color) : null, metal = mono ? painted9(team) : painted(c.color, false, base), { parts, plain: fur } = driver, own = model(base).parts;
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
@@ -152,9 +174,7 @@ export function dress(k, id, look = {}) {
   if (look.sticker) for (const g of [...fender, nose(garage ? look.body : base, garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
   k.sw = new THREE.Group(); k.sw.position.set(0, mono ? MONO.sw[0] : 1.05, mono ? MONO.sw[1] : 0.5); k.sw.rotation.x = mono ? MONO.sw[2] : -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));
   k.head = new THREE.Group(); k.head.position.set(0, 1.86, -0.25); k.head.add(add(piece(parts.Testa, fur, NEAR), true)); k.lids = lids(id); k.head.add(k.lids); k.blink = 1 + Math.random() * 3;
-  k.look = 0; k.mood = 'calmo'; k.feel = (mood, dt, side = 0) => { // occhi che si stringono, si chiudono, si voltano verso chi passa
-    k.blink -= dt; if (k.blink < -0.13) k.blink = 1.6 + Math.random() * 3.4; const to = k.blink < 0 ? 1.5 : MOODS[mood] ?? 0, f = 1 - Math.exp(-dt * (k.blink < 0 || mood === 'botta' ? 38 : 13)); k.lids.rotation.x += (to - 0.55 - k.lids.rotation.x) * f; k.lids.visible = k.lids.rotation.x > -0.5; k.look += (side - k.look) * (1 - Math.exp(-dt * 7)); k.mood = mood;
-  };
+  faces(k);
 
   k.prop = null; if (hats) {
     const felt = painted(c.color, false, 'cappelli'), worn = new THREE.Group(), fit = FIT[id]; worn.add(add(piece(hats.parts[HATS[look.hat]], felt, NEAR), true));

@@ -45,7 +45,7 @@ function specchi(group, track, W, beats) {
 }
 /** A `d` metri dal via, dalla parte dei garage, c'è la corsia: lì non cresce l'erba. */
 export const nellaCorsia = (track, d) => d > track.length + BOX.piano - 3 || d < BOX.end + 36;
-export function boxEPozze({ group, track, W, beats }) { corsiaBox(group, track); specchi(group, track, W, beats); }
+export function boxEPozze({ group, track, W, beats }) { if (!track.moto) corsiaBox(group, track); /* le moto non si fermano */ specchi(group, track, W, beats); }
 
 /** I meccanici: aspettano dietro al muretto, saltano fuori quando la macchina si ferma, tornano indietro quando riparte. Quattro a macchina, per al massimo `most` soste insieme. */
 export function makeCrew(stage, most = 4) {

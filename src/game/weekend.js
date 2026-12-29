@@ -3,6 +3,7 @@
 import { raceLine } from './linea.js';
 import { skyAt } from './meteo.js';
 import { sicuraTick } from './sicura.js';
+import { consumo } from './moto.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const gap = (track, a, b) => { const L = track.length; return ((((a - b) % L) + L * 1.5) % L) - L / 2; };
@@ -55,7 +56,8 @@ const WET = { presa: 0.3, v: 0.04, freno: 0.34 };
 export const SCATTO = { top: 0.28, good: 0.42, late: 0.8, rate: { perfetto: 1.5, buono: 1.26, normale: 1.1, anticipo: 0.5 }, time: 1.8, wait: 1.1 };
 
 /** Tagli di pista: secondi fuori all'interno di una curva, avvisi prima della penalità, secondi di penalità. */
-export const TAGLI = { time: 0.55, out: 1.1, bend: 0.006, avvisi: 2, pen: 5 };
+export const TAGLI = { time: 0.55, out: 1.1, bend: 0.006, avvisi: 2, pen: 5, moto: 3 };
+const pen = (race) => (race.moto ? TAGLI.moto : TAGLI.pen);
 /** Duello: metri dietro a un rivale entro cui il boost si ricarica da solo, e quanto in un secondo. */
 export const DUELLO = { near: 3, far: 17, rate: 0.2 };
 const OGNI = 20; // metri fra un cronometraggio e l'altro, per i distacchi
@@ -108,7 +110,7 @@ export function dopo(race, k, was, dt) {
   { const a = Math.floor(was / OGNI), b = Math.floor(k.dist / OGNI); if (b > a && b >= 0) for (let n = Math.max(0, a + 1); n <= b; n++) k.segni[n] ??= race.time - dt * clamp((k.dist - n * OGNI) / Math.max(1e-6, k.dist - was), 0, 1); }
   if (k.done !== null || race.quali || race.laps > 1e3) return;
   lento(race, k, dt); insieme(race, k, dt);
-  const g = k.gomma, prima = g.vita; g.vita = Math.max(0, prima - (Math.max(0, k.dist - was) / track.length / GOMME[g.k].giri) * (1 + (k.drift ? 0.5 : 0) + (k.off ? 0.6 : 0)) * (1 - 0.35 * race.wet));
+  const g = k.gomma, prima = g.vita; g.vita = race.moto ? Math.max(0, prima - consumo(race, k, Math.max(0, k.dist - was) / track.length)) : Math.max(0, prima - (Math.max(0, k.dist - was) / track.length / GOMME[g.k].giri) * (1 + (k.drift ? 0.5 : 0) + (k.off ? 0.6 : 0)) * (1 - 0.35 * race.wet));
   if (prima >= 0.3 && g.vita < 0.3 && k.lap < race.laps) race.events.push({ type: 'gomme', slot: k.slot });
   taglio(race, k, dt);
 }
@@ -121,7 +123,7 @@ function lento(race, k, dt) {
 export const COPPIA = { far: 32, keep: 2.2, rate: 0.7, own: 0.1, full: 5 };
 export const compagno = (race, k) => (k.scuderia ? race.karts.find((o) => o !== k && o.scuderia === k.scuderia) ?? null : null);
 function insieme(race, k, dt) {
-  const o = compagno(race, k), vicini = !!o && race.time > 5 && !race.sicura && o.done === null && !k.box && !o.box && !k.off && Math.abs(gap(race.track, o.dist, k.dist)) < COPPIA.far; k.coppia = vicini ? o.slot : null; if (!vicini) return;
+  const o = compagno(race, k), vicini = !!o && !race.moto && race.time > 5 && !race.sicura && o.done === null && !k.box && !o.box && !k.off && Math.abs(gap(race.track, o.dist, k.dist)) < COPPIA.far; k.coppia = vicini ? o.slot : null; if (!vicini) return;
   if (!k.elec) k.ers = Math.min(COPPIA.full, k.ers + COPPIA.own * dt);
   if (k.elec || k.ers <= COPPIA.keep || k.ers < o.ers + 0.5) return; const n = Math.min(COPPIA.rate * dt, k.ers - COPPIA.keep, COPPIA.full - o.ers); if (n <= 0) return;
   k.ers -= n; o.ers += n; o.dono = (o.dono ?? 0) + n; if (o.dono > 0.35 && race.time > (o.donoAt ?? -99) + 14) { o.donoAt = race.time; race.events.push({ type: 'passaboost', slot: o.slot, by: k.slot }); } if (o.dono > 0.35) o.dono = 0;
@@ -132,7 +134,7 @@ function taglio(race, k, dt) {
   k.urto = Math.max(0, (k.urto ?? 0) - dt); if (k.bounced > 0 || k.nudge > 0.2 || k.spin > 0 || k.wrong > 0) k.urto = 1.2;
   if (!dentro) { if (Math.abs(k.lat) < track.half) { k.fuori = 0; k.visto = false; } return; }
   if (k.urto > 0 || k.v < 12 || k.visto || (k.fuori += dt) < TAGLI.time) return; k.visto = true; k.tagli++; k.sporco = true;
-  if (k.tagli > TAGLI.avvisi) { k.tagli = 0; k.pen += TAGLI.pen; race.events.push({ type: 'penalita', slot: k.slot, sec: TAGLI.pen }); } else race.events.push({ type: 'taglio', slot: k.slot, n: k.tagli });
+  if (k.tagli > TAGLI.avvisi) { k.tagli = 0; k.pen += pen(race); race.events.push({ type: 'penalita', slot: k.slot, sec: pen(race) }); } else race.events.push({ type: 'taglio', slot: k.slot, n: k.tagli });
 }
 /** Chi sta incollato a chi lo precede ricarica il boost: quanto in questo passo. */
 export function inDuello(race, k, dt) {
@@ -165,13 +167,13 @@ export const adatta = (n, T = 48) => { const c = Math.max(1, Math.round(n)); ret
 function conviene(race, k) { const left = race.laps - k.lap; return left >= 1 && piano(k.gomma.k, k.gomma.vita, left, race.track.length / 58, SOSTA - 1 + k.estro * 3).ora; }
 /** Dove deve mettersi il computer che vuole entrare ai box, o null. */
 export function versoBox(race, k) {
-  if (race.quali || k.box || k.done !== null || race.laps > 1e3) return null; const q = daLinea(race.track, k.dist);
+  if (race.moto || race.quali || k.box || k.done !== null || race.laps > 1e3) return null; const q = daLinea(race.track, k.dist);
   if (q < -320 || q > BOX.to) { k.vuole = false; k.pensato = false; return null; }
   if (!k.pensato) { k.pensato = true; k.vuole = k.auto && conviene(race, k); }
   return k.vuole && q > -170 ? race.track.box * (q > -128 ? race.track.half + 2.2 : race.track.half - 2.4) : null;
 }
 /** Serve una sosta a chi guida? Per il cartello prima del rettilineo. */
-export const boxAperti = (race, k) => !race.quali && race.laps < 1e3 && k.done === null && !k.box && k.lap < race.laps && k.gomma.vita < BOX.used && race.time > 12;
+export const boxAperti = (race, k) => !race.moto && !race.quali && race.laps < 1e3 && k.done === null && !k.box && k.lap < race.laps && k.gomma.vita < BOX.used && race.time > 12;
 /** Con lo sterzo assistito: chi gira verso i box nel tratto giusto ci viene accompagnato, invece di essere riportato in strada. */
 export function chiedeBox(race, k, s) { const q = daLinea(race.track, k.dist), gira = s * race.track.box; if (q < BOX.from - 25 || q > BOX.to || !boxAperti(race, k)) return false; if (gira > 0.12) k.volta = race.time; return gira > 0.12 || (gira > -0.1 && k.lat * race.track.box > race.track.half - 3 && (race.time - (k.volta ?? -9) < 0.6 || k.gomma.vita < 0.3)); }
 /** Si entra uscendo di strada dalla parte dei box, nel tratto segnato, e girando da quella parte: chi ci finisce perché ha allargato una curva resta in pista. */
