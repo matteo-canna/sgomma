@@ -740,7 +740,7 @@ const quote = (char, when) => { const l = lines[char]?.[when] ?? []; return l[Ma
 const gridOf = (n) => (n <= 4 ? [2, 2] : n <= 6 ? [3, 2] : n <= 9 ? [3, 3] : n <= 12 ? [4, 3] : [4, 4]);
 function setViews() {
   const hs = race.karts.filter((k) => k.human);
-  if (phase === 'end' && salgono) views = [{ slot: null, pose: hall.podio(), x: 0, y: 0, w: 1, h: 1 }];
+  if (phase === 'end' && salgono) views = [{ slot: null, pose: hall.podio(race.track), x: 0, y: 0, w: 1, h: 1 }];
   else if (phase === 'end') views = [{ slot: null, star, pose: hall.hero(star), x: 0, y: 0, w: 1, h: 1 }];
   else if (phase === 'lobby') views = [{ slot: null, pose: hall.pose, x: 0, y: 0, w: 1, h: 1 }];
   else if (hs.length === 1) views = [{ slot: hs[0].slot, x: 0, y: 0, w: 1, h: 1 }];
