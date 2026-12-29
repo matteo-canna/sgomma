@@ -1,12 +1,12 @@
 {
  "albero": {
-  "file": "albero-99a74aca.mondo",
-  "size": 11269529,
-  "sha256": "99a74aca0501c2f4c776bf9f134695f665da0bb199a5ec291adaf59bd56cd2de"
+  "file": "albero-10dda11c.mondo",
+  "size": 14478398,
+  "sha256": "10dda11c6be74c2743de0baf9d750c515c57d221fce2bcebfbdb104814bd86bb"
  },
  "gola": {
-  "file": "gola-4656fbb1.mondo",
-  "size": 7897296,
-  "sha256": "4656fbb17b69e221964ad22de22099db7d0aee3511b989f2902eab35095f167c"
+  "file": "gola-d5850fb8.mondo",
+  "size": 9191153,
+  "sha256": "d5850fb847b01e736e01a461440cb493d71c1d3d26de9489b2c7195f6866a524"
  }
 }

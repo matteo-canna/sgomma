@@ -101,9 +101,9 @@ def grotta(P):
         d = r.uniform(a + 14, b - 14); W, H = misure(d); l = r.uniform(-1, 1); l = np.sign(l) * abs(l) ** .5; down = r.rand() < .62; lat = l * W * (.80 if down else .92); 
         if not down and abs(lat) < P.val(P.wall, d) + 2.2: continue
         if any(abs(d - c) < 11 and abs(lat - g * W * .72) < 10 for c, g in luci) and down: continue
-        s = r.uniform(.8, 1.9); h = r.uniform(3, 6.5) if down else r.uniform(1.6, 4.2); y = (H * (1 - (abs(lat) / W) ** 2.8) ** (1 / 2.8) + 1.4) if down else -.8; t = np.linspace(0, 1, 5); dr = -1 if down else 1; C = np.stack([np.repeat(P.at(d, lat)[0], 5) + t * r.uniform(-.4, .4), P.at(d, lat)[1] + y + dr * h * t, np.repeat(P.at(d, lat)[2], 5) + t * r.uniform(-.4, .4)], -1)
+        s = r.uniform(.8, 1.9); h = r.uniform(3, 6.5) if down else r.uniform(1.6, 4.2); y = (H * (1 - (abs(lat) / W) ** 2.8) ** (1 / 2.8) + 1.4) if down else -.8; t = np.linspace(0, 1, 10); dr = -1 if down else 1; C = np.stack([np.repeat(P.at(d, lat)[0], 10) + t * r.uniform(-.4, .4), P.at(d, lat)[1] + y + dr * h * t, np.repeat(P.at(d, lat)[2], 10) + t * r.uniform(-.4, .4)], -1)
         if down and y - h < 8.5: continue
-        L.append(Pezzo.__new__(Pezzo)); m = tubo(C, s * (1 - t) ** .8 + .05, 7, None, .18, k); m.T[:] = np.array([.62, .68, .82]) * r.uniform(.8, 1.1); m.S[:] = F.roccia; L[-1] = m
+        L.append(Pezzo.__new__(Pezzo)); m = tubo(C, (s * (1 - t) ** .8 + .05) * (1 + .13 * np.sin(t * h * 5 + k)), 11, None, .18, k); m.T[:] = np.array([.62, .68, .82]) * r.uniform(.8, 1.1); m.S[:] = F.roccia; L[-1] = m
     out.append((somma(L), 'mid', True)); return out
 
 # ---------------------------------------------------------------- il Grande albero, cavo
@@ -172,16 +172,22 @@ def arco(P, d, seme, alto=16., grosso=3.):
 def treccia(P, a, b, lato, r=.95, seme=0, colore=.85, su=.55, strato=9):
     """Radici intrecciate lungo il bordo: la sponda dei tratti di legno."""
     d = righe(a, b, 3.3); w = P.val(P.wall, d) + 1.0; out = []
-    for k in range(2): f = d / 5.5 + k * np.pi + seme; m = tubo(P.at(d, lato * (w + .55 * np.cos(f)), su + .42 * np.sin(f)), r * (.72 + .2 * np.sin(d / 9 + k)), 7, (8, 32), .12, seme + k); m.S[:] = strato; m.T[:] = colore; out.append(m)
+    for k in range(2): f = d / 5.5 + k * np.pi + seme; m = tubo(P.at(d, lato * (w + .55 * np.cos(f)), su + .42 * np.sin(f)), r * (.72 + .2 * np.sin(d / 9 + k)), 10, (8, 32), .12, seme + k); m.S[:] = strato; m.T[:] = colore; out.append(m)
     q = somma(out); um = q.U * (16, 32); S = np.where((facce(q, q.N[:, 1]) > .5) & (rumore(*(q.P[q.I].mean(1).T / 4), 9) > .05), F.muschio, strato); return vesti(q, S, um)
 
 # ---------------------------------------------------------------- funghi giganti
+def lamelle(x, z, r, alto, su, giu, n, tinta):
+    """Lamelle a raggiera sotto un cappello, fatte a pieghe: ogni lamella ha due fianchi che guardano in basso. `r` raggi, `su` e `giu` le quote del solco e del taglio, calcolate da `alto(X, Z)`."""
+    a = np.arange(2 * n) / (2 * n) * 2 * np.pi; w = r(a); X, Z = x + np.cos(a)[:, None] * w, z + np.sin(a)[:, None] * w; taglio = np.arange(2 * n) % 2 == 1; Y = alto(X, Z) - np.where(taglio[:, None], np.asarray(giu), np.asarray(su)); m = w.shape[1]; Q = np.stack([X, Y, Z], -1); L = np.stack([Q, np.roll(Q, -1, 0)], 1)
+    tan = np.c_[-np.sin(a), 0 * a, np.cos(a)] * np.where(taglio, 1., -1.)[:, None]; N = np.repeat(np.repeat((np.array([0, -1., 0]) + .4 * tan) / math.hypot(1, .4), 2, 0), m, 0); luce = np.where(taglio, 1., .34); T = np.repeat(np.stack([luce, np.roll(luce, -1)], 1).ravel(), m)[:, None] * np.asarray(tinta) * [.72, .58, .40]; k = np.arange(m - 1); q = np.concatenate([np.c_[k, k + 1, m + k], np.c_[k + 1, m + k + 1, m + k]]); return Pezzo(L.reshape(-1, 3), (q[None] + np.arange(2 * n)[:, None, None] * 2 * m).reshape(-1, 3), N, T, PIANO)
 def funghi(P, ter, a, b):
-    n = round((b - a) / 41); D = a + (np.arange(n) + .5) * (b - a) / n; step = (b - a) / n; cap, fine, below = [], [], []; r = np.random.RandomState(4); idx = P.tratto(a - 60, b + 60); toni = [('#d42a14', '#fff0d0'), ('#e0701a', '#fff4d8'), ('#c21f2c', '#ffeccc'), ('#e0982a', '#fff6dc')]; gambe = []; basse = P.tratto(0, 1120)
+    n = round((b - a) / 41); D = a + (np.arange(n) + .5) * (b - a) / n; step = (b - a) / n; cap, fine, below, pieghe = [], [], [], []; r = np.random.RandomState(4); idx = P.tratto(a - 60, b + 60); toni = [('#d42a14', '#fff0d0'), ('#e0701a', '#fff4d8'), ('#c21f2c', '#ffeccc'), ('#e0982a', '#fff6dc')]; gambe = []; basse = P.tratto(0, 1120)
     for k, d0 in enumerate(D):
         w = float(P.val(P.wall, d0)); c = P.at(d0); R0 = math.hypot(step / 2 + 3, w + 3.2) + 1.5; th = np.linspace(0, 2 * np.pi, 49)[:-1]; rad = np.r_[0.02, .18, .34, .48, .60, .70, .78, .85, .91, .965, 1., .985, .9, .72, .45, .2]; drop = np.r_[0, 0, 0, 0, 0, 0, 0, 0, .1, .7, 2.0, 3.3, 3.5, 3.1, 2.9, 2.8]; nr = len(rad); wob = 1 + .035 * np.sin(th * 5 + k) + .02 * np.sin(th * 9 + 2 * k); X = c[0] + np.cos(th)[None] * rad[:, None] * R0 * wob; Z = c[2] + np.sin(th)[None] * rad[:, None] * R0 * wob
         i, lat, _, al = P.dove(X, Z, idx); d = i * P.passo + al; top = P.y[i] + P.tilt[i] * np.clip(lat, -P.wall[i] - 1, P.wall[i] + 1); over = np.maximum(np.abs(d - d0) - step / 2 - 2.6, 0); Y = top - drop[:, None] - np.minimum(over * .3, 1.6) + .035 * (k % 2)
         t0, t1 = (lin(h) for h in toni[k % 4]); g = fuori(griglia(np.stack([X, Y, Z], -1), (False, True)), c - [0, 3, 0]); ring = np.repeat(np.arange(nr), 48); g.T = np.where(ring[:, None] < 12, t0 * 1.15, t1 * .92); g.T *= (.92 + .1 * rumore(g.P[:, 0] / 6, g.P[:, 2] / 6))[:, None]; cap.append(vesti(g, np.where(facce(g, ring) < 11.2, F.cappello, F.crema)))
+        def sotto(X, Z): i, lat, _, al = P.dove(X, Z, idx); return P.y[i] + P.tilt[i] * np.clip(lat, -P.wall[i] - 1, P.wall[i] + 1) - np.minimum(np.maximum(np.abs(i * P.passo + al - d0) - step / 2 - 2.6, 0) * .3, 1.6)
+        rag = np.array([.24, .45, .72, .90, .96]); pieghe.append(lamelle(c[0], c[2], lambda e: rag * R0 * (1 + .035 * np.sin(e * 5 + k) + .02 * np.sin(e * 9 + 2 * k))[:, None], sotto, (2.6, 2.7, 2.9, 3.2, 3.3), (2.9, 4.1, 4.4, 4.0, 3.5), 76, t1))
         # macchie chiare: dischi appena sopra il cappello
         for _ in range(17):
             q, e = R0 * math.sqrt(r.rand()) * .93, r.rand() * 6.283; x, z = c[0] + q * math.cos(e), c[2] + q * math.sin(e); s = r.uniform(1.3, 3.1); i, lat, _, al = P.dove(np.array([x]), np.array([z]), idx); d = i[0] * P.passo + al[0]
@@ -199,7 +205,7 @@ def funghi(P, ter, a, b):
             s = np.linspace(0, 2 * np.pi, 33)[:-1]; o = C[6]; rr = np.array([5.6, 8.6, 9.4])[:, None] * (1 + .05 * np.sin(s * 6)); q = fuori(griglia(np.stack([o[0] + rr * np.cos(s), o[1] - np.array([-.6, .8, 2.4])[:, None] + .3 * np.sin(s * 9), o[2] + rr * np.sin(s)], -1), (False, True)), o); q.S[:] = F.crema; q.T[:] = lin('#ffe9c9'); below.append(q)
     d = righe(a + 2, b - 2, 2.4)
     for l in (-1, 1): m = tubo(P.at(d, l * (P.val(P.wall, d) + 1.15), .55 + .22 * np.sin(d * .9)), .95 + .22 * np.sin(d * .9 + 1), 8, None, .05, 3); m.S[:] = F.crema; m.T[:] = lin('#ffedd0'); fine.append(m)
-    return [(somma(cap), 'base', False), (somma(below), 'base', False), (somma(fine), 'base', False)], gambe
+    return [(somma(cap), 'base', False), (somma(below), 'base', False), (somma(fine), 'base', False), (somma(pieghe), 'fine', False)], gambe
 
 def fungo(x, y0, z, top, R, tono, seme, bombato=.62, n=24):
     """Un fungo gigante che cresce accanto alla strada: cappello a cupola con macchie, lamelle e gambo."""
@@ -208,7 +214,7 @@ def fungo(x, y0, z, top, R, tono, seme, bombato=.62, n=24):
     for j in range(15):
         u, b = .16 + .74 * math.sqrt(r.rand()), r.rand() * 6.283; s = R * r.uniform(.06, .13); up = float(np.interp(u, pr[:7, 0], pr[:7, 1])); g_ = np.linspace(0, 2 * np.pi, 9)[:-1]; o = np.array([x + u * R * math.cos(b), top - H + up * H, z + u * R * math.sin(b)]); v = np.array([math.cos(b) * u * .9, 1, math.sin(b) * u * .9]); v /= np.linalg.norm(v); e1 = np.cross(v, (0, 0, 1)); e1 /= np.linalg.norm(e1); e2 = np.cross(v, e1); L.append(fuori(griglia(np.stack([o + (e1 * np.cos(g_)[:, None] + e2 * np.sin(g_)[:, None]) * q * s + v * h * s for q, h in ((.02, .40), (.7, .28), (1.02, -.25))]), (False, True), T=t1, S=F.cappello), o - v * s))
     t = np.linspace(0, 1, 8); bend = r.uniform(-.12, .12, 2) * (top - y0); C = np.stack([x + bend[0] * np.sin(np.pi * t), y0 - 1.5 + (top - H * .92 - y0 + 1.5) * t, z + bend[1] * np.sin(np.pi * t)], -1); g = tubo(C, R * (.30 - .10 * t + .16 * (1 - t) ** 4), 14, None, .05, seme); g.S[:] = F.crema; g.T[:] = lin('#f6e6cc'); L.append(g)
-    e = np.linspace(0, 2 * np.pi, 25)[:-1]; o = C[5]; rr = R * np.array([.20, .33, .37])[:, None] * (1 + .05 * np.sin(e * 5)); c = fuori(griglia(np.stack([o[0] + rr * np.cos(e), o[1] + R * np.array([.03, -.03, -.13])[:, None] + .012 * R * np.sin(e * 9), o[2] + rr * np.sin(e)], -1), (False, True)), o - [0, R, 0]); c.S[:] = F.crema; c.T[:] = lin('#ffe9c9'); L.append(c); return somma(L)
+    e = np.linspace(0, 2 * np.pi, 25)[:-1]; o = C[5]; rr = R * np.array([.20, .33, .37])[:, None] * (1 + .05 * np.sin(e * 5)); c = fuori(griglia(np.stack([o[0] + rr * np.cos(e), o[1] + R * np.array([.03, -.03, -.13])[:, None] + .012 * R * np.sin(e * 9), o[2] + rr * np.sin(e)], -1), (False, True)), o - [0, R, 0]); c.S[:] = F.crema; c.T[:] = lin('#ffe9c9'); L.append(c); rag = np.array([.26, .42, .70, .90, .95]); return [(somma(L), 'base', False), (lamelle(x, z, lambda e: rag * R * (1 + .04 * np.sin(e * 5 + seme) + .02 * np.sin(e * 11))[:, None], lambda X, Z: X * 0 + top - H, np.array([-.09, -.08, -.02, .10, .11]) * H, np.array([.0, .16, .20, .22, .15]) * H, n * 3, t1), 'fine', False)]
 
 # ---------------------------------------------------------------- tronchi che reggono, alberi giganti
 def tronco(p, alto, r, seme, lati=15, piega=4., cima=.62):

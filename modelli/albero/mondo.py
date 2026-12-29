@@ -1,7 +1,8 @@
 # Il mondo del Grande albero. Prende le misure dal gioco (pista.json), costruisce le forme, cuoce ombre e luci, scrive i file.
 #   node modelli/albero/pista.mjs > pista.json
 #   python3 modelli/albero/mondo.py pista.json <mondo di prima>.mondo <cartella>     serve: numpy scipy scikit-image fast_simplification embreex pillow
-#   node scripts/mondo.mjs albero <cartella>
+#   python3 modelli/pelli.py albero <cartella> <bosco> <cartella vestita>         materiali e modelli fini: vedi pelli.py
+#   node scripts/mondo.mjs albero <cartella vestita>
 # Il mondo di prima sta nella storia di git: git show f4f9071:public/mondi/albero-2a5aab9f.mondo > prima.mondo
 # Ne restano alberi, casa della partenza, tribune, montagne, funghi, lanterne e le immagini dei materiali.
 import os, sys, time
@@ -29,7 +30,7 @@ for a, b in zip(tagli, tagli[1:]):
 def tratto(land): return [(a, b) for a, b, l in STRADE if l == land]
 dove('strade')
 conta('strade'); metti(tronco_caduto(P)); conta('tronco caduto'); metti(grotta(P)); conta('grotta'); L, radici = grande_albero(P); metti(L); conta('albero'); dove('tronco, grotta, albero')
-for C, R, k in radici: y = ter.alto(C[:, 0], C[:, 2]); C[:, 1] = y + R * .15; C[-1, 1] = y[-1] - 1.2; m = tubo(C, R, 9, (16, 32), .14, k); m.S[:] = F.corteccia; m.T[:] = .8; S = np.where((facce(m, m.N[:, 1]) > .4) & (rumore(*(m.P[m.I].mean(1).T / 6), 3) > -.2), F.muschio, F.corteccia); metti([(vesti(m, S, m.U * (16, 32)), 'base', False)])
+for C, R, k in radici: y = ter.alto(C[:, 0], C[:, 2]); C[:, 1] = y + R * .15; C[-1, 1] = y[-1] - 1.2; m = tubo(C, R, 13, (16, 32), .14, k); m.S[:] = F.corteccia; m.T[:] = .8; S = np.where((facce(m, m.N[:, 1]) > .4) & (rumore(*(m.P[m.I].mean(1).T / 6), 3) > -.2), F.muschio, F.corteccia); metti([(vesti(m, S, m.U * (16, 32)), 'base', False)])
 r1, r2 = tratto('corteccia'); f1, = tratto('foglie'); u1, = tratto('funghi'); metti(ramo(P, r1[0] - 6, r1[1] + 14)); metti(ramo(P, r2[0] - 14, r2[1] + 4)); conta('rami'); metti(chioma(P, *f1)); conta('chioma'); FU, gambe = funghi(P, ter, *u1); metti(FU); conta('funghi')
 for d, s, h, g_ in ((196, 3, 19, 3.4), (252, 5, 16.5, 2.7), (306, 8, 18, 3.2), (345, 2, 15.5, 2.5), (3245, 9, 17, 3.), (3300, 4, 15.5, 2.5)): metti(arco(P, d, s, h, g_))
 for a, b in [(LEGNO1[0] + 4, LEGNO1[1] - 4)]: [metti([(treccia(P, a, b, l, .8, l), 'base', True)]) for l in (-1, 1)]
@@ -40,7 +41,7 @@ TONI = [('#d42a14', '#fff0d0'), ('#e0701a', '#fff4d8'), ('#c21f2c', '#ffeccc'), 
 for d in np.arange(u1[0] + 24, u1[1] + 40, 23):
     k += 1; l = 1 if k % 2 else -1; R = rs.uniform(11, 19); w = P.val(P.wall, d); p = P.at(d, l * (w + R * rs.uniform(.95, 1.25) + 4)); alto = (rs.uniform(15, 24) if k % 3 else rs.uniform(-5, 1)); i, _, D, _ = P.dove(np.array([p[0]]), np.array([p[2]])); giu = float(ter.alto(p[0], p[2])); i0, _, D0, _ = P.dove(np.array([p[0]]), np.array([p[2]]), ter.terra)
     if D0[0] < P.wall[i0[0]] + 8 or math.hypot(p[0] - CENTRO[0], p[2] - CENTRO[1]) < 100 + R or giu < -4: continue
-    metti([(fungo(p[0], giu, p[2], p[1] + alto, R, TONI[rs.randint(4)], k), 'base', False)]); gambe.append((p[0], p[2], R * .5))
+    metti(fungo(p[0], giu, p[2], p[1] + alto, R, TONI[rs.randint(4)], k)); gambe.append((p[0], p[2], R * .5))
 
 # tronchi che reggono rami e chioma, piantati dove sotto non passa la strada
 basse = np.r_[P.tratto(0, 1115), P.tratto(2300, P.L - 1)]; pali = []
@@ -105,7 +106,7 @@ def cristallo(k):
         h, s = r.uniform(1.2, 3.4) * (1.25 if j == 0 else 1), r.uniform(.28, .55); v = np.array([1., r.uniform(-.7, .7), r.uniform(-.8, .8)]) * (1 if j else [1, .1, .1]); v /= np.linalg.norm(v); u = np.cross(v, (0, 1, 0)); u /= np.linalg.norm(u); w = np.cross(v, u); Q = np.stack([(u[None] * np.cos(t)[:, None] + w[None] * np.sin(t)[:, None]) * q + v * z for z, q in ((-.8, s * .8), (h * .72, s), (h, .02))]) + [0, r.uniform(-.8, .8) * (j > 0), r.uniform(-1, 1) * (j > 0)]; m = fuori(griglia(Q, (False, True)), Q.mean((0, 1))); f = np.repeat([0, .55, 1.], 6)[:, None]; m.T = a * (1 - f) + b * f; m.S[:] = BRACE; o = m.I.ravel(); m = Pezzo(m.P[o], np.arange(len(o)).reshape(-1, 3), T=m.T[o], S=BRACE); L.append(fuori(m, np.repeat(Q.mean((0, 1))[None], len(o), 0)))
     return somma(L)
 def liana(k, n, lati): t = np.linspace(0, 1, n); m = tubo(np.stack([.5 * np.sin(t * 6 + k), -t, .5 * np.cos(t * 5 + k) - .5], -1) * [1, 10, 1], .13, lati); m.T[:] = lin('#6f8a35'); m.S[:] = F.muschio; L = [m]; r = np.random.RandomState(k); [L.append(Pezzo(np.array([[0, 0, 0], [.75, -.35, .12], [.2, -.95, 0], [-.5, -.45, -.1]]) * r.uniform(.7, 1.2) + m.P[r.randint(len(m.P))], [[0, 1, 2], [0, 2, 3]], T=lin(r.choice(['#e88a2b', '#d95b1f', '#a9b23c', '#f0bd45'])) * .9, S=F.giallo)) for _ in range(20 if n > 5 else 8)]; return somma(L)
-NUOVI = [tipo(masso(k, 2), f'Masso {k + 1}', masso(k, 1)) for k in range(4)] + [tipo(radice(k, 8, 13), f'Radice {k + 1}', radice(k, 5, 6)) for k in range(3)] + [tipo(liana(k, 11, 5), f'Liana {k + 1}', liana(k, 5, 3)) for k in range(2)] + [tipo(fungo_di_luce(k, 14, 5), f'Fungo di luce {k + 1}', fungo_di_luce(k, 6, 3)) for k in range(3)] + [tipo(cristallo(k), f'Cristallo {k + 1}') for k in range(2)]
+NUOVI = [tipo(masso(k, 2), f'Masso {k + 1}', masso(k, 1)) for k in range(4)] + [tipo(radice(k, 13, 25), f'Radice {k + 1}', radice(k, 6, 8)) for k in range(3)] + [tipo(liana(k, 11, 5), f'Liana {k + 1}', liana(k, 5, 3)) for k in range(2)] + [tipo(fungo_di_luce(k, 14, 5), f'Fungo di luce {k + 1}', fungo_di_luce(k, 6, 3)) for k in range(3)] + [tipo(cristallo(k), f'Cristallo {k + 1}') for k in range(2)]
 TERRA = [(130, LEGNO1[0]), (944, 1064), (u1[1] + 6, P.L - 128)]
 for a, b in TERRA:
     for l in (-1, 1):
@@ -160,7 +161,7 @@ for n, (q, (lit, sky)) in enumerate(zip(pz, LUCE_)):
 def unisci_per(L):
     """Pezzi con la stessa pelle insieme: meno cose da disegnare."""
     G = {}; [G.setdefault((k, q.U is not None), []).append(q) for q, k in L]; return [(somma(v), k) for (k, _), v in G.items()]
-for q, cl in unisci_per(aperti): M.blocco(q, cl, cl != 'suolo', lod=0 if cl == 'suolo' else 120) # terreno e strade non fanno ombra su nessuno
+for q, cl in unisci_per(aperti): M.blocco(q, cl, cl not in ('suolo', 'fine'), lod=0 if cl in ('suolo', 'fine') else 120) # terreno, strade e lamelle non fanno ombra su nessuno; le lamelle da lontano spariscono, senza sagoma
 for q, cl in unisci_per(chiusi): M.blocco(q, 'dentro' if cl != 'suolo' else cl, cl != 'suolo', lato=110.)
 for q, cl, cast in casa: M.blocco(q, cl, cast, 1000., mezzo=.5) # interi: allo specchio il gioco sposta le lettere dell'insegna dentro il loro blocco
 d = V['blocchi'][254]; q = M.leggi(d); e = M.scrivi(q); e.update(cl='lontano', cast=False); M.info['blocchi'].append(e); dove(f'blocchi: {len(M.info["blocchi"])}, triangoli {M.tri}')
