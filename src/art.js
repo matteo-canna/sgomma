@@ -1,6 +1,7 @@
-// Disegni vettoriali condivisi da schermo e telefono.
+// Grafiche condivise da schermo e telefono: macchie di vernice e icone 3D degli oggetti (renderizzate in Blender).
+import { img } from './img.js';
 
-const svg = (body, vb = '0 0 64 64') => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
+const itemImg = (id, alt, cls = 'item-ico') => `<img class="${cls}" src="${img(`item-${id}`)}" alt="${alt}" draggable="false">`;
 
 /** Macchie di vernice sullo schermo di un giocatore: ai lati, al centro resta uno spiraglio per guidare. */
 export const SPLATS = (() => {
@@ -15,16 +16,22 @@ export const SPLATS = (() => {
 })();
 
 export const ITEMS = {
-  turbo: { name: 'Turbo', svg: svg('<path d="M36 4L12 37h15l-5 23 29-36H34z" fill="#ffd21f" stroke="#16181d" stroke-width="3.5" stroke-linejoin="round"/>') },
-  banana: { name: 'Banana', svg: svg('<g stroke="#16181d" stroke-width="3.5" stroke-linejoin="round"><path d="M30 15C15 22 7 36 6 52c8 1 15-5 18-14z" fill="#ffc414"/><path d="M34 15c15 7 23 21 24 37-8 1-15-5-18-14z" fill="#ffc414"/><path d="M32 14c-9 14-11 30-6 45 7-1 13-1 13-1 4-15 2-30-7-44z" fill="#ffe066"/><path d="M28 5h8l-1 11h-6z" fill="#8a6a1c"/></g>') },
-  razzo: { name: 'Razzo', svg: svg('<g transform="rotate(45 32 32)" stroke="#16181d" stroke-width="3.2" stroke-linejoin="round"><path d="M22 44l-9 9V38l9-7zM42 44l9 9V38l-9-7z" fill="#ffd21f"/><path d="M32 3c8 8 11 17 11 27v16H21V30C21 20 24 11 32 3z" fill="#ff4b3e"/><circle cx="32" cy="26" r="5.5" fill="#dff4ff"/><path d="M26 49h12l-6 12z" fill="#ff9d1f"/></g>') },
-  scudo: { name: 'Scudo', svg: svg('<path d="M32 4l22 8v18c0 15-9 25-22 30C19 55 10 45 10 30V12z" fill="#58d6ff" stroke="#16181d" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 13v37c-8-4-13-11-13-21V18z" fill="#fff" opacity=".7"/>') },
-  bomba: { name: 'Bomba', svg: svg('<circle cx="28" cy="38" r="21" fill="#2a2f3b" stroke="#16181d" stroke-width="3.5"/><path d="M42 22q6-12 14-8" stroke="#8a5636" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M56 5l2 6 6 1-5 4 2 6-6-3-5 4 1-7-5-4 6-1z" fill="#ff9d1f"/><path d="M16 34a13 13 0 018-9" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/>') },
-  fulmine: { name: 'Fulmine', svg: svg('<path d="M12 27a11 11 0 013-21 15 15 0 0127-1 12 12 0 0110 22z" fill="#7d8bb0" stroke="#16181d" stroke-width="3.5" stroke-linejoin="round"/><path d="M34 22L18 43h11l-5 18 22-25H34l6-14z" fill="#ffd21f" stroke="#16181d" stroke-width="3" stroke-linejoin="round"/>') },
-  vernice: { name: 'Vernice', svg: svg('<path d="M32 6c5 0 5 8 10 9s10-5 13 0-5 8-4 13 9 6 7 12-10 1-13 5 1 13-5 14-6-9-11-10-10 6-14 2 4-9 2-14-11-5-10-11 9-3 13-7 6-13 12-13z" fill="#ff4fa0" stroke="#16181d" stroke-width="3.5" stroke-linejoin="round"/><circle cx="26" cy="27" r="4" fill="#fff"/>') },
-  pacco: { name: 'Pacco', svg: svg(`<rect x='9' y='22' width='46' height='36' rx='7' fill='#ffc414' stroke='#16181d' stroke-width='3.5'/><path d='M27 22h10v36H27z' fill='#ff4d5a' stroke='#16181d' stroke-width='3'/><path d='M32 21C26 6 12 7 14 15c1 6 11 7 18 6 7 1 17 0 18-6 2-8-12-9-18 6z' fill='#ff4d5a' stroke='#16181d' stroke-width='3.5' stroke-linejoin='round'/><circle cx='20' cy='37' r='4' fill='#fff' stroke='#16181d' stroke-width='2'/><circle cx='44' cy='37' r='4' fill='#fff' stroke='#16181d' stroke-width='2'/><path d='M14 31l9 3M50 31l-9 3' stroke='#16181d' stroke-width='3' stroke-linecap='round'/><path d='M16 47q16 9 32 0' stroke='#16181d' stroke-width='3' fill='none' stroke-linecap='round'/>`) },
-  colla: { name: 'Colla', svg: svg(`<path d='M32 10c7 0 9 7 15 6 6-1 11 4 9 10-2 5 4 9 2 15-2 6-9 6-13 10-4 4-11 6-16 2-5-4-12-1-16-6-4-5 1-11-2-16-3-6 2-13 9-13 5 0 6-8 12-8z' fill='#ff5ea8' stroke='#16181d' stroke-width='3.5' stroke-linejoin='round'/><circle cx='12' cy='15' r='4.5' fill='#ff5ea8' stroke='#16181d' stroke-width='3.5'/><circle cx='54' cy='52' r='4' fill='#ff5ea8' stroke='#16181d' stroke-width='3.5'/><ellipse cx='26' cy='26' rx='6' ry='4' fill='#ffc2df'/><circle cx='39' cy='38' r='4.5' fill='#ffc2df'/><path d='M22 25a5 5 0 016-2' stroke='#fff6e2' stroke-width='2.8' fill='none' stroke-linecap='round'/>`) },
-  capogiro: { name: 'Capogiro', svg: svg('<circle cx="32" cy="32" r="27" fill="#c98bff" stroke="#16181d" stroke-width="3.5"/><path d="M32 32c0-5 8-5 8 2s-10 10-16 4-3-19 8-20 19 8 17 18-9 15-17 15" stroke="#16181d" stroke-width="4.5" fill="none" stroke-linecap="round"/>') },
-  calamita: { name: 'Calamita', svg: svg(`<path d='M12 24v14a20 20 0 0040 0V24H40v14a8 8 0 01-16 0V24z' fill='#ff3b4e' stroke='#16181d' stroke-width='3.5' stroke-linejoin='round'/><rect x='12' y='13' width='12' height='12' rx='2' fill='#e2e8f0' stroke='#16181d' stroke-width='3.5'/><rect x='40' y='13' width='12' height='12' rx='2' fill='#e2e8f0' stroke='#16181d' stroke-width='3.5'/><path d='M25 8l7 5 7-5' stroke='#ffd21f' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><circle cx='32' cy='19' r='3.5' fill='#ffd21f'/><path d='M17 33v5a15 15 0 004 10' stroke='#fff6e2' stroke-width='3' fill='none' stroke-linecap='round'/>`) },
-  soffio: { name: 'Soffio', svg: svg(`<path d='M10 26h28a7 7 0 10-7-7' stroke='#16181d' stroke-width='11' fill='none' stroke-linecap='round'/><path d='M10 26h28a7 7 0 10-7-7' stroke='#38bdf8' stroke-width='4' fill='none' stroke-linecap='round'/><path d='M8 38h38a8 8 0 11-8 8' stroke='#16181d' stroke-width='11' fill='none' stroke-linecap='round'/><path d='M8 38h38a8 8 0 11-8 8' stroke='#7dd3fc' stroke-width='4' fill='none' stroke-linecap='round'/><path d='M14 50h16a5 5 0 11-5 5' stroke='#16181d' stroke-width='10' fill='none' stroke-linecap='round'/><path d='M14 50h16a5 5 0 11-5 5' stroke='#fff6e2' stroke-width='3' fill='none' stroke-linecap='round'/><circle cx='50' cy='16' r='5' fill='#ffd21f' stroke='#16181d' stroke-width='3.5'/>`) },
+  turbo: { name: 'Turbo', color: '#ffbe0b', svg: itemImg('turbo', 'Turbo') },
+  banana: { name: 'Banana', color: '#ffd21f', svg: itemImg('banana', 'Banana') },
+  razzo: { name: 'Razzo', color: '#ff3b30', svg: itemImg('razzo', 'Razzo') },
+  scudo: { name: 'Scudo', color: '#2cc8ff', svg: itemImg('scudo', 'Scudo') },
+  bomba: { name: 'Bomba', color: '#ff6b2b', svg: itemImg('bomba', 'Bomba') },
+  fulmine: { name: 'Fulmine', color: '#ffd814', svg: itemImg('fulmine', 'Fulmine') },
+  vernice: { name: 'Vernice', color: '#ff3898', svg: itemImg('vernice', 'Vernice') },
+  pacco: { name: 'Pacco', color: '#ffae14', svg: itemImg('pacco', 'Pacco') },
+  colla: { name: 'Colla', color: '#ff4fa0', svg: itemImg('colla', 'Colla') },
+  capogiro: { name: 'Capogiro', color: '#b05cff', svg: itemImg('capogiro', 'Capogiro') },
+  calamita: { name: 'Calamita', color: '#ff3b4e', svg: itemImg('calamita', 'Calamita') },
+  soffio: { name: 'Soffio', color: '#38d2ff', svg: itemImg('soffio', 'Soffio') },
+};
+
+/** Icone 3D delle modalità speciali (Tieni la Corona, Patata Bollente). */
+export const HATS = {
+  crown: itemImg('corona', 'Corona', 'item-ico crown'),
+  spud: itemImg('patata', 'Patata bollente', 'item-ico crown'),
 };

@@ -13,7 +13,7 @@ import { drawing } from './tracciati.js';
 import { assignTeams, assign, hue, teamOf as scuderiaDi, teamsOf } from './colori.js';
 import { countUp, kick } from './vivo.js';
 import QRCode from 'qrcode';
-import { ITEMS, SPLATS } from './art.js';
+import { HATS, ITEMS, SPLATS } from './art.js';
 import { lines } from './contenuti/index.js';
 import { modeData, prizeTexts, standEvents, teamNames } from './contenuti/schermo.js';
 import postcard from './contenuti/cartolina.json' with { type: 'json' };
@@ -777,8 +777,8 @@ function topLine(line) {
   if (race.mini) { const left = Math.max(1, Math.ceil(race.miniEnd - race.time)); return [`${m.id}:${left}`, `<strong>${m.avviso}</strong><em>${left} s</em><u style="animation-duration:${m.secondi}s;animation-delay:${(left - m.secondi).toFixed(2)}s"></u>`]; }
   return [`${m.id}${wait}`, `<em>Fra ${wait}</em><strong>${m.avviso}</strong>`];
 }
-const CROWN = '<svg class="crown" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 50V20l13 11L32 12l11 19 13-11v30z" fill="#ffd21f" stroke="#16181d" stroke-width="5" stroke-linejoin="round"/></svg>';
-const SPUD = '<svg class="crown" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 34C10 20 24 9 38 12s18 16 14 28-16 16-26 13S16 42 14 34z" fill="#d09a55" stroke="#16181d" stroke-width="5"/><path d="M26 28h1M40 24h1M36 40h1" stroke="#6b4423" stroke-width="7" stroke-linecap="round"/></svg>';
+const CROWN = HATS.crown;
+const SPUD = HATS.spud;
 const hasSpud = (k) => !!race.spuds?.some((s) => s.holder === k.slot);
 /** La patata per chi guida `k`: quanto è vicina, o chi si può toccare. */
 function spudInfo(k) {
@@ -803,7 +803,7 @@ function drawHud() {
     setText(h, 'pos', k.place, (v) => { const was = h.place; h.place = v; h.pos.innerHTML = race.pure ? `<b><small>P</small>${v}</b>` : `<b>${v}<small>º</small></b>`; h.pos.classList.toggle('first', v === 1); if (was && phase === 'race') kick(h.pos, v < was ? 'up' : 'down', ['up', 'down']); });
     setText(h, 'lap', school ? `Passo ${lesson(k.slot).n}/${STEPS.length}` : race.ball ? `${k.pts} gol` : race.limit ? `${Math.floor(k.pts)} ${race.mode === 'corona' ? 's' : Math.floor(k.pts) === 1 ? 'punto' : 'punti'}` : race.quali ? 'Qualifica' : `Giro ${k.lap}/${race.laps}`, (v) => { h.lap.firstChild.textContent = v; kick(h.lap, 'bump'); });
     setText(h, 'way', race.limit || school ? 0 : k.done !== null ? 1 : Math.round((((k.dist % track.length) + track.length) % track.length) / track.length * 80) / 80, (v) => { h.lap.children[1].style.transform = `scaleX(${v})`; }); if (race.pure) drawPure(h, k);
-    setText(h, 'item', k.item, (v) => { if (v) h.slot.innerHTML = `${ITEMS[v].svg}<small>${ITEMS[v].name}</small>`; h.slot.hidden = !v; });
+    setText(h, 'item', k.item, (v) => { if (v) { h.slot.innerHTML = `${ITEMS[v].svg}<small>${ITEMS[v].name}</small>`; h.slot.style.setProperty('--ic', ITEMS[v].color); } h.slot.hidden = !v; });
     setText(h, 'roll', k.roll > 0, (v) => { h.slot.classList.toggle('roll', v); h.slot.classList.toggle('ready', !v && !!k.item); });
     setText(h, 'fast', k.boost > 0, (v) => { h.el.classList.toggle('fast', v); });
     setText(h, 'trouble', k.dizzy > 0 ? 'dizzy' : k.glued > 0 ? 'glued' : '', (v) => { h.el.classList.toggle('dizzy', v === 'dizzy'); h.el.classList.toggle('glued', v === 'glued'); });
