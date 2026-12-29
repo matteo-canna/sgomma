@@ -7,7 +7,7 @@ import { img } from '../img.js';
 import { FACES } from '../volti.js';
 import { makeSpin } from './giostra.js';
 
-const KINDS = [['color', 'Colore'], ['char', 'Pilota'], ['body', 'Kart'], ['hat', 'Cappello'], ['sticker', 'Adesivo']];
+const KINDS = [['char', 'Pilota'], ['color', 'Colore'], ['body', 'Kart'], ['hat', 'Cappello'], ['sticker', 'Adesivo']];
 const LISTS = { color: COLORS, char: CHARS.map((c) => ({ id: c.id, nome: c.name })), body: [{ id: null, nome: 'Di serie' }, ...GARAGE.body], hat: [{ id: null, nome: 'Niente' }, ...GARAGE.hat], sticker: [{ id: null, nome: 'Niente' }, ...GARAGE.sticker] };
 const picture = (k, id) => (k === 'color' ? `<em class="dab" style="--c:${hue(id).color};--dark:${hue(id).dark}"></em>` : k === 'char' ? FACES[id] : k === 'sticker' && id ? stickerSvg(id) : id || k === 'body' ? `<img src="${img(`${k}-${id ?? 'serie'}`)}" alt="">` : '<em></em>');
 /** Da un profilo qualsiasi, anche vuoto, a scelte che esistono. */
@@ -36,13 +36,13 @@ export function cover(...keep) { const under = [...document.body.children].filte
  * Con `album`, che lo disegna, è la finestra dell'icona Profilo: ci sono anche l'album e il kart a caso, e niente Annulla né Indietro, perché si chiude dalla stessa icona. `rules` dice che cosa è già di un altro: { taken, busy, note }.
  */
 export function customize({ name = '', save = null, album = null, rules = () => ({ taken: new Set(), busy: new Set(), note: '' }), ...from } = {}) {
-  if (!box) build(); let { char, look } = tidy(from), kind = 'color';
+  if (!box) build(); let { char, look } = tidy(from), kind = 'char';
   const q = (s) => box.querySelector(s), views = q('.views'), seg = q('.picks .seg'), tiles = q('.tiles'), tag = q('.tag'), field = q('.rename'), oops = q('.rename + p'), input = field.querySelector('input'), ok = q('.foot .go');
   const paint = () => {
     const c = hue(char, look.color), { taken, busy, note } = rules(); box.style.setProperty('--c', c.color); box.style.setProperty('--dark', c.dark); q('.kart').src = img(`pilota-${char}`);
-    tag.querySelector('i').textContent = CHARS.findIndex((x) => x.id === char) + 1; tag.querySelector('b').textContent = input.value; tag.querySelector('small').textContent = charById(char).name;
+    tag.querySelector('i').textContent = CHARS.findIndex((x) => x.id === char) + 1; tag.querySelector('b').textContent = input.value; tag.querySelector('small').textContent = `${charById(char).name}, ${charById(char).trait.toLowerCase()}`;
     for (const b of seg.children) b.setAttribute('aria-pressed', b.dataset.k === kind);
-    const now = kind === 'char' ? char : look[kind]; if (tiles.dataset.k !== kind) { tiles.dataset.k = kind; tiles.replaceChildren(...LISTS[kind].map((x) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${picture(kind, x.id)}<span>${x.nome}</span>`; b.onclick = () => open.pick(tiles.dataset.k, x.id); return b; })); q('.picks').scrollTop = 0; }
+    const now = kind === 'char' ? char : look[kind]; if (tiles.dataset.k !== kind) { tiles.dataset.k = kind; tiles.replaceChildren(...LISTS[kind].map((x) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${picture(kind, x.id)}<span>${x.nome}</span>`; b.setAttribute('aria-label', x.nome); b.onclick = () => open.pick(tiles.dataset.k, x.id); return b; })); q('.picks').scrollTop = 0; }
     LISTS[kind].forEach((x, i) => { const b = tiles.children[i]; b.setAttribute('aria-pressed', x.id === now); b.disabled = (kind === 'char' && taken.has(x.id)) || (kind === 'color' && busy.has(x.id)); });
     q('.note').hidden = kind !== 'color' || !note; q('.note').textContent = note; spin.show(char, look);
   };

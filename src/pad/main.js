@@ -1,4 +1,5 @@
 import { fonts } from '../caratteri.js';
+import '../bandiera.css';
 import './telefono.css';
 import './pulsanti.css';
 import { drawing } from '../tracciati.js';
@@ -31,6 +32,7 @@ import { GIRI } from '../game/weekend.js';
 import { wave } from './sventola.js';
 import { makeShow } from './plancia.js';
 import { makeVoice } from './voce.js';
+import { pose } from './posa.js';
 import { FEEL, feel, makeLead, makeTilt } from './steer.js';
 import { mountTitle } from '../titolo.js';
 fonts();
@@ -56,9 +58,9 @@ const EVERYWHERE = new Set(['home', 'door', 'match', 'wait', 'cups']);
 /** Il tasto Indietro è uno solo, uguale e nello stesso punto in ogni pagina: qui c'è dove porta. Manca solo nella prima pagina e mentre si guida. */
 const BACK = {
   home: () => { entrance.note(''); show('start0'); }, door: () => home(), join: () => exit(HELP), stop: () => exit(HELP), cups: () => { show('wait'); render(); },
-  match: () => { if (match.near()) match.away(); else if (st.cap && st.step !== 'scelta') goBack(st.step === 'pronti' ? 'pianeti' : 'scelta'); else exit(); },
+  match: () => { if (match.near()) match.away(); else if (match.back()) return; else if (st.cap && st.step !== 'scelta') goBack(st.step === 'pronti' ? 'pianeti' : 'scelta'); else exit(); },
   // Dalla sala chi comanda torna a che cosa si gioca (o alle piste del GP). Gli altri, e chi è a metà di un GP, escono dalla partita: per rientrare basta il codice.
-  wait: () => { if (atStart) { atStart = false; render(); } else if (st?.you && st.cap && (st.phase === 'lobby' || st.phase === 'end') && !(st.cup && !st.cup.done)) { playing = false; goBack('scelta'); } else exit(); },
+  wait: () => { if (atStart) { atStart = false; match.rewind(planetById(st.gp.p)); render(); } else if (st?.you && st.cap && (st.phase === 'lobby' || st.phase === 'end') && !(st.cup && !st.cup.done)) { playing = false; goBack('scelta'); } else exit(); },
 };
 const goBack = (k) => link.send({ t: 'step', k });
 $('undo').onclick = () => { buzz(10); if (!$('scan').hidden) stopScan(); else Object.entries(BACK).find(([id]) => (entrance?.screens[id] ?? $(id))?.hidden === false)?.[1](); };
@@ -70,17 +72,19 @@ function exit(note = accounts ? `Sei uscito dalla partita ${code}.` : HELP) {
 
 // ---- Lo spazio dietro alle schermate: lo stesso pianeta del Mac. Si scarica dopo, così la prima schermata compare subito.
 let cosmo = null, scene = '';
-let still = () => null, spots = () => ({}), entitle = () => {}; const globe = (sel) => still(document.querySelector(sel)), wideView = () => innerWidth > innerHeight;
+let spots = () => ({}), entitle = () => {}; const wideView = () => innerWidth > innerHeight;
 const horizon = (up) => () => (wideView() ? { x: innerWidth * 0.26, y: innerHeight * (up < -0.2 ? 2.6 : 1.62 - up), r: innerHeight * 0.95 } : { x: innerWidth / 2, y: innerHeight * (1.36 - up), r: innerHeight * 0.6 });
-const SKY = { start0: horizon(0.24), home: horizon(0.24), door: horizon(-0.14), join: horizon(-0.65), wait: horizon(-0.65), cups: horizon(-0.65), stop: horizon(0.1), attesa: horizon(-0.14), scelta: horizon(-0.14), sala: horizon(-0.14), pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, 
-  // Da vicino il pianeta è largo quasi quanto lo schermo, e finisce sotto le schede di vetro. Di traverso sta intero, a sinistra.
-  pronti: () => { const b = globe('#match .globe'); if (!b?.width) return horizon(0)(); const r = wideView() ? Math.min(b.width, b.height) * 0.46 : Math.min(innerWidth * 0.52, Math.max(innerHeight * 0.16, b.height * 0.86)); return { x: b.left + b.width / 2, y: wideView() ? b.top + b.height / 2 : b.top + r * 1.2, r }; }, };
+/** Il pianeta sotto alle ruote: la cima, a `top` dall'alto, si vede sempre, qualunque sia la forma dello schermo. `x` e `r` in larghezze. */
+const ground = (top, r = 1.12, x = 0.52) => () => (wideView() ? horizon(0.24)() : { x: innerWidth * x, y: innerHeight * top + innerWidth * r, r: innerWidth * r });
+/** Il pianeta in testa alla pagina, dietro al titolo e al vetro. */
+const above = () => (wideView() ? { x: innerWidth * 0.24, y: innerHeight * 0.5, r: innerHeight * 0.36 } : { x: innerWidth * 0.52, y: 96 + innerWidth * 0.94, r: innerWidth });
+const SKY = { start0: ground(0.36), home: ground(0.33, 1.5, 0.3), door: ground(0.7, 1.6, 0.34), join: horizon(-0.65), wait: horizon(-0.65), cups: horizon(-0.65), stop: horizon(0.1), attesa: ground(0.74, 1.6, 0.34), scelta: ground(0.8, 1.9, 0.3), sala: above, auto: horizon(-0.65), pronti: above, pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, };
 /** La schermata che si vede decide dove sta il pianeta. Dalla scelta ai pianeti quello in basso prima si allarga e riempie lo schermo (`via`), poi si torna indietro e si vedono tutti. In gara si spegne; la home ha la stessa vista della prima schermata. */
 function sky(id = scene) {
   const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : match.view().at) : id === 'wait' && $('wait').matches('.sala') ? 'sala' : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
-  const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, planetById(st.planets?.top)?.nome ?? 'GP'); const { planet: close, map } = match.view(), planet = key === 'pronti' ? close : key === 'sala' && st?.gp ? st.gp.p : null, tag = planet ? `${key} ${planet}` : key; if (tag === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive', opens = key === 'pianeti' && (sky.at === 'scelta' || sky.at === 'attesa'); sky.at = tag; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: planet ?? PLANETS[0].id, snap: first, time: key === 'pronti' ? 1.4 : 1.15, spin: key === 'pianeti', speed: key === 'pianeti' ? 26 : 4, via: opens ? () => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.hypot(innerWidth, innerHeight) / 2 }) : null, mini: key === 'scelta' ? () => document.querySelector('#match .gp canvas') : null, stars: { start0: 0.7, home: 0.7, pianeti: 0.6, pronti: 0.45, attesa: 0.25, scelta: 0.25, sala: 0.25, door: 0.25 }[key] ?? 0.1 }); if (key === 'pronti') cosmo.look(map);
+  const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, 'GP'); const { planet: close, chosen } = match.view(), planet = key === 'pronti' ? close : key === 'sala' && st?.gp ? st.gp.p : null, tag = [key, planet, key === 'pianeti' && chosen].filter(Boolean).join(' '); if (tag === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive', opens = key === 'pianeti' && /^(scelta|attesa)/.test(sky.at); sky.at = tag; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: planet ?? PLANETS[0].id, snap: first, time: key === 'pronti' ? 1.4 : 1.15, spin: key === 'pianeti', speed: key === 'pianeti' ? 26 : 4, via: opens ? () => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.hypot(innerWidth, innerHeight) / 2 }) : null, mini: key === 'scelta' ? () => document.querySelector('#match .gp canvas') : null, stars: { start0: 0.7, home: 0.7, pianeti: 0.6, pronti: 0.6, attesa: 0.6, scelta: 0.6, sala: 0.6, door: 0.6, auto: 0 }[key] ?? 0.1 });
 }
-setTimeout(() => import('../cosmo.js').then((m) => { ({ still, spots, entitle } = m); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false, rest: () => tab === 'prefs' || $('dress')?.hidden === false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
+setTimeout(() => import('../cosmo.js').then((m) => { ({ spots, entitle } = m); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false, rest: () => tab === 'prefs' || $('dress')?.hidden === false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
 
 /** Tutto il telefono prende il colore di chi guida, barra di sistema compresa. */
@@ -151,9 +155,9 @@ const SHORT = { gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stell
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${t ? `<span>${t.gare.map((g) => `<i style="background-image:url(${img(g.pista)})">${SHORT[g.modo]}</i>`).join('')}</span>` : ''}<b></b><small></small>`; b.querySelector('b').textContent = t?.nome ?? 'Torneo libero'; b.lastChild.textContent = t ? t.descrizione : '4 gare nella modalità scelta, sulle piste che votate voi.'; b.onclick = () => { link.send({ t: 'start', cup: true, plan: i - 1 }); keepAwake(); show('wait'); }; return b; }));
 $('modes').replaceChildren(...Object.entries(MODES).filter(([id]) => !isSoon(id)).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
 $('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
-$('bots').replaceChildren(...Array.from({ length: 16 }, (_, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = k; b.dataset.k = k; b.onclick = () => { link.send({ t: 'bots', k }); buzz(15); }; return b; }));
+for (const b of $('bots').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'bots', k: st.bots.n + Number(b.dataset.d) }); buzz(15); };
 for (const [id, list] of [['giri', GIRI.map((n) => [n, n])], ['quali', [[1, 'Sì'], [0, 'No']]]]) $(id).replaceChildren(...list.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.k = k; b.onclick = () => { link.send({ t: id, k: id === 'quali' ? !!k : k }); buzz(15); }; return b; }));
-$('level').replaceChildren(...['facile', 'normale', 'tosto'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'level', k }); buzz(15); }; return b; }));
+$('level').replaceChildren(...['facile', 'normale', 'tosto'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${FACES[['mucca', 'orso', 'squalo'][k]]}<span>${name[0].toUpperCase() + name.slice(1)}</span>`; b.dataset.k = name; b.onclick = () => { link.send({ t: 'level', k }); buzz(15); }; return b; }));
 $('skip').onclick = () => { link.send({ t: 'skip' }); buzz(15); };
 $('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
 $('card').onclick = () => drawCard(st, cosmo?.print);
@@ -270,7 +274,12 @@ function paintHost() {
   $('caos').hidden = $('caos').previousElementSibling.hidden = !!planetById(st?.gp?.p)?.monoposto; // sul pianeta Formula non ci sono scatole
   for (const [id, k] of [['level', st?.level], ['caos', st?.caos]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k);
   if (st?.fine) { for (const b of $('giri').children) b.setAttribute('aria-pressed', Number(b.dataset.k) === st.fine.giri); for (const b of $('quali').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.quali); }
-  if (st?.bots) for (const b of $('bots').children) { const k = Number(b.dataset.k); b.setAttribute('aria-pressed', k === st.bots.n); b.disabled = k > st.bots.most; }
+  if (st?.bots) { const [less, now, more] = $('bots').children; now.textContent = st.bots.n; less.disabled = st.bots.n < 1; more.disabled = st.bots.n >= st.bots.most; }
+}
+/** Prima del via: il mio kart sul pianeta, e sotto chi c'è e chi è pronto. */
+function paintGrid(hall) {
+  const box = $('griglia'), crew = hall ? st.crew ?? [] : []; box.hidden = !hall; if (!hall) return; const tone = st.tones?.[st.you.char]; pose(box.querySelector('img'), st.you.char, { ...look, ...(tone ? { color: tone } : {}) });
+  const key = JSON.stringify([crew, st.tones]); if (box.dataset.k === key) return; box.dataset.k = key; box.querySelector('ul').replaceChildren(...(crew.length > 1 ? crew : []).map(([c, name, s, on]) => { const li = document.createElement('li'); li.className = !on ? 'away' : s ? 'ok' : ''; li.style.setProperty('--c', dyed(c).color); li.innerHTML = `${FACES[c]}<span></span>`; li.lastChild.textContent = name; li.title = !on ? 'Scollegato' : s ? 'Pronto' : 'Si prepara'; return li; }));
 }
 /** `hall`: la sala prima della gara, senza kart né saluto: si parte da che cosa si gioca. */
 function wait(title, text, hall = false) {
@@ -288,7 +297,7 @@ function wait(title, text, hall = false) {
   else if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
   $('play').hidden = !may || !playing; for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.id === st?.mode); b.hidden = st?.phase === 'lobby' && !!st.mode && familyOf(b.dataset.id) !== familyOf(st.mode); }
   // I computer si scelgono una volta sola, qui, prima di partire.
-  paintHost(); $('chaos').hidden = !boss || !(hall || playing); $('rivals').hidden = $('chaos').hidden || !st?.bots; $('corsa').hidden = $('chaos').hidden || !st?.fine || locked;
+  paintGrid(hall); paintHost(); $('chaos').hidden = !boss || !(hall || playing); $('rivals').hidden = $('chaos').hidden || !st?.bots; $('corsa').hidden = $('chaos').hidden || !st?.fine || locked;
   { const f = st?.you && !hall ? st.fine : null, html = f ? `<h3>Gomme per la prossima partenza</h3>${gommeSeg(f)}` : ''; $('gomme').hidden = !f; if ($('gomme').dataset.k !== html) { $('gomme').dataset.k = html; $('gomme').innerHTML = html; for (const b of $('gomme').querySelectorAll('button')) b.onclick = () => { buzz(15); link?.send({ t: 'gomma', k: b.dataset.k }); }; } }
   $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
   $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }
@@ -512,6 +521,7 @@ const spread = () => { const [a, b] = [...fingers.values()]; return Math.max(20,
 $('scan').addEventListener('pointerdown', (e) => { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = fingers.size === 2 ? { d: spread(), f: zoomed } : null; });
 $('scan').addEventListener('pointermove', (e) => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch) setZoom((pinch.f * spread()) / pinch.d); });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => { fingers.delete(e.pointerId); pinch = null; });
+$('mirino').onclick = () => $('shoot').click();
 $('shoot').onclick = async () => {
   $('scan').hidden = false; $('zoom').hidden = true; fingers.clear(); pinch = null; const p = $('scan').querySelector('p'); p.textContent = 'Inquadra il QR sullo schermo del Mac';
   try { const cam = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { p.textContent = 'Questo QR non è di Formula Folle'; return false; } buzz(40); $('scan').hidden = true; unscan = zoomTo = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) cam.stop(); else { unscan = cam.stop; zoomTo = cam.zoom; $('zoom').hidden = false; setZoom(1); } }
@@ -588,7 +598,7 @@ function rules() {
   return { taken, busy, note: TEAMS.has(st?.mode) ? 'A squadre potete avere anche lo stesso colore.' : COLORS.some((c) => busy.has(c.id)) ? 'I colori spenti li ha già un altro.' : '' };
 }
 for (const b of $('cima').children) b.onclick = () => { buzz(10); turnTab(tab === b.dataset.k ? null : b.dataset.k); };
-const match = makeMatch({ look: (id) => cosmo?.look(id), sky: () => sky('match'), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
+const match = makeMatch({ photo: (el, more) => pose(el, st.you.char, { ...look, ...(st.tones?.[st.you.char] ? { color: st.tones[st.you.char] } : {}), ...more }), sky: () => sky('match'), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);
 function wasDriving() { try { const [room, at] = (sessionStorage.getItem(DRIVING) ?? '').split(' '); return isCode(code) && room === code && Date.now() - at < 60000; } catch { return false; } }

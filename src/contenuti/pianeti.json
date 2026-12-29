@@ -2,6 +2,8 @@
  {
   "id": "foresta",
   "nome": "Pianeta Terra",
+  "vai": "Sulla Terra!",
+  "motto": "Foglie, cascate e un albero grande come un condominio. Occhio agli scoiattoli.",
   "testo": "Il bosco d'autunno: cascate, foglie rosse e un albero gigante.",
   "mappe": [
    { "id": "albero", "km": 3, "difficile": 2, "testo": "Strada larga fra le cascate, fino al grande albero. Lunga il doppio." },
@@ -11,6 +13,8 @@
  {
   "id": "formula",
   "nome": "Formula",
+  "vai": "Su Formula!",
+  "motto": "Ventitré piste e una coppa sola. Chi arriva ultimo spolvera il trofeo.",
   "testo": "Il pianeta delle monoposto: i 23 circuiti della stagione 2026. Mappe © OpenStreetMap.",
   "monoposto": true,
   "kart": [

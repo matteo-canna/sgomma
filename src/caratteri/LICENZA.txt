@@ -1,3 +1,6 @@
+Il carattere Baloo (baloo.woff2) è Baloo 2, senza modifiche: Copyright 2019 The Baloo 2 Project Authors
+(https://github.com/EkType/Baloo2), licenza SIL Open Font License 1.1, la stessa riportata qui sotto.
+
 Il carattere Folle (folle.woff2, public/avvio/folle.woff2) è una versione modificata di Bakbak One:
 più pesante e più larga, solo maiuscole, A senza trattino, O e Q tonde. Vale la stessa licenza.
 
