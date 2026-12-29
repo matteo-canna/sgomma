@@ -579,7 +579,7 @@ function enter(c, twin = false) {
       const d = m.d;
       if (d.t === 'st') { st = d;
         $('saltaGP').hidden = !d.sigla;
-        const board = document.getElementById('ingegnere'); board.hidden = !d.flag; board.dataset.flag = d.flag?.[0] || ''; board.textContent = d.flag?.[1] || '';
+        const board = document.getElementById('ingegnere'); board.hidden = !d.flag || d.phase === 'count' || !!d.sicura; board.dataset.flag = d.flag?.[0] || ''; board.textContent = d.flag?.[1] || '';
         const risultato = $('bilancioGP');
         risultato.hidden = !d.gpResult;
         if (d.gpResult && risultato.dataset.gara!==d.gpResult.id) {
