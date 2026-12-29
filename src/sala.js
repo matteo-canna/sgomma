@@ -59,7 +59,7 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
     podio() {
       const beside = follow(side), p = race.track.at(PODIO), fx = Math.sin(p.h), fz = Math.cos(p.h); let from = null;
       return (cam, t, w, h) => {
-        const { left, bottom } = beside(t); from ??= t; const vai = calm.matches ? 1 : 1 - Math.exp((from - t) * 0.55), d = 21 - 3.6 * vai, giro = calm.matches ? 0 : Math.sin((t - from) * 0.22) * 2.6, alto = 5 - 0.7 * vai, wide = Math.max(12 / ((w - left) / w) / (w / h), 8.6 / ((h - bottom) / h));
+        const { left, bottom } = beside(t); from ??= t; const vai = calm.matches ? 1 : 1 - Math.exp((from - t) * 0.55), d = 21 - 3.6 * vai, giro = calm.matches ? 0 : Math.sin((t - from) * 0.22) * 2.6, alto = 5.6 - 0.6 * vai, wide = Math.max(12 / ((w - left) / w) / (w / h), 8.6 / ((h - bottom) / h));
         cam.fov = (Math.atan(wide / 2 / 17.4) * 360) / Math.PI; cam.position.set(p.x + fx * d + fz * giro, (p.y ?? 0) + alto, p.z + fz * d - fx * giro); cam.lookAt(p.x, (p.y ?? 0) + 3.1, p.z); cam.setViewOffset(w, h, -left / 2, bottom / 2, w, h); cam.updateProjectionMatrix();
       };
     },

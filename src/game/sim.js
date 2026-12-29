@@ -331,7 +331,7 @@ export function threat(race, k) {
 /** Chi sta nella scia di un altro kart lanciato, dritto dietro di lui, prende velocità. */
 function slipstream(race, k) {
   let lead = null, near = WAKE.far;
-  if (race.time > 0 && !race.quali && !k.box && k.v > TOP * 0.55 && k.spin <= 0 && !k.off && k.done === null) for (const o of race.karts) {
+  if (race.time > 0 && !race.quali && !race.sicura && !k.box && k.v > TOP * 0.55 && k.spin <= 0 && !k.off && k.done === null) for (const o of race.karts) {
     if (o === k || o.v < TOP * 0.55 || o.spin > 0 || Math.abs(o.y - k.y) > 1.5 || Math.abs(o.lat - k.lat) > WAKE.wide) continue;
     const g = gap(race.track, o.dist, k.dist); if (g > WAKE.near && g < near) { near = g; lead = o.slot; }
   }

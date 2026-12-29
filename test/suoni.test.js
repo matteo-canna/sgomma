@@ -19,7 +19,7 @@ const duo = (opts = {}) => { const r = makeRace(track, CHARS.slice(0, 2).map((c,
 const listen = (race, sec, ear = makeEar()) => { const cues = [], flows = []; for (let t = 0; t < sec; t += DT) { step(race, [{ s: 0, g: true, b: false }]); race.events = []; const h = ear.hear(race, DT); cues.push(...h.cues.map((c) => c.name)); flows.push(h.flow); } return { cues, flows }; };
 
 test('suoni: ogni fatto che il gioco può produrre ha un suono che esiste', () => {
-  const types = new Set(['sim.js', 'modes.js', 'calcio.js', 'guida.js'].flatMap((f) => [...read(`game/${f}`).matchAll(/(?:emit|say)\(race, (?:i \? )?'(\w+)'(?: : '(\w+)')?|events\.push\(\{ type: '(\w+)'/g)].flatMap((m) => m.slice(1).filter(Boolean))));
+  const types = new Set(['sim.js', 'modes.js', 'calcio.js', 'guida.js', 'weekend.js', 'sicura.js'].flatMap((f) => [...read(`game/${f}`).matchAll(/(?:emit|say)\(race, (?:i \? )?'(\w+)'(?: : '(\w+)')?|events\.push\(\{ type: '(\w+)'/g)].flatMap((m) => m.slice(1).filter(Boolean))));
   assert.ok(types.size > 40, `${types.size}`); for (const t of types) assert.ok(SOUNDS[t], `fatto muto: ${t}`);
   const k = { lap: 3 }, race = { laps: 3 };
   for (const [type, what] of Object.entries(SOUNDS)) for (const e of [{}, { item: 'razzo', by: 'mover', big: true, force: 1, other: 1, pad: true }, { item: 'turbo', by: 'banana', force: 0, other: 1 }, { item: 'scudo', by: 'pacco' }, { item: 'colla', by: 'travolto' }]) {

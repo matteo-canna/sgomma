@@ -46,7 +46,7 @@ export function makePodio(list, { nome = '', auto = null } = {}) {
   add(put(new RoundedBoxGeometry(10.6, 5.5, 0.24, 2, 0.05), scuro, 0, 3.05, -2.62)); g.add(put(new THREE.PlaneGeometry(10.4, 5.2), std('#ffffff', { map: fondo, roughness: 0.6, emissive: '#ffffff', emissiveMap: fondo, emissiveIntensity: 0.16 }), 0, 3.05, -2.49));
   add(put(new RoundedBoxGeometry(9.2, 1.18, 0.34, 2, 0.06), scuro, 0, 6.72, -2.5)); g.add(put(new THREE.PlaneGeometry(9, 1.02), std('#ffffff', { map: insegna, roughness: 0.5, emissive: '#ffffff', emissiveMap: insegna, emissiveIntensity: 0.25 }), 0, 6.72, -2.32));
   for (const s of [1, -1]) { add(put(new THREE.CylinderGeometry(0.1, 0.1, 7.3, 10), std('#8d96a1', { roughness: 0.35, metalness: 0.7 }), 5.42 * s, 3.65, -2.6)); add(put(new THREE.SphereGeometry(0.19, 14, 10), rosso, 5.42 * s, 7.36, -2.6)); add(put(new THREE.BoxGeometry(1.1, 0.1, 0.1), scuro, 4.95 * s, 6.72, -2.6)); }
-  const cup = coppa(); cup.visible = false; cup.scale.setScalar(1.35); g.add(cup); if (auto) { auto.position.set(0.2, 0, 5.1); auto.rotation.y = 1.2; g.add(auto); }
+  const cup = coppa(); cup.visible = false; cup.scale.setScalar(1.35); g.add(cup); if (auto) { auto.position.set(-1.1, 0, 5.9); auto.rotation.y = -1.18; g.add(auto); }
   const fatti = new Set();
   g.tick = (t, calma = false) => {
     const nuovi = [], segna = (k) => { if (!fatti.has(k)) { fatti.add(k); nuovi.push(k); } };
