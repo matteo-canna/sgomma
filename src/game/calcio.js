@@ -1,6 +1,6 @@
 // Kart-Calcio: campo chiuso, pallone gigante, due porte. Niente giri né strada, quindi qui c'è una fisica a parte; colpi, scudi e squadre restano quelli di sim.js.
 // La squadra 0 (gialla) attacca verso +z, la 1 (blu) verso -z.
-import { blocked, carve, drop, DT, emit, HAND, hit, IDLE, lasts, mates, mirror, openGifts, plant, rub, rulesFor, SLIDE, SPIN, wrapGift } from './sim.js';
+import { blocked, carve, drop, DT, emit, exitSteer, HAND, hit, IDLE, lasts, letGo, mates, mirror, openGifts, plant, rub, rulesFor, SLIDE, sliding, SPIN, wrapGift } from './sim.js';
 import { BALL, FIELD, PADS } from './campo.js';
 export { BALL, FIELD, PADS };
 
@@ -35,7 +35,7 @@ function lineUp(race) {
   const n = [0, 0];
   for (const k of race.karts) {
     const i = n[k.team]++, a = ahead(k.team), [sx, sz] = SPOTS[i % SPOTS.length], x = sx * a, z = -a * sz, h = a > 0 ? 0 : Math.PI;
-    Object.assign(k, { x, z, ox: x, oz: z, h, oh: h, dir: h, v: 0, px: 0, pz: 0, y: 0, oy: 0, vy: 0, drift: 0, charge: 0, spin: 0, boost: 0, glued: 0, steer: 0, still: 0, back: 0, off: false });
+    Object.assign(k, { x, z, ox: x, oz: z, h, oh: h, dir: h, v: 0, px: 0, pz: 0, y: 0, oy: 0, vy: 0, drift: 0, after: null, charge: 0, spin: 0, boost: 0, glued: 0, steer: 0, still: 0, back: 0, off: false });
   }
 }
 function centre(race, y) { Object.assign(race.ball, { x: 0, y, z: 0, ox: 0, oy: y, oz: 0, vx: 0, vy: 0, vz: 0, last: [null, null], from: null, restX: 0, restZ: 0, rest: 0 }); }
@@ -83,12 +83,12 @@ function moveKart(race, k, input) {
     if (!input.b) k.slid = false;
     k.lean = hand ? (slide && !k.slid && Math.abs(s) > HAND.steer && !flying && k.v > full * 0.4 ? 1 : 0) : Math.abs(s) > 0.8 && k.v > full * 0.72 && input.g && !input.b && !flying ? (k.lean ?? 0) + DT : 0;
     if (!k.drift && (hand ? k.lean : k.lean > 0.22)) { k.drift = Math.sign(s); k.slid = hand; k.charge = 0; k.let = 0; emit(race, 'drift', k); }
-    if (k.drift) { k.charge += DT * 1.1; if (hand ? !input.b || k.v < 6 : s * k.drift < 0.35 || k.v < 9 || input.b) { if (k.charge > SLIDE.small) { k.boost = Math.max(k.boost, k.charge > SLIDE.big ? 1 : 0.55); emit(race, 'boost', k); } if (k.charge > SLIDE.big) emit(race, 'slide', k); k.drift = 0; k.charge = 0; } }
+    if (k.drift) { k.charge += DT * 1.1; if (hand ? !input.b || k.v < 6 : s * k.drift < 0.35 || k.v < 9 || input.b) { if (k.charge > SLIDE.small) { k.boost = Math.max(k.boost, k.charge > SLIDE.big ? 1 : 0.55); emit(race, 'boost', k); } if (k.charge > SLIDE.big) emit(race, 'slide', k); if (hand) letGo(k, s); k.drift = 0; k.charge = 0; } }
     const speed = Math.abs(k.v), grip = clamp(speed / 6, 0, 1) * (1 - 0.2 * clamp(speed / TOP, 0, 1));
-    const bend = hand && k.drift ? k.drift * carve(s * k.drift) / carve(1) : s; // il verso della derapata non cambia finché si tiene il tasto
+    const bend = hand && k.drift ? k.drift * carve(s * k.drift) / carve(1) : exitSteer(k, s); // il verso della derapata non cambia finché si tiene il tasto
     k.h = wrap(k.h - bend * 2.5 * c.turn * fx.sterzo * grip * (k.drift ? 1.18 : 1) * Math.sign(k.v || 1) * (flying ? 0.5 : 1) * DT);
   } else k.v -= k.v * (race.time < 0 || race.play === 'kick' ? 12 : 1.6) * DT;
-  k.dir = wrap(k.dir + wrap(k.h - k.dir) * Math.min(1, (k.spin > 0 ? 0 : k.drift ? 4.5 : 10) * DT));
+  k.dir = wrap(k.dir + wrap(k.h - k.dir) * Math.min(1, (k.spin > 0 ? 0 : 10 - 5.5 * sliding(k)) * DT));
   k.x += (Math.sin(k.dir) * k.v + k.px) * DT; k.z += (Math.cos(k.dir) * k.v + k.pz) * DT;
   k.px -= k.px * 5 * DT; k.pz -= k.pz * 5 * DT; k.nudge = (k.nudge ?? 0) * 0.9;
   const n = contain(k, KART);
