@@ -220,6 +220,7 @@ export function mountTitle(el, size = 'hero') {
     logo.classList.remove('is-rev');
     void logo.offsetWidth;
     logo.classList.add('is-rev');
+    logo.dispatchEvent(new CustomEvent('ff-rev', { bubbles: true }));
   });
   logo.addEventListener('animationend', (e) => {
     if (e.animationName === 'ff-rev') logo.classList.remove('is-rev');

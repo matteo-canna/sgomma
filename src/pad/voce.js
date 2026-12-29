@@ -1,25 +1,84 @@
-// I suoni che escono dal telefono: corti, perché l'iPhone non vibra e l'altoparlante è piccolo.
+// I suoni che escono dal telefono: motore MK-Studio calibrato per altoparlanti smartphone
+// (passa-alto anti-distorsione + limiter morbido + suoni Mario Kart nitidi per UI e gara).
 import SOUNDS from '../contenuti/telefono.json' with { type: 'json' };
+import { buildBank } from '../game/mkSounds.js';
+import { makeStudio } from '../game/synth.js';
 
-/** Quale suono per ogni fatto di gara; ciò che manca resta muto. */
-const FOR = { hit: 'colpo', shrink: 'colpo', dizzy: 'colpo', paint: 'colpo', glue: 'colpo', blown: 'colpo', robbed: 'colpo', crownlost: 'colpo', starlost: 'colpo', dispetto: 'colpo', spud: 'colpo', bump: 'botto', boost: 'turbo', elettrico: 'boost', scarica: 'scarica', verde: 'verde', viola: 'viola', push: 'turbo', crown: 'premio', star: 'premio', steal: 'premio', regalo: 'premio', block: 'premio', alert: 'conto', n3: 'conto', n2: 'conto', n1: 'conto', via: 'via', ready: 'pronto', up: 'sorpasso', use: 'usa', horn: 'clacson', code: 'codice', pickup: 'scatola', land: 'atterra', tow: 'scia', mini: 'avviso', empty: 'vuoto', tap: 'tocco' };
-/** Ogni oggetto ha il suo suono quando lo si usa: « use-razzo » suona « usa-razzo », se c'è. */
-const nameOf = (what) => FOR[what] ?? (what?.startsWith('use-') ? (SOUNDS[`usa-${what.slice(4)}`] ? `usa-${what.slice(4)}` : 'usa') : undefined);
+/** Mappa evento -> nome suono. */
+const FOR = {
+  // Gara & Formula/MotoGP
+  hit: 'colpo', shrink: 'shrink', dizzy: 'dizzy', paint: 'paint', glue: 'impiccicato',
+  blown: 'folata', robbed: 'rubato', crownlost: 'coronapersa', starlost: 'stellapersa',
+  dispetto: 'dispetto', spud: 'patata', bump: 'botto', boost: 'turbo',
+  elettrico: 'elettrico', scarica: 'scarica', verde: 'verde', viola: 'viola',
+  push: 'spinta', crown: 'corona', star: 'stella', steal: 'preso', regalo: 'regalo', block: 'block',
+  alert: 'avviso', n3: 'conto3', n2: 'conto2', n1: 'conto1', via: 'via',
+  ready: 'pronto-oggetto', up: 'sorpasso', use: 'usa', horn: 'clacson',
+  code: 'codice', pickup: 'scatola', land: 'atterra', tow: 'scia', mini: 'avviso', empty: 'vuoto',
+  // UI & Menu telefono
+  tap: 'tocco', confirm: 'conferma', cancel: 'annulla', error: 'errore',
+  on: 'on', off: 'off', open: 'apri', close: 'chiudi',
+  pick: 'scelta', stepUp: 'sceltaSu', stepDown: 'sceltaGiu',
+  dice: 'dado', color: 'colore', kart: 'garage-kart', part: 'garage-parte',
+  login: 'accedi', logo: 'logo', backspace: 'cancella',
+  digit0: 'cifra0', digit1: 'cifra1', digit2: 'cifra2', digit3: 'cifra3', digit4: 'cifra4', digit5: 'cifra5',
+};
+
+/** Ogni oggetto e ogni pilota ha il suo suono dedicato. */
+const nameOf = (what) => {
+  if (!what) return undefined;
+  if (FOR[what]) return FOR[what];
+  if (what.startsWith('use-')) return SOUNDS[`usa-${what.slice(4)}`] ? `usa-${what.slice(4)}` : 'usa';
+  if (what.startsWith('horn-')) return `clacson-${what.slice(5)}`;
+  return undefined;
+};
+
+/** Mappa verso i nomi del banco MK-Studio. */
+const BANK_ALIAS = {
+  colpo: 'hit', botto: 'tamponamento', turbo: 'boost',
+  atterra: 'land', scia: 'tow', conto: 'conto3', premio: 'premio',
+  usa: 'conferma',
+};
 
 export function makeVoice(on = true) {
-  let ctx = null, at0 = -1; const last = {};
+  const studio = makeStudio({ phone: true, gain: 0.72 });
+  const bank = buildBank(studio);
+  let at0 = -1;
+  const last = {};
+
   return {
-    get on() { return on; }, set on(v) { on = v; },
+    get on() { return on; },
+    set on(v) { on = v; },
     /** Safari lascia suonare solo dopo un tocco: va chiamata dentro un tocco. */
-    wake() { if (!on) return; try { ctx ??= new (globalThis.AudioContext ?? globalThis.webkitAudioContext)({ latencyHint: 'interactive' }); if (ctx.state !== 'running') ctx.resume(); } catch { ctx = null; } },
+    wake() { if (on) studio.wake(); },
     play(what) {
-      const name = nameOf(what), tones = SOUNDS[name]; if (!on || !tones || ctx?.state !== 'running') return false;
-      const now = ctx.currentTime; if (now - (last[name] ?? -1) < 0.12) return false; last[name] = now; at0 = performance.now();
-      for (const t of tones) { const o = ctx.createOscillator(), g = ctx.createGain(), at = now + (t.ritardo ?? 0); o.type = t.onda; o.frequency.setValueAtTime(t.da, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, t.a), at + t.durata); g.gain.setValueAtTime(t.volume, at); g.gain.exponentialRampToValueAtTime(0.001, at + t.durata); o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + t.durata + 0.02); }
+      const name = nameOf(what);
+      const fn = name ? (bank[name] ?? bank[BANK_ALIAS[name]]) : null;
+      if (!on || !fn || !studio.ready()) return false;
+      const now = studio.ctx.currentTime;
+      const gap = name.startsWith('cifra') || name === 'tocco' ? 0.045 : 0.1;
+      if (now - (last[name] ?? -1) < gap) return false;
+      last[name] = now;
+      at0 = performance.now();
+      fn();
       return true;
     },
     /** Quando è partito l'ultimo suono. */
     get since() { return at0; },
   };
 }
+
+const BACK_RE = /\b(indietro|annulla|chiudi|esci|cambia giocatore)\b/i;
+/** Decide il suono UI corretto per un pulsante del telefono. */
+export function uiCue(btn) {
+  if (!btn) return 'tap';
+  if (btn.disabled) return 'error';
+  const id = btn.id ?? '', cls = btn.classList, k = btn.dataset?.k ?? '', txt = (btn.textContent ?? '').trim();
+  if (btn.getAttribute('role') === 'switch') return btn.getAttribute('aria-checked') === 'true' ? 'on' : 'off';
+  if (cls.contains('back') || cls.contains('shut') || cls.contains('undo') || k === 'leave' || /^(toHome|prefsClose|cupsClose|unscan|change)$/.test(id) || BACK_RE.test(txt)) return 'cancel';
+  if (cls.contains('go') || id === 'start' || id === 'enter' || id === 'shoot') return 'confirm';
+  if (btn.closest('.seg, #tabs, .tiles, #modes, #tracks, .maps, .planets')) return 'pick';
+  return 'tap';
+}
+
 export const heard = (what) => nameOf(what) ?? null;

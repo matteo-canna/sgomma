@@ -30,6 +30,8 @@ test('suoni: ogni oggetto ha il suo, diverso dagli altri, sul Mac e sul telefono
   for (const all of [sounds, telefono]) { const list = Object.keys(ITEMS).map((id) => { assert.ok(all[`usa-${id}`], id); return JSON.stringify(all[`usa-${id}`]); }); assert.equal(new Set(list).size, list.length); }
   for (const id of Object.keys(ITEMS)) assert.equal(heard(`use-${id}`), `usa-${id}`); assert.equal(heard('use-undefined'), 'usa');
   for (const w of ['pickup', 'land', 'tow', 'mini', 'empty', 'tap']) assert.ok(telefono[heard(w)], w);
+  for (const w of ['confirm', 'cancel', 'error', 'on', 'off', 'open', 'close', 'pick', 'stepUp', 'stepDown', 'dice', 'color', 'kart', 'part', 'login', 'logo', 'backspace', 'digit0', 'digit5', 'horn-volpe', 'elettrico', 'scarica', 'verde', 'viola']) assert.ok(hasSound(heard(w)), `telefono UI: ${w}`);
+  for (const n of ['hover', 'clic', 'conferma', 'annulla', 'errore', 'on', 'off', 'apri', 'chiudi', 'sceltaSu', 'sceltaGiu', 'dado', 'logo', 'entra', 'entra-capo', 'esce', 'pronto', 'tutti-pronti', 'pianeta', 'traguardo-primo', 'traguardo-podio', 'traguardo-fondo', 'marciasu', 'marciagiu', 'pistola', 'radio', 'sicura', 'verde', 'viola', 'settore', 'elettrico', 'elettricofine', 'scarica', 'piena', 'corrente']) assert.ok(hasSound(n), `Mac MK: ${n}`);
 });
 test('suoni: ogni nome scritto nel codice esiste e i valori sono suonabili', () => {
   for (const [, n] of read('game/ascolto.js').matchAll(/(?:say\(|live, `[^`]+`, )'([\w-]+)'/g)) assert.ok(hasSound(n), n);

@@ -1,80 +1,103 @@
-// Suoni sintetizzati, più due musiche: la sigla d'apertura e quella delle piste che ne hanno una.
+// Motore audio del Mac (MK-Studio): effetti polifonici in stile Mario Kart, motore kart a 3 strati,
+// motori F1/MotoGP con WaveShaper e panning Doppler, superfici dinamiche, UI intelligente e ducking musicale.
 import { sounds } from '../contenuti/schermo.js';
+import { buildBank } from './mkSounds.js';
 import { makeTheme } from './sigla.js';
+import { makeStudio } from './synth.js';
 
-const from = (file) => [`/${file}`, ...(import.meta.env?.VITE_PUBLIC_URL ? [`${import.meta.env.VITE_PUBLIC_URL.replace(/\/$/, '')}/${file}`] : [])], theme = makeTheme(from('sigla.mp3'));
+const from = (file) => [`/${file}`, ...(import.meta.env?.VITE_PUBLIC_URL ? [`${import.meta.env.VITE_PUBLIC_URL.replace(/\/$/, '')}/${file}`] : [])];
+const theme = makeTheme(from('sigla.mp3'));
 /** Le piste con una musica loro. In gara sta più bassa della sigla: motori, bombe e avvisi si devono sentire. */
 const SONGS = { albero: makeTheme(from('albero.mp3')) }, UNDER = 0.55;
-let ear = null, ctx, master, engines = [], noise, volume = 0.5, loud = 1, rubs = null, lastPlay = -1;
-const lately = {};
-export function unlock() {
-  if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = volume; 
-    // Con tanti suoni insieme il limitatore evita che l'audio gracchi.
-    const guard = ctx.createDynamicsCompressor(); guard.threshold.value = -8; guard.ratio.value = 12; guard.attack.value = 0.002; guard.release.value = 0.15; master.connect(guard).connect(ctx.destination);
-  }
-  if (ctx.state === 'suspended') ctx.resume();
-  theme.wake(); for (const s of Object.values(SONGS)) s.wake();
-}
-function tone(freq, len, { type = 'square', to = freq, vol = 0.16, at = 0 } = {}) {
-  if (ctx?.state !== 'running') return;
-  const t = ctx.currentTime + at, g = ctx.createGain(), soft = type === 'fruscio', hiss = soft || type === 'noise', o = hiss ? ctx.createBufferSource() : ctx.createOscillator();
-  if (hiss) o.buffer = noiseBuffer(); else { o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + len); }
-  vol *= loud; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
-  if (soft) { // fruscio: rumore filtrato che sale o scende da `freq` a `to`, per vento, gomme e scoppi
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + len); o.connect(f).connect(g); o.loop = true;
-  } else o.connect(g);
-  g.connect(master); o.start(t, soft ? Math.random() * 2 : 0); o.stop(t + len);
-}
-function noiseBuffer() {
-  if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  return noise;
-}
-/** Il suono del gioco, da mettere nel video. */
-export function tap() { if (ctx?.state !== 'running') return null; ear ??= ctx.createMediaStreamDestination(); master.connect(ear); return ear.stream.clone(); }
-/** Volume generale: 0 = muto, 1 = pieno. */
-export function setVolume(v) { volume = v * 0.5; theme.volume(volume); for (const s of Object.values(SONGS)) s.volume(volume * UNDER); if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.03); }
 
-const SFX = {
-  count: () => tone(330, 0.22), go: () => tone(660, 0.6),
-  boost: () => tone(180, 0.5, { type: 'sawtooth', to: 900, vol: 0.12 }),
-  use: () => tone(520, 0.16, { to: 260, vol: 0.12 }),
-  tow: () => tone(1, 0.55, { type: 'noise', vol: 0.07 }),
-  hit: () => tone(700, 0.7, { type: 'sawtooth', to: 90 }), boom: () => tone(120, 0.4, { type: 'sawtooth', to: 35, vol: 0.3 }),
-  bump: () => tone(110, 0.1, { type: 'triangle', to: 60, vol: 0.3 }),
-  land: () => { tone(90, 0.16, { type: 'triangle', to: 50, vol: 0.35 }); tone(300, 0.35, { type: 'sawtooth', to: 800, vol: 0.09, at: 0.05 }); },
-  zap: () => { tone(1500, 0.5, { type: 'sawtooth', to: 60, vol: 0.2 }); tone(90, 0.7, { to: 40, vol: 0.2, at: 0.08 }); },
-  shrink: () => tone(900, 0.5, { to: 180, vol: 0.12 }), paint: () => tone(260, 0.25, { type: 'triangle', to: 90, vol: 0.3 }),
-  dizzy: () => [500, 380, 500, 380].forEach((f, i) => tone(f, 0.12, { at: i * 0.11, to: f * 1.3, vol: 0.1 })),
-  block: () => [1200, 1600].forEach((f, i) => tone(f, 0.14, { type: 'sine', at: i * 0.05, vol: 0.25 })),
-  spinta: () => [392, 523, 784].forEach((f, i) => tone(f, 0.16, { type: 'triangle', at: i * 0.06, to: f * 1.2, vol: 0.2 })),
-  avviso: () => [0, 0.14].forEach((at) => tone(1320, 0.09, { at, vol: 0.09 })),
-  lap: () => [784, 1047].forEach((f, i) => tone(f, 0.15, { at: i * 0.12, vol: 0.12 })),
-  finish: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.26, { at: i * 0.13 })),
-};
-Object.assign(SFX, {
-  marciasu: () => { tone(900, 0.05, { type: 'fruscio', to: 2600, vol: 0.09 }); tone(150, 0.06, { type: 'triangle', to: 70, vol: 0.16 }); },
-  marciagiu: () => { tone(120, 0.09, { type: 'sawtooth', to: 210, vol: 0.05 }); tone(700, 0.04, { type: 'fruscio', to: 1400, vol: 0.05 }); },
-  pistola: () => [0, 0.09, 0.18, 0.27, 0.36].forEach((at) => tone(2100, 0.07, { type: 'fruscio', to: 3400, vol: 0.12, at })),
-  radio: () => { tone(1180, 0.06, { type: 'sine', vol: 0.1 }); tone(1570, 0.08, { type: 'sine', vol: 0.1, at: 0.07 }); tone(2400, 0.12, { type: 'fruscio', to: 1800, vol: 0.03, at: 0.05 }); },
-  sicura: () => [0, 0.3, 0.6].forEach((at) => { tone(740, 0.14, { vol: 0.08, at }); tone(560, 0.14, { vol: 0.08, at: at + 0.15 }); }),
-  verde: () => [523, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: 'triangle', at: i * 0.08, vol: 0.2 })),
-});
-for (const [name, list] of Object.entries(sounds)) SFX[name] = () => list.forEach((t) => tone(t.da, t.durata, { type: t.onda, to: t.a, vol: t.volume, at: t.ritardo ?? 0 }));
-/** Clacson: due note, diverse per ogni posto al tavolo. */
-[[330, 415], [220, 277], [523, 392], [440, 659]].forEach((two, i) => { SFX[`clacson${i}`] = () => two.forEach((f) => { tone(f, 0.28, { type: 'square', vol: 0.09 }); }); });
+const studio = makeStudio({ phone: false, gain: 0.55 });
+const SFX = buildBank(studio);
+
+// Eventuale fallback per chiavi extra in suoni.json non presenti nel banco MK-Studio
+for (const [name, list] of Object.entries(sounds)) {
+  if (!SFX[name]) {
+    SFX[name] = () => list.forEach((t) => {
+      if (t.onda === 'fruscio' || t.onda === 'noise') studio.burst(t.durata, { from: Math.max(80, t.da), to: Math.max(80, t.a), vol: t.volume * 0.75, at: t.ritardo ?? 0 });
+      else studio.note(t.da, t.durata, { type: t.onda, to: t.a, vol: t.volume, at: t.ritardo ?? 0 });
+    });
+  }
+}
+
+/** Suoni eroici che abbassano brevemente la musica di sottofondo per risaltare. */
+const DUCK = { via: 750, ultimogiro: 950, traguardo: 1200, 'traguardo-primo': 1300, 'traguardo-podio': 1000, 'traguardo-fondo': 900, premio: 1100, record: 1000, gol: 1100, zap: 750 };
+
+let engines = [], rubs = null, lastPlay = -1, lastHover = -1;
+const lately = {};
+
+export function unlock() {
+  studio.wake();
+  theme.wake();
+  for (const s of Object.values(SONGS)) s.wake();
+}
+
+/** Il suono del gioco, da mettere nel video. */
+export const tap = () => studio.tap();
+
+/** Volume generale: 0 = muto, 1 = pieno. */
+export function setVolume(v) {
+  const level = v * 0.55;
+  theme.volume(level);
+  for (const s of Object.values(SONGS)) s.volume(level * UNDER);
+  studio.setVolume(level);
+}
+
 /** Suona il primo dei nomi che esiste. */
 export const play = (...names) => playAt(1, ...names);
+
 /** Come `play`, ma più piano: 1 = pieno. Lo stesso suono non parte due volte nello stesso istante. */
 export function playAt(level, ...names) {
-  const n = names.find((x) => SFX[x]), now = performance.now(); if (!n) return;
-  lastPlay = now; if (now - (lately[n] ?? -99) < 45) return; lately[n] = now;
-  loud = level; try { SFX[n](); } finally { loud = 1; }
+  const n = names.find((x) => SFX[x]), now = performance.now();
+  if (!n) return;
+  lastPlay = now;
+  if (now - (lately[n] ?? -99) < 42) return;
+  lately[n] = now;
+  if (DUCK[n] && level > 0.6) {
+    theme.duck(0.35, DUCK[n]);
+    for (const s of Object.values(SONGS)) s.duck(0.3, DUCK[n]);
+  }
+  studio.setScale(level);
+  try { SFX[n](); } finally { studio.setScale(1); }
 }
+
 export const hasSound = (name) => name in SFX;
-/** Ogni pulsante fa almeno un clic, se toccandolo non è già partito un suono suo. */
+
+const BACK_RE = /\b(indietro|annulla|chiudi|esci|abbandona|azzera|ricomincia)\b/i;
+/** Sceglie il suono UI più adatto a un pulsante se il suo handler non ne ha già suonato uno. */
+function buttonCue(btn) {
+  const id = btn.id ?? '', txt = (btn.textContent ?? '').trim(), cls = btn.classList;
+  if (btn.disabled) return 'errore';
+  if (cls.contains('shut') || cls.contains('back') || cls.contains('undo') || /Close$|^back$|^quit$|^reset$|^fresh$/.test(id) || BACK_RE.test(txt)) return 'annulla';
+  if (cls.contains('go') || id === 'start') return 'conferma';
+  if (btn.closest('.dial')) return 'scelta';
+  return 'clic';
+}
+
+/** Suoni automatici intelligenti per tutta l'interfaccia: clic, conferma, annulla, errore e hover morbido. */
 export function clickAll(root) {
-  let since = 0; root.addEventListener('click', () => { since = performance.now(); }, true);
-  root.addEventListener('click', (e) => { if (e.target.closest?.('button') && lastPlay < since) play('clic'); });
+  let since = 0;
+  root.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest?.('button:disabled');
+    if (b) { unlock(); play('errore'); }
+  }, true);
+  root.addEventListener('click', () => { since = performance.now(); }, true);
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest?.('button');
+    if (b && lastPlay < since) { unlock(); play(buttonCue(b)); }
+  });
+  root.addEventListener('pointerover', (e) => {
+    const b = e.target.closest?.('button:not(:disabled)');
+    if (!b || b.contains(e.relatedTarget)) return;
+    const now = performance.now();
+    if (now - lastHover < 65) return;
+    lastHover = now;
+    play('hover');
+  });
+  root.addEventListener('ff-rev', () => { unlock(); play('logo'); });
 }
 
 /** La sigla d'apertura: accesa nella schermata iniziale, spenta quando si parte. */
@@ -83,37 +106,65 @@ export const opening = (on) => (on ? theme.on() : theme.off());
 export const song = (id) => { for (const [k, s] of Object.entries(SONGS)) if (k === id) s.on(); else s.off(); };
 export const hasSong = (id) => id in SONGS;
 
-/** Motori di chi gioca, molto bassi per non stancare. */
+/**
+ * Motore kart a 3 strati per ogni giocatore:
+ * 1) corpo 2-tempi con filtro passa-basso dinamico sui giri
+ * 2) sub-armonica calda di scarico
+ * 3) leggera armonica alta in accelerazione/turbo
+ */
 export function engine(speeds) {
-  if (ctx?.state !== 'running') return;
+  if (!studio.ready()) return;
+  const ctx = studio.ctx;
   while (engines.length < speeds.length) {
-    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0; o.connect(f).connect(g).connect(master); o.start(); engines.push({ o, g });
+    const body = ctx.createOscillator(), sub = ctx.createOscillator(), top = ctx.createOscillator();
+    const flt = ctx.createBiquadFilter(), g = ctx.createGain(), subG = ctx.createGain(), topG = ctx.createGain();
+    body.type = 'sawtooth'; sub.type = 'triangle'; top.type = 'triangle';
+    flt.type = 'lowpass'; flt.frequency.value = 340; flt.Q.value = 1.6;
+    subG.gain.value = 0.55; topG.gain.value = 0; g.gain.value = 0;
+    body.connect(flt); sub.connect(subG).connect(flt); top.connect(topG).connect(flt);
+    flt.connect(g).connect(studio.dry);
+    body.start(); sub.start(); top.start();
+    engines.push({ body, sub, top, flt, g, topG });
   }
+  const now = ctx.currentTime, norm = Math.sqrt(Math.max(1, speeds.length));
   engines.forEach((e, i) => {
     const v = speeds[i];
-    e.g.gain.setTargetAtTime(v === undefined ? 0 : 0.05 / Math.sqrt(speeds.length), ctx.currentTime, 0.1);
-    if (v !== undefined) e.o.frequency.setTargetAtTime(48 + Math.abs(v) * 3.4 + i * 3, ctx.currentTime, 0.06);
+    if (v === undefined) {
+      e.g.gain.setTargetAtTime(0, now, 0.1);
+      return;
+    }
+    const spd = Math.abs(v), k = Math.min(1.4, spd / 43);
+    const gear = k > 0.62 ? 0.88 + (k - 0.62) * 0.68 : 0.65 + k * 0.68;
+    const freq = 52 + gear * 112 + i * 2.5;
+    e.g.gain.setTargetAtTime((0.036 + k * 0.022) / norm, now, 0.09);
+    e.body.frequency.setTargetAtTime(freq, now, 0.055);
+    e.sub.frequency.setTargetAtTime(freq * 0.5, now, 0.055);
+    e.top.frequency.setTargetAtTime(freq * 2.01, now, 0.055);
+    e.topG.gain.setTargetAtTime(Math.max(0, (k - 0.55) * 0.32), now, 0.08);
+    e.flt.frequency.setTargetAtTime(270 + k * 760, now, 0.07);
   });
 }
 
 /**
- * Motori da monoposto, uno per voce di motore.js: tre onde a denti di sega (nota, quinta, ottava sotto) dentro un filtro che si apre col gas, più il sibilo del boost elettrico.
- * Le voci si riusano: chi non c'è più tace, e il suo posto va al prossimo.
+ * Motori da monoposto e moto (motore.js): onde stratificate con WaveShaper, filtro dinamico sul gas,
+ * panning stereo Doppler e sibilo del boost elettrico.
  */
 const box = new Map(), spare = []; let curve = null;
-function voice() {
-  const t = ctx.currentTime, mix = ctx.createGain(), bite = ctx.createWaveShaper(), f = ctx.createBiquadFilter(), g = ctx.createGain(), pan = ctx.createStereoPanner(), whine = ctx.createOscillator(), wg = ctx.createGain(); curve ??= Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.4));
+function makeMotorVoice() {
+  const ctx = studio.ctx, t = ctx.currentTime, mix = ctx.createGain(), bite = ctx.createWaveShaper(), f = ctx.createBiquadFilter(), g = ctx.createGain(), pan = ctx.createStereoPanner(), whine = ctx.createOscillator(), wg = ctx.createGain();
+  curve ??= Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.4));
   const oscs = [[1, 'sawtooth', 0.5], [1.502, 'sawtooth', 0.24], [0.5, 'triangle', 0.26], [3.01, 'sawtooth', 0.12]].map(([k, type, vol]) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; v.gain.value = vol; o.connect(v).connect(mix); o.start(t); return { o, k }; });
-  bite.curve = curve; f.type = 'lowpass'; f.Q.value = 1.6; g.gain.value = wg.gain.value = 0; whine.type = 'triangle'; whine.start(t); mix.connect(bite).connect(f).connect(g).connect(pan); whine.connect(wg).connect(pan); pan.connect(master); return { oscs, f, g, pan, whine, wg };
+  bite.curve = curve; f.type = 'lowpass'; f.Q.value = 1.6; g.gain.value = wg.gain.value = 0; whine.type = 'triangle'; whine.start(t);
+  mix.connect(bite).connect(f).connect(g).connect(pan); whine.connect(wg).connect(pan); pan.connect(studio.dry);
+  return { oscs, f, g, pan, whine, wg };
 }
-/** Le quattro onde di una moto: scoppi irregolari, un tono sotto e uno a metà strada, e il raschio in alto. */
 const VI = [1, 0.5, 0.752, 2.51];
 export function motori({ voci = [], colpi = [] } = {}) {
-  if (ctx?.state !== 'running' || (!voci.length && !box.size)) return; const t = ctx.currentTime, here = new Set(voci.map((v) => v.id));
+  if (!studio.ready() || (!voci.length && !box.size)) return;
+  const t = studio.ctx.currentTime, here = new Set(voci.map((v) => v.id));
   for (const [id, e] of box) if (!here.has(id)) { e.g.gain.setTargetAtTime(0, t, 0.06); e.wg.gain.setTargetAtTime(0, t, 0.06); box.delete(id); spare.push(e); }
   for (const { id, f, vol, gas, pan, fischio, moto } of voci) {
-    let e = box.get(id); if (!e) box.set(id, (e = spare.shift() ?? voice()));
+    let e = box.get(id); if (!e) box.set(id, (e = spare.shift() ?? makeMotorVoice()));
     for (const [i, { o, k }] of e.oscs.entries()) o.frequency.setTargetAtTime(f * (moto ? VI[i] : k), t, 0.028);
     e.f.frequency.setTargetAtTime(420 + f * (2 + 8 * gas), t, 0.05); e.g.gain.setTargetAtTime(vol * (0.036 + 0.05 * gas), t, 0.05); e.pan.pan.setTargetAtTime(pan, t, 0.05);
     e.whine.frequency.setTargetAtTime(1150 + f * 7, t, 0.12); e.wg.gain.setTargetAtTime(fischio * vol * 0.017, t, fischio ? 0.09 : 0.16);
@@ -121,15 +172,28 @@ export function motori({ voci = [], colpi = [] } = {}) {
   for (const c of colpi) playAt(c.vol, c.su ? 'marciasu' : 'marciagiu');
 }
 
-/** Suoni continui: gomme che stridono, freni, erba, aria, e il rotolare sui terreni di chi ne ha più d'uno. Livelli da 0 a 1; senza argomenti tacciono. */
-const RUBS = { gomme: ['bandpass', 1500, 5, 0.16], freni: ['bandpass', 2300, 7, 0.14], erba: ['lowpass', 420, 0.7, 0.22], aria: ['bandpass', 700, 0.8, 0.1], pioggia: ['highpass', 2600, 0.4, 0.05],
-  terra: ['lowpass', 520, 0.6, 0.12], legno: ['bandpass', 210, 1.8, 0.34], pietra: ['bandpass', 980, 1.1, 0.09], corteccia: ['bandpass', 330, 1.4, 0.24], foglie: ['bandpass', 3400, 0.8, 0.10], funghi: ['lowpass', 230, 0.8, 0.16] };
+/** Suoni continui: gomme che stridono, freni, erba, aria, pioggia e terreni. Livelli da 0 a 1; senza argomenti tacciono. */
+const RUBS = {
+  gomme: ['bandpass', 1320, 4.2, 0.14], freni: ['bandpass', 2150, 5.5, 0.12], erba: ['lowpass', 380, 0.9, 0.2], aria: ['bandpass', 760, 0.9, 0.11], pioggia: ['highpass', 2600, 0.4, 0.05],
+  terra: ['lowpass', 520, 0.6, 0.12], legno: ['bandpass', 210, 1.8, 0.34], pietra: ['bandpass', 980, 1.1, 0.09], corteccia: ['bandpass', 330, 1.4, 0.24], foglie: ['bandpass', 3400, 0.8, 0.1], funghi: ['lowpass', 230, 0.8, 0.16],
+};
 export function rub(levels = {}) {
-  if (ctx?.state !== 'running') return;
+  if (!studio.ready()) return;
+  const ctx = studio.ctx;
   if (!rubs) {
-    const o = ctx.createBufferSource(); o.buffer = noiseBuffer(); o.loop = true; rubs = {};
-    for (const [name, [type, freq, q]] of Object.entries(RUBS)) { const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; o.connect(f).connect(g).connect(master); rubs[name] = { f, g }; }
+    const o = ctx.createBufferSource(); o.buffer = studio.noise; o.loop = true; rubs = {};
+    for (const [name, [type, freq, q]] of Object.entries(RUBS)) {
+      const f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0;
+      o.connect(f).connect(g).connect(studio.dry);
+      rubs[name] = { f, g };
+    }
     o.start();
   }
-  for (const [name, { f, g }] of Object.entries(rubs)) { const v = levels[name] ?? 0; g.gain.setTargetAtTime(v * RUBS[name][3], ctx.currentTime, 0.05); f.frequency.setTargetAtTime(RUBS[name][1] * (0.75 + 0.5 * v), ctx.currentTime, 0.08); }
+  const now = ctx.currentTime;
+  for (const [name, { f, g }] of Object.entries(rubs)) {
+    const v = levels[name] ?? 0;
+    g.gain.setTargetAtTime(v * RUBS[name][3], now, 0.05);
+    f.frequency.setTargetAtTime(RUBS[name][1] * (0.78 + 0.48 * v), now, 0.07);
+  }
 }
