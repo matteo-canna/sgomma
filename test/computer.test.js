@@ -5,7 +5,7 @@ import { CHARS } from '../src/game/characters.js';
 import { DT, makeRace, step } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
 import { TRACKS } from '../src/game/tracks.js';
-import { heard } from '../src/pad/voce.js';
+import { makeVoice } from '../src/pad/voce.js';
 
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const T = Object.fromEntries(['prato', 'vulcano', 'spiaggia'].map((id) => [id, makeTrack(TRACKS.find((t) => t.id === id))]));
@@ -29,4 +29,9 @@ test('computer: i furbi prendono più scorciatoie dei prudenti', () => {
 test('computer: con chi è rimasto indietro il facile aspetta, il tosto poco', () => {
   const gap = (level) => { const r = makeRace(T.prato, ['volpe', 'orso', 'rana', 'pinguino'].map((c, i) => ({ char: c, name: c, human: i === 0 })), { rng: rng(9), level, laps: 9 }); for (let i = 0; i < 40 / DT; i++) { step(r, [{ s: 0, g: false, b: false }]); r.events.length = 0; } return Math.max(...r.karts.map((k) => k.dist)); }; const [a, , c] = LEVELS.map((_, i) => gap(i)); assert.ok(a < c * 0.9, `${a} ${c}`);
 });
-test('telefono: ogni suono previsto esiste', async () => { const { default: S } = await import('../src/contenuti/telefono.json', { with: { type: 'json' } }); for (const k of ['hit', 'bump', 'boost', 'ready', 'up', 'use', 'horn', 'n3', 'via', 'star']) assert.ok(S[heard(k)]?.length, k); for (const l of Object.values(S)) for (const t of l) assert.ok(t.da >= 200 && t.da <= 3000 && t.durata <= 0.4 && t.volume <= 0.35); });
+test('telefono: ogni suono previsto esiste e suona', async () => {
+  // un audio finto: conta le note che partono davvero, così un nome senza suono si scopre anche se cambia il sintetizzatore
+  let notes = 0; const node = () => new Proxy(() => {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === 'start' ? () => { notes++; } : k === 'getChannelData' ? () => new Float32Array(8) : node(), set: () => true, apply: () => node() });
+  const was = globalThis.AudioContext; let now = 1; globalThis.AudioContext = class { constructor() { return new Proxy({}, { get: (_, k) => k === 'state' ? 'running' : k === 'currentTime' ? now : k === 'sampleRate' ? 100 : node(), set: () => true }); } };
+  try { const voice = makeVoice(true); voice.wake(); for (const k of ['hit', 'bump', 'boost', 'ready', 'up', 'use', 'horn', 'n3', 'via', 'star']) { now += 1; notes = 0; assert.equal(voice.play(k), true, k); assert.ok(notes > 0, `${k}: muto`); } assert.equal(voice.play('inventato'), false); } finally { globalThis.AudioContext = was; }
+  const { default: S } = await import('../src/contenuti/telefono.json', { with: { type: 'json' } }); for (const l of Object.values(S)) for (const t of l) assert.ok(t.da >= 200 && t.da <= 3000 && t.durata <= 0.4 && t.volume <= 0.35); });
