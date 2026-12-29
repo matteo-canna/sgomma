@@ -68,7 +68,7 @@ const goBack = (k) => link.send({ t: 'step', k });
 $('undo').onclick = () => { buzz(10); if (!$('scan').hidden) stopScan(); else Object.entries(BACK).find(([id]) => (entrance?.screens[id] ?? $(id))?.hidden === false)?.[1](); };
 /** Esce dalla partita senza ricaricare la pagina e torna al codice. */
 function exit(note = accounts ? `Sei uscito dalla partita ${spaced(code)}.` : HELP) {
-  const left = code; link?.close(); direct.stop(); link = st = null; entered = hostOn = offline = atStart = false; code = ''; was = null; match.shut(); history.replaceState(null, '', location.pathname); $('room').value = '';
+  const left = code; link?.send({ t: 'away' }); link?.close(); direct.stop(); link = st = null; entered = hostOn = offline = atStart = false; code = ''; was = null; match.shut(); history.replaceState(null, '', location.pathname); $('room').value = '';
   door(note); if (isCode(left)) { $('rientra').hidden = false; $('rientra').onclick = () => { buzz(10); enter(left); }; }
 }
 
@@ -475,7 +475,7 @@ document.addEventListener('visibilitychange', () => {
   // Al rientro chiedo subito una risposta: se non arriva, la connessione è morta e ne apro un'altra.
   const asked = Date.now(); keepAwake(); push(true);
   link.send({ t: 'ping', n: performance.now() });
-  setTimeout(() => { if (lastMsg < asked && !document.hidden) link.reset(); }, 700); if (entered && !direct.alive()) direct.start();
+  setTimeout(() => { if (lastMsg < asked && !document.hidden) link?.renew(); }, 700); if (entered && !direct.alive()) direct.start();
 });
 
 // I tasti partono subito; lo sterzo fino a 120 volte al secondo sulla via diretta, 50 dal ponte, sempre con l'ultimo valore.
@@ -611,12 +611,14 @@ function enter(c, twin = false) {
     },
   });
 }
-let ticks = 0;
+let ticks = 0, jammed = false;
 setInterval(() => {
   const racing = !$('drive').hidden; if (document.hidden || !link || (!racing && ++ticks % 3)) return;
   link.send({ t: 'ping', n: performance.now() });
   // Risposte sparite: la rete è cambiata sotto i piedi (es. da Wi-Fi a 5G). In gara ce ne si accorge prima.
-  if (hostOn && Date.now() - lastMsg > (racing ? 2600 : 7000)) { lastMsg = Date.now(); link.reset(); }
+  // La propria connessione la sorveglia net.js, col battito. Con un ponte che non lo conosce (l'app sulla sola rete di casa) si va a tempo.
+  if (hostOn && !link.beats() && Date.now() - lastMsg > (racing ? 2600 : 7000)) { lastMsg = Date.now(); link.renew(); }
+  const stuck = racing && hostOn && !direct.alive() && !link.fine(); if (stuck) { $('net').textContent = 'Rete ferma: intanto guida il computer…'; $('net').hidden = false; } else if (jammed) $('net').hidden = hostOn && link.fine(); jammed = stuck;
 }, 700);
 
 // ---- Profili: chi non è entrato si registra o accede, anche se arriva dal QR; poi si va in partita o nella home.

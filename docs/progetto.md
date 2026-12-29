@@ -24,6 +24,7 @@
 - `src/pad/plancia.js`: ciò che si vede sul telecomando in gara (volante col muso, raggi, semaforo, scintille). Solo transform e opacity, per non rubare tempo allo sterzo.
 - `src/vivo.css` e `src/vivo.js`: colori e animazioni del Mac, sopra `main.css` e `sala.css`. Solo transform, scale e opacity.
 - `src/game/bot.js`: livelli e caratteri del computer. `src/pad/voce.js` con `src/contenuti/telefono.json`: suoni del telefono.
+- **Rete mobile (3.8):** ogni connessione col ponte ha un battito (`BEAT`: `?` e `!`), a cui Cloudflare risponde da solo senza svegliare la stanza. Se tace per 1,5 secondi (`QUIET.dead`) `src/net.js` ne apre un'altra accanto e passa di là quando è pronta: vale per i telefoni e per il computer. Intanto guida il computer (`COVER` e `GONE` in `main.js`): un telefono è uscito solo dopo 9 secondi. Il giro con un vuoto non vale per i record. Un ponte che non conosce il battito (l'app sulla sola rete di casa) funziona come prima.
 - `src/pad/invio.js`: sceglie la strada. Stesso Wi-Fi: solo la via diretta, fino a 120 invii al secondo. Rete lenta o muta: due copie, vince la prima che arriva. I tasti partono subito e per tutte e due.
 - `electron/`: finestra dell'app Mac. Se il ponte online non risponde entro 7 secondi passa da sola alla rete locale.
 - `src/game/series.js`: punti della serata (10, 7, 5, 3) e voto della pista.

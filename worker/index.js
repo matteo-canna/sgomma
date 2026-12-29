@@ -16,6 +16,12 @@ export class Room extends DurableObject {
   limits = new WeakMap();
   heard = 0;
 
+  constructor(ctx, env) {
+    super(ctx, env);
+    // Il battito (vedi BEAT in src/net.js): risponde Cloudflare da solo, senza svegliare la stanza. Serve a chi è su una rete mobile per accorgersi subito se la sua connessione è morta.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('?', '!'));
+  }
+
   /** Somma al conto del giorno. Se non riesce pazienza: il conto serve solo agli avvisi, la partita va avanti. */
   count(n, now = false) {
     this.heard += n; if (!this.heard || (!now && this.heard < BATCH)) return;
