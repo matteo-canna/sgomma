@@ -1,16 +1,12 @@
 // La plancia del telecomando: quadrante dello sterzo, oggetti che girano, semaforo, scintille.
 // Qui c'è solo ciò che si vede; i comandi stanno in main.js.
-import { ITEMS } from '../art.js';
+import { HATS, ITEMS } from '../art.js';
 import { dash } from '../game/guida.js';
 
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const STAR = '<svg viewBox="0 0 64 64"><path d="M4 32h56" stroke="#fff" stroke-width="4"/></svg>';
 const PUFF = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="none" stroke="#fff" stroke-width="3"/></svg>';
 const SPLAT = '<svg class="splat" viewBox="0 0 64 64"><path d="M30 6c7 0 6 9 12 9s10-6 14-1-5 9-3 14 10 6 7 13-10 1-14 5 0 12-7 13-6-9-12-10-11 7-16 1 5-9 3-14-11-6-8-13 10-1 13-5 3-12 11-12z" fill="#ff4fa3"/></svg>';
-const HATS = {
-  crown: '<svg viewBox="0 0 64 56"><path d="M6 50V16l14 12L32 6l12 22 14-12v34z" fill="#ffd21f" stroke="#16181d" stroke-width="5" stroke-linejoin="round"/></svg>',
-  spud: '<svg viewBox="0 0 64 60"><path d="M14 34C10 18 24 7 38 10s18 16 14 28-16 16-26 13S16 42 14 34z" fill="#d09a55" stroke="#16181d" stroke-width="5"/><path d="M26 26h1M40 22h1M36 38h1" stroke="#6b4423" stroke-width="7" stroke-linecap="round"/></svg>',
-};
 const GOOD = new Set(['pickup', 'boost', 'land', 'push', 'crown', 'star', 'steal', 'regalo', 'block', 'tow', 'verde', 'viola']), BAD = new Set(['hit', 'crownlost', 'starlost', 'robbed', 'blown', 'dispetto']);
 
 export function makeShow(stage, $, say = () => {}) {
@@ -29,7 +25,7 @@ export function makeShow(stage, $, say = () => {}) {
       el.animate([{ transform: `scale(${k * 0.3})`, opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(${k}) rotate(${200 * (i % 2 ? 1 : -1)}deg)`, opacity: 1, offset: 0.7 }, { transform: `translate(${Math.cos(a) * r * 1.15}px,${Math.sin(a) * r * 1.15 + h * 0.08}px) scale(0) rotate(${280 * (i % 2 ? 1 : -1)}deg)`, opacity: 0 }], { duration: 620 + Math.random() * 260, easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => el.remove();
     }
   }
-  const heart = () => (stage.classList.contains('swap') ? 0.76 : 0.24), show = (k) => { slot.children[1].innerHTML = ITEMS[k]?.svg ?? ''; };
+  const heart = () => (stage.classList.contains('swap') ? 0.76 : 0.24), show = (k) => { slot.children[1].innerHTML = ITEMS[k]?.svg ?? ''; slot.style.setProperty('--ic', ITEMS[k]?.color ?? ''); };
   return {
     steer(s) {
       if (stage.classList.contains('pure')) volante.style.transform = `rotate(${s * (stage.classList.contains('moto') ? 38 : 82)}deg)`; else rim.style.transform = `rotate(${s * 110}deg)`;
