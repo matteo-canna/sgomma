@@ -79,6 +79,8 @@ export const PLANET_TRACKS = [
 ];
 /** Come la telecronaca chiama gli ostacoli. */
 export const MOVER_NAMES = { pecora: 'una pecora', rotolacampo: 'un rotolacampo', palla: 'una palla di neve', granchio: 'un granchio gigante', fantasma: 'un fantasmino', tizzone: 'un tizzone ardente', tronco: 'un tronco che rotola', ...newMoverNames };
+/** Come si corre una pista: nel GP sempre normale. Fuori dal GP, se è già fra le ultime corse, torna diversa: allo specchio, poi di notte. */
+export const twistFor = (id, played, gp = false) => (gp ? '' : ['', '~specchio', '~notte'][played.filter((x) => x === id).length % 3]);
 /** La stessa pista vista in altro modo: allo specchio (le curve si invertono) o di notte. */
 export function variant(def, twist = '') {
   if (!twist) return def;

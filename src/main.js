@@ -50,7 +50,7 @@ import { gradi, lavagna } from './game/moto.js';
 import { GOMMA, PIEGA, distacchi, paintLavagna, paintGaps, paintGomma, paintGrid, paintScuderie } from './fine-settimana.js';
 import { CUP_RACES, MINI, addBonus, addCupRace, addRace, addScuderie, addTeamRace, classificaScuderie, cupDone, formTeams, keepCup, miniMondiale, newCup, packSeries, pickTrack, ranking, readCups, teamPoints, turnover, unpackSeries, wakeCup } from './game/series.js';
 import { makeTrack } from './game/track.js';
-import { MOVER_NAMES, PLANET_TRACKS, STADIUM, TRACKS, trackById, variant } from './game/tracks.js';
+import { MOVER_NAMES, PLANET_TRACKS, STADIUM, TRACKS, trackById, twistFor, variant } from './game/tracks.js';
 import { FAR, bring, isFar, isWorld } from './game/ricca/scarica.js';
 import { atlasesOf, recipeOf } from './game/ricca/ricette.js';
 import { makeStand } from './game/tribuna.js';
@@ -497,9 +497,8 @@ async function launch(asCup, plan) {
   const line = pairs() ? teamsNow() : null;
   if (cup && line) for (const p of ps) p.side = line.teams.get(p.pid); // nel torneo le squadre non cambiano
   for (const p of ps) { p.wait = false; p.input = { s: 0, g: false, b: false }; }
-  // Una pista già corsa da poco torna diversa: allo specchio, poi di notte.
-  const id = trackById(forced)?.id ?? set?.pista ?? pickTrack(TRACK_IDS, votes(), played), again = played.filter((x) => x === id).length;
-  const pitch = !!MODES[now].arena; if (pitch) { home = track.arena ? home : track; track = trackOf(STADIUM.id); } else { track = trackOf(id, forced ? '' : ['', '~specchio', '~notte'][again % 3]); played.push(id); if (played.length > 12) played.shift(); }
+  const id = trackById(forced)?.id ?? set?.pista ?? pickTrack(TRACK_IDS, votes(), played);
+  const pitch = !!MODES[now].arena; if (pitch) { home = track.arena ? home : track; track = trackOf(STADIUM.id); } else { track = trackOf(id, forced ? '' : twistFor(id, played, isGp())); played.push(id); if (played.length > 12) played.shift(); }
   await curtain.title(track.name, cupOn() ? `${isGp() ? cup.plan.nome : 'Torneo'}: gara ${cup.race + 1} di ${cup.of}` : MODES[now].name, pitch ? '' : track.base);
   await piecesHere(track, ps.map((p) => p.char)); if (!free()) return;
   if (track.pure) await Promise.race([online.prendi(track.id), new Promise((ok) => setTimeout(ok, 1600))]); // la classifica dei giri: se tarda si parte lo stesso

@@ -38,17 +38,19 @@ export function dress(mat, uni, { head = '', vhead = '', vert = '', map = '', en
 
 /** Carica il pianeta. `fine`: tutto il dettaglio (Mac); altrimenti metà bosco e un terreno più semplice (telefono). */
 export async function loadModel(id, gl, { fine = true } = {}) {
-  const all = await openWorld(`pianeta-${id}`), d = JSON.parse(new TextDecoder().decode(all['pianeta.json'])), [land, near, high, hill] = await Promise.all(['terra', 'mappa', 'rilievo', 'rilievo-mappa'].map((n) => picture(all[`${n}.webp`], n)));
+  const all = await openWorld(`pianeta-${id}`), d = JSON.parse(new TextDecoder().decode(all['pianeta.json'])), spots = [d.mappa, ...(d.altre ?? [])], names = spots.map((_, i) => (i ? [`mappa-${i + 1}`, `rilievo-${i + 1}`] : ['mappa', 'rilievo-mappa'])), [land, high, ...pics] = await Promise.all(['terra', 'rilievo', ...names.flat()].map((n) => picture(all[`${n}.webp`], n)));
   const body = new THREE.Group(), clouds = new THREE.Group(), uni = { uSun: { value: V(0, 0, 1) }, uMid: { value: V(0, 0, 0) }, uT: { value: 0 } }, trees = [];
   const tex = (img, repeat) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat) t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
-  // La mappa sta su un quadrato teso sulla sfera: B il suo centro, E e N l'est e il nord.
-  const [la, lo] = d.mappa.map((x) => x * Math.PI / 180), span = d.mappa[2], B = V(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), E = V(Math.cos(lo), 0, -Math.sin(lo)), N = B.clone().cross(E);
-  Object.assign(uni, { uLand: { value: tex(land, true) }, uNear: { value: tex(near) }, uB: { value: B }, uE: { value: E }, uN: { value: N } });
-  const far = relief(high, d.alto, true), close = relief(hill, d.alto, false), ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const height = (x, y, z) => { const c = Math.min(1, x * B.x + y * B.y + z * B.z), r = Math.acos(c), w = 1 - ease(span * 0.84, span * 0.97, r); let h = 0; if (w < 1) h += (1 - w) * far(Math.atan2(x, z) / (2 * Math.PI) + 0.5, 0.5 - Math.asin(y) / Math.PI); if (w > 0) { const a = x * E.x + y * E.y + z * E.z, b = x * N.x + y * N.y + z * N.z, q = r / Math.max(1e-6, Math.hypot(a, b)) / span; h += w * close(0.5 + a * q / 2, 0.5 - b * q / 2); } return h; };
+  // Ogni mappa sta su un quadrato teso sulla sfera: B il suo centro, E e N l'est e il nord. `mappa` è la prima, `altre` quelle venute dopo, che le stanno sopra dove si toccano.
+  const zones = spots.map(([lat, lon, span], i) => { const la = lat * Math.PI / 180, lo = lon * Math.PI / 180, B = V(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), E = V(Math.cos(lo), 0, -Math.sin(lo)), N = B.clone().cross(E); Object.assign(uni, { [`uNear${i}`]: { value: tex(pics[i * 2]) }, [`uB${i}`]: { value: B }, [`uE${i}`]: { value: E }, [`uN${i}`]: { value: N } }); return { B, E, N, span, end: Math.cos(span * 0.97), close: relief(pics[i * 2 + 1], d.alto, false) }; }), over = [...zones].reverse();
+  uni.uLand = { value: tex(land, true) }; const far = relief(high, d.alto, true), ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const height = (x, y, z) => {
+    let h = 0, left = 1; for (const { B, E, N, span, end, close } of over) { const c = Math.min(1, x * B.x + y * B.y + z * B.z); if (c <= end) continue; const r = Math.acos(c), w = 1 - ease(span * 0.84, span * 0.97, r), a = x * E.x + y * E.y + z * E.z, b = x * N.x + y * N.y + z * N.z, q = r / Math.max(1e-6, Math.hypot(a, b)) / span; h += left * w * close(0.5 + a * q / 2, 0.5 - b * q / 2); left *= 1 - w; if (left <= 0) return h; }
+    return h + left * far(Math.atan2(x, z) / (2 * Math.PI) + 0.5, 0.5 - Math.asin(y) / Math.PI);
+  };
 
-  // Terreno: un cubo gonfiato a sfera, con i punti più fitti intorno alla mappa.
-  { const n = fine ? 150 : 72, side = n + 1, pos = new Float32Array(6 * side * side * 3), nor = new Float32Array(pos.length), ix = new Uint32Array(6 * n * n * 6), p = V(), q = V(), t = V(), u = V(), w = V(), a = V(), b = V(), e = 0.0045; let k = 0, m = 0;
+  // Terreno: un cubo gonfiato a sfera, con i punti più fitti intorno alle mappe (se sono più d'una, attorno al punto in mezzo).
+  { const B = zones.reduce((s, q) => s.add(q.B), V(0, 0, 0)).normalize(), E = V(B.z, 0, -B.x).normalize(), N = B.clone().cross(E); const n = fine ? 150 : 72, side = n + 1, pos = new Float32Array(6 * side * side * 3), nor = new Float32Array(pos.length), ix = new Uint32Array(6 * n * n * 6), p = V(), q = V(), t = V(), u = V(), w = V(), a = V(), b = V(), e = 0.0045; let k = 0, m = 0;
     for (let f = 0; f < 6; f++) { const s = f % 2 ? -1 : 1, base = k; w.copy([B, E, N][f >> 1]).multiplyScalar(s); t.copy([E, N, B][f >> 1]); u.copy(w).cross(t);
       for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++, k++) {
         p.copy(w).addScaledVector(t, Math.tan((i / n - 0.5) * Math.PI / 2)).addScaledVector(u, Math.tan((j / n - 0.5) * Math.PI / 2)).normalize();
@@ -58,9 +60,9 @@ export async function loadModel(id, gl, { fine = true } = {}) {
       }
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = base + j * side + i; ix.set([o, o + 1, o + side + 1, o, o + side + 1, o + side], m); m += 6; } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
-    const skin = `uniform sampler2D uLand,uNear;uniform vec3 uB,uE,uN;uniform float uT;varying vec3 vP;
-      vec3 skin(vec3 p){float r=acos(clamp(dot(p,uB),-1.,1.));vec2 c=vec2(dot(p,uE),dot(p,uN));c*=r/max(length(c),1e-5);vec3 b=texture2D(uNear,.5+c/${(2 * span).toFixed(4)}).rgb;
-      float x=atan(p.x,p.z)*.15915494+.5,x2=fract(x+.5)-.5;x=fwidth(x)<=fwidth(x2)+1e-5?x:x2;vec3 a=texture2D(uLand,vec2(x,asin(clamp(p.y,-1.,1.))*.31830989+.5)).rgb;return mix(b,a,smoothstep(${(span * 0.84).toFixed(4)},${(span * 0.97).toFixed(4)},r));}`;
+    const skin = `uniform sampler2D uLand;${zones.map((_, i) => `uniform sampler2D uNear${i};uniform vec3 uB${i},uE${i},uN${i};`).join('')}uniform float uT;varying vec3 vP;
+      vec3 skin(vec3 p){float x=atan(p.x,p.z)*.15915494+.5,x2=fract(x+.5)-.5;x=fwidth(x)<=fwidth(x2)+1e-5?x:x2;vec3 a=texture2D(uLand,vec2(x,asin(clamp(p.y,-1.,1.))*.31830989+.5)).rgb;float r;vec2 c;
+      ${zones.map(({ span }, i) => `r=acos(clamp(dot(p,uB${i}),-1.,1.));c=vec2(dot(p,uE${i}),dot(p,uN${i}));c*=r/max(length(c),1e-5);a=mix(texture2D(uNear${i},.5+c/${(2 * span).toFixed(4)}).rgb,a,smoothstep(${(span * 0.84).toFixed(4)},${(span * 0.97).toFixed(4)},r));`).join('\n      ')}return a;}`;
     const paint = { vhead: 'varying vec3 vP;', vert: 'vP=position;', head: skin, map: 'diffuseColor.rgb=skin(normalize(vP));' };
     const ground = new THREE.Mesh(g, dress(new THREE.MeshLambertMaterial(), uni, paint)); ground.receiveShadow = ground.castShadow = true; body.add(ground);
     const sea = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 72), dress(new THREE.MeshLambertMaterial(), uni, { ...paint, end: `{vec3 n=normalize(vOff),w=normalize(vP)*70.;n=normalize(n+.03*vec3(sin(w.x+uT*1.1+sin(w.y*1.7)),sin(w.y*1.3-uT*.9+sin(w.z*1.4)),0.));vec3 R=reflect(-uSun,n);outgoingLight+=vec3(1.,.9,.74)*(pow(max(R.z,0.),38.)*.5+pow(max(R.z,0.),260.)*.8);}` })); sea.receiveShadow = true; body.add(sea); }

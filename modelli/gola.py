@@ -39,10 +39,12 @@ WATER = -10.0   # la laguna sul fondo del canyon
 
 # pezzi scolpiti e materiali fatti con Blender (modelli/gola_blender.py): se la cartella non c'e' si rifanno
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); BL = os.environ.get('PEZZI', OUT.rstrip('/') + '_blender')
-if not os.path.exists(f'{BL}/pezzi.npz') or not os.path.exists(f'{BL}/muschio.png'): subprocess.run([sys.executable, f'{ROOT}/modelli/gola_blender.py', BL], check=True)
+PIANTA = os.environ.get('PIANTA')   # solo la pianta del canyon, per il mappamondo: vedi modelli/gola_pianeta.py
+if not PIANTA and (not os.path.exists(f'{BL}/pezzi.npz') or not os.path.exists(f'{BL}/muschio.png')): subprocess.run([sys.executable, f'{ROOT}/modelli/gola_blender.py', BL], check=True)
 SCULPT = {}
-with np.load(f'{BL}/pezzi.npz') as z_:
-    for k_ in z_.files: n_, l_, a_ = k_.split('|'); SCULPT.setdefault(n_, [{}, {}])[int(l_)][a_] = z_[k_]
+if not PIANTA:
+  with np.load(f'{BL}/pezzi.npz') as z_:
+      for k_ in z_.files: n_, l_, a_ = k_.split('|'); SCULPT.setdefault(n_, [{}, {}])[int(l_)][a_] = z_[k_]
 sculpted = {}
 def stand(name, x, y, z, yaw, s, sy=None): sculpted.setdefault(name, []).append([round(float(v), 3) for v in (x, y, z, yaw, s, sy or s)])
 
@@ -156,6 +158,7 @@ for x, z, rr, y in pools:
     if best: SPILL.append((*best[1:], 9.0))
 CLIFFS += SPILL; print('torrenti dalle pareti', len(CLIFFS), 'di cui dai laghetti', len(SPILL), flush=True)
 
+if PIANTA: np.savez_compressed(PIANTA, quote=top.astype('f4'), acqua=LV.astype('f4'), angolo=[X0, Z0, G], laguna=WATER, cascate=np.array(CLIFFS, float), pilastri=np.array(pillars, float), laghetti=np.array(pools, float)); sys.exit()
 if os.environ.get('MAPPA'): # pianta di controllo
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as pl; fig = pl.figure(figsize=(14, 13)); ax = fig.add_axes([0.04, 0.04, 0.95, 0.95]); gyy, gxx = np.gradient(top.T, G); ax.imshow(top.T, origin='lower', extent=[X0, X1, Z0, Z1], cmap='gist_earth', vmin=-40, vmax=90); ax.imshow(np.clip(0.5 + 0.35 * (gxx + gyy), 0, 1), origin='lower', extent=[X0, X1, Z0, Z1], cmap='gray', alpha=0.45); ax.plot(TX, TZ, 'r', lw=1)
     for k in range(0, N, 100): ax.text(TX[k], TZ[k], str(k), fontsize=8, color='w')
