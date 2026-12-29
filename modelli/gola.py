@@ -441,6 +441,8 @@ def cliff(x, z, face, width, span=95, lift=1.7):
     stop = next((i for i in range(len(s)) if edge[i] < 5.5 or y[i] + lift < lv[i]), len(s) - 1); y = y[:stop + 1]
     if stop < 4 or y[0] - y[-1] < 6: return   # non cade: niente cascata
     y = np.minimum.accumulate(y); y = np.minimum.accumulate(np.r_[y[0], ndi.gaussian_filter1d(ndi.maximum_filter1d(y, 3), 1.5)[1:-1], y[-1]]) + lift + 0.4
+    end = max(float(lv[stop]), float(ground(px[stop] + f[0], pz[stop] + f[1]))) - 0.3   # se finisce su un gradino a mezz'aria, l'acqua fa l'ultimo salto
+    if y[-1] - end > 1.2: more = np.arange(1, int(np.ceil((y[-1] - end) / 2.0)) + 1); drop = np.minimum(2.0 * more, y[-1] - end); px = np.r_[px[:stop + 1], px[stop] + f[0] * 0.45 * np.sqrt(drop)]; pz = np.r_[pz[:stop + 1], pz[stop] + f[1] * 0.45 * np.sqrt(drop)]; y = np.r_[y, y[-1] - drop]; stop += len(more)
     r = np.array([f[1], -f[0]]); nu = max(5, int(width / 1.7)); vv = np.r_[0, np.cumsum(np.hypot(1, np.diff(y)))]; p, u, n = [], [], []; slope = np.gradient(y)
     for i in range(stop + 1):
         for j in range(nu + 1):
@@ -583,7 +585,8 @@ imgs = dict(strada=roadpic('strato00.webp'), strada2=roadpic('strato01.webp'), a
 SIZE = dict(strada=[25, 50, True, 0.86, 1.5, 0], strada2=[25, 50, False, 0.86, 1.5, 0], assi=[14, 12, True, 0.72, 1.5, 0], assi2=[14, 12, False, 0.72, 1.5, 0], roccia=[44, 34, False, 0.86, 2.4, 0], erba=[48, 48, False, 0.95, 1.1, 0.15], muschio=[16, 16, False, 0.96, 1.4, 0.2], legno=[8, 24, False, 0.6, 1.4, 0], legnoscuro=[8, 24, False, 0.6, 1.4, 0], legnochiaro=[8, 24, False, 0.6, 1.4, 0], corteccia=[16, 32, False, 0.88, 2.2, 0], panna=[8, 16, False, 0.6, 0.8, 0.4], amanita=[4, 4, False, 0.24, 0.5, 0.7], roccia2=[40, 30, False, 0.74, 2.4, 0])
 photo = lambda n: np.asarray(Image.open(f'{BL}/{n}.png').convert('RGB').crop((7, 7, 1017, 1017)).resize((1024, 1024), Image.LANCZOS)).astype(float) / 255   # fotografati dai modelli di Blender
 for n in ('roccia', 'erba', 'muschio', 'assi', 'assi2', 'legno', 'strada', 'strada2', 'ghiaia'): imgs[n] = photo(n)
-imgs['strada'] = np.clip(imgs['strada'] * [1.06, 1.0, 0.94], 0, 1); imgs['strada2'] = np.clip(imgs['strada2'] * [1.06, 1.0, 0.94], 0, 1); imgs['legnoscuro'] = photo('legno') * [0.52, 0.48, 0.46]; imgs['roccia2'] = photo('roccia') * [0.62, 0.68, 0.66]
+imgs['strada'] = np.clip(imgs['strada'] * [1.06, 1.0, 0.94], 0, 1); imgs['strada2'] = np.clip(imgs['strada2'] * [1.06, 1.0, 0.94], 0, 1); k_ = np.clip(1 - np.arange(1024) / 110, 0, 1)[None, :, None]; k_ = k_ * k_ * (3 - 2 * k_); imgs['strada2'] = imgs['strada'] * k_ + imgs['strada2'] * (1 - k_)   # le due meta' della strada si incontrano al centro senza riga
+imgs['legnoscuro'] = photo('legno') * [0.52, 0.48, 0.46]; imgs['roccia2'] = photo('roccia') * [0.62, 0.68, 0.66]
 SIZE.update(roccia=[19, 19, False, 0.86, 1.7, 0], roccia2=[19, 19, False, 0.7, 1.7, 0], erba=[9, 9, False, 0.95, 1.0, 0.15], muschio=[6, 6, False, 0.96, 1.0, 0.2], legno=[4, 12, False, 0.66, 1.2, 0], legnoscuro=[4, 12, False, 0.7, 1.2, 0], ghiaia=[5, 5, False, 0.9, 1, 0])
 FINE = {'roccia', 'erba', 'muschio', 'assi', 'assi2', 'strada', 'strada2', 'ghiaia'}
 for i, n in enumerate(LAY): Image.fromarray((np.clip(imgs[n], 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/strato{i:02d}.webp', quality=66 if n in FINE else 50, method=6); info['strati'].append(SIZE.get(n, [24, 24, False, 0.9, 1.7, 1]))
