@@ -4,6 +4,8 @@ import { charById } from '../src/game/characters.js';
 import { PER, dayOf, isSpent, quotaOf } from '../src/limite.js';
 import { RATE, admit, limiter, onClose, onMessage, onOpen, parseConnect } from '../shared/room.js';
 import { isProfiles, makeProfiles } from '../shared/profili.js';
+import { isGiri } from '../shared/giri.js';
+import { trackById } from '../src/game/tracks.js';
 
 /** Ogni quanti messaggi una stanza aggiorna il conto del giorno: 2000 messaggi sono 100 richieste. */
 const BATCH = 2000;
@@ -93,10 +95,10 @@ export class Profiles extends DurableObject {
   answer = makeProfiles({
     get: (k) => this.ctx.storage.kv.get(k), put: (k, v) => this.ctx.storage.kv.put(k, v), delete: (k) => this.ctx.storage.kv.delete(k),
     list: (prefix) => [...this.ctx.storage.kv.list({ prefix })],
-  }, { isChar: (id) => typeof id === 'string' && !!charById(id), cleanLook });
+  }, { isChar: (id) => typeof id === 'string' && !!charById(id), cleanLook, isTrack: (id) => !!trackById(id.split('~')[0])?.pure });
 
   played(pid, mac) { return this.answer.played(pid, mac); }
-  fetch(request) { return this.answer(request, request.headers.get('cf-connecting-ip') ?? ''); }
+  fetch(request) { return isGiri(new URL(request.url).pathname) ? this.answer.giri(request) : this.answer(request, request.headers.get('cf-connecting-ip') ?? ''); }
 }
 
 /** Quanto resta del gioco online di oggi. Se è Cloudflare a rifiutare il conto stesso, il limite è finito davvero. */
@@ -110,7 +112,7 @@ export default {
     const url = new URL(request.url);
     // L'app Mac chiede da un altro indirizzo: qui non c'è niente di privato.
     if (url.pathname === '/limite.json') return Response.json(await quota(ctx), { headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' } });
-    if (isProfiles(url.pathname)) {
+    if (isProfiles(url.pathname) || isGiri(url.pathname)) {
       try { return await ctx.exports.Profiles.getByName('tutti').fetch(request); }
       catch (e) { if (isSpent(e)) return Response.json({ errore: 'limite' }, { status: 503 }); throw e; }
     }

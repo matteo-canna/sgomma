@@ -37,7 +37,7 @@ export function setupPure(race) {
 /** Batteria di `k` per un passo. `want`: tiene premuto il tasto. Finita la carica bisogna lasciare il tasto e averne rimessa un poco. */
 export function charge(race, k, want, dt) {
   if (!want) k.empty = false;
-  const s = study(race.track), can = race.time >= 0 && k.done === null && k.spin <= 0 && !k.off && !k.box && k.v > 2 && !frenato(race, k), on = want && can && !k.empty && k.ers > (k.elec ? 0 : ERS.least);
+  const s = study(race.track), can = race.time >= 0 && k.done === null && k.spin <= 0 && !k.off && !k.box && !race.sicura && k.v > 2 && !frenato(race, k), on = want && can && !k.empty && k.ers > (k.elec ? 0 : ERS.least);
   if (on && !k.elec) race.events.push({ type: 'elec', slot: k.slot }); else if (!on && k.elec) race.events.push({ type: 'elecoff', slot: k.slot, empty: k.ers <= 0 });
   k.elec = on; k.refill = 0;
   if (on) { k.ers = Math.max(0, k.ers - dt); if (!k.ers) { k.empty = true; k.elec = false; race.events.push({ type: 'elecoff', slot: k.slot, empty: true }); } return; }
@@ -54,6 +54,7 @@ export function wantsBoost(race, k, near) {
 
 /** Il tempo migliore di sempre di chi guida, prima di questa gara: { lap, sec }. */
 export const knowBest = (k, pb) => { if (k.tm) k.tm.pb = pb ? { lap: pb.lap ?? null, sec: [...(pb.sec ?? [])].concat(Array(SECTORS).fill(null)).slice(0, SECTORS) } : null; };
+const segna = (k, what) => { k.stat[what] = (k.stat[what] ?? 0) + 1; };
 const least = (a, b) => (a === null || a === undefined ? b ?? null : b === null || b === undefined ? a : Math.min(a, b));
 /** Il migliore di `k`: di sempre e di questa gara. `j` = settore, o niente per il giro. */
 export const mineBest = (k, j) => (j === undefined ? least(k.tm.pb?.lap, k.tm.best.lap) : least(k.tm.pb?.sec[j], k.tm.best.sec[j]));
@@ -72,10 +73,11 @@ export function clockKart(race, k, was, dt) {
     const rate = (t, mine, all) => { const record = !tm.dirty && (mine === null || t < mine), top = !all || t < all.t; return { t, tone: top ? 'viola' : record ? 'verde' : 'giallo', top, first: !all, record: record && mine !== null, delta: mine === null ? (all ? t - all.t : null) : t - mine }; };
     const sec = rate(now - tm.mark, mineBest(k, j), race.best.sec[j]); if (j === 0) { tm.was = tm.tones; tm.tones = Array(SECTORS).fill(null); }
     tm.tones[j] = sec.tone; if (sec.top) race.best.sec[j] = { t: sec.t, slot: k.slot }; if (!tm.dirty) tm.best.sec[j] = least(tm.best.sec[j], sec.t);
+    if (sec.top && !sec.first) segna(k, 'viola'); (k.somme ??= [0, 0, 0])[j] += sec.t;
     tm.mark = now; tm.n++; race.events.push({ type: 'sector', slot: k.slot, j, lap: lap + 1, ...sec });
     if (j === SECTORS - 1) {
       const full = rate(now - tm.from, mineBest(k), race.best.lap); if (full.top) race.best.lap = { t: full.t, slot: k.slot, lap: lap + 1 }; if (!tm.dirty) tm.best.lap = least(tm.best.lap, full.t);
-      tm.last = full.t; tm.from = now; race.events.push({ type: 'laptime', slot: k.slot, lap: lap + 1, dirty: tm.dirty, ...full }); tm.dirty = false; end = now;
+      tm.last = full.t; tm.from = now; race.events.push({ type: 'laptime', slot: k.slot, lap: lap + 1, dirty: tm.dirty, ...full }); if (!k.sporco && !tm.dirty && !race.quali) segna(k, 'pulito'); k.sporco = false; tm.dirty = false; end = now; (race.storia[lap] ??= []).push(k.slot); // in che ordine è passato il gruppo a ogni giro
     }
   }
   return end;

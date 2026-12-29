@@ -64,7 +64,7 @@ test('campionato: i giri migliori restano, per pista e per persona; i vecchi tem
 test('testi e sfide parlano di guida', () => {
   for (const m of mapsOf(planetById('formula'))) { assert.match(danger(m), /guida/); assert.doesNotMatch(m.testo, /turbo/i); }
   for (const w of ['settore', 'verde', 'viola', 'elettrico', 'elettricofine', 'scarica', 'piena', 'corrente']) assert.ok(sounds[w], w);
-  const t = makeTrack(def('monza')); for (let n = 0; n < 60; n++) for (const d of pickDares({ people: [{ pid: 'a', char: 'orso', level: n % 3 / 2 }], lists, night: new Map(), used: new Map(), track: t, mode: 'gara', rng: rng(n) }).values()) assert.ok(['sorpassi', 'testa', 'rimonta', 'vittorie', 'podi', 'gare', 'piste', 'personaggi'].includes(d.misura), d.misura);
+  const t = makeTrack(def('monza')); for (let n = 0; n < 60; n++) for (const d of pickDares({ people: [{ pid: 'a', char: 'orso', level: n % 3 / 2 }], lists, night: new Map(), used: new Map(), track: t, mode: 'gara', rng: rng(n) }).values()) assert.ok(['sorpassi', 'testa', 'rimonta', 'vittorie', 'podi', 'gare', 'piste', 'personaggi', 'viola', 'pulito', 'scatto', 'duello', 'veloce'].includes(d.misura), d.misura); // con tre giri niente sosta: non serve fermarsi
 });
 test('ali mobili: aprendosi si sdraiano tutte e due, davanti abbassando il bordo dietro e dietro alzando quello davanti', async () => {
   const { readFileSync } = await import('node:fs'), src = readFileSync(new URL('../src/game/ricca/kart.js', import.meta.url), 'utf8'), at = (n) => new RegExp(`${n}: \\[([\\d.-]+), ([\\d.-]+), ([\\d.-]+)`).exec(src).slice(1).map(Number);

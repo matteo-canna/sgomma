@@ -7,10 +7,11 @@ const PRIZES = {
   testa: [(s) => s.first, 38], coda: [(s) => s.last, 38], parate: [(s) => s.block, 1.2], tamponi: [(s) => s.bump, 3], volo: [(s) => s.air, 9], clacson: [(s) => s.horn, 8],
   gol: [(s) => s.gol, 2], autogol: [(s) => s.autogol, 0.6], salvate: [(s) => s.salvate, 1],
   passaggi: [(s) => s.passaggi, 4], scoppi: [(s) => s.scoppi, 2.5], scorciatoie: [(s) => s.cut, 2], voti: [(s) => s.voti, 3],
+  viola: [(s) => s.viola, 2], pulito: [(s) => s.pulito, 2], sosta: [(s) => s.sosta, 1], scatto: [(s) => s.scatto, 1], duello: [(s) => s.duello, 20], // pianeta Formula
 };
 export const PRIZE_IDS = Object.keys(PRIZES);
 const kinds = (s, head) => Object.keys(s).filter((k) => k.startsWith(head)).length;
-const EXTRA = { vittorie: (s) => s.vittorie, gare: (s) => s.gare, podi: (s) => s.podi, piste: (s) => kinds(s, 'p:'), personaggi: (s) => kinds(s, 'c:') };
+const EXTRA = { vittorie: (s) => s.vittorie, gare: (s) => s.gare, podi: (s) => s.podi, piste: (s) => kinds(s, 'p:'), personaggi: (s) => kinds(s, 'c:'), pole: (s) => s.pole, veloce: (s) => s.veloce };
 /** Le misure con cui parlano premi, sfide e figurine. */
 export const MEASURES = [...PRIZE_IDS, ...Object.keys(EXTRA)];
 export const measure = (stat, what) => (EXTRA[what] ?? PRIZES[what][0])(stat) || 0;

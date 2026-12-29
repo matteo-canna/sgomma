@@ -128,6 +128,13 @@ export function ghost(k) {
   return () => { for (const [o, m, seen] of was) { o.material = m; o.visible = seen; } };
 }
 
+/** Solo la testa di un pilota, col suo cappello: per chi sta in piedi, sul podio. Vuole il modello già caricato. */
+export function makeHead(id, look = {}) {
+  const driver = model(id), g = new THREE.Group(); if (!driver) return null; const add = (o) => { o.castShadow = true; return o; }; g.add(add(piece(driver.parts.Testa, driver.plain, NEAR))); g.lids = lids(id); g.add(g.lids); g.lids.visible = false; // occhi ben aperti, come a riposo
+  const hats = look.hat ? model('cappelli') : null; if (hats) { const felt = painted(hue(id, look.color).color, false, 'cappelli'), worn = new THREE.Group(), fit = FIT[id]; worn.add(add(piece(hats.parts[HATS[look.hat]], felt, NEAR))); if (fit) { worn.position.set(0, fit.y, fit.z); worn.scale.setScalar(fit.s); } g.add(worn); }
+  return g;
+}
+
 /** Veste un kart già montato; scudo e stelle rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
 export function dress(k, id, look = {}) {
   k.shadow.material.opacity = 0.55;
@@ -137,7 +144,7 @@ export function dress(k, id, look = {}) {
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
   const glow = lamps(garage, base), tag = add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, mono ? MONO.tag[0] : 0.68, mono ? MONO.tag[1] : -1.912, [mono ? 0.1 : 0, Math.PI, 0])); if (mono) tag.scale.setScalar(MONO.tag[2]);
-  k.body.add(add(piece(garage ? own.Motore : chassis(base), metal, NEAR), true), glow, tag); if (!mono) k.body.add(add(piece(parts.Corpo, fur, NEAR), true)); // nella monoposto il pilota è scolpito con la tuta
+  k.body.add(add(piece(garage ? own.Motore : chassis(base), metal, NEAR), true), glow, tag); k.busto = mono ? null : add(piece(parts.Corpo, fur, NEAR), true); if (k.busto) k.body.add(k.busto); // nella monoposto il pilota è scolpito con la tuta
   // Le ali mobili: due pezzi col loro perno, che `spread` apre (1) e chiude (0). Con un modello scaricato prima che ci fossero, restano com'erano.
   k.flaps = mono ? Object.entries(MONO.flaps).filter(([n]) => own[n]).map(([n, [y, z, turn, lift = 0]]) => { const g = new THREE.Group(); g.position.set(0, y, z); g.add(add(piece(own[n], metal, NEAR, 0, -y, -z), true)); g.turn = turn; g.lift = lift; g.y0 = y; k.body.add(g); return g; }) : [];
   k.open = 0; k.spread = (to, dt) => { k.open += (to - k.open) * (1 - Math.exp(-dt * (to ? 15 : 11))); for (const g of k.flaps) { g.rotation.x = g.turn * k.open; g.position.y = g.y0 + g.lift * k.open; } };

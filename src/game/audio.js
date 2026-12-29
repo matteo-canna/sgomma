@@ -51,6 +51,14 @@ const SFX = {
   lap: () => [784, 1047].forEach((f, i) => tone(f, 0.15, { at: i * 0.12, vol: 0.12 })),
   finish: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.26, { at: i * 0.13 })),
 };
+Object.assign(SFX, {
+  marciasu: () => { tone(900, 0.05, { type: 'fruscio', to: 2600, vol: 0.09 }); tone(150, 0.06, { type: 'triangle', to: 70, vol: 0.16 }); },
+  marciagiu: () => { tone(120, 0.09, { type: 'sawtooth', to: 210, vol: 0.05 }); tone(700, 0.04, { type: 'fruscio', to: 1400, vol: 0.05 }); },
+  pistola: () => [0, 0.09, 0.18, 0.27, 0.36].forEach((at) => tone(2100, 0.07, { type: 'fruscio', to: 3400, vol: 0.12, at })),
+  radio: () => { tone(1180, 0.06, { type: 'sine', vol: 0.1 }); tone(1570, 0.08, { type: 'sine', vol: 0.1, at: 0.07 }); tone(2400, 0.12, { type: 'fruscio', to: 1800, vol: 0.03, at: 0.05 }); },
+  sicura: () => [0, 0.3, 0.6].forEach((at) => { tone(740, 0.14, { vol: 0.08, at }); tone(560, 0.14, { vol: 0.08, at: at + 0.15 }); }),
+  verde: () => [523, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: 'triangle', at: i * 0.08, vol: 0.2 })),
+});
 for (const [name, list] of Object.entries(sounds)) SFX[name] = () => list.forEach((t) => tone(t.da, t.durata, { type: t.onda, to: t.a, vol: t.volume, at: t.ritardo ?? 0 }));
 /** Clacson: due note, diverse per ogni posto al tavolo. */
 [[330, 415], [220, 277], [523, 392], [440, 659]].forEach((two, i) => { SFX[`clacson${i}`] = () => two.forEach((f) => { tone(f, 0.28, { type: 'square', vol: 0.09 }); }); });
@@ -87,6 +95,28 @@ export function engine(speeds) {
     e.g.gain.setTargetAtTime(v === undefined ? 0 : 0.05 / Math.sqrt(speeds.length), ctx.currentTime, 0.1);
     if (v !== undefined) e.o.frequency.setTargetAtTime(48 + Math.abs(v) * 3.4 + i * 3, ctx.currentTime, 0.06);
   });
+}
+
+/**
+ * Motori da monoposto, uno per voce di motore.js: tre onde a denti di sega (nota, quinta, ottava sotto) dentro un filtro che si apre col gas, più il sibilo del boost elettrico.
+ * Le voci si riusano: chi non c'è più tace, e il suo posto va al prossimo.
+ */
+const box = new Map(), spare = []; let curve = null;
+function voice() {
+  const t = ctx.currentTime, mix = ctx.createGain(), bite = ctx.createWaveShaper(), f = ctx.createBiquadFilter(), g = ctx.createGain(), pan = ctx.createStereoPanner(), whine = ctx.createOscillator(), wg = ctx.createGain(); curve ??= Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.4));
+  const oscs = [[1, 'sawtooth', 0.5], [1.502, 'sawtooth', 0.24], [0.5, 'triangle', 0.26], [3.01, 'sawtooth', 0.12]].map(([k, type, vol]) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; v.gain.value = vol; o.connect(v).connect(mix); o.start(t); return { o, k }; });
+  bite.curve = curve; f.type = 'lowpass'; f.Q.value = 1.6; g.gain.value = wg.gain.value = 0; whine.type = 'triangle'; whine.start(t); mix.connect(bite).connect(f).connect(g).connect(pan); whine.connect(wg).connect(pan); pan.connect(master); return { oscs, f, g, pan, whine, wg };
+}
+export function motori({ voci = [], colpi = [] } = {}) {
+  if (ctx?.state !== 'running' || (!voci.length && !box.size)) return; const t = ctx.currentTime, here = new Set(voci.map((v) => v.id));
+  for (const [id, e] of box) if (!here.has(id)) { e.g.gain.setTargetAtTime(0, t, 0.06); e.wg.gain.setTargetAtTime(0, t, 0.06); box.delete(id); spare.push(e); }
+  for (const { id, f, vol, gas, pan, fischio } of voci) {
+    let e = box.get(id); if (!e) box.set(id, (e = spare.shift() ?? voice()));
+    for (const { o, k } of e.oscs) o.frequency.setTargetAtTime(f * k, t, 0.028);
+    e.f.frequency.setTargetAtTime(420 + f * (2 + 8 * gas), t, 0.05); e.g.gain.setTargetAtTime(vol * (0.036 + 0.05 * gas), t, 0.05); e.pan.pan.setTargetAtTime(pan, t, 0.05);
+    e.whine.frequency.setTargetAtTime(1150 + f * 7, t, 0.12); e.wg.gain.setTargetAtTime(fischio * vol * 0.017, t, fischio ? 0.09 : 0.16);
+  }
+  for (const c of colpi) playAt(c.vol, c.su ? 'marciasu' : 'marciagiu');
 }
 
 /** Suoni continui: gomme che stridono, freni, erba, aria. Livelli da 0 a 1; senza argomenti tacciono. */

@@ -28,6 +28,7 @@ import { findAccounts, makeEntrance } from './ingresso.js';
 import { cover, customize, leaveDress, refreshDress, shutDress, tidy } from './profilo.js';
 import { FAMILIES, PLANETS, familyOf, isSoon, planetById } from '../game/pianeti.js';
 import { gommeSeg, makeMatch } from './partita.js';
+import { makeInvio, openClassifica, sfide } from './classifica.js';
 import { GIRI } from '../game/weekend.js';
 import { wave } from './sventola.js';
 import { makeShow } from './plancia.js';
@@ -127,11 +128,14 @@ function paintChars() {
   for (const b of $('chars').children) { b.disabled = taken.has(b.dataset.id); b.setAttribute('aria-pressed', b.dataset.id === char); }
 }
 // Aiuti facoltativi, ricordati dal telefono: comodi per i più piccoli.
-const aid = { gas: true, steer: store('sgomma.guida') === '1', hand: true }; // il kart accelera sempre da solo e si derapa tenendo premuto
+const aid = { gas: true, steer: store('sgomma.guida') === '1', hand: true, line: store('sgomma.linea') === '1' }; // il kart accelera sempre da solo e si derapa tenendo premuto
 // Il kart decorato resta su questo telefono.
 let look = cleanLook((() => { try { return JSON.parse(store('sgomma.garage')); } catch { return null; } })());
 let seq = 0, uses = 0, horns = 0;
-const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look }); if (!direct.alive()) direct.start(); };
+/** La classifica dei giri: i miei migliori partono da qui, e da qui si sceglie chi sfidare. */
+const soloId = (all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.id])), invia = makeInvio((r) => { giroMio = r; link?.send({ t: 'giro', ...r }); if (st) render(); }); let giroMio = null;
+const giriMigliori = (at) => { buzz(10); openClassifica({ at, me, pick: (all) => { buzz(15); link?.send({ t: 'sfide', l: soloId(all) }); } }); };
+const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look, prof: me?.id ?? null, sfide: soloId(sfide()) }); if (!direct.alive()) direct.start(); };
 const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); else if (d.t === 'fx') signal(d); else if (d.t === 'ers') cell(d); else if (d.t === 'tempo') record(d); else if (d.t === 'clip' && reel?.id === d.id) reel.job.take(d.i, d.b); });
 const near = makeDelay(), far = makeDelay(), route = makeRoute(direct, { send: (o) => link.send(o), busy: () => link.busy() }, () => near.ms), delay = () => (direct.alive() && near.ms ? (route.sure() || !far.ms ? near.ms : Math.min(near.ms, far.ms)) : far.ms);
 let msAt = 0, badFor = { k: '', at: 0 };
@@ -156,10 +160,10 @@ $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const 
 $('modes').replaceChildren(...Object.entries(MODES).filter(([id]) => !isSoon(id)).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
 $('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
 for (const b of $('bots').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'bots', k: st.bots.n + Number(b.dataset.d) }); buzz(15); };
-for (const [id, list] of [['giri', GIRI.map((n) => [n, n])], ['quali', [[1, 'Sì'], [0, 'No']]]]) $(id).replaceChildren(...list.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.k = k; b.onclick = () => { link.send({ t: id, k: id === 'quali' ? !!k : k }); buzz(15); }; return b; }));
+for (const [id, list] of [['giri', GIRI.map((n) => [n, n])], ['quali', [[1, 'Sì'], [0, 'No']]], ['sicura', [[1, 'Sì'], [0, 'No']]]]) $(id).replaceChildren(...list.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.k = k; b.onclick = () => { link.send({ t: id, k: id === 'giri' ? k : !!k }); buzz(15); }; return b; }));
 $('level').replaceChildren(...['facile', 'normale', 'tosto'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${FACES[['mucca', 'orso', 'squalo'][k]]}<span>${name[0].toUpperCase() + name.slice(1)}</span>`; b.dataset.k = name; b.onclick = () => { link.send({ t: 'level', k }); buzz(15); }; return b; }));
 $('skip').onclick = () => { link.send({ t: 'skip' }); buzz(15); };
-$('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); };
+$('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); }; $('racconto').onclick = () => { link.send({ t: 'racconto' }); buzz(15); }; $('giriOpen').onclick = () => giriMigliori(st?.sum?.p);
 $('card').onclick = () => drawCard(st, cosmo?.print);
 const LEVEL = (n) => LICENCES.findIndex((l) => l.nome === n) + 1;
 const spin = makeSpin($('spin'), $('me')); // il kart dei risultati, col colore con cui si è corso
@@ -204,7 +208,7 @@ function paintAlbum() {
 }
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
-for (const [id, key, slot] of [['assist', 'steer', 'sgomma.guida']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
+for (const [id, key, slot] of [['assist', 'steer', 'sgomma.guida'], ['lineOn', 'line', 'sgomma.linea']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
 wave(); const voice = makeVoice(store('sgomma.voce') !== '0'); addEventListener('pointerdown', () => voice.wake(), { passive: true });
 // Ogni pulsante fa almeno un clic, se toccandolo non è già partito un suono suo. I due tasti di guida pensano da sé.
 let pressedAt = 0; document.addEventListener('click', () => { pressedAt = performance.now(); }, true);
@@ -228,7 +232,7 @@ function paintStand() {
   if (list.dataset.k !== key) { list.dataset.k = key; list.replaceChildren(...(s.c ?? []).map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = c.k; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = c.n; b.lastChild.textContent = `${{ regalo: 'Regalo per', dispetto: 'Dispetto a', tutti: 'Vale' }[c.k]} ${c.who}`; b.onclick = () => { link.send({ t: 'stand', k: i }); buzz(15); }; return b; })); if (s.c) { buzz([30, 40, 30]); if (!standAt) box.scrollIntoView({ block: 'nearest' }); standAt = 1; } }
   [...list.children].forEach((b, i) => b.setAttribute('aria-pressed', s.mine === i));
 }
-function paintAids() { $('assist').setAttribute('aria-checked', aid.steer); $('voice').setAttribute('aria-checked', voice.on); }
+function paintAids() { $('assist').setAttribute('aria-checked', aid.steer); $('lineOn').setAttribute('aria-checked', aid.line); $('voice').setAttribute('aria-checked', voice.on); }
 /** Le impostazioni si cambiano anche dalla home, senza una partita aperta. */
 const again = () => { if (link) render(); else { paintAids(); paintCtl(); } };
 function render() {
@@ -251,7 +255,7 @@ function render() {
     if ($('drive').hidden) { sky.at = ''; match.shut(); leaveDress(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
     display.place(phase === 'count' ? 'Pronti…' : st.school ? `${st.school.n}/8` : st.score ? `${st.score[you.team]}–${st.score[1 - you.team]}` : st.pure ? `P${you.pos}` : `${you.pos}º`, phase === 'race' && !st.school && !st.score ? you.pos : 0);
-    $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.score ? `${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')} · ${you.pts} gol` : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.quali ? 'Qualifica' : phase === 'count' && st.pure ? 'Boost allo spegnimento' : you.box === 'box' ? 'Cambio gomme' : you.box === 'gomme' ? 'Gomme finite: ai box!' : st.mini ?? `Giro ${you.lap}/${st.laps}${you.pen ? ` · +${you.pen} s` : ''}`;
+    $('lap').textContent = st.school ? st.school.tel : you.dizzy ? 'Sterzo al contrario!' : you.spud ? 'Passa la patata!' : st.score ? `${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')} · ${you.pts} gol` : st.left !== null ? `${you.pts} ${st.mode === 'corona' ? 's' : 'punti'} · ${Math.floor(st.left / 60)}:${String(st.left % 60).padStart(2, '0')}` : st.quali ? 'Qualifica' : phase === 'count' && st.pure ? 'Boost allo spegnimento' : you.box === 'verde' ? 'Verde: Boost!' : you.box === 'box' ? 'Cambio gomme' : st.sicura ? 'Safety car: in fila' : you.box === 'gomme' ? 'Gomme finite: ai box!' : st.mini ?? `Giro ${you.lap}/${st.laps}${you.pen ? ` · +${you.pen} s` : ''}`;
     stage.classList.toggle('hot', !!you.spud); display.wear(you.crown ? 'crown' : you.spud ? 'spud' : ''); display.dizzy(!!you.dizzy);
     display.item(you.item, you.roll);
     return;
@@ -273,7 +277,7 @@ function render() {
 function paintHost() {
   $('caos').hidden = $('caos').previousElementSibling.hidden = !!planetById(st?.gp?.p)?.monoposto; // sul pianeta Formula non ci sono scatole
   for (const [id, k] of [['level', st?.level], ['caos', st?.caos]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k);
-  if (st?.fine) { for (const b of $('giri').children) b.setAttribute('aria-pressed', Number(b.dataset.k) === st.fine.giri); for (const b of $('quali').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.quali); }
+  if (st?.fine) { for (const b of $('giri').children) b.setAttribute('aria-pressed', Number(b.dataset.k) === st.fine.giri); for (const b of $('quali').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.quali); for (const b of $('sicura').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.sicura); }
   if (st?.bots) { const [less, now, more] = $('bots').children; now.textContent = st.bots.n; less.disabled = st.bots.n < 1; more.disabled = st.bots.n >= st.bots.most; }
 }
 /** Prima del via: il mio kart sul pianeta, e sotto chi c'è e chi è pronto. */
@@ -299,7 +303,8 @@ function wait(title, text, hall = false) {
   // I computer si scelgono una volta sola, qui, prima di partire.
   paintGrid(hall); paintHost(); $('chaos').hidden = !boss || !(hall || playing); $('rivals').hidden = $('chaos').hidden || !st?.bots; $('corsa').hidden = $('chaos').hidden || !st?.fine || locked;
   { const f = st?.you && !hall ? st.fine : null, html = f ? `<h3>Gomme per la prossima partenza</h3>${gommeSeg(f)}` : ''; $('gomme').hidden = !f; if ($('gomme').dataset.k !== html) { $('gomme').dataset.k = html; $('gomme').innerHTML = html; for (const b of $('gomme').querySelectorAll('button')) b.onclick = () => { buzz(15); link?.send({ t: 'gomma', k: b.dataset.k }); }; } }
-  $('prizes').hidden = !(boss && st.prizes); $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
+  $('prizes').hidden = !(boss && st.prizes); $('racconto').hidden = !(boss && st.racconto); $('giriOpen').hidden = !(st?.phase === 'end' && st.pure && accounts);
+  { const r = st?.phase === 'end' && st.pure ? giroMio : null, el = $('posto'); if (st?.phase === 'race' || st?.phase === 'count') giroMio = null; el.hidden = !r; el.textContent = r ? `${r.posto === 1 ? 'Sei in cima alla classifica dei giri!' : `Sei ${r.posto}º su ${r.di} nella classifica dei giri.`}${r.battuto ? ` Hai superato ${r.battuto}.` : ''}` : ''; } $('card').hidden = !(st?.phase === 'end' && st.rank?.length);
   $('award').hidden = !st?.award; if (st?.award) { $('award').innerHTML = '<small>Il tuo premio</small><b></b><span></span>'; $('award').children[1].textContent = st.award.titolo; $('award').lastChild.textContent = st.award.motivo; }
   $('school').hidden = !boss || locked || gp || isSoon('school'); $('skip').hidden = !((st?.film || (st?.quali?.via && st.cap)) && st.you); $('skip').textContent = st?.film ? 'Salta il replay' : 'Subito in griglia';
   $('dare').hidden = !st?.dare; $('dare').classList.toggle('ok', !!st?.dare?.ok); $('dare').textContent = st?.dare ? (st.dare.ok ? `${st.dare.n}: sfida riuscita! +1 punto per la serata` : `Sfida «${st.dare.n}»: ${st.dare.now ? `${st.dare.now} su ${st.dare.of}, quasi fatta!` : 'sarà per la prossima!'}`) : '';
@@ -560,6 +565,7 @@ function enter(c, twin = false) {
       else if (d.t === 'fx') signal(d);
       else if (d.t === 'ers') cell(d);
       else if (d.t === 'tempo') record(d);
+      else if (d.t === 'giro') invia(d);
       else if (d.t === 'clip') { if (reel?.id === d.id) reel.job.take(d.i, d.b); }
     },
   });
@@ -598,7 +604,7 @@ function rules() {
   return { taken, busy, note: TEAMS.has(st?.mode) ? 'A squadre potete avere anche lo stesso colore.' : COLORS.some((c) => busy.has(c.id)) ? 'I colori spenti li ha già un altro.' : '' };
 }
 for (const b of $('cima').children) b.onclick = () => { buzz(10); turnTab(tab === b.dataset.k ? null : b.dataset.k); };
-const match = makeMatch({ photo: (el, more) => pose(el, st.you.char, { ...look, ...(st.tones?.[st.you.char] ? { color: st.tones[st.you.char] } : {}), ...more }), sky: () => sky('match'), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
+const match = makeMatch({ photo: (el, more) => pose(el, st.you.char, { ...look, ...(st.tones?.[st.you.char] ? { color: st.tones[st.you.char] } : {}), ...more }), sky: () => sky('match'), giri: () => (accounts ? giriMigliori(st.gp?.l?.[0]) : null), hasGiri: () => !!accounts, line: () => aid.line, turnLine: () => $('lineOn').onclick(), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);
 function wasDriving() { try { const [room, at] = (sessionStorage.getItem(DRIVING) ?? '').split(' '); return isCode(code) && room === code && Date.now() - at < 60000; } catch { return false; } }
