@@ -20,7 +20,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Patata Bollente:** due minuti; chi ha la patata la passa toccando un altro, prima che scoppi.
 - **Kart-Calcio:** due squadre allo stadio, da due a otto kart l'una, un pallone gigante, tre minuti. In parità c'è il gol d'oro.
 - **Chi comanda:** il Mac e il primo telefono collegato. Solo loro scelgono modalità, mappe e il via; se quel telefono esce, passa al successivo.
-- **GP:** si vota un pianeta, chi comanda conferma, e nella pagina finale ognuno si segna pronto. Si corrono tutte le mappe del pianeta, dalla prima all'ultima, tranne quelle tolte da chi comanda; alla fine c'è una coppa. Sul telefono chi comanda tocca un pianeta e lo sceglie per tutti: ci si avvicina e in basso si scorrono le schede delle sue piste. Sul Mac le stesse schede si aprono tenendo premuto un pianeta. Per ora c'è solo il pianeta Foresta, con una mappa; le quattordici piste classiche si corrono in Singola gara, Sfida a coppie e Gara pazza.
+- **GP:** si vota un pianeta, chi comanda conferma, e nella pagina finale ognuno si segna pronto. Si corrono tutte le mappe del pianeta, dalla prima all'ultima, tranne quelle tolte da chi comanda; alla fine c'è una coppa. Sul telefono chi comanda tocca un pianeta e lo sceglie per tutti: ci si avvicina e in basso si scorrono le schede delle sue piste. Sul Mac le stesse schede si aprono tenendo premuto un pianeta. I pianeti sono due: Pianeta Terra, con una mappa, e Formula, con 23 circuiti; le quattordici piste classiche si corrono in Singola gara, Sfida a coppie e Gara pazza.
 - **Coming soon:** Battaglia, Tornei e Allenamento per ora sono spenti; restano nel codice e si riaccendono da `SOON` in `src/game/pianeti.js`.
 - **Singola gara:** passa ancora dalla sala con il voto della pista.
 - **Tornei:** quello libero di 4 gare o quelli già pronti (23), compresi i Tredici Mondi, con piste e modalità miste. Chi arriva ultimo ha una penitenza.
@@ -34,7 +34,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Derapata:** si tiene premuto il tasto grande mentre si sterza e si lascia per la spinta. Un tocco veloce sullo stesso tasto usa l'oggetto.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
 - **Quattordici piste**, tutte larghe 32 metri, con saliscendi e curve inclinate; sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo. Foresta ha anche un ponte.
-- **Grande albero**, la prima mappa del pianeta Foresta: 3 km, larga 40 metri, solo turbo, niente rampe né ostacoli. Si corre dal GP, con la sua musica. Pesa 9,4 MB: l'app la scarica dal sito la prima volta, poi si gioca anche senza rete.
+- **Grande albero**, la prima mappa di Pianeta Terra: 3 km, larga 40 metri, solo turbo, niente rampe né ostacoli. Si corre dal GP, con la sua musica. Pesa 9,4 MB: l'app la scarica dal sito la prima volta, poi si gioca anche senza rete.
 - **Limite online:** il ponte gratuito ha un tetto giornaliero, che riparte a mezzanotte UTC. Il gioco avvisa all'80% e al 95%, e se è finito dice fra quanto si torna online. Il conto (`/limite.json`) riguarda solo Formula Folle: altri progetti sullo stesso account Cloudflare non ci sono.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo, o dell'ultimo gol, al rallentatore: un tocco lo salta. Se lo si guarda diventa un video, da salvare sul Mac o da mandare agli amici dal telefono.

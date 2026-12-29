@@ -32,7 +32,7 @@
   </main>
   <div id="scan" role="dialog" aria-label="Inquadra il QR" hidden><video playsinline muted></video><div></div><p>Inquadra il QR sullo schermo del Mac</p><section id="zoom" role="group" aria-label="Zoom" hidden><button type="button" aria-label="Allontana">−</button><output aria-live="polite">1×</output><button type="button" aria-label="Avvicina">+</button></section></div>
   <button type="button" class="slab undo" id="undo" hidden>Indietro</button>
-  <nav id="cima" aria-label="Profilo e impostazioni" hidden><button type="button" class="icona" data-k="profile" aria-label="Profilo"></button><button type="button" class="icona" data-k="prefs" aria-label="Impostazioni"></button></nav>
+  <nav id="cima" aria-label="Profilo e impostazioni" hidden><button type="button" class="icona" data-k="profile" aria-label="Profilo" aria-expanded="false"></button><button type="button" class="icona" data-k="prefs" aria-label="Impostazioni" aria-expanded="false"></button></nav>
 
   <main id="join" class="screen">
     <form id="form">
@@ -83,7 +83,7 @@
     <div id="bar"><p id="starter" hidden></p><button class="go" id="start" hidden>Inizia la gara</button><button class="slab" id="cup" hidden>Torneo</button></div>
   </main>
 
-  <main id="prefs" class="screen" hidden>
+  <section id="prefs" class="screen" role="dialog" aria-label="Impostazioni" hidden>
     <h2>Impostazioni</h2>
     <section id="options">
       <div id="ctl">
@@ -98,7 +98,7 @@
       <button type="button" role="switch" class="opt" id="voice"><span><b>Suoni dal telefono</b><small>Colpi, sorpassi e oggetto pronto. Su iPhone serve la suoneria accesa.</small></span><i></i></button>
       <button type="button" class="slab" id="change">Cambia nome</button>
     </section>
-  </main>
+  </section>
 
   <main id="cups" class="screen" hidden>
     <div class="fields"><h2>Che torneo facciamo?</h2><div id="cupList"></div></div>
@@ -129,8 +129,8 @@
     </div>
   </main>
   <div id="tune" role="dialog" aria-label="Impostazioni del telecomando" hidden>
-    <header><button type="button" class="slab undo" id="tuned">Indietro</button><h2>Telecomando</h2><p>La gara va avanti!</p></header>
-    <div id="tuneBody"></div>
+    <button type="button" class="icona" data-k="prefs" id="tuned" aria-label="Chiudi le impostazioni"></button>
+    <div class="vetro"><header><h2>Telecomando</h2><p>La gara va avanti!</p></header><div id="tuneBody"></div></div>
   </div>
 
   <main id="stop" class="screen" hidden>
