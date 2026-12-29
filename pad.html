@@ -25,7 +25,8 @@
     <h1>Formula Folle</h1>
     <div class="fields">
       <h2>Entra in una partita</h2>
-      <button type="button" class="go" id="shoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM14 14h2v2"/></svg>Inquadra il QR</button>
+      <button type="button" id="mirino" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M7 7h4v4H7zM13 7h4v4h-4zM7 13h4v4H7zM13 13h1.500v1.500M17 13v2.500M13 17h2M17 17h0"/></svg></button>
+      <button type="button" class="go" id="shoot">Inquadra il QR</button>
       <form id="typed"><label for="room">Oppure scrivi il codice</label><div><input id="room" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="doorNote"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div></form>
       <p id="doorNote" role="status"></p>
     </div>
@@ -52,6 +53,7 @@
 
   <main id="wait" class="screen" hidden>
     <div class="stage" id="me"><b class="num"></b><img class="kart" alt=""><canvas id="spin" aria-label="Il tuo kart in 3D: trascina per girarlo" hidden></canvas><div class="tag"><i></i><span><b></b><small></small></span></div></div>
+    <div id="griglia"><img alt=""><ul></ul></div>
     <div id="body" tabindex="0" role="region" aria-label="Contenuto">
       <section id="race">
         <h2 id="waitTitle"></h2>
@@ -70,9 +72,9 @@
         <button type="button" id="now" hidden></button>
         <div id="play" hidden><h3>Che cosa giochiamo?</h3><div id="modes"></div></div>
         <div id="gomme" hidden></div>
-        <div id="corsa" hidden><h3>Quanti giri?</h3><div id="giri" class="seg"></div><h3>Qualifica prima della gara?</h3><div id="quali" class="seg"></div></div>
-        <div id="rivals" hidden><h3>Quanti kart guida il computer?</h3><div id="bots" class="seg"></div></div>
-        <div id="chaos" hidden><h3>Quanto è bravo il computer?</h3><div id="level" class="seg"></div><h3>Quanto caos?</h3><div id="caos" class="seg"></div></div>
+        <div id="corsa" hidden><h3>Giri</h3><div id="giri" class="seg"></div><h3>Qualifica</h3><div id="quali" class="seg"></div></div>
+        <div id="rivals" hidden><h3>Computer</h3><div id="bots" class="step"><button type="button" data-d="-1" aria-label="Un computer in meno">−</button><output></output><button type="button" data-d="1" aria-label="Un computer in più">+</button></div></div>
+        <div id="chaos" hidden><h3>Bravura</h3><div id="level" class="seg"></div><h3>Caos</h3><div id="caos" class="seg"></div></div>
         <div id="squads" hidden><h3>La tua squadra</h3><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
         <div id="vote" hidden><h3>Vota la pista<small>14 piste</small></h3><div id="tracks"></div></div>
         <p id="quote" hidden></p>
