@@ -872,13 +872,13 @@ function weekend(e, who, human) {
 }
 function events() {
   for (const e of race.events.splice(0)) {
-    if (e.type === 'boom') scene.boom(e.x, e.z, e.big);
+    if (e.type === 'boom') scene.boom(e.x, e.z, e.big, e.d);
     if (phase === 'lobby' || phase === 'end' || phase === 'replay' || phase === 'griglia') continue;
     const human = race.karts[e.slot]?.human, who = race.karts[e.slot];
     if (school && ['overtake', 'lead', 'lap', 'finish'].includes(e.type)) continue;
     const heard = voiceOf(race, e, { palla: 'neve' }[track.mover] ?? track.mover); if (heard) for (const n of heard.names) playAt(heard.loud, n); // tutti i suoni dei fatti stanno in ascolto.js
     if (race.ball && match(e, who, human)) continue;
-    if (e.type === 'gust') scene.gust(who.x, who.z);
+    if (e.type === 'gust') scene.gust(who.x, who.z, who.dist);
     if (e.type === 'mini') continue;
     if (e.type === 'miniwarn') { for (const k of race.karts) fx(k.slot, 'mini'); continue; }
     if (e.type === 'miniend') continue;
@@ -907,7 +907,7 @@ function events() {
     if (e.type === 'go') bigText(race.quali ? 'Spingi!' : 'Via!');
     else if (e.type === 'overtake' || e.type === 'lead') { if (human) { const foe = !race.limit && !sides && who.pid && race.karts.find((k) => k.place === who.place + 1); if (foe?.pid && rivalOf(duels, who.pid, [foe.pid])) say('rivale', who.name, race.time, '', foe.name); else if (!race.limit) say('sorpasso', who.name, race.time); } else if (race.karts.some((k) => k.human && !k.auto && k.done === null && k.place === who.place + 1)) quip(who, 'sorpasso'); }
     else if (e.type === 'zap') { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-    if (e.type === 'bump' && e.other !== undefined) { const o = race.karts[e.other]; scene.clash((who.x + o.x) / 2, (who.z + o.z) / 2, 5 + Math.round((e.force ?? 0) * 12)); for (const k of [who, o]) if (k.human) fx(k.slot, 'bump'); if (e.force > 0.35) { if (who.human !== o.human) quip(who.human ? o : who, 'sportellata'); else if (who.human && Math.random() < 0.4) say('sportellata', who.name, race.time, '', o.name); } }
+    if (e.type === 'bump' && e.other !== undefined) { const o = race.karts[e.other]; scene.clash((who.x + o.x) / 2, (who.z + o.z) / 2, 5 + Math.round((e.force ?? 0) * 12), who.dist); for (const k of [who, o]) if (k.human) fx(k.slot, 'bump'); if (e.force > 0.35) { if (who.human !== o.human) quip(who.human ? o : who, 'sportellata'); else if (who.human && Math.random() < 0.4) say('sportellata', who.name, race.time, '', o.name); } }
     if (e.type === 'push' && human) say('spinta', race.karts[e.slot].name, race.time);
     if (e.type === 'glue' && human) say('colla', race.karts[e.slot].name, race.time);
     if (e.type === 'hit' && human) { const name = race.karts[e.slot].name, m = track.mover; if (e.by !== 'mover') say(e.by === 'pacco' ? e.by : 'colpito', name, race.time); else say(m === 'pecora' ? m : 'ostacolo', name, race.time, MOVER_NAMES[m]); }

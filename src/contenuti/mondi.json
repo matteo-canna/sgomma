@@ -3,5 +3,10 @@
   "file": "albero-2a5aab9f.mondo",
   "size": 9292781,
   "sha256": "2a5aab9f57fa33c73aa406eedfcb864b9df1d5bc061b3b2b2bc9b737ed7fcf8b"
+ },
+ "gola": {
+  "file": "gola-961d9abb.mondo",
+  "size": 7862545,
+  "sha256": "961d9abb1443fb75eb5cd2095de26d0cd63d7186808b10bb1a9790cb4103da6e"
  }
 }

@@ -64,8 +64,12 @@ export function makeTrack(def = TRACKS[0]) {
     soften(hy, 12); soften(tilt, 14); for (let i = 0; i < N; i++) { const a = (i + 1) % N, b = (i - 1 + N) % N; rise[i] = (hy[a] - hy[b]) / (2 * step); twist[i] = (tilt[a] - tilt[b]) / (2 * step); }
   }
 
-  if (def.start) { const k = Math.round(def.start / step); for (const a of [x, z, tx, tz, curv, hy, tilt, rise, twist]) { const b = a.slice(); for (let i = 0; i < N; i++) a[i] = b[(i + k) % N]; } }
-  const track = { N, step, length, x, z, tx, tz, curv, hy, tilt, rise, flat: !def.hills, half, wall, wide: half / HALF, pace: def.pace ?? 1, id: def.id, base: def.base ?? def.id, name: def.name, theme: def.theme, grip: def.grip, gravity: def.gravity ?? 1, mover: def.mover, night: !!def.night, north: def.north ?? 0, flipped: !!def.flipped, town: !!def.town, long: def.long ?? 1, pure: !!def.pure, box: def.flipped ? 1 : def.box ?? 1 }; // `box`: da che parte stanno i garage, 1 destra e -1 sinistra; `long`: quanto sono più lunghe le macchine di questa pista; `pure`: si corre senza bonus né ostacoli (guida.js)
+  // Strettoie: `lanes` = [da, a, mezza strada, barriera], in frazioni di giro. Fra una larghezza e l'altra si passa in 45 metri, prima e dopo il tratto.
+  const halves = new Float64Array(N).fill(half), walls = new Float64Array(N).fill(wall);
+  for (const [from, to, h, w] of def.lanes ?? []) for (let i = 0; i < N; i++) { const d = i * step, on = ease(1 - Math.max(0, from * length - d, d - to * length) / 45); if (on > 0) { halves[i] += (h - halves[i]) * on; walls[i] += (w - walls[i]) * on; } }
+
+  if (def.start) { const k = Math.round(def.start / step); for (const a of [x, z, tx, tz, curv, hy, tilt, rise, twist, halves, walls]) { const b = a.slice(); for (let i = 0; i < N; i++) a[i] = b[(i + k) % N]; } }
+  const track = { N, step, length, x, z, tx, tz, curv, hy, tilt, rise, halves, walls, flat: !def.hills, half, wall, wide: half / HALF, pace: def.pace ?? 1, id: def.id, base: def.base ?? def.id, name: def.name, theme: def.theme, grip: def.grip, gravity: def.gravity ?? 1, mover: def.mover, night: !!def.night, north: def.north ?? 0, flipped: !!def.flipped, town: !!def.town, long: def.long ?? 1, pure: !!def.pure, box: def.flipped ? 1 : def.box ?? 1 }; // `box`: da che parte stanno i garage, 1 destra e -1 sinistra; `long`: quanto sono più lunghe le macchine di questa pista; `pure`: si corre senza bonus né ostacoli (guida.js)
   for (const k of ['pads', 'ramps', 'movers']) track[k] = def[k].map((o) => ({ ...o, d: o.f * length }));
   // Una rampa in curva porterebbe dritti contro la barriera: scivola fino al punto dritto più vicino, lontano dalle altre.
   for (const r of track.ramps) {
@@ -73,18 +77,22 @@ export function makeTrack(def = TRACKS[0]) {
     if (bent(r.d) < 0.0115) continue; let best = r.d, bd = Infinity; for (let q = 0; q < 170; q += 4) for (const d of [r.d + q, r.d - q]) { const c = bent(d); if (free(d) && c < bd && bd > 0.0115) { bd = c; best = d; } } r.d = best; r.f = best / length;
   }
 
-  const side = (lat) => Math.max(-wall - 1, Math.min(wall + 1, lat)); // oltre la barriera il terreno resta alla quota del bordo
+  const side = (lat, i) => Math.max(-walls[i] - 1, Math.min(walls[i] + 1, lat)); // oltre la barriera il terreno resta alla quota del bordo
+  /** Mezza strada a `d` metri dal via: cambia solo dove ci sono strettoie. */
+  track.halfAt = (d) => halves[((Math.round(d / step) % N) + N) % N];
+  /** La pista passa sopra sé stessa: chi sta a `d` metri dal via è su un altro piano rispetto al campione `i`? */
+  track.stacked = !!def.stacked; track.apart = (i, d) => track.stacked && Math.abs(hy[i] - hy[((Math.round(d / step) % N) + N) % N]) > 5;
   /** Ponti: tratti dove sotto la strada c'è il vuoto. */
   track.bridges = (def.bridges ?? []).map((b) => ({ ...b, d0: b.from * length, d1: b.to * length }));
   /** Posizione a distanza `d` lungo la pista e `lat` metri a destra del centro; `y` è la quota della strada lì. */
   track.at = (d, lat = 0) => {
     const u = (((d / step) % N) + N) % N, i = Math.floor(u) % N, j = (i + 1) % N, f = u - Math.floor(u);
     const hx = tx[i] + (tx[j] - tx[i]) * f, hz = tz[i] + (tz[j] - tz[i]) * f;
-    return { x: x[i] + (x[j] - x[i]) * f - hz * lat, z: z[i] + (z[j] - z[i]) * f + hx * lat, h: Math.atan2(hx, hz), y: hy[i] + (hy[j] - hy[i]) * f + (tilt[i] + (tilt[j] - tilt[i]) * f) * side(lat) };
+    return { x: x[i] + (x[j] - x[i]) * f - hz * lat, z: z[i] + (z[j] - z[i]) * f + hx * lat, h: Math.atan2(hx, hz), y: hy[i] + (hy[j] - hy[i]) * f + (tilt[i] + (tilt[j] - tilt[i]) * f) * side(lat, i) };
   };
   /** Quota della strada in (px, pz), sapendo che il campione più vicino è `i`. */
   track.over = (i, px, pz) => {
-    const dx = px - x[i], dz = pz - z[i], lat = dx * -tz[i] + dz * tx[i], road = hy[i] + (dx * tx[i] + dz * tz[i]) * rise[i] + side(lat) * (tilt[i] + (dx * tx[i] + dz * tz[i]) * twist[i]);
+    const dx = px - x[i], dz = pz - z[i], lat = dx * -tz[i] + dz * tx[i], road = hy[i] + (dx * tx[i] + dz * tz[i]) * rise[i] + side(lat, i) * (tilt[i] + (dx * tx[i] + dz * tz[i]) * twist[i]);
     const c = track.flat ? null : track.trail(px, pz, Math.abs(lat)); return c ? road + (c.y - road) * c.w : road;
   };
   /** Nel corridoio di una scorciatoia, oltre la barriera, la quota non è quella della strada ma va dritta da un capo all'altro. `w` = quanto conta (0-1); null fuori. */

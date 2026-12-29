@@ -24,7 +24,7 @@ const gap = (L, a, b) => ((((a - b) % L) + L * 1.5) % L) - L / 2;
 const say = (race, type, k, extra) => race.events.push({ type, slot: k?.slot, ...extra });
 const left = (race) => race.limit - race.time;
 /** Dove cade qualcosa perché si possa riprendere: sempre sull'asfalto. */
-const inside = (race, lat, edge = 2) => clamp(lat, edge - race.track.half, race.track.half - edge);
+const inside = (race, lat, d, edge = 2) => clamp(lat, edge - race.track.halfAt(d), race.track.halfAt(d) - edge);
 export const doubled = (race) => race.mode === 'stelle' && left(race) <= LAST;
 
 function giveCrown(race, k, from = null) {
@@ -35,7 +35,7 @@ function giveCrown(race, k, from = null) {
   say(race, 'crown', k, { from: from?.slot ?? null });
 }
 function dropCrown(race, k) {
-  const lat = inside(race, k.lat), p = race.track.at(k.dist, lat);
+  const lat = inside(race, k.lat, k.dist), p = race.track.at(k.dist, lat);
   Object.assign(race.crown, { holder: null, lock: 0.9, x: p.x, z: p.z, d: k.dist, lat });
   say(race, 'crownlost', k);
 }
@@ -102,7 +102,7 @@ const stelle = {
   struck(race, k) {
     const n = Math.min(2, k.pts); if (!n) return;
     k.pts -= n; say(race, 'starlost', k, { n });
-    for (let i = 0; i < n; i++) { const d = k.dist + 5 + i * 5, lat = inside(race, k.lat + (i ? -3 : 3)); race.loose.push({ id: race.nextId++, d, lat, punti: 1, life: 9, arm: 0.7, ...pos(race.track, d, lat) }); }
+    for (let i = 0; i < n; i++) { const d = k.dist + 5 + i * 5, lat = inside(race, k.lat + (i ? -3 : 3), d); race.loose.push({ id: race.nextId++, d, lat, punti: 1, life: 9, arm: 0.7, ...pos(race.track, d, lat) }); }
   },
   steer(race, k, lat) {
     // Il computer punta la stella più vicina, ma non le vede tutte: resta battibile.

@@ -222,6 +222,7 @@ const nightly = (r) => ({
 });
 const ready = Object.fromEntries(Object.entries(DAY).map(([id, r]) => [id, { ...BASE, ...r, id }]));
 ready.albero = { ...ready.autunno, id: 'albero', atlas: ['autunno', 'giungla'], sun: [0.6455, 0.6157, -0.452], light: { hemi: ['#f6e2dc', '#a8794e', 1.15], sun: ['#ffd7a4', 4.1], env: 0.55, fog: ['#dcb8ac', 260, 1500], floor: '#a88a50' }, sky: { low: '#eac4b0', mid: '#c4aab4', high: '#a096b8', halo: '#ffd2a0' }, luce: { rim: ['#ffb858', 1.6], glow: '#ffcf96', mist: 0.34, rays: 1, disc: 0.003, smoke: '#ffe0b8', waves: 1.3, shafts: ['#ffd9a0', 0.85, 0.7] } };
+ready.gola = { ...ready.albero, id: 'gola', sun: [-0.52, 0.66, -0.54], light: { hemi: ['#e4ecf6', '#8a7a56', 1.2], sun: ['#ffe0b0', 4.2], env: 0.58, fog: ['#d6d2cc', 240, 1500], floor: '#8f8a5c' }, sky: { low: '#f0d8bc', mid: '#a9c4d8', high: '#6f9cc8', halo: '#ffe2b4' }, luce: { ...ready.albero.luce, rim: ['#ffc878', 1.5], glow: '#ffd8a0', mist: 0.42 } };
 Object.assign(ready, FORMULA);
 export const recipeOf = (track) => (track.night ? nightly(ready[track.theme]) : ready[track.theme]);
 /** Tutti i modelli che servono a una pista. */

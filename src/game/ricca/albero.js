@@ -1,4 +1,4 @@
-// Il mondo del Grande albero, modellato in Blender: blocchi unici, oggetti ripetuti e materiali fatti di immagini.
+// I mondi modellati a parte, Grande albero (Blender) e La gola (modelli/gola.py): blocchi unici, oggetti ripetuti e materiali fatti di immagini.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CLOCK, JOY, EDGE, HAZE, LEAVES, LIGHT, LUME, hook, put, std } from './base.js';
@@ -8,10 +8,12 @@ import { openWorld } from './scarica.js';
 import { AIR } from './suolo.js';
 
 const FIRST = 3; // strati 0-2: tinta unita, luce forte, luce leggera
-let files = null;
+/** Che cosa cambia da un mondo all'altro. `water`: quanto è chiara l'acqua che cade; `wet`: tratto bagnato, da dove a dove in metri di strada, dove le pozzanghere specchiano la gara; `shift`: dove comincia a contare l'immagine della strada. */
+const WORLDS = { albero: { wet: [1893, 1968], shift: 151 }, gola: { wet: [1812, 1880], shift: 0, water: 0.66, tall: 16, crown: 105 } };
+const files = new Map();
 /** Dati e immagini si caricano una volta sola. */
-const fetched = () => files ??= (async () => {
-  const all = await openWorld('albero'), info = JSON.parse(new TextDecoder().decode(all['albero.json'])), bin = all['albero.bin'], pic = (n) => new Blob([all[n]], { type: 'image/webp' });
+const fetched = (id) => files.get(id) ?? files.set(id, (async () => {
+  const all = await openWorld(id), info = JSON.parse(new TextDecoder().decode(all[`${id}.json`])), bin = all[`${id}.bin`], pic = (n) => new Blob([all[n]], { type: 'image/webp' });
   const n = 1024, count = info.strati.length, data = new Uint8Array(n * n * 4 * count), c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true });
   const pics = await Promise.all(info.strati.map(async (_, i) => createImageBitmap(pic(`strato${String(i).padStart(2, '0')}.webp`))));
   pics.forEach((p, i) => { x.drawImage(p, 0, 0); data.set(x.getImageData(0, 0, n, n).data, i * n * n * 4); p.close(); });
@@ -19,7 +21,7 @@ const fetched = () => files ??= (async () => {
   const rel = await relief(data, n, info.strati);
   const photos = {}; for (const f of info.foto) if (f.f !== 'cascata') { const url = URL.createObjectURL(pic(f.f)), t = await new THREE.TextureLoader().loadAsync(url); URL.revokeObjectURL(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; photos[f.f] = t; }
   return { info, bin, tiles, rel, photos };
-})().catch((e) => { files = null; throw e; });
+})().catch((e) => { files.delete(id); throw e; })).get(id);
 /** Normal map, ruvidità e fessure di ogni materiale, calcolate dalla sua immagine: un riquadro solo, quattro valori. */
 async function relief(data, n, kinds) {
   const m = n / 2, out = new Uint8Array(m * m * 4 * kinds.length), h = new Float32Array(m * m), b = new Float32Array(m * m), t = new Float32Array(m * m), R = 6;
@@ -65,14 +67,12 @@ const WIND = 'float bend=max(0.,transformed.y)*.011; transformed.x+=sin(uT*1.7+i
 const CAUSTIC = 'float caus(vec2 p){ vec2 w=vec2(n2(p*.9+uT*.35),n2(p*.9+9.-uT*.31))*1.5; float a=abs(n2(p+w)-.5),b=abs(n2(p*1.6-w+4.)-.5); return smoothstep(.10,.0,a)*.7+smoothstep(.08,.0,b)*.5; }';
 /** Foschia a banchi: quella del gioco, con una densità che cambia da punto a punto e si muove piano. */
 const MIST = HAZE.replace('aL=lMist*', 'aL=lMist*(.35+1.3*n2(vW.xz*.017+vec2(uT*.05,vW.y*.03)))*').replace('exp(-max(0.,vW.y)*.11)', 'exp(-max(0.,vW.y+4.)*.055)');
-/** Tratto bagnato: da dove a dove, in metri di strada. Lì le pozzanghere specchiano la gara. */
-const WET = [1893, 1968], SHIFT = 151;
 /**
  * Materiale unico: tinta, ombra negli angoli e strato viaggiano nei vertici, l'immagine si proietta dai tre lati.
  * Rumore procedurale sulle tinte, rilievo e ruvidità da `rel`, luce che attraversa foglie e stoffe, filo di luce sui bordi.
  */
 function skin(F, lamp, { uv = false, wind = false } = {}) {
-  const n = F.info.strati.length, m = hook(std('#ffffff', { roughness: 0.86, side: THREE.DoubleSide }), {
+  const n = F.info.strati.length, { wet: WET, shift: SHIFT } = F.is, m = hook(std('#ffffff', { roughness: 0.86, side: THREE.DoubleSide }), {
     head: `${LIGHT} varying vec3 vTint; varying vec3 vBox; flat varying float vLay; ${uv ? 'varying vec2 vMap; uniform sampler2D mir; uniform mat4 mirM; uniform float mirK;' : ''} uniform mediump sampler2DArray tiles,rel; uniform vec3 size[${n}],kind[${n}];
       float n2(vec2 p); ${CAUSTIC}`, uniforms: { ...lamp, tiles: { value: F.tiles }, rel: { value: F.rel }, size: { value: F.info.strati.map(([w, h, two]) => new THREE.Vector3(w, h, two ? 1 : 0)) }, kind: { value: F.info.strati.map((k) => new THREE.Vector3(k[3], k[4], k[5])) }, ...F.mirror }, move: wind ? WIND : '',
     color: `int L=int(vLay+.5)-${FIRST}; bool cloth=L==${255 - FIRST}; if(cloth) L=-1; vec3 tC=vTint; vec2 q,qx,qy; float wet=0.,pool=0.,ao=clamp(max(vTint.r,max(vTint.g,vTint.b)),0.,1.),mA=n2(vW.xz*.023+vW.y*.017),mB=n2(vW.xz*.13+vec2(vW.y*.09,3.)); if(L>=0) {
@@ -91,7 +91,7 @@ function skin(F, lamp, { uv = false, wind = false } = {}) {
       { float through=cloth?1.:L>=0?kind[L].z:0.; if(through>0.){ vec3 sL=directionalLights[0].direction; float bk=smoothstep(-.15,1.,-dot(normal,sL)),vs=max(0.,-dot(normalize(vViewPosition),sL)); totalEmissiveRadiance+=diffuseColor.rgb*lGlow*through*(cloth?.10+.95*bk:(bk*.42+vs*vs*vs*.42)*(.25+.75*ao)); } }
       #endif
       if(vW.y<9.&&vLay>2.5&&!cloth){ float lo=smoothstep(9.,-9.,vW.y)*smoothstep(.35,-.1,abs(normalize(cross(dFdx(vW),dFdy(vW))).y)-.6); if(lo>0.) totalEmissiveRadiance+=diffuseColor.rgb*lGlow*caus(vec2(vW.x+vW.z,vW.y*1.6)*.22)*lo*.9; }
-      ${EDGE('lRim*.85*(.3+.7*ao)')}`, haze: MIST, key: `albero2-${uv}-${wind}` });
+      ${EDGE('lRim*.85*(.3+.7*ao)')}`, haze: MIST, key: `${F.id}2-${uv}-${wind}` });
   const before = m.onBeforeCompile; m.onBeforeCompile = (s) => { before(s); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aT; varying vec3 vTint; varying vec3 vBox; flat varying float vLay;${uv ? ' attribute vec2 uv; varying vec2 vMap;'.replace('attribute vec2 uv; ', '') : ''}`).replace('vW = (modelMatrix*wq).xyz;', `vW = (modelMatrix*wq).xyz; vTint=aT.rgb*aT.rgb*(aT.rgb*.305+.695); vLay=floor(aT.w*255.+.5); ${uv ? 'vMap=uv;' : ''}
 #ifdef USE_INSTANCING
  vBox=position*length(instanceMatrix[0].xyz);
@@ -103,13 +103,13 @@ function skin(F, lamp, { uv = false, wind = false } = {}) {
 
 const CLOTHS = '\n#if NUM_DIR_LIGHTS > 0\n totalEmissiveRadiance+=diffuseColor.rgb*lGlow*(.06+.8*smoothstep(0.,.9,-dot(normal,directionalLights[0].direction)));\n#endif\n';
 /** Cascata: fili d'acqua sottili che scendono a velocità diverse; quelli troppo fini per la distanza sfumano, così non fanno scacchi. */
-function falls(lamp) {
-  const m = hook(std('#ffffff', { roughness: 0.22, side: THREE.DoubleSide }), { head: `${LIGHT} varying vec2 vFall;`, uniforms: lamp, haze: MIST, key: 'cascata2',
+function falls(lamp, dim = 1) {
+  const m = hook(std('#ffffff', { roughness: 0.22, side: THREE.DoubleSide }), { head: `${LIGHT} varying vec2 vFall;`, uniforms: lamp, haze: MIST, key: `cascata2-${dim}`,
     color: `float fx=vFall.x+.35*sin(vFall.y*.11+vFall.x*.7),fy=-vFall.y,wd=fwidth(fx),f1=1.-smoothstep(.12,.5,wd),f2=1.-smoothstep(.35,1.3,wd);
       float a=n2(vec2(fx*4.6,fy*.10-uT*2.1)),b=n2(vec2(fx*1.9+7.,fy*.055-uT*1.45)),c=n2(vec2(fx*.55+3.,fy*.03-uT*.8)),e=n2(vec2(fx*9.5,fy*.34-uT*4.2));
       float w=.5+(a-.5)*.62*f1+(b-.5)*.55*f2+(c-.5)*.42+(e-.5)*.34*f1, foam=smoothstep(17.,0.,vW.y+13.+3.*b)+smoothstep(11.,0.,fy)*.55;
-      vec3 deep=vec3(.13,.42,.60),lite=vec3(.60,.83,.93),white=vec3(.95,1.,1.); vec3 k=mix(deep,lite,smoothstep(.22,.56,w)); k=mix(k,white,clamp(smoothstep(.50,.80,w)*.92+foam*(.45+.55*a),0.,1.)); diffuseColor.rgb=k; totalEmissiveRadiance+=k*(.10+.10*smoothstep(.55,.85,w));`,
-    late: '\n#if NUM_DIR_LIGHTS > 0\n totalEmissiveRadiance+=diffuseColor.rgb*lGlow*.32*smoothstep(-.2,.9,-dot(normal,directionalLights[0].direction));\n#endif\n' });
+      vec3 deep=vec3(.13,.42,.60),lite=vec3(.60,.83,.93),white=vec3(.95,1.,1.); vec3 k=mix(deep,lite,smoothstep(.22,.56,w)); k=mix(k,white,clamp(smoothstep(.50,.80,w)*.92+foam*(.45+.55*a),0.,1.)); k*=${dim.toFixed(2)}; diffuseColor.rgb=k; totalEmissiveRadiance+=k*(.10+.10*smoothstep(.55,.85,w));`,
+    late: `\n#if NUM_DIR_LIGHTS > 0\n totalEmissiveRadiance+=diffuseColor.rgb*lGlow*${(0.32 * dim).toFixed(3)}*smoothstep(-.2,.9,-dot(normal,directionalLights[0].direction));\n#endif\n` });
   const before = m.onBeforeCompile; m.onBeforeCompile = (s) => { before(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFall;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vFall=uv;'); }; m.defines = { ...m.defines, USE_UV: '' }; return m;
 }
 /** Lago: onde basse, cielo riflesso di taglio, fondale chiaro a riva con la rete di luce, scintille verso il sole. */
@@ -126,13 +126,13 @@ function turbo() {
   m.customProgramCacheKey = () => 'turbo-albero'; return m;
 }
 /** Specchio delle pozzanghere: la scena rivista da sotto, a bassa definizione, solo quando il tratto bagnato è vicino e in vista. */
-function puddles(track) {
+function puddles(track, WET, tall = 1e9) {
   const p = (d, l) => { const a = track.at(d, l); return new THREE.Vector3(a.x, a.y, a.z); }, c = (WET[0] + WET[1]) / 2, mid = p(c, 0).add(p(c - 24, 0)).add(p(c + 24, 0)).multiplyScalar(1 / 3), n = p(c + 24, 0).sub(p(c - 24, 0)).cross(p(c, 14).sub(p(c, -14))).normalize(); if (n.y < 0) n.negate();
   const uniforms = { mir: { value: null }, mirM: { value: new THREE.Matrix4() }, mirK: { value: 0 } }, eye = new THREE.PerspectiveCamera(), target = new THREE.WebGLRenderTarget(960, 540, { type: THREE.HalfFloatType }), ball = new THREE.Sphere(mid, 46), cone = new THREE.Frustum(), M = new THREE.Matrix4(), v = new THREE.Vector3(), look = new THREE.Vector3(), clip = new THREE.Plane(), C = new THREE.Vector4(), Q = new THREE.Vector4(); let hide = [];
   return {
     uniforms, set hide(l) { hide = l; }, drop() { target.dispose(); },
     draw(renderer, stage, cam, on) {
-      const far = cam.position.distanceTo(mid); uniforms.mirK.value = 0; if (!on || far > 190) return;
+      const far = cam.position.distanceTo(mid); uniforms.mirK.value = 0; if (!on || far > 190 || Math.abs(cam.position.y - mid.y) > tall) return; // da un'altra strada, molto più su, la pozzanghera non si vede
       cam.updateMatrixWorld(); cone.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!cone.intersectsSphere(ball)) return;
       const flip = (a) => a.addScaledVector(n, -2 * v.copy(a).sub(mid).dot(n)); eye.position.copy(cam.position); if (v.copy(eye.position).sub(mid).dot(n) < 0.3) return; flip(eye.position);
       look.set(0, 0, -1).applyQuaternion(cam.quaternion).add(cam.position); flip(look); eye.up.set(0, 1, 0).applyQuaternion(cam.quaternion).reflect(n); eye.lookAt(look); eye.near = cam.near; eye.far = 420; eye.fov = cam.fov; eye.aspect = cam.aspect; eye.updateProjectionMatrix(); eye.updateMatrixWorld(); eye.matrixWorldInverse.copy(eye.matrixWorld).invert();
@@ -145,21 +145,21 @@ function puddles(track) {
 }
 
 export function* alberoSteps(track) {
-  const turn = track.id.endsWith('~specchio'), side = turn ? -1 : 1, set = (m, d) => { m.position.set(d.c[0] * side, d.c[1], d.c[2]); m.scale.setScalar(d.r); };
+  const id = track.theme, is = WORLDS[id], turn = track.id.endsWith('~specchio'), side = turn ? -1 : 1, set = (m, d) => { m.position.set(d.c[0] * side, d.c[1], d.c[2]); m.scale.setScalar(d.r); };
   const W = recipeOf(track), group = new THREE.Group(), T0 = W.luce, SUN = new THREE.Vector3(...W.sun).normalize(), lamp = { lRim: { value: new THREE.Color(T0.rim[0]).multiplyScalar(T0.rim[1]) }, lSun: { value: SUN }, lGlow: { value: new THREE.Color(T0.glow) }, lMist: { value: T0.mist } };
-  const crowd = makeCrowd(group), near = [], at = new THREE.Vector3(); crowd.slant = { x: -SUN.x / SUN.y, z: -SUN.z / SUN.y }; let gone = false; const pools = puddles(track); yield;
+  const crowd = makeCrowd(group), near = [], at = new THREE.Vector3(); crowd.slant = { x: -SUN.x / SUN.y, z: -SUN.z / SUN.y }; let gone = false; const pools = puddles(track, is.wet, is.tall); yield;
   const far = (m, reach) => { m.geometry.computeBoundingSphere(); m.updateMatrix(); const b = (m.boundingSphere ?? m.geometry.boundingSphere).clone(); if (!m.boundingSphere) b.applyMatrix4(m.matrix); near.push({ m, b, reach }); };
   function build(F) {
-    if (gone) return; F.mirror = pools.uniforms; const { info, bin } = F, own = [], plain = skin(F, lamp), mapped = skin(F, lamp, { uv: true }), leafy = skin(F, lamp, { wind: true });
+    if (gone) return; Object.assign(F, { id, is, mirror: pools.uniforms }); const { info, bin } = F, own = [], plain = skin(F, lamp), mapped = skin(F, lamp, { uv: true }), leafy = skin(F, lamp, { wind: true });
     for (const d of info.blocchi) { const m = new THREE.Mesh(shape(bin, d, turn), d.u !== undefined ? mapped : plain); set(m, d); m.castShadow = d.cast; m.receiveShadow = d.cl !== 'lontano'; group.add(m); if (d.u !== undefined) own.push(m); if (d.cl === 'fine') far(m, 260); else if (d.cl === 'mid') far(m, 380); }
     const SMALL = { Lampione: 260, 'Lanterna appesa': 260, 'Funghi luminosi': 160, 'Mucchio di foglie': 260, Ninfee: 260 };
-    for (const d of info.tipi) { const small = Object.entries(SMALL).find(([k]) => d.nome.startsWith(k)); crowd.add(real(bin, d, turn), d.albero ? leafy : plain, d.l.map(([x, y, z, r, s, sy]) => ({ x: x * side, y, z, r: r * side, s, sy })), { reach: d.nome.startsWith('Chioma') ? 135 : d.nome.includes('leggero') ? 125 : d.albero ? 66 : 34, max: small?.[1] ?? 1e9 }); }
+    for (const d of info.tipi) { const small = Object.entries(SMALL).find(([k]) => d.nome.startsWith(k)); crowd.add(real(bin, d, turn), d.albero ? leafy : plain, d.l.map(([x, y, z, r, s, sy]) => ({ x: x * side, y, z, r: r * side, s, sy })), { reach: d.nome.startsWith('Chioma') ? is.crown ?? 135 : d.nome.includes('leggero') ? 125 : d.albero ? 66 : 34, max: small?.[1] ?? 1e9 }); }
     for (const d of info.piccoli) { // cose minute: a riquadri, e solo da vicino
       const by = new Map(), g = real(bin, d, turn), o = new THREE.Object3D(), k = new THREE.Color(); for (const q of d.l) { const c = `${Math.floor(q[0] / 60)},${Math.floor(q[2] / 60)}`; by.has(c) ? by.get(c).push(q) : by.set(c, [q]); }
       for (const part of by.values()) { const m = new THREE.InstancedMesh(g, d.nome === 'foglie' ? plain : leafy, part.length); part.forEach(([x, y, z, r, s, c], i) => { o.position.set(x * side, y, z); o.rotation.y = r * side; o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (c) m.setColorAt(i, k.set(c)); }); m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); far(m, d.nome === 'foglie' ? 120 : 95); }
     }
     for (const d of info.foto) {
-      const mat = d.f === 'cascata' ? falls(lamp) : hook(std('#ffffff', { map: F.photos[d.f], side: THREE.DoubleSide, roughness: 0.8 }), { head: LIGHT, uniforms: lamp, late: CLOTHS, haze: MIST, key: 'tende' });
+      const mat = d.f === 'cascata' ? falls(lamp, is.water) : hook(std('#ffffff', { map: F.photos[d.f], side: THREE.DoubleSide, roughness: 0.8 }), { head: LIGHT, uniforms: lamp, late: CLOTHS, haze: MIST, key: 'tende' });
       const m = new THREE.Mesh(shape(bin, d, turn), mat); set(m, d); m.receiveShadow = true; m.castShadow = d.f !== 'cascata'; group.add(m);
     }
     const lake = pond(lamp);
@@ -169,9 +169,9 @@ export function* alberoSteps(track) {
   }
   // Pubblico, funghi, felci e nuvole sono quelli che il gioco ha già.
   const CHEER = 'float up=step(fract(iw.x*7.3+iw.z*3.7),.35+.65*uJoy); transformed.y += abs(sin(uT*(5.+3.*uJoy)+iw.x*3.1*(1.-.6*uJoy)+iw.z*2.3*(1.-.6*uJoy)))*(.32+.55*uJoy)*up;';
-  const skins = new Map(), own = (a, m, sky, move, wind) => { const key = `${a}|${sky}|${move}|${wind}`; if (!skins.has(key)) skins.set(key, sky ? new THREE.MeshLambertMaterial({ map: m.skin.map, emissive: '#f2d2c4', emissiveIntensity: 0.5, fog: false }) : hook(new THREE.MeshStandardMaterial({ ...m.skin, side: wind ? THREE.DoubleSide : THREE.FrontSide }), { move, color: LUME(W.glow), head: LIGHT, uniforms: lamp, late: EDGE('lRim') + (wind ? LEAVES : ''), haze: MIST, key: `albero-gioco2-${a}-${move.length}-${wind}`, mask: true })); return skins.get(key); };
+  const skins = new Map(), own = (a, m, sky, move, wind) => { const key = `${a}|${sky}|${move}|${wind}`; if (!skins.has(key)) skins.set(key, sky ? new THREE.MeshLambertMaterial({ map: m.skin.map, emissive: '#f2d2c4', emissiveIntensity: 0.5, fog: false }) : hook(new THREE.MeshStandardMaterial({ ...m.skin, side: wind ? THREE.DoubleSide : THREE.FrontSide }), { move, color: LUME(W.glow), head: LIGHT, uniforms: lamp, late: EDGE('lRim') + (wind ? LEAVES : ''), haze: MIST, key: `${id}-gioco2-${a}-${move.length}-${wind}`, mask: true })); return skins.get(key); };
   const RANGE = { Felce: [40, 170], Cespuglio: [40, 260], Sasso: [40, 300], Amanita: [40, 380], Orsetto: [32, 260], Coniglietto: [32, 260], Micio: [32, 260] };
-  const arrived = Promise.all([fetched(), ...atlasesOf(track).map(load)]).then(async ([F]) => { build(F); for (const g of F.info.gioco) { const m = await load(g.a), sky = g.p === 'Nuvola', folk = g.a === 'folla', wind = ['Felce', 'Cespuglio'].includes(g.p); if (!m || gone) continue; const [reach, max] = RANGE[g.p] ?? [1e5, 1e9]; crowd.add(m.parts[g.p], own(g.a, m, sky, folk ? CHEER : wind ? WIND : '', wind), g.l.map(([x, y, z, r, s, sy, c]) => ({ x: x * side, y, z, r: r * side, s, sy, c })), { reach, max, cast: !sky && !folk }); } });
+  const arrived = Promise.all([fetched(id), ...atlasesOf(track).map(load)]).then(async ([F]) => { build(F); for (const g of F.info.gioco) { const m = await load(g.a), sky = g.p === 'Nuvola', folk = g.a === 'folla', wind = ['Felce', 'Cespuglio'].includes(g.p); if (!m || gone) continue; const [reach, max] = RANGE[g.p] ?? [1e5, 1e9]; crowd.add(m.parts[g.p], own(g.a, m, sky, folk ? CHEER : wind ? WIND : '', wind), g.l.map(([x, y, z, r, s, sy, c]) => ({ x: x * side, y, z, r: r * side, s, sy, c })), { reach, max, cast: !sky && !folk }); } });
   // Strisce turbo: le stesse del gioco, appoggiate alla strada.
   const slate = std('#2b2f3a', { roughness: 0.5 }), arrows = turbo(), plate = new RoundedBoxGeometry(5.5, 0.14, 6.1, 3, 0.05), face = new THREE.PlaneGeometry(5, 5.6).rotateX(-Math.PI / 2).rotateY(Math.PI);
   for (const p of track.pads) { const q = track.at(p.d, p.lat), g = new THREE.Group(), [lx, lz] = track.lean(Math.round(p.d / track.step) % track.N, q.h); g.position.set(q.x, q.y, q.z); g.rotation.set(lx, q.h, lz, 'YXZ'); g.add(put(plate, slate, 0, 0.04, 0), put(face, arrows, 0, 0.125, 0)); for (const o of g.children) o.receiveShadow = true; group.add(g); }
@@ -182,6 +182,6 @@ export function* alberoSteps(track) {
     around(view, cam, dark, on, px, lazy = false) { for (const q of near) q.m.visible = at.copy(q.b.center).distanceTo(cam.position) - q.b.radius < q.reach * (on ? 1 : 0.6); crowd.aim(view, cam, dark, 56, px, lazy); air?.look(cam.position, px); },
     /** Riflesso nelle pozzanghere, prima di disegnare il riquadro. */
     mirror(renderer, stage, cam, on) { pools.draw(renderer, stage, cam, on); },
-    drop() { gone = true; pools.drop(); group.traverse((o) => { o.geometry?.dispose(); o.dispose?.(); }); },
+    drop() { gone = true; pools.drop(); files.get(id)?.then((F) => { for (const t of [F.tiles, F.rel, ...Object.values(F.photos)]) t.dispose(); }).catch(() => {}); /* lascia libera la scheda grafica: se si torna qui si ricaricano da sole */ group.traverse((o) => { o.geometry?.dispose(); o.dispose?.(); }); },
   };
 }
