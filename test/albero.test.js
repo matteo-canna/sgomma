@@ -57,7 +57,7 @@ test('mondi: senza rete lo dice, un file rovinato si rifiuta, e poi riprovando a
   const bad = Buffer.from(file); bad[5000] ^= 1; globalThis.fetch.mock.mockImplementation(reply(bad)); await assert.rejects(bring('albero'), /rovinato/);
   globalThis.fetch.mock.mockImplementation(reply(Buffer.from('<!doctype html>'))); await assert.rejects(bring('albero'), /incompleto/);
   globalThis.fetch.mock.mockImplementation(reply(file)); asked = 0; const [a, b] = await Promise.all([bring('albero', (n) => parts.push(n)), bring('albero')]); assert.equal(asked, 1); assert.equal(a, b); assert.equal(parts.at(-1), 1);
-  const all = await openWorld('albero'), info = JSON.parse(new TextDecoder().decode(all['albero.json'])); assert.equal(Object.keys(all).filter((n) => n.startsWith('strato')).length, info.strati.length); assert.ok(all['albero.bin'].byteLength > 1e6); for (const f of info.foto) if (f.f.endsWith('.webp')) assert.ok(all[f.f], f.f);
+  const all = await openWorld('albero'), info = JSON.parse(new TextDecoder().decode(all['albero.json'])); assert.equal(Object.keys(all).filter((n) => n.startsWith('strato')).length, 1 + Math.max(...info.strati.map((k) => k[7]))); assert.ok(all['albero.bin'].byteLength > 1e6); for (const f of info.foto) if (f.f.endsWith('.webp')) assert.ok(all[f.f], f.f);
   info.pista.forEach(([x, y, z, wall], i) => { const k = i * 90; assert.ok(Math.hypot(track.x[k] - x, track.hy[k] - y, track.z[k] - z, track.walls[k] - wall) < 0.05, `mondo fatto per un altro percorso: rifallo con modelli/albero (${k})`); });
 });
 test('file da scaricare: elenco aggiornato, interi, e per ogni pilota, mappa, kart e pianeta', async () => {
@@ -70,4 +70,13 @@ test('file da scaricare: elenco aggiornato, interi, e per ogni pilota, mappa, ka
 test('kart di serie: ci sono i pezzi che il gioco monta', async (t) => {
   const data = readFileSync(new URL(`../public/mondi/${pieces.classico.file}`, import.meta.url)); t.mock.method(globalThis, 'fetch', async () => new Response(data)); const all = await openWorld('classico'); for (const k of ['colore', 'materia', 'rilievo']) assert.ok(all[`classico-${k}.webp`].byteLength > 1e4, k);
   const parts = unpack(gunzipSync(new Uint8Array(all['classico.gz.json']))); assert.deepEqual(Object.keys(parts).sort(), ['Motore', 'Ruota', 'Scocca', 'Volante']); for (const [k, p] of Object.entries(parts)) assert.ok(p.l > 0 && p.l < p.i.length, `${k}: manca la versione da lontano`);
+});
+test('mondi: le due mappe di Pianeta Terra hanno pelli, rilievo e modelli completi', () => {
+  for (const id of ['albero', 'gola']) {
+    const data = gunzipSync(readFileSync(new URL(`../public/mondi/${mondi[id].file}`, import.meta.url))), size = data.readUInt32LE(0), files = new Map(JSON.parse(data.subarray(4, 4 + size).toString())); let at = 4 + size, info; for (const [n, l] of files) { if (n === `${id}.json`) info = JSON.parse(data.subarray(at, at + l).toString()); at += l; }
+    const count = info.strati.length, pics = 1 + Math.max(...info.strati.map((k) => k[7])); for (let i = 0; i < pics; i++) for (const n of ['strato', 'rilievo']) assert.ok(files.get(`${n}${String(i).padStart(2, '0')}.webp`) > 1000, `${id}: ${n} ${i}`);
+    assert.equal(info.ruoli.grana.length, count); for (const k of [info.ruoli.fronda, info.ruoli.ghiaia, ...info.ruoli.terra]) assert.ok(k < count, id); assert.ok(info.strati.every((k) => k[0] > 0 && k[1] > 0 && k[6] >= 1), id);
+    // ogni albero ha i modelli vicini e quelli lontani, negli stessi posti e con lo scambio alla stessa distanza: mai doppio, mai assente
+    const near = info.tipi.filter((d) => d.nome.startsWith('Albero') && !d.da); assert.equal(near.length, 8, id); for (const d of near) { const far = info.tipi.find((o) => o.nome === `${d.nome} lontano`); assert.deepEqual(far.l, d.l, d.nome); assert.equal(far.da, d.fino); assert.ok(d.cut && far.cut); assert.ok(d.l.every((a) => /^#[0-9a-f]{6}$/.test(a[6])), d.nome); }
+  }
 });
