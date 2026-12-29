@@ -149,6 +149,8 @@ function puddles(track, WET, tall = 1e9) {
   const uniforms = { mir: { value: null }, mirM: { value: new THREE.Matrix4() }, mirK: { value: 0 } }, eye = new THREE.PerspectiveCamera(), target = new THREE.WebGLRenderTarget(960, 540, { type: THREE.HalfFloatType }), ball = new THREE.Sphere(mid, 46), cone = new THREE.Frustum(), M = new THREE.Matrix4(), v = new THREE.Vector3(), look = new THREE.Vector3(), clip = new THREE.Plane(), C = new THREE.Vector4(), Q = new THREE.Vector4(); let hide = [];
   return {
     uniforms, set hide(l) { hide = l; }, drop() { target.dispose(); },
+    /** Prova generale: disegna una volta tutto dentro lo specchio, che per la scheda grafica è un'altra superficie. Senza, il primo riflesso in gara farebbe uno scatto. */
+    warm(renderer, stage, cam) { const seen = hide.filter((o) => o.visible), old = renderer.getRenderTarget(); seen.forEach((o) => { o.visible = false; }); uniforms.mir.value = null; uniforms.mirK.value = 0; renderer.setRenderTarget(target); renderer.render(stage, cam); renderer.setRenderTarget(old); seen.forEach((o) => { o.visible = true; }); },
     draw(renderer, stage, cam, on) {
       const far = cam.position.distanceTo(mid); uniforms.mirK.value = 0; if (!on || far > 190 || Math.abs(cam.position.y - mid.y) > tall) return; // da un'altra strada, molto più su, la pozzanghera non si vede
       cam.updateMatrixWorld(); cone.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!cone.intersectsSphere(ball)) return;
@@ -205,6 +207,7 @@ export function* alberoSteps(track) {
     tick(t, joy = 0) { CLOCK.value = t; JOY.value = joy; },
     around(view, cam, dark, on, px, lazy = false) { for (const q of near) q.m.visible = (at.copy(q.b.center).distanceTo(cam.position) - q.b.radius < q.reach * (on ? 1 : 0.6)) !== q.out; const full = VIEW.k; if (sheltered(cam.position)) VIEW.k *= 0.4; crowd.aim(view, cam, dark, 56, px, lazy); VIEW.k = full; air?.look(cam.position, px); },
     /** Riflesso nelle pozzanghere, prima di disegnare il riquadro. */
+    warm(renderer, stage, cam) { pools?.warm(renderer, stage, cam); },
     mirror(renderer, stage, cam, on) { pools?.draw(renderer, stage, cam, on); },
     drop() { gone = true; pools?.drop(); files.get(id)?.then((F) => { for (const t of [F.tiles, F.rel, ...Object.values(F.photos)]) t.dispose(); }).catch(() => {}); /* lascia libera la scheda grafica: se si torna qui si ricaricano da sole */ group.traverse((o) => { o.geometry?.dispose(); o.dispose?.(); }); },
   };

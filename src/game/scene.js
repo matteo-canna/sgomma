@@ -278,6 +278,7 @@ export function makeScene(canvas) {
     stage.traverse((o) => { if (o.isLight) return; was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     stage.updateMatrixWorld(); finish.view(0, 0, 8, 8); renderer.render(stage, cams[0]);
     const bare = karts.map(ghost); renderer.render(stage, cams[0]); for (const f of bare) f(); // anche i kart velati
+    world.warm?.(renderer, stage, cams[0]); // e ciò che si vede riflesso nelle pozzanghere
     for (const [o, seen, cull] of was) { o.visible = seen; o.frustumCulled = cull; } stage.remove(props);
   }
   /** Quanto fa festa la tribuna: si alza quando passa il gruppo, esplode all'arrivo. */
