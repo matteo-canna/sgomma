@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BrowserWindow, Menu, app, dialog, powerSaveBlocker, shell } from 'electron';
 import { startServer } from '../server/local.js';
+import { certificate } from './certificato.js';
 import { installed, reject, update } from './aggiorna.js';
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -17,7 +18,7 @@ const SITE = dev.SGOMMA_SITO ?? 'https://sgomma.matteo-parkfinder.workers.dev';
 const BUNDLED = fileURLToPath(new URL('../app-web', import.meta.url)), STORE = join(app.getPath('userData'), 'giochi');
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-let win, server, home = null, leaving = false;
+let win, server, home = null, leaving = false, secure = null;
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { win?.restore(); win?.focus(); });
 
@@ -44,7 +45,7 @@ const show = (text, part, version) => win?.webContents.executeJavaScript(`{
 
 /** Avvia il gioco da una cartella; falso se la pagina non parte. */
 async function play(root) {
-  server?.close(); server = await startServer({ root, profiles: join(app.getPath('userData'), 'profili.json') }); home = `http://localhost:${server.port}/`;
+  server?.close(); server = await startServer({ root, profiles: join(app.getPath('userData'), 'profili.json'), secure: await (secure ??= certificate(join(app.getPath('userData'), 'porta-sicura'))) }); home = `http://localhost:${server.port}/`;
   try {
     await win.loadURL(`${home}?app=1`);
     return await win.webContents.executeJavaScript("document.documentElement.dataset.pronto === '1'");

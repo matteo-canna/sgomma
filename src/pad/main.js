@@ -1,3 +1,4 @@
+import { moving } from './trasloco.js'; // per primo: mette al loro posto profilo e preferenze prima che qualcuno li legga
 import { fonts } from '../caratteri.js';
 import '../bandiera.css';
 import './telefono.css';
@@ -15,6 +16,7 @@ import { howLong, warning, watchQuota } from '../limite.js';
 import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
 import { TRACKS, trackById } from '../game/tracks.js';
+import { Filo, fromMac } from '../filo.js';
 import { directPad } from '../direct.js';
 import { makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
@@ -363,6 +365,9 @@ function paintQuote() {
 
 // ---- Sterzo inclinando il telefono (serve una pagina sicura: non c'è sulla sola rete locale)
 const canTilt = isSecureContext && 'DeviceMotionEvent' in window && navigator.maxTouchPoints > 0;
+/** La porta sicura del Mac, se si gioca senza internet e l'app ce l'ha. */
+let safePort = 0; if (!isSecureContext) fetch('/lan.json').then((r) => r.json()).then((d) => { if (Number.isInteger(d.sicura)) { safePort = d.sicura; paintCtl(); } }).catch(() => {});
+$('tiltOn').querySelector('button').onclick = () => { buzz(15); location.href = moving(safePort, code); };
 let tilting = canTilt && store('sgomma.tilt') === '1', tilt = makeTilt(), hearing = false, felt = false;
 const hold = { swap: store('sgomma.lato') === '1', lean: feel('lean', store('sgomma.gradi')), turn: feel('turn', store('sgomma.sterzata')) };
 async function askTilt() {
@@ -387,12 +392,12 @@ let hinted = 0; // il suggerimento sparisce poco dopo la prima sterzata, e non t
 function paintHint() { if (hinted) return; $('hint').textContent = tilting ? 'Inclina il telefono per sterzare' : 'Scorri col pollice per sterzare'; $('hint').hidden = false; }
 function paintCtl() {
   for (const [id, on] of [['sides', hold.swap], ['steer', tilting]]) for (const b of $(id).querySelectorAll('.seg button')) b.setAttribute('aria-pressed', (b.dataset.k === '1') === on);
-  $('steer').querySelector('[data-k="1"]').disabled = !canTilt; $('noTilt').hidden = canTilt; $('lean').hidden = $('try').hidden = !tilting;
+  $('steer').querySelector('[data-k="1"]').disabled = !canTilt; $('noTilt').hidden = canTilt || !!safePort; $('tiltOn').hidden = canTilt || !safePort; $('lean').hidden = $('try').hidden = !tilting;
   for (const k of ['lean', 'turn']) { $(k).querySelector('output').textContent = k === 'lean' ? `${hold.lean}°` : `${hold.turn}%`; for (const b of $(k).querySelectorAll('button')) b.disabled = hold[k] === FEEL[k][b.dataset.d === '1' ? 'max' : 'min']; }
   paintTry(shown);
 }
 for (const b of $('sides').querySelectorAll('button')) b.onclick = () => { hold.swap = b.dataset.k === '1'; store('sgomma.lato', b.dataset.k); buzz(15); layout(); paintCtl(); };
-for (const b of $('steer').querySelectorAll('button')) b.onclick = () => { tilting = b.dataset.k === '1'; felt = false; shown = 0; store('sgomma.tilt', b.dataset.k); if (tilting) askTilt(); buzz(15); paintHint(); paintCtl(); };
+for (const b of $('steer').querySelectorAll('.seg button')) b.onclick = () => { tilting = b.dataset.k === '1'; felt = false; shown = 0; store('sgomma.tilt', b.dataset.k); if (tilting) askTilt(); buzz(15); paintHint(); paintCtl(); };
 for (const [k, slot] of [['lean', 'sgomma.gradi'], ['turn', 'sgomma.sterzata']]) for (const b of $(k).querySelectorAll('button')) b.onclick = () => { hold[k] = feel(k, hold[k] + Number(b.dataset.d) * FEEL[k].by); store(slot, hold[k]); voice.play(b.dataset.d === '1' ? 'stepUp' : 'stepDown'); buzz(10); paintCtl(); };
 function closeTune() { if ($('tune').hidden) return; $('tune').hidden = true; $('options').prepend($('ctl')); voice.play('close'); }
 $('saltaGP').onclick = () => link?.send({t:'skip'});
@@ -566,7 +571,7 @@ setInterval(() => { if (offline) quota.tick(); }, 15000);
 function enter(c, twin = false) {
   voice.wake(); voice.play('code'); code = c; history.replaceState(null, '', `${location.pathname}?r=${c}`); $('room').blur(); link?.close(); st = null; lastMsg = Date.now();
   if (store('sgomma.name') && charById(char)) { entered = true; $('waitTitle').textContent = 'Entro in partita…'; if (tilting && !hearing) addEventListener('pointerup', () => { if (tilting && !hearing) askTilt(); }, { once: true }); show('wait'); render(); } else { show('join'); paintChars(); }
-  link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${twin ? twinRoom(code) : code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000,
+  link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${twin ? twinRoom(code) : code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000, Socket: fromMac() ? Filo : null,
     onstate: ({ on, final, code: c }) => {
       offline = !on && !final; if (on || quota.current()?.stato !== 'finito') $('net').textContent = 'Mi ricollego…'; $('net').hidden = on || !!final; if (offline) quota.check(true);
       if (on) { lastMsg = Date.now(); last = ''; if (entered) hello(); }

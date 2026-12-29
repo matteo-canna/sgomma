@@ -65,5 +65,7 @@ L'app Mac da scaricare la costruisce GitHub: `git tag v2.1.0 && git push origin 
 
 Serve un DMG nuovo solo se cambiano `electron/`, `server/` o `shared/`: in quel caso aumenta `SHELL` in `electron/aggiorna.js`, crea il DMG e distribuiscilo a mano.
 
+Per giocare senza internet: [docs/senza-internet.md](docs/senza-internet.md).
+
 Se cambia l'indirizzo pubblico: `PUBLIC_URL=https://… npm run dist:mac`.
 Scelte di progetto: [docs/progetto.md](docs/progetto.md).

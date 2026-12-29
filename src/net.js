@@ -2,7 +2,8 @@
 // Codici che non hanno senso ritentare: vedi CLOSE in shared/room.js.
 const FINAL = new Set([4000, 4003, 4004, 4005, 4006]);
 
-export function connect(url, { onmessage, onstate, maxFirstMs = 0, slowMs = 6000, patient = 4000 }) {
+/** `Socket`: chi fa il collegamento, se non è il WebSocket del browser. */
+export function connect(url, { onmessage, onstate, Socket = null, maxFirstMs = 0, slowMs = 6000, patient = 4000 }) {
   let ws, tries = 0, stopped = false, everOpen = false, timer;
   const giveUp = (code) => { stopped = true; clearTimeout(timer); clearInterval(pulse); onstate({ on: false, final: true, code }); };
   // Si conta solo il tempo in cui la pagina era viva: mentre costruisce il mondo le risposte restano in coda, e non è colpa della rete.
@@ -14,7 +15,7 @@ export function connect(url, { onmessage, onstate, maxFirstMs = 0, slowMs = 6000
 
   function open() {
     if (stopped) return;
-    const sock = ws = new WebSocket(url);
+    const sock = ws = new (Socket ?? WebSocket)(url);
     asked = alive;
     sock.onopen = () => { tries = 0; everOpen = true; onstate({ on: true }); };
     sock.onmessage = (e) => { if (sock === ws) onmessage(JSON.parse(e.data)); };
