@@ -104,7 +104,7 @@ export function engine(speeds) {
 const box = new Map(), spare = []; let curve = null;
 function voice() {
   const t = ctx.currentTime, mix = ctx.createGain(), bite = ctx.createWaveShaper(), f = ctx.createBiquadFilter(), g = ctx.createGain(), pan = ctx.createStereoPanner(), whine = ctx.createOscillator(), wg = ctx.createGain(); curve ??= Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.4));
-  const oscs = [[1, 'sawtooth', 0.5], [1.502, 'sawtooth', 0.24], [0.5, 'square', 0.3], [3.01, 'sawtooth', 0.12]].map(([k, type, vol]) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; v.gain.value = vol; o.connect(v).connect(mix); o.start(t); return { o, k }; });
+  const oscs = [[1, 'sawtooth', 0.5], [1.502, 'sawtooth', 0.24], [0.5, 'triangle', 0.26], [3.01, 'sawtooth', 0.12]].map(([k, type, vol]) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; v.gain.value = vol; o.connect(v).connect(mix); o.start(t); return { o, k }; });
   bite.curve = curve; f.type = 'lowpass'; f.Q.value = 1.6; g.gain.value = wg.gain.value = 0; whine.type = 'triangle'; whine.start(t); mix.connect(bite).connect(f).connect(g).connect(pan); whine.connect(wg).connect(pan); pan.connect(master); return { oscs, f, g, pan, whine, wg };
 }
 export function motori({ voci = [], colpi = [] } = {}) {
@@ -113,7 +113,7 @@ export function motori({ voci = [], colpi = [] } = {}) {
   for (const { id, f, vol, gas, pan, fischio } of voci) {
     let e = box.get(id); if (!e) box.set(id, (e = spare.shift() ?? voice()));
     for (const { o, k } of e.oscs) o.frequency.setTargetAtTime(f * k, t, 0.028);
-    e.f.frequency.setTargetAtTime(380 + f * (2 + 7 * gas), t, 0.05); e.g.gain.setTargetAtTime(vol * (0.028 + 0.034 * gas), t, 0.05); e.pan.pan.setTargetAtTime(pan, t, 0.05);
+    e.f.frequency.setTargetAtTime(420 + f * (2 + 8 * gas), t, 0.05); e.g.gain.setTargetAtTime(vol * (0.036 + 0.05 * gas), t, 0.05); e.pan.pan.setTargetAtTime(pan, t, 0.05);
     e.whine.frequency.setTargetAtTime(1150 + f * 7, t, 0.12); e.wg.gain.setTargetAtTime(fischio * vol * 0.017, t, fischio ? 0.09 : 0.16);
   }
   for (const c of colpi) playAt(c.vol, c.su ? 'marciasu' : 'marciagiu');

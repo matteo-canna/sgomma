@@ -27,10 +27,11 @@ export function grafico({ giri, linee, gialle }, shade) {
   for (const g of gialle) out.push(`<rect class="gialla" x="${X(Math.max(0, g.da - 1))}" y="${PAD.t - 12}" width="${X(Math.min(giri, g.a)) - X(Math.max(0, g.da - 1))}" height="${H - PAD.t - PAD.b + 24}" rx="8"/>`);
   for (let g = 0; g <= giri; g++) out.push(`<path class="tacca" d="M${X(g)} ${PAD.t - 10}V${H - PAD.b + 10}"/><text class="giro" x="${X(g)}" y="${H - 8}">${g ? g : 'Via'}</text>`);
   for (let p = 1; p <= n; p++) if (n <= 10 || p === 1 || p === n || p % 2 === 1) out.push(`<text class="posto" x="${PAD.l - 20}" y="${Y(p) + 6}">${p}</text>`);
+  const visti = new Set(); // due persone della stessa scuderia hanno lo stesso colore: la seconda ha un filo bianco in mezzo
   for (const l of [...linee].sort((a, b) => Number(a.human) - Number(b.human))) {
-    const c = shade(l.char).color, pts = l.posti.map((p, g) => (p === null ? null : [X(g), Y(p)])).filter(Boolean); if (!pts.length) continue;
+    const c = shade(l.char).color, gemella = l.human && visti.has(c), pts = l.posti.map((p, g) => (p === null ? null : [X(g), Y(p)])).filter(Boolean); if (l.human) visti.add(c); if (!pts.length) continue;
     const d = pts.map(([x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = pts[i - 1], m = (a + x) / 2; return `C${m} ${b} ${m} ${y} ${x} ${y}`; }).join(''), [ex, ey] = pts.at(-1), esc = l.name.replace(/[&<>"]/g, (q) => `&#${q.charCodeAt(0)};`);
-    out.push(`<g class="${l.human ? 'io' : 'cpu'}" style="--c:${c}"><path class="orlo" d="${d}"/><path class="filo" pathLength="1" d="${d}"/>${l.soste.map((g) => { const i = Math.min(g, l.posti.length - 1), p = l.posti[i] ?? l.posti[i - 1]; return p ? `<g class="sosta" transform="translate(${X(i)} ${Y(p)})"><circle r="${l.human ? 13 : 9}"/><text y="${l.human ? 5 : 4}">B</text></g>` : ''; }).join('')}<circle class="fine" cx="${ex}" cy="${ey}" r="${l.human ? 9 : 5}"/>${ex >= X(giri) - 1 ? `<text class="nome" x="${ex + 18}" y="${ey + 6}">${esc}</text>` : ''}</g>`);
+    out.push(`<g class="${l.human ? 'io' : 'cpu'}" style="--c:${c}"><path class="orlo" d="${d}"/><path class="filo" pathLength="1" d="${d}"/>${gemella ? `<path class="filo bianco" pathLength="1" d="${d}"/>` : ''}${l.soste.map((g) => { const i = Math.min(g, l.posti.length - 1), p = l.posti[i] ?? l.posti[i - 1]; return p ? `<g class="sosta" transform="translate(${X(i)} ${Y(p)})"><circle r="${l.human ? 13 : 9}"/><text y="${l.human ? 5 : 4}">B</text></g>` : ''; }).join('')}<circle class="fine" cx="${ex}" cy="${ey}" r="${l.human ? 9 : 5}"/>${ex >= X(giri) - 1 ? `<text class="nome" x="${ex + 18}" y="${ey + 6}">${esc}</text>` : ''}</g>`);
   }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Posizioni giro per giro">${out.join('')}</svg>`;
 }

@@ -5,7 +5,7 @@ import { dash } from './guida.js';
 export const MOTORI = { miei: 4, altri: 3, far: 60 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), SUONO = 170; // metri al secondo: più lento del vero, così il passaggio di un rivale si sente anche a queste velocità
 /** Nota del motore a `rev` giri (0-1) in una marcia: sale con i giri, e un poco anche con le marce alte. */
-export const nota = (rev, gear) => 62 + 128 * rev + (gear === 'N' ? 0 : gear * 4);
+export const nota = (rev, gear) => 88 + 178 * rev + (gear === 'N' ? 0 : gear * 7);
 /** Prima del via i giri salgono con le luci, un colpo di gas alla volta. */
 const attesa = (t, i) => (t < -3.6 ? 0.12 : clamp(0.32 + (t + 3.6) * 0.13, 0, 0.72) + Math.sin(t * 9 + i * 1.7) * 0.07);
 
