@@ -17,7 +17,7 @@ import { howLong, warning, watchQuota } from '../limite.js';
 import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
 import { TRACKS, trackById } from '../game/tracks.js';
-import { directPad } from '../direct.js';
+import { directPad, useServers } from '../direct.js';
 import { makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
 import { COLORS, hue, teamOf } from '../colori.js';
@@ -142,11 +142,12 @@ const libro=libretto(store,()=>accounts);
 const hello = () => { seq = 0; link.send({ t: 'hello', formula:libro.leggi().config, name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look, prof: me?.id ?? null, sfide: soloId(sfide()) }); if (!direct.alive()) direct.start(); };
 const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); else if (d.t === 'fx') signal(d); else if (d.t === 'ers') cell(d); else if (d.t === 'tempo') record(d); else if (d.t === 'clip' && reel?.id === d.id) reel.job.take(d.i, d.b); });
 const near = makeDelay(), far = makeDelay(), route = makeRoute(direct, { send: (o) => link.send(o), busy: () => link.busy() }, () => near.ms), delay = () => (direct.alive() && near.ms ? (route.sure() || !far.ms ? near.ms : Math.min(near.ms, far.ms)) : far.ms);
-let msAt = 0, badFor = { k: '', at: 0 };
+let msAt = 0, badFor = { k: '', at: 0 }, road = null, roadAt = 0;
 function showMs(n, way) {
   const t = performance.now(); way.add(t - n); if (t - msAt < 900) return; msAt = t; const ms = delay(), straight = direct.alive();
   const now = ms < 110 ? '' : ms < 220 ? 'mid' : 'slow'; if (now !== badFor.k) badFor = { k: now, at: t }; if (!now || t - badFor.at > 1500) $('dot').className = now; // un singhiozzo non fa comparire l'avviso
-  $('wire').querySelector('small').textContent = `${ms < 45 ? 'Ottimo' : ms < 110 ? 'Buono' : 'Lento'}: i comandi arrivano in ${Math.max(1, Math.round(ms))} millesimi di secondo. ${straight ? 'Il telefono parla direttamente col Mac.' : 'Passa da internet: con lo stesso Wi-Fi del Mac è più svelto.'}`;
+  $('wire').querySelector('small').textContent = `${ms < 45 ? 'Ottimo' : ms < 110 ? 'Buono' : 'Lento'}: i comandi arrivano in ${Math.max(1, Math.round(ms))} millesimi di secondo. ${!straight ? 'Passa da internet: con lo stesso Wi-Fi del Mac è più svelto.' : road === 'internet' ? 'Strada veloce via internet.' : 'Il telefono parla direttamente col Mac.'}`;
+  if (straight && t - roadAt > 3000) { roadAt = t; direct.way().then((w) => { road = w; }); }
 }
 $('form').onsubmit = (e) => {
   e.preventDefault();
@@ -590,6 +591,7 @@ function enter(c, twin = false) {
     },
     onmessage: (m) => {
       lastMsg = Date.now();
+      if (m.t === 'ice') { if (useServers(m.l) && entered && !direct.alive()) direct.start(); return; } // la strada veloce via internet: si riprova subito con quella
       if (m.t === 'host') { heardFx = 0; hostOn = m.on; if (m.on) { $('net').hidden = true; if (entered) hello(); } render(); return; }
       const d = m.d;
       if (d.t === 'st') { st = d;

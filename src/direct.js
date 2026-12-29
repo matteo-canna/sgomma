@@ -1,12 +1,22 @@
 // Canale diretto telefono <-> gioco (WebRTC). Il ponte fa solo da centralino;
 // se il canale non si apre o si interrompe, chi lo usa torna al ponte.
 // Gli indirizzi si cercano prima ancora di chiedere: il canale si apre prima.
-const CONFIG = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 };
+const config = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 };
+/** Gli indirizzi mandati dal ponte: con quelli il canale si apre anche fra due reti mobili (vedi worker/strada.js). Vero se sono buoni. */
+export function useServers(list) {
+  const ok = Array.isArray(list) && list.length > 0 && list.length < 8 && list.every((s) => [s?.urls].flat().every((u) => typeof u === 'string' && /^(stun|turns?):/.test(u))); if (ok) config.iceServers = list; return ok;
+}
+/** Da dove passa il canale aperto: 'casa' = stessa rete, 'internet' = strada veloce, null = non si sa. */
+export async function wayOf(pc) {
+  const all = new Map(); (await pc.getStats()).forEach((r) => all.set(r.id, r)); const list = [...all.values()];
+  const pair = all.get(list.find((r) => r.type === 'transport')?.selectedCandidatePairId) ?? list.find((r) => r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded'); if (!pair) return null;
+  const ends = [all.get(pair.localCandidateId)?.candidateType, all.get(pair.remoteCandidateId)?.candidateType]; return ends[1] === 'host' && ends[0] !== 'relay' ? 'casa' : 'internet';
+}
 /** Prove a vuoto prima di diradare: 5, 10, 20, poi ogni 30 secondi. */
 export const retry = (n) => Math.min(30000, 5000 * 2 ** n);
 
 function peer(signal) {
-  const pc = new RTCPeerConnection(CONFIG), early = [];
+  const pc = new RTCPeerConnection(config), early = [];
   pc.onicecandidate = (e) => { if (e.candidate) signal({ ice: e.candidate.toJSON() }); };
   return {
     pc,
@@ -37,6 +47,8 @@ export function directPad(signal, onmessage) {
     /** Da quanti millisecondi non si sente il gioco per la via diretta. */
     silence: () => now() - heard,
     send(o) { if (dc?.readyState !== 'open') return false; try { dc.send(JSON.stringify(o)); return true; } catch { return false; } },
+    /** Da dove passa, vedi `wayOf`. */
+    way: () => (p && dc?.readyState === 'open' ? wayOf(p.pc).catch(() => null) : Promise.resolve(null)),
     /** Da chiamare ogni tanto: riprova se è muto da un po'. */
     check() { if (now() - Math.max(heard, bornAt) > retry(misses)) { misses++; again(); } },
   };

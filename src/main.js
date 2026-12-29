@@ -56,7 +56,7 @@ import { FAR, bring, isFar, isWorld } from './game/ricca/scarica.js';
 import { atlasesOf, recipeOf } from './game/ricca/ricette.js';
 import { OPEN, makeStand } from './game/tribuna.js';
 import { cleanLook, randomLook } from './garage.js';
-import { directHost } from './direct.js';
+import { directHost, useServers } from './direct.js';
 import { img } from './img.js';
 import { macPrint, makeReset } from './azzera.js';
 import { FAMILIES, PLANETS, STEPS as PATH, about, allMaps, homeOf, isSoon, planetById, toggleMap } from './game/pianeti.js';
@@ -331,6 +331,7 @@ function honk(p) { const k = kartOf(p), now = performance.now(); if (!k || now -
 const kartOf = (p) => ((phase === 'count' || phase === 'race') && !p.wait && p.slot !== null ? race.karts.find((k) => k.pid === p.pid) : null);
 
 function onNet(m) {
+  if (m.t === 'ice') return void useServers(m.l); // la strada veloce via internet
   if (m.t === 'open') { const here = new Set(m.pads); for (const p of players.values()) if (!here.has(p.pid)) adrift(p); else p.seen = Date.now(); }
   else if (m.t === 'leave') adrift(players.get(m.pid));
   else if (m.t === 'm') return onPad(m.pid, m.d);
