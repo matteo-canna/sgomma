@@ -22,7 +22,7 @@ const finish = (t, n, seed) => { const race = makeRace(t, crew(n), { rng: rng(se
 
 test('albero: sta solo su Pianeta Terra, senza rampe né ostacoli, e la scheda lo dice', () => {
   assert.ok(PLANET_TRACKS.includes(def) && !TRACKS.includes(def)); const p = planetById('foresta'), [m] = mapsOf(p);
-  assert.deepEqual(allMaps(p), ['albero']); assert.equal(howMany(p), '1 mappa'); assert.equal(m.name, 'Grande albero');
+  assert.deepEqual(allMaps(p), ['albero', 'gola']); assert.equal(howMany(p), '2 mappe'); assert.equal(m.name, 'Grande albero');
   assert.equal(def.ramps.length + def.movers.length, 0); assert.equal(def.pads.length, 12); assert.equal(danger(m), 'Nessun ostacolo: solo turbo'); assert.deepEqual(traits(m), ['3,8 km', 'Media']);
 });
 test('albero: partenza in piano, salite dolci, curve più larghe della strada', () => {

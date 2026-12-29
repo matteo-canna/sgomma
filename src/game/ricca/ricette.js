@@ -222,6 +222,7 @@ const nightly = (r) => ({
 });
 const ready = Object.fromEntries(Object.entries(DAY).map(([id, r]) => [id, { ...BASE, ...r, id }]));
 ready.albero = { ...ready.autunno, id: 'albero', atlas: ['autunno', 'giungla'], sun: [0.6455, 0.6157, -0.452], light: { hemi: ['#f6e2dc', '#a8794e', 1.15], sun: ['#ffd7a4', 4.1], env: 0.55, fog: ['#dcb8ac', 260, 1500], floor: '#a88a50' }, sky: { low: '#eac4b0', mid: '#c4aab4', high: '#a096b8', halo: '#ffd2a0' }, luce: { rim: ['#ffb858', 1.6], glow: '#ffcf96', mist: 0.34, rays: 1, disc: 0.003, smoke: '#ffe0b8', waves: 1.3, shafts: ['#ffd9a0', 0.85, 0.7] } };
+ready.gola = { ...ready.albero, id: 'gola', sun: [-0.52, 0.66, -0.54], light: { hemi: ['#d6f0f8', '#4f8a86', 1.25], sun: ['#fff0d0', 4.0], env: 0.62, fog: ['#b4dde4', 200, 1400], floor: '#5f9a8e' }, sky: { low: '#c6ecec', mid: '#86c8e4', high: '#3f8fd0', halo: '#fff2cc' }, air: { kind: 'brace', n: 260, c: ['#ffffff', '#d4f6ff', '#a8ecf4'], size: 0.07, fall: 0.5, wind: [0.7, 0.3], flutter: 0.8, alpha: 0.75 }, luce: { ...ready.albero.luce, rim: ['#c8f4ff', 1.35], glow: '#c4f0e8', mist: 0.5 } }; // spruzzi al posto delle foglie
 Object.assign(ready, FORMULA);
 export const recipeOf = (track) => (track.night ? nightly(ready[track.theme]) : ready[track.theme]);
 /** Tutti i modelli che servono a una pista. */

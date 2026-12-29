@@ -146,7 +146,7 @@ export function makeScene(canvas) {
       if (W.night) for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, o = new THREE.Mesh(new THREE.PlaneGeometry(i % 3 ? 16 : 34, i % 3 ? 26 : 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(['#fff1d6', '#ffb45e', '#8fc4ff'][i % 3]).multiplyScalar((i % 3 ? 5 : 15) * k), side: THREE.DoubleSide, fog: false })); o.position.set(Math.cos(a) * 300, i % 3 ? 34 : 95, Math.sin(a) * 300); o.lookAt(0, 0, 0); little.add(o); }
       airs.set(`${key}~${n}`, pm.fromScene(little, 0.01, 1, 1000).texture); pm.dispose(); little.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     }
-    for (const c of cams) { c.far = track.theme === 'albero' ? 1900 : 1000; c.updateProjectionMatrix(); } // il Grande albero si vede da lontano
+    for (const c of cams) { c.far = track.theme === 'albero' || track.theme === 'gola' ? 1900 : 1000; c.updateProjectionMatrix(); } // il Grande albero si vede da lontano
     stage.environment = airs.get(key); stage.environmentIntensity = L.env; hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sun[0]); sun.intensity = L.sun[1];
     haze.set(L.fog[0]); stage.fog.color.copy(haze); stage.fog.near = L.fog[1]; stage.fog.far = L.fog[2]; weather.set(world, race?.sky, [airs.get(key), ...[1, 2, 3].map((n) => airs.get(`${key}~${n}`) ?? airs.get(key))]);
   }
@@ -278,6 +278,7 @@ export function makeScene(canvas) {
     stage.traverse((o) => { if (o.isLight) return; was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     stage.updateMatrixWorld(); finish.view(0, 0, 8, 8); renderer.render(stage, cams[0]);
     const bare = karts.map(ghost); renderer.render(stage, cams[0]); for (const f of bare) f(); // anche i kart velati
+    world.warm?.(renderer, stage, cams[0]); // e ciò che si vede riflesso nelle pozzanghere
     for (const [o, seen, cull] of was) { o.visible = seen; o.frustumCulled = cull; } stage.remove(props);
   }
   /** Quanto fa festa la tribuna: si alza quando passa il gruppo, esplode all'arrivo. */

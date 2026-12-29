@@ -6,7 +6,8 @@
   "motto": "Foglie, cascate e un albero grande come un condominio. Occhio agli scoiattoli.",
   "testo": "Il bosco d'autunno: cascate, foglie rosse e un albero gigante.",
   "mappe": [
-   { "id": "albero", "km": 3.8, "difficile": 2, "testo": "Attraverso la cascata, su dentro il tronco e in mezzo alla chioma." }
+   { "id": "albero", "km": 3.8, "difficile": 2, "testo": "Attraverso la cascata, su dentro il tronco e in mezzo alla chioma." },
+   { "id": "gola", "km": 4, "difficile": 3, "testo": "Un canyon allagato, fra cascate e laghetti: la strada si incrocia sei volte." }
   ]
  },
  {
