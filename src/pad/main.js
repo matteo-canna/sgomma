@@ -128,7 +128,7 @@ function paintChars() {
   for (const b of $('chars').children) { b.disabled = taken.has(b.dataset.id); b.setAttribute('aria-pressed', b.dataset.id === char); }
 }
 // Aiuti facoltativi, ricordati dal telefono: comodi per i più piccoli.
-const aid = { gas: true, steer: store('sgomma.guida') === '1', hand: true, line: store('sgomma.linea') === '1' }; // il kart accelera sempre da solo e si derapa tenendo premuto
+const aid = { gas: true, steer: store('sgomma.guida') === '1', hand: true, line: store('sgomma.linea') === '1', brake: store('sgomma.freno') !== '0' }; // il kart accelera sempre da solo e si derapa tenendo premuto
 // Il kart decorato resta su questo telefono.
 let look = cleanLook((() => { try { return JSON.parse(store('sgomma.garage')); } catch { return null; } })());
 let seq = 0, uses = 0, horns = 0;
@@ -208,7 +208,7 @@ function paintAlbum() {
 }
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
-for (const [id, key, slot] of [['assist', 'steer', 'sgomma.guida'], ['lineOn', 'line', 'sgomma.linea']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
+for (const [id, key, slot] of [['assist', 'steer', 'sgomma.guida'], ['lineOn', 'line', 'sgomma.linea'], ['brakeOn', 'brake', 'sgomma.freno']]) $(id).onclick = () => { aid[key] = !aid[key]; store(slot, aid[key] ? '1' : '0'); link?.send({ t: 'aid', aid }); buzz(15); again(); };
 wave(); const voice = makeVoice(store('sgomma.voce') !== '0'); addEventListener('pointerdown', () => voice.wake(), { passive: true });
 // Ogni pulsante fa almeno un clic, se toccandolo non è già partito un suono suo. I due tasti di guida pensano da sé.
 let pressedAt = 0; document.addEventListener('click', () => { pressedAt = performance.now(); }, true);
@@ -232,7 +232,7 @@ function paintStand() {
   if (list.dataset.k !== key) { list.dataset.k = key; list.replaceChildren(...(s.c ?? []).map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = c.k; b.innerHTML = '<b></b><small></small>'; b.firstChild.textContent = c.n; b.lastChild.textContent = `${{ regalo: 'Regalo per', dispetto: 'Dispetto a', tutti: 'Vale' }[c.k]} ${c.who}`; b.onclick = () => { link.send({ t: 'stand', k: i }); buzz(15); }; return b; })); if (s.c) { buzz([30, 40, 30]); if (!standAt) box.scrollIntoView({ block: 'nearest' }); standAt = 1; } }
   [...list.children].forEach((b, i) => b.setAttribute('aria-pressed', s.mine === i));
 }
-function paintAids() { $('assist').setAttribute('aria-checked', aid.steer); $('lineOn').setAttribute('aria-checked', aid.line); $('voice').setAttribute('aria-checked', voice.on); }
+function paintAids() { $('assist').setAttribute('aria-checked', aid.steer); $('lineOn').setAttribute('aria-checked', aid.line); $('brakeOn').setAttribute('aria-checked', aid.brake); $('voice').setAttribute('aria-checked', voice.on); }
 /** Le impostazioni si cambiano anche dalla home, senza una partita aperta. */
 const again = () => { if (link) render(); else { paintAids(); paintCtl(); } };
 function render() {
@@ -250,7 +250,7 @@ function render() {
   if (phase !== 'lobby' || !st.dive) document.body.classList.remove('dive'); else if (sky.at === 'tuffo') return;
   document.documentElement.style.setProperty('--me', c.color); stage.style.setProperty('--deep', c.dark);
   if (sheet && (phase === 'lobby' || phase === 'end')) return; // sta scegliendo il torneo
-  if (pure !== !!st.pure && (phase === 'count' || phase === 'race')) { pure = !!st.pure; stage.classList.toggle('pure', pure); release(); layout(); }
+  if ((pure !== !!st.pure || moto !== !!st.moto) && (phase === 'count' || phase === 'race')) { pure = !!st.pure; moto = !!st.moto; stage.classList.toggle('pure', pure); stage.classList.toggle('moto', moto); release(); layout(); }
   if ((phase === 'count' || phase === 'race') && !you.wait && you.fin === null) {
     if ($('drive').hidden) { sky.at = ''; match.shut(); leaveDress(); was = phase; display.clear(); release(); show('drive'); paintHint(); tilt = makeTilt(); layout(); }
         stage.dataset.team = you.team ?? ''; $('mate').hidden = !you.mate || you.dizzy; $('mate').textContent = you.mate ? `con ${you.mate.n}${st.score ? '' : ` ${you.mate.pos}º`}` : '';
@@ -383,7 +383,7 @@ $('tuned').onclick = () => { closeTune(); tilt = makeTilt(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
 const stage = $('stage'), display = makeShow(stage, $, (k) => voice.play(k)), BUTTONS = ['item', 'boost', 'horn'], circles = {};
-let turned = false, W = 0, H = 0, pure = false; // `pure`: pianeta Formula, niente oggetti ma il tasto Boost
+let turned = false, W = 0, H = 0, pure = false, moto = false; // `pure`: pianeta Formula, niente oggetti ma il tasto Boost
 const steerTouch = { id: null, x0: 0 }, rightTouches = new Map();
 const input = { s: 0, g: false, b: false, e: false };
 
@@ -394,7 +394,7 @@ function layout() {
   const R = W * 0.52, off = W * 0.48, big = Math.min(H * 0.64, R * 0.58), small = big * 0.33;
   // Sul pianeta Formula i tasti grandi sono due, in diagonale: Boost sotto la punta del pollice, freno e derapata al solito posto.
   const two = Math.min(H * 0.52, R * 0.45), pos = pure ? { item: [R - two * 0.62, H - two * 0.6, two], boost: [two * 0.62, H - two * 1.02, two], horn: [R - small * 0.72 - 6, H - two * 1.42, small] } : { item: [R - big * 0.68, H - big * 0.64, big], horn: [R - small * 0.72 - 6, H - big * 1.32, small] };
-  $('boost').hidden = !pure; $('item').querySelector('em').innerHTML = pure ? 'Dritto frena<br>In curva derapa' : 'Tieni premuto<br>per derapare';
+  $('boost').hidden = !pure; $('item').querySelector('em').innerHTML = moto ? 'Tieni premuto<br>per frenare' : pure ? 'Dritto frena<br>In curva derapa' : 'Tieni premuto<br>per derapare';
   // Volante a destra: i tasti si specchiano, quello grande resta sotto il pollice.
   for (const [k, [x0, y, d]] of Object.entries(pos)) {
     const x = hold.swap ? R - x0 : x0; circles[k] = { x: hold.swap ? x : off + x, y, r: d / 2 };
@@ -415,7 +415,7 @@ function refresh() {
   if (on.has('item') && !had('item')) { downAt = performance.now(); clearTimeout(holding); $('item').classList.add('on'); if ($('item').classList.contains('ready')) holding = setTimeout(grab, TAP, true); else grab(true); }
   if (on.has('boost') && !had('boost')) { if (display.charge > 0.05) buzz(20); else { voice.play('empty'); buzz([25, 30, 25]); } } input.e = on.has('boost');
   for (const k of BUTTONS) if (had(k) !== on.has(k)) $(k).classList.toggle('on', on.has(k));
-  push(); display.steer(input.s); display.pedals(true, input.b && Math.abs(input.s) <= 0.18);
+  push(); display.steer(input.s); display.pedals(true, input.b && (moto || Math.abs(input.s) <= 0.18));
 }
 /** Il pollice si alza dal tasto grande. `lost`: il telefono ha tolto il tocco da sé, non vale come uso. */
 function lift(lost) { const quick = performance.now() - downAt < TAP; if (quick && !lost && !pure) { uses++; buzz(15); voice.play($('item').classList.contains('ready') ? `use-${st?.you?.item}` : 'empty'); } grab(false); }
@@ -604,7 +604,7 @@ function rules() {
   return { taken, busy, note: TEAMS.has(st?.mode) ? 'A squadre potete avere anche lo stesso colore.' : COLORS.some((c) => busy.has(c.id)) ? 'I colori spenti li ha già un altro.' : '' };
 }
 for (const b of $('cima').children) b.onclick = () => { buzz(10); turnTab(tab === b.dataset.k ? null : b.dataset.k); };
-const match = makeMatch({ photo: (el, more) => pose(el, st.you.char, { ...look, ...(st.tones?.[st.you.char] ? { color: st.tones[st.you.char] } : {}), ...more }), sky: () => sky('match'), giri: () => (accounts ? giriMigliori(st.gp?.l?.[0]) : null), hasGiri: () => !!accounts, line: () => aid.line, turnLine: () => $('lineOn').onclick(), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
+const match = makeMatch({ photo: (el, more) => pose(el, st.you.char, { ...look, ...(st.tones?.[st.you.char] ? { color: st.tones[st.you.char] } : {}), ...more }), sky: () => sky('match'), giri: () => (accounts ? giriMigliori(st.gp?.l?.[0]) : null), hasGiri: () => !!accounts, line: () => aid.line, turnLine: () => $('lineOn').onclick(), brake: () => aid.brake, turnBrake: () => $('brakeOn').onclick(), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);
 function wasDriving() { try { const [room, at] = (sessionStorage.getItem(DRIVING) ?? '').split(' '); return isCode(code) && room === code && Date.now() - at < 60000; } catch { return false; } }

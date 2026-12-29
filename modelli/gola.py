@@ -348,7 +348,8 @@ for i in np.where((abs(kap) > 1 / 75) & ~AIR & ~CAVE)[0]:
         for v2 in (-1, 1): a = c + o * 0.2 + r * go * (k + 0.75); b = c + o * 0.2 + r * go * (k - 0.1) + [0, 0.8 * v2, 0]; u = np.array([0, 0.24, 0]); q = np.array([a + u, a - u, b + u, b - u]) + o * 0.02; piles['base'].flat(np.r_[q, q], [[0, 1, 2], [1, 3, 2], [6, 5, 4], [6, 7, 5]], hexa('#c8321e'), 0)
 
 # ---------------------------------------------------------------- pezzi dal Grande albero: partenza, alberi, lampioni
-with gzip.open(glob.glob(f'{ROOT}/public/mondi/albero-*.mondo')[0]) as h: raw = h.read()
+# il Grande albero e' stato rifatto dopo: i pezzi usati qui sono quelli della sua prima versione, che resta nella storia del progetto
+raw = gzip.decompress(subprocess.run(['git', 'show', 'f4f9071:public/mondi/albero-2a5aab9f.mondo'], cwd=ROOT, capture_output=True, check=True).stdout)
 n0 = struct.unpack('<I', raw[:4])[0]; idx = json.loads(raw[4:4 + n0]); o = 4 + n0; ALB = {}
 for name, size in idx: ALB[name] = raw[o:o + size]; o += size
 INFO = json.loads(ALB['albero.json']); BIN = ALB['albero.bin']

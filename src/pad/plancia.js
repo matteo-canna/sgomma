@@ -32,7 +32,7 @@ export function makeShow(stage, $, say = () => {}) {
   const heart = () => (stage.classList.contains('swap') ? 0.76 : 0.24), show = (k) => { slot.children[1].innerHTML = ITEMS[k]?.svg ?? ''; };
   return {
     steer(s) {
-      if (stage.classList.contains('pure')) volante.style.transform = `rotate(${s * 82}deg)`; else rim.style.transform = `rotate(${s * 110}deg)`;
+      if (stage.classList.contains('pure')) volante.style.transform = `rotate(${s * (stage.classList.contains('moto') ? 38 : 82)}deg)`; else rim.style.transform = `rotate(${s * 110}deg)`;
       reach ||= rail.clientWidth / 2; fill.style.transform = `scaleX(${s})`; knob.style.transform = `translateX(${s * reach}px)`;
       const full = Math.abs(s) > 0.985 ? Math.sign(s) : 0; if (full !== locked) { locked = full; rail.classList.toggle('full', !!full); if (full) navigator.vibrate?.(8); }
     },

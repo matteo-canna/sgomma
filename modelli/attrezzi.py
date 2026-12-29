@@ -155,7 +155,7 @@ def zones(atlas, jobs, everything):
     for low, high, _, near in jobs:
         [setattr(o, 'hide_render', o not in (low, high)) for o in everything]; bpy.ops.object.select_all(action='DESELECT'); low.select_set(True); (high and high.select_set(True)); bpy.context.view_layer.objects.active = low; bpy.context.view_layer.update()
         bpy.ops.object.bake(type='EMIT', use_clear=False, use_selected_to_active=bool(high), cage_extrusion=low.get('gabbia', 0.022), max_ray_distance=low.get('gabbia', 0.022) * 2.7, margin=0)
-    a = np.empty(SIZE * SIZE * 4, np.float32); im.pixels.foreach_get(a); a = spread(a, 6).reshape(SIZE, SIZE, 4)[::2, ::2] if SIZE > 1024 else spread(a, 6).reshape(SIZE, SIZE, 4); n = len(a); z = np.round(a[..., 0] * 10) * 25 / 255; out = bpy.data.images.new(atlas + '-zone', n, n); out.colorspace_settings.name = 'Non-Color'
+    a = np.empty(SIZE * SIZE * 4, np.float32); im.pixels.foreach_get(a); a = spread(a, 6).reshape(SIZE, SIZE, 4)[::2, ::2] if SIZE > 1024 and not OPT.get('livrea') else spread(a, 6).reshape(SIZE, SIZE, 4); n = len(a); z = np.round(a[..., 0] * 10) * 25 / 255; out = bpy.data.images.new(atlas + '-zone', n, n); out.colorspace_settings.name = 'Non-Color'
     out.pixels.foreach_set(np.stack([z, z, z, np.ones_like(z)], -1).astype(np.float32).ravel()); S.render.image_settings.file_format = 'WEBP'; S.render.image_settings.color_mode = 'RGB'; S.render.image_settings.quality = 100; S.view_settings.view_transform = 'Raw'; out.save_render(os.path.join(OUT, f'{atlas}-livrea.webp'), scene=S); say(atlas, 'livrea', sorted(set(np.round(z * 255 / 25).astype(int).ravel().tolist())))
 def triangles():
     for o, high, *_ in JOBS:

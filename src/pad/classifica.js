@@ -1,6 +1,6 @@
-// La classifica dei giri, sul telefono: il giro migliore di ogni profilo su ogni pista del pianeta Formula, e il fantasma da sfidare.
+// La classifica dei giri, sul telefono: il giro migliore di ogni profilo su ogni pista dei pianeti Formula e Moto, e il fantasma da sfidare.
 // Il token resta qui: il Mac misura il giro, il telefono di chi l'ha fatto lo manda (shared/giri.js).
-import { mapsOf, planetById } from '../game/pianeti.js';
+import { homeOf, mapsOf, planetById } from '../game/pianeti.js';
 import { hue } from '../colori.js';
 import { drawing } from '../tracciati.js';
 import { FACES } from '../volti.js';
@@ -23,7 +23,7 @@ export function makeInvio(done) {
 
 /** La finestra della classifica. `at` = pista da mostrare; `me` = il proprio profilo, o null; `pick(tutte le sfide)` quando si sceglie un fantasma. */
 export function openClassifica({ at = null, me = null, pick = () => {} } = {}) {
-  const maps = mapsOf(planetById('formula')), box = document.createElement('dialog'); let k = maps.some((m) => m.id === at) ? at : maps[0].id, turn = 0;
+  const casa = homeOf(at)?.monoposto ? homeOf(at).id : 'formula', maps = [casa, casa === 'moto' ? 'formula' : 'moto'].flatMap((id) => mapsOf(planetById(id))), /* prima le piste del pianeta dove si è, poi le altre */ box = document.createElement('dialog'); let k = maps.some((m) => m.id === at) ? at : maps[0].id, turn = 0;
   box.className = 'accesso giri'; box.setAttribute('aria-label', 'Classifica dei giri');
   box.innerHTML = `<button type="button" class="slab undo">Indietro</button><div class="vetro"><h2 tabindex="-1">Giri migliori</h2><ol class="piste" aria-label="Scegli la pista">${maps.map((m) => `<li><button type="button" data-k="${m.id}">${drawing(m.id)}<span></span></button></li>`).join('')}</ol><p role="status"></p><ol class="tempi"></ol></div>`;
   document.body.append(box); const under = [...document.body.children].filter((x) => x !== box && !x.inert); for (const x of under) x.inert = true; const say = box.querySelector('p'), list = box.querySelector('.tempi'), tabs = [...box.querySelectorAll('.piste button')]; tabs.forEach((b, i) => { b.lastChild.textContent = maps[i].name; b.onclick = () => load(b.dataset.k); });

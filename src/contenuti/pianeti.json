@@ -6,7 +6,7 @@
   "motto": "Foglie, cascate e un albero grande come un condominio. Occhio agli scoiattoli.",
   "testo": "Il bosco d'autunno: cascate, foglie rosse e un albero gigante.",
   "mappe": [
-   { "id": "albero", "km": 3, "difficile": 2, "testo": "Strada larga fra le cascate, fino al grande albero. Lunga il doppio." },
+   { "id": "albero", "km": 3.8, "difficile": 2, "testo": "Attraverso la cascata, su dentro il tronco e in mezzo alla chioma." },
    { "id": "gola", "km": 4, "difficile": 3, "testo": "Un canyon allagato, fra cascate e laghetti: la strada si incrocia sei volte." }
   ]
  },
@@ -44,6 +44,23 @@
    { "id": "lasvegas", "km": 3.1, "difficile": 2, "testo": "Luci, alberghi e il viale più veloce della notte." },
    { "id": "lusail", "km": 2.9, "difficile": 2, "testo": "Nel deserto, sotto mille fari: curve medie e veloci senza sosta." },
    { "id": "yasmarina", "km": 2.9, "difficile": 2, "testo": "L’ultima dell’anno: il porto al tramonto e l’albergo che si illumina." }
+  ]
+ },
+ {
+  "id": "moto",
+  "nome": "Moto",
+  "vai": "Tutti in sella!",
+  "motto": "Tre piste, due ruote. Chi non piega resta indietro, chi piega troppo raccoglie margherite.",
+  "testo": "Il pianeta delle due ruote: colline, oceano e un ottovolante. Mappe © OpenStreetMap.",
+  "monoposto": true,
+  "moto": true,
+  "kart": [
+   "moto"
+  ],
+  "mappe": [
+   { "id": "mugello", "km": 2.9, "difficile": 2, "testo": "Colline toscane, un rettilineo infinito e le due Arrabbiate col fiato sospeso." },
+   { "id": "phillipisland", "km": 2.7, "difficile": 1, "testo": "Un prato a picco sull’oceano: curve velocissime, gabbiani e canguri che guardano." },
+   { "id": "portimao", "km": 2.6, "difficile": 3, "testo": "L’ottovolante del Portogallo: in cima alle salite la ruota davanti si alza." }
   ]
  }
 ]

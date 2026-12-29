@@ -10,6 +10,8 @@ const SHELF = 'sgomma-ritratti', EDITION = 1, REST = 9000; // `EDITION`: da aume
 /** La posa: `head` quanto cresce la testa e di quanto si alza, `yaw` dove guarda il muso, `cam` e `at` la telecamera, `w` e `h` il foglio, `cut` quanto se ne tiene [sinistra, sopra, larghezza, altezza]. */
 const KART = { head: [1.32, 0.6], yaw: -0.42, pitch: 0, long: 1, steer: 0.28, cam: [0, 4.45, 10.6], at: [0, 1.72, 0], w: 760, h: 860, cut: [46, 0, 636, 836] };
 const MONO = { head: [2.05, 0.7], yaw: -0.55, pitch: 0.05, long: 0.8, steer: 0.35, cam: [0, 3.35, 10.9], at: [-0.1, 1.42, 0], w: 960, h: 820, cut: [92, 0, 700, 770] };
+/** In sella: di tre quarti, piegati in curva. */
+const MOTO = { head: [1.62, 0.6], yaw: -0.72, pitch: 0, long: 1, steer: 0.2, piega: -0.5, cam: [0, 2.35, 8.9], at: [0.3, 1.38, 0], w: 900, h: 900, cut: [90, 40, 770, 820] };
 const HALO = [0.6, 0.93, 1.7, -0.35, 1.3]; // l'arco davanti alla faccia: larghezza, sotto, sopra, dietro, davanti
 
 /** La scocca senza l'arco: nelle foto coprirebbe gli occhi. */
@@ -25,9 +27,10 @@ function shave(mesh) {
 
 let room = null, sleep = 0, line = Promise.resolve();
 async function shoot(char, look) {
-  clearTimeout(sleep); const mono = !!teamOf(look.color), o = mono ? MONO : KART; await Promise.all([load(char), load(mono ? 'monoposto' : look.body ?? 'classico')]);
+  clearTimeout(sleep); const t = teamOf(look.color), moto = !!t?.moto, mono = !!t && !moto, o = moto ? MOTO : mono ? MONO : KART; await Promise.all([load(char), load(moto ? 'moto' : mono ? 'monoposto' : look.body ?? 'classico')]);
   room ??= makeShowroom(document.createElement('canvas'), { keep: true }); if (!await room.show(char, look)) return null;
   const k = room.kart, [big, up] = o.head; k.head.scale.setScalar(big); k.head.position.y = 1.86 + (big - 1) * up; k.head.rotation.set(0, 0.24, 0.08); k.blink = 9; for (let i = 0; i < 14; i++) k.feel?.('paura', 0.1); // occhi ben aperti
+  if (moto && k.ride) for (let i = 0; i < 90; i++) k.ride({ v: 40, piega: o.piega, steer: o.piega, done: null }, 1 / 60, i / 60);
   if (mono) shave(k.body.children[0]); k.rotation.order = 'YXZ'; k.rotation.set(o.pitch, o.yaw, 0); k.scale.z = o.long; k.shadow.visible = false; for (const w of k.wheels) if (w.front) w.rotation.y = o.steer; k.roll?.();
   room.size(o.w, o.h, 1); room.cam.position.set(...o.cam); room.cam.lookAt(...o.at); room.renderer.render(room.stage, room.cam);
   const c = document.createElement('canvas'), [x, y, w, h] = o.cut; c.width = w; c.height = h; c.getContext('2d').drawImage(room.renderer.domElement, x, y, w, h, 0, 0, w, h);

@@ -24,7 +24,7 @@ const gap = (L, a, b) => ((((a - b) % L) + L * 1.5) % L) - L / 2;
 const say = (race, type, k, extra) => race.events.push({ type, slot: k?.slot, ...extra });
 const left = (race) => race.limit - race.time;
 /** Dove cade qualcosa perché si possa riprendere: sempre sull'asfalto. */
-const inside = (race, lat, d, edge = 2) => clamp(lat, edge - race.track.halfAt(d), race.track.halfAt(d) - edge);
+const inside = (race, lat, d, edge = 2) => { const { half } = race.track.roomAt(d); return clamp(lat, edge - half, half - edge); };
 export const doubled = (race) => race.mode === 'stelle' && left(race) <= LAST;
 
 function giveCrown(race, k, from = null) {
@@ -50,7 +50,7 @@ const corona = {
     c.free = (c.free ?? 0) + dt;
     const g = race.karts.map((k) => gap(race.track.length, c.d, k.dist));
     if (c.free > 2.5 && g.every((n) => n < -6 || n > 150)) { const front = race.karts.reduce((a, b) => (gap(race.track.length, b.dist, a.dist) > 0 ? b : a)), d = front.dist + 70, p = race.track.at(d, 0); Object.assign(c, { x: p.x, z: p.z, d, lat: 0, free: 0 }); say(race, 'crownback'); return; }
-    for (const k of race.karts) if (k.done === null && k.spin <= 0 && k.y < 2.5 && (k.x - c.x) ** 2 + (k.z - c.z) ** 2 < 9) return giveCrown(race, k);
+    for (const k of race.karts) if (k.done === null && k.spin <= 0 && k.y < 2.5 && (k.x - c.x) ** 2 + (k.z - c.z) ** 2 < 9 && !race.track.split(k.dist, c.d)) return giveCrown(race, k);
   },
   /** Chi porta la corona va piano, chi è rimasto indietro lo raggiunge in fretta. */
   speed(race, k) {
@@ -86,15 +86,17 @@ const placeStars = (race, n) => {
   race.scheme = n;
   // Sulle strade larghe ogni stella piccola ne ha una seconda dall'altra parte, poco più avanti.
   const twin = track.wide > 1.3 ? race.schemes[n].filter((s) => s.punti === 1).map((s) => ({ ...s, f: (s.f + 0.018) % 1, lat: s.lat > 0 ? s.lat - 6 : s.lat + 6 })) : [];
-  race.stars = [...race.schemes[n], ...twin].map((s) => ({ id: race.nextId++, d: s.f * track.length, lat: s.lat * track.wide, punti: s.punti, off: 0, ...pos(track, s.f * track.length, s.lat * track.wide) }));
+  race.stars = [...race.schemes[n], ...twin].map((s) => ({ id: race.nextId++, d: s.f * track.length, lat: s.lat * wide(track, s), punti: s.punti, off: 0, ...pos(track, s.f * track.length, s.lat * wide(track, s)) }));
 };
+/** Quanto è larga la strada lì, rispetto a una normale: ciò che sta di lato si allarga e si stringe con lei. */
+const wide = (track, s) => track.wide * track.roomAt(s.f * track.length).half / track.half;
 const pos = (track, d, lat) => { const p = track.at(d, lat); return { x: p.x, z: p.z }; };
 const stelle = {
   init(race) { race.loose = []; race.swapAt = STAR_SWAP; placeStars(race, Math.floor(race.rng() * race.schemes.length)); },
   tick(race, dt) {
     if (race.time >= race.swapAt && left(race) > 5) { race.swapAt += STAR_SWAP; placeStars(race, (race.scheme + 1 + Math.floor(race.rng() * (race.schemes.length - 1))) % race.schemes.length); }
     const twice = doubled(race) ? 2 : 1;
-    const taker = (s) => race.karts.find((k) => k.done === null && k.spin <= 0 && k.y < 3.2 && (k.x - s.x) ** 2 + (k.z - s.z) ** 2 < STAR_REACH);
+    const taker = (s) => race.karts.find((k) => k.done === null && k.spin <= 0 && k.y < 3.2 && (k.x - s.x) ** 2 + (k.z - s.z) ** 2 < STAR_REACH && !race.track.split(k.dist, s.d));
     const take = (k, s) => { k.pts += s.punti * twice; k.stat.stelle = (k.stat.stelle ?? 0) + 1; say(race, 'star', k, { punti: s.punti * twice, big: s.punti === 3 }); };
     for (const s of race.stars) { s.off = Math.max(0, s.off - dt); if (s.off > 0) continue; const k = taker(s); if (k) { s.off = STAR_BACK; take(k, s); } }
     race.loose = race.loose.filter((s) => { s.life -= dt; s.arm -= dt; if (s.life <= 0) return false; const k = s.arm <= 0 && taker(s); if (k) take(k, s); return !k; });
@@ -158,7 +160,7 @@ const patata = {
       s.lock = Math.max(0, s.lock - dt); s.fuse -= dt; const k = race.karts[s.holder];
       if (s.fuse > 0) continue;
       const n = Math.min(race.spud.perde, Math.floor(k.pts)); k.pts -= n; k.stat.scoppi = (k.stat.scoppi ?? 0) + 1; k.safe = 0; k.shield = 0;
-      Object.assign(s, { holder: null, wait: 2.6 }); say(race, 'spudboom', k, { n }); race.events.push({ type: 'boom', slot: k.slot, x: k.x, z: k.z, big: true }); race.hurt(k, 'patata');
+      Object.assign(s, { holder: null, wait: 2.6 }); say(race, 'spudboom', k, { n }); race.events.push({ type: 'boom', slot: k.slot, x: k.x, z: k.z, d: k.dist, big: true }); race.hurt(k, 'patata');
     }
     for (const k of race.karts) if (k.done === null && !holds(race, k)) k.pts += dt * race.spud.guadagno;
   },
@@ -186,7 +188,7 @@ const patata = {
       let best = null, bd = 60; for (const o of race.karts) if (o !== k && o.done === null && !holds(race, o)) { const g = gap(L, o.dist, k.dist), d = g < 0 ? -g * 1.6 : g; if (d < bd) { bd = d; best = o; } }
       if (!best) return lat; if (gap(L, best.dist, k.dist) < -3) k.ease = 0.7; return best.lat;
     }
-    for (const s of race.spuds) { if (s.holder === null) continue; const h = race.karts[s.holder], g = gap(L, h.dist, k.dist); if (Math.abs(g) < 13 && Math.abs(h.lat - k.lat) < 4.5) return inside(race, k.lat + (k.lat >= h.lat ? 4 : -4), 2.5); }
+    for (const s of race.spuds) { if (s.holder === null) continue; const h = race.karts[s.holder], g = gap(L, h.dist, k.dist); if (Math.abs(g) < 13 && Math.abs(h.lat - k.lat) < 4.5) return inside(race, k.lat + (k.lat >= h.lat ? 4 : -4), k.dist, 2.5); }
     return lat;
   },
 };

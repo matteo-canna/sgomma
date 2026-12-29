@@ -22,5 +22,8 @@ import interlagos from './interlagos.js';
 import lasvegas from './lasvegas.js';
 import lusail from './lusail.js';
 import yasmarina from './yasmarina.js';
+import mugello from './mugello.js';
+import phillipisland from './phillipisland.js';
+import portimao from './portimao.js';
 
-export const LUOGHI = { melbourne, shanghai, suzuka, miami, montreal, monaco, barcellona, spielberg, silverstone, spa, budapest, zandvoort, monza, madrid, baku, sepang, singapore, austin, messico, interlagos, lasvegas, lusail, yasmarina };
+export const LUOGHI = { melbourne, shanghai, suzuka, miami, montreal, monaco, barcellona, spielberg, silverstone, spa, budapest, zandvoort, monza, madrid, baku, sepang, singapore, austin, messico, interlagos, lasvegas, lusail, yasmarina, mugello, phillipisland, portimao }; // gli ultimi tre sono del pianeta Moto

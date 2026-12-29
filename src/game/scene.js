@@ -146,7 +146,7 @@ export function makeScene(canvas) {
       if (W.night) for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, o = new THREE.Mesh(new THREE.PlaneGeometry(i % 3 ? 16 : 34, i % 3 ? 26 : 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(['#fff1d6', '#ffb45e', '#8fc4ff'][i % 3]).multiplyScalar((i % 3 ? 5 : 15) * k), side: THREE.DoubleSide, fog: false })); o.position.set(Math.cos(a) * 300, i % 3 ? 34 : 95, Math.sin(a) * 300); o.lookAt(0, 0, 0); little.add(o); }
       airs.set(`${key}~${n}`, pm.fromScene(little, 0.01, 1, 1000).texture); pm.dispose(); little.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     }
-    for (const c of cams) { c.far = ['albero', 'gola'].includes(track.theme) ? 1900 : 1000; c.updateProjectionMatrix(); } // il Grande albero e le montagne della Gola si vedono da lontano
+    for (const c of cams) { c.far = track.theme === 'albero' || track.theme === 'gola' ? 1900 : 1000; c.updateProjectionMatrix(); } // il Grande albero si vede da lontano
     stage.environment = airs.get(key); stage.environmentIntensity = L.env; hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sun[0]); sun.intensity = L.sun[1];
     haze.set(L.fog[0]); stage.fog.color.copy(haze); stage.fog.near = L.fog[1]; stage.fog.far = L.fog[2]; weather.set(world, race?.sky, [airs.get(key), ...[1, 2, 3].map((n) => airs.get(`${key}~${n}`) ?? airs.get(key))]);
   }
@@ -212,15 +212,15 @@ export function makeScene(canvas) {
     let n = 0; wakeMat.uniforms.t.value = t % 100;
     race.karts.forEach((k, i) => {
       if (k.wake === null || k.tow < 0.05) return; const a = karts[k.wake].home, b = karts[i].home, yaw = Math.atan2(a.x - b.x, a.z - b.z), long = Math.hypot(a.x - b.x, a.z - b.z); if (long > 24) return;
-      for (const [side, up] of WISPS) { wakePose.position.set((a.x + b.x) / 2 - Math.cos(yaw) * side - Math.sin(yaw) * TAIL / 2, up + (a.y + b.y) / 2, (a.z + b.z) / 2 + Math.sin(yaw) * side - Math.cos(yaw) * TAIL / 2); wakePose.rotation.set(Math.atan2(a.y - b.y, long), yaw + Math.PI, 0, 'YXZ'); wakePose.scale.set(1, 1, long + TAIL); wakePose.updateMatrix(); wakes.setMatrixAt(n, wakePose.matrix); wakePower.setX(n++, k.tow); }
+      const due = !!race.moto; for (const [lato, su] of WISPS) { const side = due ? lato * 0.42 : lato, up = due ? su * 0.8 + 0.2 : su; wakePose.position.set((a.x + b.x) / 2 - Math.cos(yaw) * side - Math.sin(yaw) * TAIL / 2, up + (a.y + b.y) / 2, (a.z + b.z) / 2 + Math.sin(yaw) * side - Math.cos(yaw) * TAIL / 2); wakePose.rotation.set(Math.atan2(a.y - b.y, long), yaw + Math.PI, 0, 'YXZ'); wakePose.scale.set(due ? 0.42 : 1, 1, long + TAIL); wakePose.updateMatrix(); wakes.setMatrixAt(n, wakePose.matrix); wakePower.setX(n++, k.tow); }
     });
     wakes.count = n || 1; wakes.visible = n > 0; // mai zero: così la prova generale la disegna davvero
     if (n) wakes.instanceMatrix.needsUpdate = wakePower.needsUpdate = true;
   }
   let karts = [], movers = [], race = null, ball = null, boxY = [];
   // Sulle piste con i saliscendi la simulazione ragiona in altezza dalla strada: qui si aggiunge la quota. `o` ricorda dov'era, così la ricerca costa niente.
-  // `d`: a che punto del giro sta, dove la pista passa sopra sé stessa; senza, vale il tratto più vicino.
-  function foot(o, x, z, d) { const T = race.track; if (T.flat) return 0; if (o.gt !== T && T.stacked && Number.isFinite(d)) { o.gt = T; o.gi = T.locate(x, z, ((Math.round(d / T.step) % T.N) + T.N) % T.N); } else if (o.gt !== T || Math.abs(T.x[o.gi] - x) + Math.abs(T.z[o.gi] - z) > 60) { o.gt = T; o.gi = T.find(x, z); } else o.gi = T.locate(x, z, o.gi); return T.over(o.gi, x, z); }
+  /** `d`: metri di strada di ciò che si appoggia, per scegliere il piano giusto dove la pista passa sopra sé stessa. */
+  function foot(o, x, z, d) { const T = race.track; if (T.flat) return 0; if (o.gt !== T || Math.abs(T.x[o.gi] - x) + Math.abs(T.z[o.gi] - z) > 60) { o.gt = T; o.gi = T.find(x, z, d); } else o.gi = T.locate(x, z, o.gi); return T.over(o.gi, x, z); }
   /** Appoggia `m` sulla strada, inclinato come lei; `y` = quanto sta sopra, `r` = verso dove guarda. */
   function settle(m, x, y, z, r, d) { m.position.set(x, foot(m, x, z, d) + y, z); const [a, b] = race.track.flat ? [0, 0] : race.track.lean(m.gi, r, x, z); m.rotation.set(a, r, b, 'YXZ'); }
   const live = new Map(), booms = [];
@@ -240,7 +240,7 @@ export function makeScene(canvas) {
   /** Il kart trasparente del record: `who` = { char, look }, o null per toglierlo. */
   let phantom = null, phantomFor = 0;
   function setPhantom(who) { const mine = ++phantomFor; if (phantom) stage.remove(phantom); phantom = null; if (!who) return; dressReady([who]).then(() => { if (mine !== phantomFor) return; phantom = spirit(makeKart(who.char, who.look)); phantom.visible = false; stage.add(phantom); }); }
-  function movePhantom(p) { if (!phantom) return; phantom.visible = !!p && !karts.some((m) => (m.position.x - p.x) ** 2 + (m.position.z - p.z) ** 2 < 4); if (p) { settle(phantom, p.x, p.y, p.z, p.h); for (const w of phantom.wheels) w.spin.rotation.x += 0.4; phantom.roll?.(); } }
+  function movePhantom(p) { if (!phantom) return; phantom.visible = !!p && !karts.some((m) => (m.position.x - p.x) ** 2 + (m.position.z - p.z) ** 2 < 4); if (p) { settle(phantom, p.x, p.y, p.z, p.h); for (const w of phantom.wheels) w.spin.rotation.x += 0.4; if (phantom.ride) { const now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0.001, now - (phantom.quando ?? now))), gira = Math.atan2(Math.sin((phantom.verso ?? p.h) - p.h), Math.cos((phantom.verso ?? p.h) - p.h)) / dt; phantom.quando = now; phantom.verso = p.h; phantom.piega = (phantom.piega ?? 0) + (Math.max(-1, Math.min(1, gira * 1.2)) - (phantom.piega ?? 0)) * Math.min(1, dt * 7); phantom.ride({ v: 42, piega: phantom.piega, done: null }, dt, now); } phantom.roll?.(); } }
   // La linea di guida (una per pista, accesa solo nei riquadri di chi la vuole), la safety car e il podio.
   let guida = null, sicura = null, podio = null;
   function linea(slot) { const k = slot === null ? null : race.karts[slot], vuole = !!k?.aid?.line && race.pure && !k.auto; if (vuole && !guida) stage.add((guida = makeGuida(race.track)).mesh); guida?.segui(vuole ? k : null, !!world.W.night); }
@@ -251,7 +251,7 @@ export function makeScene(canvas) {
   /** Mette in scena il podio: `list` = i primi tre [{ char, look }]; null lo toglie. Le macchine della gara si nascondono: resta quella di chi ha vinto. */
   async function premia(list, nome = '') {
     if (podio) stage.remove(podio.group); podio = null; if (!list?.length) return null; const mine = podio = { group: new THREE.Group(), at: 0, tick: () => [] }; stage.add(mine.group);
-    await dressReady(list); if (podio !== mine) return null; const auto = makeKart(list[0].char, list[0].look); for (const o of [auto.head, auto.busto, auto.tail, ...(auto.scarf ?? [])]) if (o) o.visible = false; for (const o of [auto.bubble, auto.stars, auto.goo, ...auto.flames, ...auto.sparks]) o.visible = false; auto.roll?.();
+    await dressReady(list); if (podio !== mine) return null; const auto = makeKart(list[0].char, list[0].look); for (const o of [auto.head, auto.busto, auto.tail, ...(auto.scarf ?? [])]) if (o) o.visible = false; for (const o of [auto.bubble, auto.stars, auto.goo, ...auto.flames, ...auto.sparks]) o.visible = false; auto.parcheggia?.(); auto.roll?.();
     const g = makePodio(list, { nome, auto }), p = race.track.at(PODIO); g.position.set(p.x, p.y, p.z); g.rotation.y = p.h; mine.group.add(g); mine.at = performance.now(); mine.tick = g.tick; return mine;
   }
   /** Chi è già in pista cambia vestito appena i modelli sono pronti. */
@@ -305,7 +305,7 @@ export function makeScene(canvas) {
   function sync(now, dt, t, ahead = 0) {
     race.karts.forEach((k, i) => {
       const alpha = ahead && k.spin <= 0 && Math.abs(k.x - k.ox) + Math.abs(k.z - k.oz) < 3 ? now + ahead : now;
-      const m = karts[i], X = k.ox + (k.x - k.ox) * alpha, Z = k.oz + (k.z - k.oz) * alpha, up = m.up = Math.max(0, k.oy + (k.y - k.oy) * alpha), low = m.low = race.track.stacked ? race.track.over(m.gi = race.track.locate(X, Z, k.idx), X, Z) : foot(m, X, Z); m.position.set(X, low + up, Z);
+      const m = karts[i], X = k.ox + (k.x - k.ox) * alpha, Z = k.oz + (k.z - k.oz) * alpha, up = m.up = Math.max(0, k.oy + (k.y - k.oy) * alpha), low = m.low = foot(m, X, Z, k.dist); m.position.set(X, low + up, Z);
       m.scale.setScalar(m.scale.x + ((k.small > 0 ? 0.5 : 1) * race.fx.scala * (k.own?.scala ?? 1) - m.scale.x) * 0.18);
       { const h = on('ombra') ? Math.min(8, up) : 0; m.shadow.position.y = 0.07 - up / m.scale.x; m.shadow.scale.set(1 + 0.14 * h, 1, (m.shadow.z0 ??= m.shadow.scale.z) * (1 + 0.14 * h)); m.shadow.material.opacity = 0.55 * Math.exp(-0.22 * h); } // più si vola alti, più l'ombra è larga e chiara
       springy(m, k, up, dt); m.jack = (m.jack ?? 0) + ((k.box?.fase === 'fermo' ? 0.2 : 0) - (m.jack ?? 0)) * Math.min(1, dt * 12); m.position.y += m.jack; // ai box la macchina sale sui cavalletti
@@ -316,7 +316,7 @@ export function makeScene(canvas) {
       const head = lerpA(k.oh, k.h, alpha); m.head0 = head;
       m.slide = (m.slide ?? 0) + (k.drift * 0.34 - (m.slide ?? 0)) * 0.16;
       // Colpito: una capriola in avanti e un giro su sé stesso, attorno al centro del kart e non alle ruote.
-      const roll = k.spin > 0 ? 1 - k.spin / SPIN : 0, flip = roll * roll * (3 - 2 * roll) * Math.PI * 2, mid = 0.95 * m.scale.x; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, head - m.slide, X, Z), soft = m.lx === undefined ? 1 : 1 - Math.exp(-14 * dt); m.lx = (m.lx ?? 0) + (a - (m.lx ?? 0)) * soft; m.lz = (m.lz ?? 0) + (b - (m.lz ?? 0)) * soft; } m.rotation.set(flip + (m.lx ?? 0), head - m.slide + flip, m.lz ?? 0, 'YXZ'); m.home.copy(m.position); m.shadow.visible = !flip;
+      const roll = k.spin > 0 && !k.caduta ? 1 - k.spin / SPIN : 0, flip = roll * roll * (3 - 2 * roll) * Math.PI * 2, mid = 0.95 * m.scale.x; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, head - m.slide, X, Z), soft = m.lx === undefined ? 1 : 1 - Math.exp(-14 * dt); m.lx = (m.lx ?? 0) + (a - (m.lx ?? 0)) * soft; m.lz = (m.lz ?? 0) + (b - (m.lz ?? 0)) * soft; } m.rotation.set(flip + (m.lx ?? 0), head - m.slide + flip, m.lz ?? 0, 'YXZ'); m.home.copy(m.position); m.shadow.visible = !flip;
       if (flip) { const f = Math.sin(flip) * mid; m.position.x -= Math.sin(m.rotation.y) * f; m.position.z -= Math.cos(m.rotation.y) * f; m.position.y += mid * (1 - Math.cos(flip)) + Math.sin(roll * Math.PI) * 1.5; }
       m.body.rotation.z += (k.steer * 0.1 * Math.min(1, k.v / 20) - (k.nudge ?? 0) * 0.3 - m.body.rotation.z) * 0.2;
       m.body.position.y = Math.abs(k.v) > 1 ? Math.sin(t * 38 + i) * (k.off ? 0.09 : 0.018) : Math.sin(t * 24 + i) * 0.012;
@@ -330,6 +330,7 @@ export function makeScene(canvas) {
         const v = Math.min(1, Math.abs(k.v) / 30); m.shadow.visible = !flip && up < (on('ombra') ? 12 : 7); m.whirl?.(on('ruote') ? Math.abs(k.v) : 0);
         m.wheels.forEach((w, j) => { w.position.y = w.y0 + (k.y > 0.4 ? -0.1 : Math.sin(t * 31 + j * 2.1 + i) * (k.off ? 0.06 : 0.008) * v); });
         m.head.rotation.z = k.steer * 0.13; emote(m, k, i, dt, t); if (m.prop) m.prop.rotation.y = t * (3 + v * 40); m.head.position.y = 1.86 + Math.sin(t * 6 + i) * 0.012 + (k.done !== null && k.place === 1 ? Math.abs(Math.sin(t * 8)) * 0.07 : 0);
+        if (m.ride) { m.body.rotation.set(0, 0, 0); m.ride(k, dt, t, i); }
         m.roll(); if (m.tail) { m.tail.rotation.y = -0.75 + Math.sin(t * (3 + v * 6)) * 0.16 + k.steer * 0.35; m.tail.rotation.x = Math.sin(t * 4.3) * 0.08 - v * 0.12; } m.scarf.forEach((g, j) => { g.rotation.x = 0.95 + v * 0.5 + Math.sin(t * 15 + j * 1.7) * 0.16 * (0.3 + v); g.rotation.z = Math.sin(t * 9 + j) * 0.15; });
       }
     });
@@ -347,7 +348,7 @@ export function makeScene(canvas) {
       if (Math.hypot(b.vx, b.vz) > 30) effects.trail(p.x, p.y, p.z, b.from === null ? '#ffffff' : race.karts[b.from].team ? '#5aa2ff' : '#ffd84a', dt);
     }
     crown.visible = !!race.crown;
-    if (race.crown) { const c = race.crown, m = c.holder === null ? null : karts[c.holder]; crown.position.set(m ? m.position.x : c.x, m ? m.low : foot(crown, c.x, c.z), m ? m.position.z : c.z); crown.top.position.y = m ? m.up + 2.55 * m.scale.x : 1.1 + Math.sin(t * 3) * 0.2; crown.top.rotation.y = m ? m.rotation.y : t * 2; crown.top.scale.setScalar(m ? 0.62 * m.scale.x : 1.3); crown.beam.position.y = crown.top.position.y + (m ? 1.1 * m.scale.x : 1.9); }
+    if (race.crown) { const c = race.crown, m = c.holder === null ? null : karts[c.holder]; crown.position.set(m ? m.position.x : c.x, m ? m.low : foot(crown, c.x, c.z, c.d), m ? m.position.z : c.z); crown.top.position.y = m ? m.up + 2.55 * m.scale.x : 1.1 + Math.sin(t * 3) * 0.2; crown.top.rotation.y = m ? m.rotation.y : t * 2; crown.top.scale.setScalar(m ? 0.62 * m.scale.x : 1.3); crown.beam.position.y = crown.top.position.y + (m ? 1.1 * m.scale.x : 1.9); }
     race.karts.forEach((k, i) => {
       if (k.prey === null || k.pull <= 0) return; const id = `traino${i}`; seen.add(id); if (!live.has(id)) { const m = mesh(ropeGeo, ropeMat); stage.add(m); live.set(id, m); }
       const a = karts[i].position, b = karts[k.prey].position, m = live.get(id); m.position.set((a.x + b.x) / 2, 1 + (a.y + b.y) / 2, (a.z + b.z) / 2); m.lookAt(b.x, 1 + b.y, b.z); m.scale.set(1 + Math.sin(t * 40) * 0.5, 1 + Math.sin(t * 40) * 0.5, Math.max(0.1, a.distanceTo(b)));
@@ -363,12 +364,12 @@ export function makeScene(canvas) {
     for (const b of race.bombs) { seen.add(b.id); if (!live.has(b.id)) { const m = bombProto(); stage.add(m); live.set(b.id, m); } const m = live.get(b.id); m.position.set(b.x, foot(m, b.x, b.z, b.d) + b.y, b.z); m.rotation.y = b.id; m.fuse.scale.setScalar(0.7 + Math.random()); m.scale.setScalar(b.life < 1.3 ? 1.2 + Math.sin(t * 34) * 0.2 : 1); }
     // Il Pacco Finto è una scatola vera a testa in giù che gira al contrario: chi guarda bene se ne accorge.
     for (const o of race.fakes) { seen.add(o.id); if (!live.has(o.id)) { const m = new THREE.Mesh(crateGeo, crateMat); m.castShadow = true; m.pop = 0; stage.add(m); live.set(o.id, m); } const m = live.get(o.id); m.pop = Math.min(1, m.pop + dt * 5); m.position.set(o.x, foot(m, o.x, o.z, o.d) + 1.5 + Math.sin(t * 2.4 + o.id) * 0.18, o.z); m.rotation.set(Math.PI + 0.35, t * 1.6 + o.id, 0); m.scale.setScalar(m.pop * Math.min(1, o.life * 2)); }
-    race.movers.forEach((o, i) => { const m = movers[i]; settle(m, o.x, m.roll ? 0 : Math.abs(Math.sin(t * 7 + i)) * 0.25, o.z, o.h - (Math.PI / 2) * o.dir); if (m.roll) m.roll.rotation.x = (o.lat * o.dir) / (m.r ?? 1.4); });
+    race.movers.forEach((o, i) => { const m = movers[i]; settle(m, o.x, m.roll ? 0 : Math.abs(Math.sin(t * 7 + i)) * 0.25, o.z, o.h - (Math.PI / 2) * o.dir, o.d); if (m.roll) m.roll.rotation.x = (o.lat * o.dir) / (m.r ?? 1.4); });
     for (const [id, m] of live) if (!seen.has(id)) { stage.remove(m); live.delete(id); }
     for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.life -= dt; b.scale.setScalar(1 + (0.45 - b.life) * b.grow); b.material.opacity = Math.max(0, b.life / 0.45); if (b.life <= 0) { stage.remove(b); booms.splice(i, 1); } }
   }
-  const clash = (x, z, n, d) => { effects.clash(x, z, n, foot({}, x, z, d)); for (const m of karts) if ((m.position.x - x) ** 2 + (m.position.z - z) ** 2 < 12) { m.jolt = Math.min(1, (m.jolt ?? 0) + n / 24); if (m.spring && on('molla')) m.spring.x = Math.min(0.09, n / 160); } };
-  const splash = (x, z) => effects.splash(x, z, foot({}, x, z));
+  const clash = (x, z, n, d) => { const low = foot({}, x, z, d); effects.clash(x, z, n, low); for (const m of karts) if (Math.abs((m.low ?? 0) - low) < 5 && (m.position.x - x) ** 2 + (m.position.z - z) ** 2 < 12) { m.jolt = Math.min(1, (m.jolt ?? 0) + n / 24); if (m.spring && on('molla')) m.spring.x = Math.min(0.09, n / 160); } };
+  const splash = (x, z, d) => effects.splash(x, z, foot({}, x, z, d));
   const confetti = (x, y, z, n, d) => effects.confetti(x, y, z, n, foot({}, x, z, d));
   function boom(x, z, big, d) { const low = foot({}, x, z, d); effects.burst(x, z, big, low); shake = big ? 0.5 : 0.25; const b = mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffb21a', transparent: true }), x, low + 0.4, z); b.life = 0.45; b.grow = big ? 27 : 13; booms.push(b); stage.add(b); }
 
@@ -383,17 +384,17 @@ export function makeScene(canvas) {
     // Allo stadio la vista si gira un po' verso il pallone, senza togliere di vista dove si va.
     let want = aim; if (race.ball && race.ended === null) { const p = ball.ball.position, q = Math.atan2(p.x - m.home.x, p.z - m.home.z) - aim, off = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(off) < 1.9) want = aim + Math.max(-0.42, Math.min(0.42, off * 0.45)); }
     cam.yaw = lerpA(cam.yaw, want, 1 - Math.exp(-(race.ball ? 6 : 8) * dt));
-    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : 7.6) + k.v * 0.03 + (race.ball ? 2 : 0);
+    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : m.two ? 6.3 : 7.6) + k.v * 0.03 + (race.ball ? 2 : 0);
     // In salita si guarda verso la cima, in discesa verso il fondo; sulle curve inclinate anche l'orizzonte si piega un po'.
     let up = 0; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, cam.yaw, m.home.x, m.home.z), soft = cam.slope === undefined ? 1 : 1 - Math.exp(-5 * dt); cam.slope = (cam.slope ?? 0) + (-a - (cam.slope ?? 0)) * soft; cam.bank = (cam.bank ?? 0) + (b - (cam.bank ?? 0)) * soft; up = cam.slope; }
     const at = m.home, lift = m.low + m.up * 0.55;
-    cam.position.set(at.x - fx * back, (high ? 5.9 : 4.0) + lift - up * back * 0.7 + (race.ball ? 0.9 : 0), at.z - fz * back);
+    cam.position.set(at.x - fx * back, (high ? 5.9 : m.two ? 3.3 : 4.0) + lift - up * back * 0.7 + (race.ball ? 0.9 : 0), at.z - fz * back);
     // Si guarda un poco dentro la curva che arriva, così la corda si vede prima; la botta è una scossa morbida che si spegne da sola.
     let peek = 0; m.jolt = Math.max(0, (m.jolt ?? 0) - dt * 1.8);
     if (on('sguardo')) { const T = race.track, c = k.done === null ? T.curv[(k.idx + Math.round((16 + Math.abs(k.v) * 0.42) / T.step)) % T.N] : 0, to = Math.max(-1, Math.min(1, c * 70)) * 0.62 + k.steer * 0.2; cam.peek = (cam.peek ?? 0) + (to - (cam.peek ?? 0)) * (1 - Math.exp(-dt * 3)); peek = cam.peek; const j = m.jolt * m.jolt + (k.off && k.v > 10 ? 0.12 : 0) + shake * shake, t = performance.now() / 1000; cam.position.x += (Math.sin(t * 47) + Math.sin(t * 71 + 1)) * 0.055 * j; cam.position.y += (Math.sin(t * 53 + 2) + Math.sin(t * 83)) * 0.045 * j; cam.roll = Math.sin(t * 39 + 4) * 0.012 * j; }
     else { cam.peek = 0; cam.roll = 0; const j = shake * 0.35 + (k.off && k.v > 10 ? 0.03 : 0); cam.position.x += (Math.random() - 0.5) * j; cam.position.y += (Math.random() - 0.5) * j; }
     (cam.userData.pace ??= new THREE.Vector3()).set(Math.sin(k.dir ?? m.head0) * k.v, 0, Math.cos(k.dir ?? m.head0) * k.v);
-    cam.lookAt(at.x + fx * 5 - fz * peek, 1.5 + lift + up * 5, at.z + fz * 5 + fx * peek); if (cam.roll) cam.rotateZ(cam.roll); if (!race.track.flat) cam.rotateZ(-cam.bank * 0.45);
+    cam.lookAt(at.x + fx * 5 - fz * peek, 1.5 + lift + up * 5, at.z + fz * 5 + fx * peek); if (cam.roll) cam.rotateZ(cam.roll); if (m.two) cam.rotateZ(-(m.bike.roll ?? 0) * (k.caduta ? 0.05 : 0.13)); if (!race.track.flat) cam.rotateZ(-cam.bank * 0.45); // in piega si piega un poco anche l'orizzonte
     const fov = (cam.aspect < 1.2 ? 74 : 64) + (k.boost > 0 ? 11 : k.elec ? 12 : k.tow * 5); cam.fov += (fov - cam.fov) * (1 - Math.exp(-6 * dt)); cam.updateProjectionMatrix();
   }
   /** Dove cade sullo schermo il punto `ahead` metri davanti al kart `i`, in frazioni della vista. */
@@ -426,7 +427,7 @@ export function makeScene(canvas) {
     if (size.x !== w || size.y !== hh) renderer.setSize(w, hh, false);
     world.tick(t, cheerFor(dt)); effects.tick(dt, race, karts, world.W); shake = Math.max(0, shake - dt * 1.4); finish.size(Math.round(w * q), Math.round(hh * q)); finish.glow = detail > 0.7; renderer.setScissorTest(false);
     weather.tick(dt, avanti(race)); finish.mood(on('tinta') ? world.W.tinta : null); finish.now = t; finish.calm(); finish.flare(0, 0, 0); finish.focus(0, 1, 0);
-    { let n = 0; for (const [i, k] of race.karts.entries()) if (n < 8 && on('erba') && !race.track.arena && Math.abs(k.lat) > race.track.halves[k.idx] - 1.5) CARS.value[n++].set(karts[i].position.x, karts[i].position.z, Math.min(1, 0.35 + Math.abs(k.v) / 14)); for (; n < 8; n++) CARS.value[n].z = 0; }
+    { let n = 0; for (const [i, k] of race.karts.entries()) if (n < 8 && on('erba') && !race.track.arena && Math.abs(k.lat) > race.track.half - 1.5) CARS.value[n++].set(karts[i].position.x, karts[i].position.z, Math.min(1, 0.35 + Math.abs(k.v) / 14)); for (; n < 8; n++) CARS.value[n].z = 0; }
     RIM.value.copy(rim); if (untried) { untried = false; rehearse(); }
     stage.updateMatrixWorld(); turn++; // una volta sola, non per ogni riquadro
     views.forEach((v, i) => {
@@ -443,5 +444,5 @@ export function makeScene(canvas) {
     renderer.shadowMap.autoUpdate = true;
     RIM.value.set(0); finish.show(views.length, q / sharp); clock.stop(); // ritratti e garage restano con la loro luce
   }
-  return { premia, podio: (calma) => podio?.tick((performance.now() - podio.at) / 1000, calma) ?? [], setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, weather: weather.now, boom, gust, confetti, clash, splash, setPhantom, movePhantom, cam: (i) => cams[i], renderer, stage, sun };
+  return { premia, podio: (calma) => podio?.tick((performance.now() - podio.at) / 1000, calma) ?? [], setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, weather: weather.now, boom, gust, confetti, clash, splash, cade: (i) => { karts[i].jolt = 1.35; }, setPhantom, movePhantom, cam: (i) => cams[i], renderer, stage, sun };
 }

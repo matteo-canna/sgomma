@@ -109,6 +109,11 @@
   "size": 1000165,
   "sha256": "920a8c32999f20918c762562fb431d33579f8cce1c1bacc274c0f2d474342902"
  },
+ "moto": {
+  "file": "moto-47c4d077.pezzo",
+  "size": 1733956,
+  "sha256": "47c4d077c60ade01124483f9d312613ef8507256156212f7b91f14514d79cfa7"
+ },
  "mucca": {
   "file": "mucca-c568e3ee.pezzo",
   "size": 473961,
@@ -190,8 +195,8 @@
   "sha256": "26adb04e91499f580f3d27c52337a9d0235a1ac75a7494567574ab7f13e776e9"
  },
  "pianeta-foresta": {
-  "file": "pianeta-foresta-dc3a3762.pezzo",
-  "size": 648129,
-  "sha256": "dc3a376224120939795536c2c2960cf186055eaa7b6affa4b2aac4682d600e71"
+  "file": "pianeta-foresta-439e0a1c.pezzo",
+  "size": 631042,
+  "sha256": "439e0a1cd8c5b3abe7190ad235b2c8a1b376d30b1411822595ed68db79361321"
  }
 }

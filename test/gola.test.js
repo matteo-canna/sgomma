@@ -28,12 +28,12 @@ test('gola: sei incroci, sempre con spazio per passare sotto, su almeno quattro 
 test('gola: larga quasi ovunque, più stretta in qualche punto, mai all\'improvviso', () => {
   const h = [...track.halves]; assert.ok(Math.min(...h) >= 11 && Math.min(...h) < 12); assert.ok(h.filter((v) => v >= 16.9).length > track.N * 0.45); let runs = 0; h.forEach((v, i) => { if (v < 15 && h.at(i - 1) >= 15) runs++; }); assert.equal(runs, 6);
   h.forEach((v, i) => { assert.ok(Math.abs(v - h.at(i - 1)) < 0.4, `campione ${i}`); assert.ok(track.walls[i] > v); }); assert.ok(Math.max(...track.rise.map(Math.abs)) < 0.13); assert.ok(1 / Math.max(...track.curv.map(Math.abs)) > 40);
-  for (let i = 0; i < track.N; i += 40) assert.equal(track.halfAt(i * track.step), h[i]);
+  for (let i = 0; i < track.N; i += 40) assert.equal(track.roomAt(i * track.step).half, h[i]);
 });
 test('gola: chi sta sopra non prende le cose di chi sta sotto', () => {
   for (const [i, j] of crossings) for (const [here, there] of [[i, j], [j, i]]) for (const same of [false, true]) {
     const race = makeRace(track, crew(2), { rng: rng(1) }); while (race.time < 0.1) step(race, []); const k = race.karts[0], d = (same ? here : there) * track.step, p = track.at(here * track.step, 0);
-    Object.assign(k, { x: p.x, z: p.z, h: p.h, idx: here, dist: here * track.step, lat: 0, v: 0, y: 0, safe: 0, spin: 0 }); Object.assign(race.karts[1], { x: 1e4, z: 1e4 }); race.peels = [{ id: 999, x: p.x, z: p.z, d, owner: 1, arm: 0, life: 9 }]; step(race, []);
+    Object.assign(k, { x: p.x, z: p.z, h: p.h, idx: here, base: here, dist: here * track.step, lat: 0, v: 0, y: 0, safe: 0, spin: 0 }); Object.assign(race.karts[1], { x: 1e4, z: 1e4 }); race.peels = [{ id: 999, x: p.x, z: p.z, d, owner: 1, arm: 0, life: 9 }]; step(race, []);
     assert.equal(k.spin > 0, same, `incrocio ${i}/${j}, ${same ? 'stesso piano' : 'altro piano'}`);
   }
 });

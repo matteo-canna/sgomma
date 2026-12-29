@@ -2,15 +2,18 @@
 import book from '../contenuti/campionato.json' with { type: 'json' };
 import FORMULA from '../contenuti/formula.json' with { type: 'json' };
 import { measure } from './awards.js';
+import { PLANET_TRACKS, TRACKS } from './tracks.js';
 
 export const TITLES = book.titoli, SEASON_RULE = book.regola;
 /** Cambia quando le piste cambiano forma: i vecchi tempi non si possono più confrontare. Punti e titoli restano. */
 const PISTE = 2;
 /** Come sopra, ma solo per il pianeta Formula: cambia quando cambia il modo di guidare le monoposto. */
 const GUIDA = 1;
-export const emptySeason = (now = Date.now()) => ({ v: 1, piste: PISTE, guida: GUIDA, since: now, people: {}, records: {} });
+/** Le singole piste che hanno cambiato percorso (`forma`): solo i loro tempi si azzerano. */
+const FORME = Object.fromEntries([...TRACKS, ...PLANET_TRACKS].filter((t) => t.forma).map((t) => [t.id, t.forma]));
+export const emptySeason = (now = Date.now()) => ({ v: 1, piste: PISTE, guida: GUIDA, forme: { ...FORME }, since: now, people: {}, records: {} });
 /** Un salvataggio rovinato non blocca il gioco: si riparte da zero. */
-export function loadSeason(text, now) { try { const s = JSON.parse(text); if (!(s?.v === 1 && s.people && s.records)) return emptySeason(now); if (s.piste !== PISTE) { s.records = Object.fromEntries(Object.entries(s.records).filter(([id]) => id === 'foresta')); s.piste = PISTE; } if (s.guida !== GUIDA) { for (const t of FORMULA) delete s.records[t.id]; s.guida = GUIDA; } return s; } catch { return emptySeason(now); } }
+export function loadSeason(text, now) { try { const s = JSON.parse(text); if (!(s?.v === 1 && s.people && s.records)) return emptySeason(now); if (s.piste !== PISTE) { s.records = Object.fromEntries(Object.entries(s.records).filter(([id]) => id === 'foresta')); s.piste = PISTE; } if (s.guida !== GUIDA) { for (const t of FORMULA) delete s.records[t.id]; s.guida = GUIDA; } for (const [id, n] of Object.entries(FORME)) if (s.forme?.[id] !== n) for (const k of Object.keys(s.records)) if (k.split('~')[0] === id) delete s.records[k]; s.forme = { ...FORME }; return s; } catch { return emptySeason(now); } }
 const plain = (name) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 /** Ognuno si riconosce dal nome, così può cambiare telefono. Due con lo stesso nome nella stessa gara restano distinti. */
 function whose(season, row, rows) {
