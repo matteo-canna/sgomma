@@ -82,7 +82,7 @@
       <div class="dial"><span>Bravura</span><div id="level" role="group" aria-label="Quanto è bravo il computer"></div></div>
     </div>
     <div id="party" hidden></div>
-    <div class="vote" hidden><p></p><ul class="tracks"></ul></div>
+    <div class="piste" hidden><p></p><ul class="tracks"></ul></div>
     <div id="launch" hidden>
       <button id="start" class="go">Inizia la gara</button>
       <p id="boss"></p>
@@ -128,7 +128,9 @@
   </section>
 
   <div id="version"></div>
-  <div id="tools"><button id="lostPin" class="chip">PIN dimenticato</button><button id="radio" class="chip" hidden>Radio: voce</button><button id="audio" class="chip">Audio: pieno</button><button id="full" class="chip">Schermo intero</button><button id="quit" class="chip" hidden>Esci dalla gara</button></div>
+  <div id="tools"><button id="lostPin" class="chip">PIN dimenticato</button><button id="radio" class="chip" hidden>Radio: voce</button><button id="audio" class="chip">Audio: pieno</button><button id="full" class="chip">Schermo intero</button></div>
+  <button id="quit" aria-label="Esci dalla partita" hidden>Esci</button>
+  <section id="uscita" role="alertdialog" aria-modal="true" aria-labelledby="uscitaTitolo" aria-describedby="uscitaPerche" hidden><div><h2 id="uscitaTitolo"></h2><p id="uscitaPerche"></p><div><button id="resta" class="slab"></button><button id="esce" class="slab"></button></div></div></section>
   <div id="net" role="status" hidden></div>
   <div id="wipe" role="status" hidden><div></div><b></b><span></span></div>
 </body>

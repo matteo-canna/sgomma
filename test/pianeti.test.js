@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { test } from 'node:test';
-import { FAMILIES, PLANETS, about, allMaps, danger, familyOf, homeOf, isSoon, leading, mapsOf, toggleMap, traits } from '../src/game/pianeti.js';
+import { FAMILIES, PLANETS, about, allMaps, danger, familyOf, homeOf, isSoon, mapsOf, toggleMap, traits } from '../src/game/pianeti.js';
 import { MODE_IDS } from '../src/game/modes.js';
 import { CHARS } from '../src/game/characters.js';
 import { outline } from '../src/tracciati.js';
@@ -14,13 +14,12 @@ test('pianeti: Pianeta Terra con tutti i piloti e i kart, Formula con le sue mon
 test('piste classiche: lunghezza e difficoltà dicono il vero', () => { for (const t of TRACKS) { const m = about(t.id); assert.ok(Math.abs(makeTrack(t).length / 1000 - m.km) <= 0.051, t.id); assert.ok([1, 2, 3].includes(m.difficile), t.id); } assert.equal(about('albero').km, 3.8); });
 test('pianeti: ogni mappa esiste e la sua scheda dice il vero', () => {
   assert.equal(new Set(PLANETS.map((p) => p.id)).size, PLANETS.length);
-  for (const p of PLANETS) { for (const m of mapsOf(p)) { const t = makeTrack(trackById(m.id)), tags = traits(m); assert.ok(Math.abs(t.length / 1000 - m.km) <= 0.051, `${m.id} ${t.length}`); assert.ok(m.testo.length > 20 && m.testo.length < 90, m.id); assert.ok([1, 2, 3].includes(m.difficile)); assert.equal(tags.includes('Scorciatoia'), t.cuts.length > 0, m.id); assert.ok(!danger(m).includes('undefined')); assert.equal(danger(m).startsWith('Attenti'), t.movers.length > 0, m.id); assert.equal(tags.some((x) => x.includes('ramp')), t.ramps.length > 0, m.id); assert.ok(m.name); } }
+  for (const p of PLANETS) { for (const m of mapsOf(p)) { const t = makeTrack(trackById(m.id)), tags = traits(m); assert.ok(Math.abs(t.length / 1000 - m.km) <= 0.051, `${m.id} ${t.length}`); assert.ok(m.testo.length > 20 && m.testo.length < 90, m.id); assert.ok([1, 2, 3].includes(m.difficile)); assert.equal(tags.includes('Scorciatoia'), t.cuts.length > 0, m.id); assert.ok(!danger(m).includes('undefined')); assert.equal(danger(m).startsWith('Attenti'), t.movers.length + t.leaps.length > 0, m.id); assert.equal(tags.some((x) => x.includes('salti')), t.leaps.length > 0, m.id); assert.equal(tags.some((x) => x.includes('ramp')), t.ramps.length > 0, m.id); assert.ok(m.name); } }
 });
 test('pianeti: un GP corre tutte le mappe in ordine; si tolgono e si rimettono al loro posto', () => {
   let l = allMaps(all14); assert.deepEqual(l, TRACKS.map((t) => t.id)); l = toggleMap(all14, l, 'foresta'); assert.deepEqual(l.slice(0, 3), ['prato', 'deserto', 'ghiaccio']); assert.equal(l.length, 13); assert.deepEqual(toggleMap(all14, l, 'foresta'), allMaps(all14));
   l = []; for (const id of ['notte', 'prato', 'circo']) l = toggleMap(all14, l, id); assert.deepEqual(l, ['prato', 'notte', 'circo']);
 });
-test('pianeti: vince il più votato, a pari merito decide chi comanda', () => { const ids = ['a', 'b', 'c']; assert.equal(leading(['a', 'b', 'b', null], 'a', ids), 'b'); assert.equal(leading(['a', 'b'], 'b', ids), 'b'); assert.equal(leading(['a', 'b'], 'c', ids), 'a'); assert.equal(leading([null], null, ids), null); assert.equal(leading([], null, ['solo']), 'solo'); });
 test('modalità: ognuna sta in una famiglia sola', () => { assert.deepEqual(Object.values(FAMILIES).flat().sort(), [...MODE_IDS].sort()); assert.equal(familyOf('calcio'), 'battaglia'); });
 test('pianeti: ognuno ha il suo aspetto in 3D, con un posto per ogni sua pista', async () => {
   const text = await readFile(new URL('../src/pianeta3d.js', import.meta.url), 'utf8'), PLACES = new Function(`return ${text.match(/export const PLACES = (\{[^]*?\} \});/)[1]}`)();

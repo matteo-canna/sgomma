@@ -80,7 +80,7 @@
         <div id="rivals" hidden><h3>Computer</h3><div id="bots" class="step"><button type="button" data-d="-1" aria-label="Un computer in meno">−</button><output></output><button type="button" data-d="1" aria-label="Un computer in più">+</button></div></div>
         <div id="chaos" hidden><h3>Bravura</h3><div id="level" class="seg"></div><h3>Caos</h3><div id="caos" class="seg"></div></div>
         <div id="squads" hidden><h3>La tua squadra</h3><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
-        <div id="vote" hidden><h3>Vota la pista<small>14 piste</small></h3><div id="tracks"></div></div>
+        <div id="scelta" hidden><h3>Scegli la pista<small>o si va a caso</small></h3><div id="tracks"></div></div>
         <p id="quote" hidden></p>
         <p id="tip" hidden></p>
         <div id="extra"><button class="slab" id="school" hidden>Allenamento</button><button class="slab" id="mix" hidden>Mescola le squadre</button><button class="slab" id="prizes" hidden>Premi della serata</button><button class="slab" id="racconto" hidden>Com'è andata la gara</button><button class="slab" id="giriOpen" hidden>Giri migliori</button><button class="slab" id="clip" hidden>Video dell'arrivo</button><button class="slab" id="card" hidden>Cartolina</button><button class="slab" id="skip" hidden>Salta il replay</button></div>
@@ -136,11 +136,16 @@
       <div id="bits" aria-hidden="true"></div>
       <div id="jolt" aria-hidden="true"></div>
       <button type="button" id="gear" class="icona" aria-label="Impostazioni del telecomando"></button>
+      <button type="button" id="quit" class="icona" aria-label="Esci dalla partita"></button>
     </div>
   </main>
   <div id="tune" role="dialog" aria-label="Impostazioni del telecomando" hidden>
     <button type="button" class="icona" data-k="prefs" id="tuned" aria-label="Chiudi le impostazioni"></button>
     <div class="vetro"><header><h2>Telecomando</h2><p>La gara va avanti!</p></header><div id="tuneBody"></div></div>
+  </div>
+
+  <div id="uscita" role="alertdialog" aria-modal="true" aria-labelledby="uscitaTitolo" aria-describedby="uscitaPerche" hidden>
+    <div class="vetro"><h2 id="uscitaTitolo"></h2><p id="uscitaPerche"></p><div><button type="button" class="slab" id="resta"></button><button type="button" class="slab" id="esce"></button></div></div>
   </div>
 
   <main id="stop" class="screen" hidden>

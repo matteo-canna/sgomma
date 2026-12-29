@@ -1,5 +1,5 @@
 // Replay dell'arrivo: tiene gli ultimi secondi di gara e li rimette in scena al rallentatore.
-const KART = ['x', 'z', 'y', 'ox', 'oz', 'oy', 'h', 'oh', 'v', 'steer', 'drift', 'charge', 'boost', 'spin', 'safe', 'off', 'vy', 'shield', 'small', 'dizzy', 'glued', 'tow', 'wake', 'pull', 'prey', 'own', 'elec', 'refill', 'piega', 'frena', 'sale', 'apre', 'verso', 'caduta', 'done', 'danno'];
+const KART = ['x', 'z', 'y', 'ox', 'oz', 'oy', 'h', 'oh', 'v', 'steer', 'drift', 'charge', 'boost', 'spin', 'safe', 'off', 'vy', 'shield', 'small', 'dizzy', 'glued', 'tow', 'wake', 'pull', 'prey', 'own', 'elec', 'refill', 'piega', 'frena', 'sale', 'apre', 'verso', 'caduta', 'done', 'danno', 'su', 'pend'];
 const LISTS = ['rockets', 'bombs', 'peels', 'glues', 'fakes'];
 export const TAKE = { before: 4.8, after: 1.2 }; // secondi prima e dopo il traguardo
 
@@ -49,7 +49,7 @@ export function makeReplay(race) {
         if (at >= frames.at(-1).t) { stop(); return false; }
         const a = frames[i], b = frames[i + 1], f = Math.max(0, Math.min(1, (at - a.t) / (b.t - a.t || 1))); put(a);
         // Fra due istanti registrati si passa morbidi: `o…` è da dove, il resto dove.
-        race.karts.forEach((k, j) => { const B = b.karts[j]; k.ox = a.karts[j][0]; k.oz = a.karts[j][1]; k.oy = a.karts[j][2]; k.oh = a.karts[j][6]; k.x = k.ox + (B[0] - k.ox) * f; k.z = k.oz + (B[1] - k.oz) * f; k.y = k.oy + (B[2] - k.oy) * f; k.h = k.oh + Math.atan2(Math.sin(B[6] - k.oh), Math.cos(B[6] - k.oh)) * f; k.ox = k.x; k.oz = k.z; k.oy = k.y; k.oh = k.h; });
+        race.karts.forEach((k, j) => { const B = b.karts[j]; k.ox = a.karts[j][0]; k.oz = a.karts[j][1]; k.oy = a.karts[j][2]; k.oh = a.karts[j][6]; k.x = k.ox + (B[0] - k.ox) * f; k.z = k.oz + (B[1] - k.oz) * f; k.y = k.oy + (B[2] - k.oy) * f; k.h = k.oh + Math.atan2(Math.sin(B[6] - k.oh), Math.cos(B[6] - k.oh)) * f; k.ox = k.x; k.oz = k.z; k.oy = k.y; k.oh = k.h; k.osu = k.su; });
         if (a.ball) { const A = a.ball, B = b.ball, far = Math.hypot(A.x - B.x, A.z - B.z) > 6; for (const q of ['x', 'y', 'z']) race.ball[q] = race.ball[`o${q}`] = far ? A[q] : A[q] + (B[q] - A[q]) * f; }
         race.time = at; return true;
       } };

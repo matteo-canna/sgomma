@@ -20,9 +20,8 @@ test('foresta: le curve si inclinano verso l\'interno e la quota non fa gradini'
   for (let i = 0; i < track.N; i++) if (Math.abs(track.curv[i]) > 0.012) assert.ok(track.tilt[i] * track.curv[i] < 0, `campione ${i}`); // curva a destra: il lato destro sta più in basso
   for (const lat of [-15, 0, 15]) { let was = null; for (let d = 0; d < track.length; d += 0.4) { const p = track.at(d, lat), i = track.locate(p.x, p.z, Math.round(d / track.step) % track.N), y = track.over(i, p.x, p.z); assert.ok(Math.abs(y - p.y) < 0.04, `${d} ${lat}: ${y} ${p.y}`); if (was !== null) assert.ok(Math.abs(y - was) < 0.12, `gradino a ${d}`); was = y; } }
 });
-test('foresta: chi guarda avanti in salita ha il muso in su, e allo specchio le quote restano quelle', () => {
+test('foresta: chi guarda avanti in salita ha il muso in su', () => {
   const i = track.rise.indexOf(Math.max(...track.rise)), h = Math.atan2(track.tx[i], track.tz[i]); assert.ok(track.lean(i, h)[0] < 0); assert.ok(track.lean(i, h + Math.PI)[0] > 0);
-  const m = makeTrack(variant(def, '~specchio')); for (let f = 0; f < 1; f += 0.01) { const a = track.at(f * track.length, 9), b = m.at(f * m.length, -9); assert.ok(Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.x + b.x) < 1e-6); } assert.equal(m.bridges[0].lake[0], -track.bridges[0].lake[0]);
 });
 test('foresta: il terreno resta sempre sotto la strada, sotto il ponte c\'è la gola e il fiume non la tocca', () => {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < track.N; i++) { x0 = Math.min(x0, track.x[i]); x1 = Math.max(x1, track.x[i]); z0 = Math.min(z0, track.z[i]); z1 = Math.max(z1, track.z[i]); }

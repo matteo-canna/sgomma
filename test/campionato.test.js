@@ -33,8 +33,8 @@ test('video: arriva intero anche se la rete perde un pezzo su tre, e ogni pezzo 
   assert.ok(JSON.stringify({ to: 'a'.repeat(64), d: { t: 'clip', id: 'ABCDEFGH', i: 99999, b: piece(bytes, 0) } }).length < MAX_BYTES);
   assert.equal(kindOf((k) => k === 'video/webm'), 'video/webm'); assert.match(kindOf(() => true), /mp4/);
 });
-test('campionato: se una pista sola cambia percorso si azzerano solo i suoi tempi, anche allo specchio', () => {
-  const old = { ...emptySeason(1), records: { albero: { t: 60 }, 'albero~specchio': { t: 61 }, prato: { t: 70 } } }; delete old.forme; const s = loadSeason(JSON.stringify(old)); assert.deepEqual(Object.keys(s.records), ['prato']);
+test('campionato: se una pista sola cambia percorso si azzerano solo i suoi tempi, varianti comprese', () => {
+  const old = { ...emptySeason(1), records: { albero: { t: 60 }, 'albero~notte': { t: 61 }, prato: { t: 70 } } }; delete old.forme; const s = loadSeason(JSON.stringify(old)); assert.deepEqual(Object.keys(s.records), ['prato']);
   s.records.albero = { t: 80 }; assert.ok(loadSeason(JSON.stringify(s)).records.albero);
 });
 test('campionato: con le piste cambiate i vecchi tempi si azzerano, punti e titoli no', () => {

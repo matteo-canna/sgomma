@@ -21,8 +21,8 @@ test('larghezza: segue i valori dati, passa morbida da uno all’altro, ed è la
   for (let i = 1; i < track.N; i++) assert.ok(Math.abs(track.walls[i] - track.walls[i - 1]) < 0.25, `scalino a ${i}`);
   const race = rivals(), k = race.karts[1]; put(k, 0.3 * track.length, 30); k.h += 0.8; k.dir = k.h; k.auto = false; for (let i = 0; i < 90; i++) { step(race, [undefined, { s: 0, g: true, b: false }]); assert.ok(Math.abs(k.lat) <= track.roomAt(k.dist).wall + 0.6, `${k.lat}`); }
 });
-test('larghezza: allo specchio è la stessa, e le piste di sempre restano a larghezza fissa', () => {
-  const m = makeTrack(variant(otto, '~specchio')); assert.deepEqual([...m.halves], [...track.halves]); assert.equal(m.landAt(0.4 * m.length), 'legno');
+test('larghezza: di notte è la stessa, e le piste di sempre restano a larghezza fissa', () => {
+  const m = makeTrack(variant(otto, '~notte')); assert.deepEqual([...m.halves], [...track.halves]); assert.equal(m.landAt(0.4 * m.length), 'legno');
   for (const d of TRACKS) { const t = makeTrack(d); assert.ok(t.halves.every((h) => h === t.half) && t.walls.every((w) => w === t.wall), d.id); assert.equal(t.landAt(100), null); }
 });
 test('terreni: ogni punto del giro ha il suo', () => { for (const [f, id] of [[0.1, 'terra'], [0.31, 'legno'], [0.59, 'legno'], [0.7, 'foglie'], [0.99, 'foglie'], [1.1, 'terra'], [-0.05, 'foglie']]) assert.equal(track.landAt(f * track.length), id, `${f}`); });

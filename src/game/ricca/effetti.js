@@ -88,7 +88,7 @@ export function makeEffects() {
     /** Pozzanghera presa in pieno: un ventaglio d'acqua ai due lati. */
     splash(x, z, low = 0) { base(low); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = 4 + Math.random() * 7; smoke.add(x + R(), low + 0.15, z + R(), Math.cos(a) * v, 3 + Math.random() * 4.5, Math.sin(a) * v, i % 3 ? { color: '#e4edf4', life: 0.5 + Math.random() * 0.3, from: 0.16, to: 0.08, alpha: 1.6, fall: 13, drag: 0.5 } : { color: '#cfdae2', life: 0.6 + Math.random() * 0.3, from: 0.6, to: 3.2, alpha: 0.22, fall: 3 }); } },
     tick(dt, race, karts, W) {
-      const n = dt * 60, T = race.track, high = T.flat ? null : (i) => (x, z) => T.over(karts[i].gi, x, z);
+      const n = dt * 60, T = race.track, high = T.flat ? null : (i) => (x, z) => T.top(karts[i].gi, x, z);
       race.karts.forEach((k, i) => {
         const m = karts[i], s = m.scale.x, h = m.rotation.y, fx = Math.sin(h), fz = Math.cos(h), rx = -fz, rz = fx, air = m.up > 0.4, level = high?.(i), v = Math.abs(k.v), land = LANDS[T.landAt?.(k.dist)], soil = land?.dust ?? ground[0], chip = () => (land ? land.bits[Math.floor(Math.random() * land.bits.length)] : ground[1]), at = (r, f) => [m.position.x + (rx * r + fx * f) * s, m.position.z + (rz * r + fz * f) * s], old = was[i] ?? {};
         for (const side of [1, -1]) {

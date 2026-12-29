@@ -1,4 +1,5 @@
 // Prima della partita: che cosa si gioca, quale pianeta, chi è pronto. Decide il Mac: qui si mostra e si chiede.
+import { film } from '../filmato.js';
 import { guida, titoloSerie } from '../paddock.js';
 import { PLANETS, danger, howMany, mapsOf, planetById, traits } from '../game/pianeti.js';
 import { SEATS, hue, teamOf, teamsOf } from '../colori.js';
@@ -17,11 +18,11 @@ export function makeMatch(act) {
   const box = document.createElement('main'); box.id = 'match'; box.className = 'screen'; box.hidden = true;
   box.innerHTML = `<div id="matchBody"></div><div class="foot"><p role="status"></p><button type="button" class="go"></button></div>`;
   document.body.append(box); const body = box.querySelector('#matchBody'), foot = box.querySelector('.foot'), go = foot.querySelector('.go'), note = foot.querySelector('p');
-  let drawn = '', st = null, near = null, picked = null, page = null; const all = (sel, job) => { for (const b of body.querySelectorAll(sel)) b.onclick = () => job(b.dataset.k); };
+  let drawn = '', st = null, near = null, page = null; const all = (sel, job) => { for (const b of body.querySelectorAll(sel)) b.onclick = () => job(b.dataset.k); };
   /** `near`: il pianeta che guarda da vicino chi non comanda, mentre gli altri scelgono ancora. */
   const close = () => near ?? (st.step === 'pronti' ? st.gp.p : null);
-  /** Toccare un pianeta lo vota. A chi comanda si accende, e si parte con la targa in basso; gli altri ci si avvicinano. */
-  function pick(id) { if (st.planets.mine !== id) act.send({ t: 'planet', k: id }); if (st.cap) picked = id; else near = id; repaint(); act.sky(); }
+  /** Toccare un pianeta lo apre: chi comanda ci porta tutti, gli altri per ora lo guardano da vicino. */
+  function pick(id) { if (st.cap) return act.send({ t: 'confirm', k: id }); near = id; repaint(); act.sky(); }
   /** Chi comanda vede prima le piste e poi, dove ci sono le scuderie, la sua macchina; gli altri il contrario. */
   const leaf = (p) => (near || !p.monoposto ? 'piste' : page ?? (st.cap ? 'piste' : 'auto'));
   function turnTo(k) { page = k; repaint(); act.sky(); }
@@ -35,7 +36,7 @@ export function makeMatch(act) {
   function cards(p) {
     const maps = mapsOf(p); body.innerHTML = `<div class="nome"><h2></h2><p></p></div><div class="vetrata"><div class="seg quali-piste" role="group" aria-label="Quante piste"><button type="button" data-k="tutte">Tutte</button><button type="button" data-k="mini"></button><button type="button" data-k="io">Scelgo io</button></div><ol class="album${maps.length === 1 ? ' sola' : ''}" tabindex="0" aria-label="Le piste">${maps.map((m) => `<li><button type="button" data-k="${m.id}" style="background-image:url(${img(m.id)})">${drawing(m.id)}<i></i><span><b></b><small></small></span></button></li>`).join('')}</ol><p class="testo"></p></div><div class="chi"></div>`;
     body.querySelector('h2').textContent = p.nome; if (maps.length === 1) body.querySelector('.testo').textContent = `${maps[0].testo} ${danger(maps[0])}.`;
-    maps.forEach((m, i) => { const b = body.querySelectorAll('.album button')[i]; b.querySelector('b').textContent = m.name; b.querySelector('small').textContent = traits(m).join(', ').toLowerCase(); b.onclick = () => act.send({ t: 'map', k: m.id }); });
+    maps.forEach((m, i) => { const b = body.querySelectorAll('.album button')[i]; film(b, m.id); b.querySelector('b').textContent = m.name; b.querySelector('small').textContent = traits(m).join(', ').toLowerCase(); b.onclick = () => act.send({ t: 'map', k: m.id }); });
     body.querySelector('[data-k=tutte]').onclick = () => act.send({ t: 'maps', k: true }); body.querySelector('[data-k=io]').onclick = () => act.send({ t: 'maps', k: false }); body.querySelector('[data-k=mini]').onclick = () => act.send({ t: 'mini' });
   }
   function world(p) {
@@ -70,10 +71,9 @@ export function makeMatch(act) {
       all('[data-k]', (k) => act.send({ t: 'kind', k }));
     },
     pianeti() {
-      const { v, mine } = st.planets, cap = st.cap, now = cap ? picked ?? mine ?? PLANETS.at(-1).id : mine; foot.hidden = false; go.hidden = !cap; note.textContent = cap ? '' : `Decide ${st.boss}, o chi è al Mac.`; if (near) return world(planetById(near));
-      body.innerHTML = `<div class="planets" style="--n:${PLANETS.length}">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${now === p.id}"><img alt="" hidden><span><b></b><small></small></span></button>`).join('')}</div><p class="say"></p>`; body.querySelector('.say').textContent = cap ? planetById(now).motto : mine ? `Hai votato ${planetById(mine).nome}.` : 'Tocca un pianeta per votarlo.';
-      go.disabled = false; go.textContent = cap ? planetById(now).vai : ''; go.onclick = () => act.send({ t: 'confirm', k: now });
-      PLANETS.forEach((p, i) => { const b = body.querySelectorAll('.planets button')[i]; b.querySelector('b').textContent = p.nome; b.querySelector('small').textContent = v[p.id] ? `${v[p.id]} ${v[p.id] === 1 ? 'voto' : 'voti'}` : howMany(p, 'pista', 'piste'); if (now === p.id) { const f = b.querySelector('img'); f.hidden = false; act.photo(f); } }); all('.planets button', pick);
+      foot.hidden = st.cap; go.hidden = true; note.textContent = st.cap ? '' : `Sceglie ${st.boss}, o chi è al Mac.`; if (near) return world(planetById(near));
+      body.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}"><span><b></b><small></small></span></button>`).join('')}</div><p class="say">Tocca un pianeta per vedere le sue piste.</p>`;
+      PLANETS.forEach((p, i) => { const b = body.querySelectorAll('.planets button')[i]; b.querySelector('b').textContent = p.nome; b.querySelector('small').textContent = howMany(p, 'pista', 'piste'); }); all('.planets button', pick);
     },
     pronti() {
       const on = st.crew.filter((c) => c[3]), ready = on.filter((c) => c[2]).length, me = st.crew.find((c) => c[0] === st.you.char)?.[2], count = st.gp.l.length, p = planetById(st.gp.p), at = leaf(p); if (at === 'auto') car(); else world(p);
@@ -84,12 +84,12 @@ export function makeMatch(act) {
   };
   let since = 0;
   function repaint() {
-    const key = JSON.stringify([near, picked, page, st.step, st.cap, st.boss, st.crew, st.planets, st.gp, st.you.char, st.tones, st.fine, st.saved]); if (key === drawn) return; const view = close() ? `${close()} ${leaf(planetById(close()))}` : st.step, moved = box.dataset.vista !== view; drawn = key; if (moved) box.dataset.da = box.dataset.vista ?? '';
+    const key = JSON.stringify([near, page, st.step, st.cap, st.boss, st.crew, st.gp, st.you.char, st.tones, st.fine, st.saved]); if (key === drawn) return; const view = close() ? `${close()} ${leaf(planetById(close()))}` : st.step, moved = box.dataset.vista !== view; drawn = key; if (moved) box.dataset.da = box.dataset.vista ?? '';
     const at = moved ? 0 : body.scrollTop; box.dataset.vista = view; box.dataset.step = close() ? 'pronti' : st.step; if (!close()) delete body.dataset.di; foot.hidden = true; go.classList.remove('on'); note.classList.remove('all'); STEPS[st.step](); body.scrollTop = at;
     if (moved) { since = Date.now(); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); } else if (Date.now() - since > 1600) box.classList.remove('in'); // quello che si ridisegna dopo non rientra da capo
   }
   return {
-    box, shut() { near = page = picked = null; drawn = ''; },
+    box, shut() { near = page = null; drawn = ''; },
     /** Indietro dentro alla stessa pagina: dalla macchina alle piste. Dice se c'era dove tornare. */
     back() { if (st?.step !== 'pronti' || !st.cap || page !== 'auto') return false; turnTo('piste'); return true; },
     /** Tornando dall'ultima pagina si riparte da quella prima. */
@@ -97,7 +97,7 @@ export function makeMatch(act) {
     /** Si guarda un pianeta da vicino senza averlo scelto? E il modo di tornare a vederli tutti. */
     near: () => !!near, away() { near = null; repaint(); act.sky(); },
     /** Che cosa si guarda, per lo spazio dietro: il passo e il pianeta da vicino. */
-    view: () => ({ at: st && close() ? (leaf(planetById(close())) === 'auto' ? 'auto' : 'pronti') : st?.step ?? 'attesa', planet: st && close(), chosen: st?.cap ? picked : null }),
-    paint(state) { if (state.step !== 'pianeti') near = picked = null; if (state.step !== 'pronti') page = null; st = state; repaint(); },
+    view: () => ({ at: st && close() ? (leaf(planetById(close())) === 'auto' ? 'auto' : 'pronti') : st?.step ?? 'attesa', planet: st && close() }),
+    paint(state) { if (state.step !== 'pianeti') near = null; if (state.step !== 'pronti') page = null; st = state; repaint(); },
   };
 }

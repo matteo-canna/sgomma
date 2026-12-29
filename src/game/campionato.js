@@ -20,7 +20,7 @@ function whose(season, row, rows) {
   const key = plain(row.name), p = season.people[key];
   return p && p.pid !== row.pid && rows.some((r) => r !== row && r.pid === p.pid && plain(r.name) === key) ? `${key}~${row.pid.slice(0, 4)}` : key;
 }
-/** I giri migliori sul pianeta Formula: per pista (anche allo specchio) e per persona, { name, lap, sec: [3] }. Restano sul Mac con il Campionato. */
+/** I giri migliori sul pianeta Formula: per pista e per persona, { name, lap, sec: [3] }. Restano sul Mac con il Campionato. */
 export const bestTimes = (season, track, name) => season.giri?.[track]?.[plain(name)] ?? null;
 /** Tiene i tempi nuovi solo dove sono più bassi. Vero se è cambiato qualcosa. */
 export function keepTimes(season, track, name, { lap, sec }) {

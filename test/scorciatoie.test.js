@@ -9,7 +9,7 @@ const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return
 const WITH = TRACKS.filter((t) => t.cuts), make = (t, humans = 0, seed = 5, o = {}) => makeRace(t, CHARS.slice(0, 4).map((c, i) => ({ char: c.id, name: c.name, human: i < humans })), { rng: rng(seed), ...o });
 const put = (race, k, d, lat = 0) => { const p = race.track.at(d, lat); Object.assign(k, { x: p.x, z: p.z, h: p.h, dir: p.h, dist: d, lat, base: Math.round(d / race.track.step), idx: Math.round(d / race.track.step) % race.track.N }); };
 test('scorciatoie su sei piste', () => assert.deepEqual(WITH.map((t) => t.id).sort(), ['circo', 'deserto', 'giungla', 'prato', 'spiaggia', 'vulcano']));
-for (const def of WITH) for (const twist of ['', '~specchio']) test(`scorciatoia di ${def.id}${twist}: più corta di almeno 12 metri, larga il giusto, lontana dal resto della pista`, () => {
+for (const def of WITH) for (const twist of ['', '~notte']) test(`scorciatoia di ${def.id}${twist}: più corta di almeno 12 metri, larga il giusto, lontana dal resto della pista`, () => {
   const t = makeTrack(variant(def, twist)); for (const c of t.cuts) {
     assert.ok(c.d1 - c.d0 - c.len >= 12, `${c.d1 - c.d0 - c.len}`); assert.ok(CUT.half * 2 >= 6 && CUT.half * 2 <= 8);
     for (let s = 0; s <= c.len; s += 3) { const x = c.x + c.fx * s, z = c.z + c.fz * s; for (let i = 0; i < t.N; i += 2) { const d = i * t.step; if (d > c.d0 - 60 && d < c.d1 + 60) continue; assert.ok(Math.hypot(t.x[i] - x, t.z[i] - z) > 22, `troppo vicina a ${d | 0} m`); } }

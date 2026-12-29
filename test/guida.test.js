@@ -20,8 +20,8 @@ const put = (r, k, d, v = 50) => { const t = r.track, p = t.at(d, 0); Object.ass
 /** L'inizio del rettilineo più lungo, dove la strada è già dritta davvero. */
 const dry = (t) => { const { run, bend } = study(t); let i = run.indexOf(Math.max(...run)); while (bend[i % t.N] > 0) i++; return (i % t.N) * t.step; };
 
-for (const d of FORMULA) test(`${d.id}: niente bonus, salti, scorciatoie né ostacoli, nemmeno allo specchio`, () => {
-  for (const t of [makeTrack(d), makeTrack(variant(d, '~specchio'))]) { assert.ok(t.pure); assert.equal(t.pads.length + t.ramps.length + t.movers.length + t.cuts.length, 0); }
+for (const d of FORMULA) test(`${d.id}: niente bonus, salti, scorciatoie né ostacoli, nemmeno di notte`, () => {
+  for (const t of [makeTrack(d), makeTrack(variant(d, '~notte'))]) { assert.ok(t.pure); assert.equal(t.pads.length + t.ramps.length + t.movers.length + t.cuts.length, 0); }
   const t = makeTrack(d), r = makeRace(t, crew(6), { rng: rng(5), laps: 1 }), seen = {}; assert.equal(r.boxes.length, 0);
   while (!r.over && r.time < 120) { step(r, []); for (const e of r.events.splice(0)) seen[e.type] = (seen[e.type] ?? 0) + 1; for (const k of r.karts) assert.ok(k.y === 0 && k.boost === 0 && !k.item); }
   for (const w of ['pickup', 'use', 'boost', 'land', 'cut', 'boxpop']) assert.ok(!seen[w], w); assert.equal(seen.sector, 18); assert.equal(seen.laptime, 6); assert.ok(seen.elec > 5);

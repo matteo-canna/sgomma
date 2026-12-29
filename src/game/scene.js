@@ -220,8 +220,8 @@ export function makeScene(canvas) {
   }
   let karts = [], movers = [], race = null, ball = null, boxY = [];
   // Sulle piste con i saliscendi la simulazione ragiona in altezza dalla strada: qui si aggiunge la quota. `o` ricorda dov'era, così la ricerca costa niente.
-  /** `d`: metri di strada di ciò che si appoggia, per scegliere il piano giusto dove la pista passa sopra sé stessa. */
-  function foot(o, x, z, d) { const T = race.track; if (T.flat) return 0; if (o.gt !== T || Math.abs(T.x[o.gi] - x) + Math.abs(T.z[o.gi] - z) > 60) { o.gt = T; o.gi = T.find(x, z, d); } else o.gi = T.locate(x, z, o.gi); return T.over(o.gi, x, z); }
+  /** `d`: metri di strada di ciò che si appoggia, per scegliere il piano giusto dove la pista passa sopra sé stessa. `bare`: senza i salti, che per i kart li sa già la gara. */
+  function foot(o, x, z, d, bare = false) { const T = race.track; if (T.flat) return 0; if (o.gt !== T || Math.abs(T.x[o.gi] - x) + Math.abs(T.z[o.gi] - z) > 60) { o.gt = T; o.gi = T.find(x, z, d); } else o.gi = T.locate(x, z, o.gi); return bare ? T.over(o.gi, x, z) : T.top(o.gi, x, z); }
   /** Appoggia `m` sulla strada, inclinato come lei; `y` = quanto sta sopra, `r` = verso dove guarda. */
   function settle(m, x, y, z, r, d) { m.position.set(x, foot(m, x, z, d) + y, z); const [a, b] = race.track.flat ? [0, 0] : race.track.lean(m.gi, r, x, z); m.rotation.set(a, r, b, 'YXZ'); }
   const live = new Map(), booms = [];
@@ -262,7 +262,7 @@ export function makeScene(canvas) {
     for (const o of [...movers, ...live.values()]) stage.remove(o);
     live.clear(); setTrack(r.track); premia(null); if (guida) { stage.remove(guida.mesh); guida.drop(); guida = null; } if (sicura) sicura.visible = false;
     fetchKarts(); buildKarts();
-    if (crates) { stage.remove(crates); crates.dispose(); } stage.add(crates = makeCrates(r.boxes.length)); boxY = r.boxes.map((b) => foot({}, b.x, b.z, b.d));
+    if (crates) { stage.remove(crates); crates.dispose(); } stage.add(crates = makeCrates(r.boxes.length)); boxY = r.boxes.map((b) => (b.y ? foot({}, b.x, b.z, b.d, true) + b.y - 1.5 : foot({}, b.x, b.z, b.d)));
     movers = r.movers.map(() => { const m = makeMover(r.track.mover); stage.add(m); return m; });
     if (r.ball) stage.add(ball ??= makeBall()); else if (ball) stage.remove(ball);
     cams.forEach((c) => { c.fresh = true; c.slope = c.bank = undefined; }); fast.length = 0;
@@ -310,11 +310,11 @@ export function makeScene(canvas) {
     servizio?.(race);
     race.karts.forEach((k, i) => {
       const alpha = ahead && k.spin <= 0 && Math.abs(k.x - k.ox) + Math.abs(k.z - k.oz) < 3 ? now + ahead : now;
-      const m = karts[i], X = k.ox + (k.x - k.ox) * alpha, Z = k.oz + (k.z - k.oz) * alpha, up = m.up = Math.max(0, k.oy + (k.y - k.oy) * alpha), low = m.low = foot(m, X, Z, k.dist); m.position.set(X, low + up, Z);
+      const m = karts[i], X = k.ox + (k.x - k.ox) * alpha, Z = k.oz + (k.z - k.oz) * alpha, up = m.up = Math.max(0, k.oy + (k.y - k.oy) * alpha), road = foot(m, X, Z, k.dist, true), swell = (k.osu ?? 0) + ((k.su ?? 0) - (k.osu ?? 0)) * alpha, low = m.low = road + swell; m.high = road + (swell + up) * 0.55; m.position.set(X, low + up, Z);
       m.scale.setScalar(m.scale.x + ((k.small > 0 ? 0.5 : 1) * race.fx.scala * (k.own?.scala ?? 1) - m.scale.x) * 0.18);
       { const h = on('ombra') ? Math.min(8, up) : 0; m.shadow.position.y = 0.07 - up / m.scale.x; m.shadow.scale.set(1 + 0.14 * h, 1, (m.shadow.z0 ??= m.shadow.scale.z) * (1 + 0.14 * h)); m.shadow.material.opacity = 0.55 * Math.exp(-0.22 * h); } // più si vola alti, più l'ombra è larga e chiara
       springy(m, k, up, dt); m.jack = (m.jack ?? 0) + ((k.box?.fase === 'fermo' ? 0.2 : 0) - (m.jack ?? 0)) * Math.min(1, dt * 12); m.position.y += m.jack; // ai box la macchina sale sui cavalletti
-      m.body.rotation.x += ((k.y > 0 ? -k.vy * 0.03 : m.lean ?? 0) - m.body.rotation.x) * 0.25;
+      m.body.rotation.x += ((k.y > 0 ? -k.vy * 0.03 : (m.lean ?? 0) - Math.atan(k.pend || 0)) - m.body.rotation.x) * 0.25;
       m.bubble.visible = k.shield > 1.5 || (k.shield > 0 && Math.sin(t * 25) > 0); m.bubble.scale.setScalar(1 + Math.sin(t * 5) * 0.03);
       m.stars.visible = k.dizzy > 0; m.stars.rotation.y = t * 5;
       m.goo.visible = k.glued > 0 && k.y < 0.5; m.goo.scale.setScalar(0.6 + k.glued * 0.3);
@@ -339,7 +339,9 @@ export function makeScene(canvas) {
         m.roll(); if (m.tail) { m.tail.rotation.y = -0.75 + Math.sin(t * (3 + v * 6)) * 0.16 + k.steer * 0.35; m.tail.rotation.x = Math.sin(t * 4.3) * 0.08 - v * 0.12; } m.scarf.forEach((g, j) => { g.rotation.x = 0.95 + v * 0.5 + Math.sin(t * 15 + j * 1.7) * 0.16 * (0.3 + v); g.rotation.z = Math.sin(t * 9 + j) * 0.15; });
       }
     });
-    race.boxes.forEach((b, i) => { cratePose.position.set(b.x, boxY[i] + 1.5 + Math.sin(t * 2.4 + i) * 0.18, b.z); cratePose.rotation.set(0.35, t * 1.6 + i, 0); cratePose.scale.setScalar(b.off <= 0 ? 1 : 0); cratePose.updateMatrix(); crates.setMatrixAt(i, cratePose.matrix); }); crates.instanceMatrix.needsUpdate = true;
+    // I cubi lontani da chi gioca non si disegnano: su qualche pista sono centinaia.
+    const who = race.boxes.length > 60 ? race.karts.filter((k) => k.human) : [], eyes = who.length ? who : race.karts; let many = 0;
+    race.boxes.forEach((b, i) => { if (race.boxes.length > 60 && !eyes.some((k) => (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < 62500)) return; cratePose.position.set(b.x, boxY[i] + 1.5 + Math.sin(t * 2.4 + i) * 0.18, b.z); cratePose.rotation.set(0.35, t * 1.6 + i, 0); cratePose.scale.setScalar(b.off <= 0 ? 1 : 0); cratePose.updateMatrix(); crates.setMatrixAt(many++, cratePose.matrix); }); crates.count = Math.max(1, many); if (!many) { cratePose.scale.setScalar(0); cratePose.updateMatrix(); crates.setMatrixAt(0, cratePose.matrix); } crates.instanceMatrix.needsUpdate = true;
     if (race.pure) drawSicura(now, dt, t); if (podio) for (const m of karts) m.visible = false;
     drawWakes(t); crew.tick(race, dt, t, (k) => hue(k.char, k.look?.color).color);
     const seen = new Set();
@@ -392,7 +394,7 @@ export function makeScene(canvas) {
     const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), back = (high ? 8.8 : m.two ? 6.3 : 7.6) + k.v * 0.03 + (race.ball ? 2 : 0);
     // In salita si guarda verso la cima, in discesa verso il fondo; sulle curve inclinate anche l'orizzonte si piega un po'.
     let up = 0; if (!race.track.flat) { const [a, b] = race.track.lean(m.gi, cam.yaw, m.home.x, m.home.z), soft = cam.slope === undefined ? 1 : 1 - Math.exp(-5 * dt); cam.slope = (cam.slope ?? 0) + (-a - (cam.slope ?? 0)) * soft; cam.bank = (cam.bank ?? 0) + (b - (cam.bank ?? 0)) * soft; up = cam.slope; }
-    const at = m.home, lift = m.low + m.up * 0.55;
+    const at = m.home, lift = m.high; // sui salti la camera sale solo per metà: si vede il kart che vola
     cam.position.set(at.x - fx * back, (high ? 5.9 : m.two ? 3.3 : 4.0) + lift - up * back * 0.7 + (race.ball ? 0.9 : 0), at.z - fz * back);
     // Si guarda un poco dentro la curva che arriva, così la corda si vede prima; la botta è una scossa morbida che si spegne da sola.
     let peek = 0; m.jolt = Math.max(0, (m.jolt ?? 0) - dt * 1.8);

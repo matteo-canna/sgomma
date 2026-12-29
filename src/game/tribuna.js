@@ -1,4 +1,6 @@
 // La Tribuna: chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
+/** Per ora non si vota in nessuna schermata, e la Tribuna vive di voti: per riaccenderla basta `true`. */
+export const OPEN = false;
 export const STAND = { first: 8, every: 20, vote: 6, shown: 3 };
 
 /** Chi colpirà l'evento, fra i kart ancora in gara. I regali non vanno al primo, i dispetti non vanno all'ultimo. */

@@ -34,27 +34,14 @@ function relief(pics, kinds) {
   const rel = new THREE.DataArrayTexture(out, m, m, pics.length); return Object.assign(rel, { wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
 }
 
-/** Riquadro dell'insegna: allo specchio le lettere si spostano ma non si rovesciano. */
-const SIGN = { x: [-12.5, 12.3], y: [15.9, 20.3], z: [8.1, 9.25], to: 0.19 };
-/** Lo stesso pezzo con destra e sinistra scambiate, su una copia: i dati di partenza servono anche alla pista normale. */
-function flipped(bin, d) {
-  const p = new Int16Array(bin.slice(d.p, d.p + d.v * 8)), n = new Int8Array(bin.slice(d.n, d.n + d.v * 4)), I = d.w ? Uint32Array : Uint16Array, i = new I(bin.slice(d.i, d.i + d.m * I.BYTES_PER_ELEMENT)), u = d.u === undefined ? null : new Float32Array(bin.slice(d.u, d.u + d.v * 8)), k = d.r / 32767, still = new Uint8Array(d.v);
-  const inside = (v, j, [a, b]) => { const w = p[v * 4 + j] * k + d.c[j]; return w > a && w < b; };
-  if (d.cl) for (let v = 0; v < d.v; v++) if (inside(v, 0, SIGN.x) && inside(v, 1, SIGN.y) && inside(v, 2, SIGN.z)) still[v] = 1;
-  for (let v = 0; v < d.v; v++) if (still[v]) p[v * 4] = Math.round((p[v * 4] * k + 2 * d.c[0] + SIGN.to) / k); else { p[v * 4] = -p[v * 4]; n[v * 4] = -n[v * 4]; }
-  for (let t = 0; t < d.m; t += 3) if (!(still[i[t]] && still[i[t + 1]] && still[i[t + 2]])) { const a = i[t + 1]; i[t + 1] = i[t + 2]; i[t + 2] = a; }
-  if (d.f === 'foto1.webp') { const done = new Uint8Array(d.v), u0 = u.slice(); for (let t = 0; t < d.m; t += 3) { const c = [i[t], i[t + 1], i[t + 2]], q = Math.floor(Math.min(...c.map((v) => u0[v * 2])) * 4 + 1e-3); for (const v of c) if (!done[v]) { done[v] = 1; u[v * 2] = (2 * q + 1) / 4 - u[v * 2]; } } } // cartelloni: scritte leggibili
-  return { p, n, i, u };
-}
-function shape(bin, d, turn = false) {
-  if (turn) { const f = flipped(bin, d), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(f.p, 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(f.n, 4, true)); g.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(bin, d.k, d.v * 4), 4, true)); if (f.u) g.setAttribute('uv', new THREE.BufferAttribute(f.u, 2)); g.setIndex(new THREE.BufferAttribute(f.i, 1)); return g; }
+function shape(bin, d) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(bin, d.p, d.v * 4), 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(bin, d.n, d.v * 4), 4, true)); g.setAttribute('aT', new THREE.BufferAttribute(new Uint8Array(bin, d.k, d.v * 4), 4, true));
   if (d.u !== undefined) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bin, d.u, d.v * 2), 2));
   g.setIndex(new THREE.BufferAttribute(d.w ? new Uint32Array(bin, d.i, d.m) : new Uint16Array(bin, d.i, d.m), 1)); return g;
 }
 /** Per gli oggetti ripetuti le misure vere stanno nei vertici: il motore pensa lui a posto e grandezza. */
-function real(bin, d, turn = false) {
-  const g = shape(bin, d, turn), c = turn ? [-d.c[0], d.c[1], d.c[2]] : d.c, p = g.attributes.position.array, q = new Float32Array(d.v * 3); for (let i = 0; i < d.v; i++) for (let j = 0; j < 3; j++) q[i * 3 + j] = (p[i * 4 + j] / 32767) * d.r + c[j];
+function real(bin, d) {
+  const g = shape(bin, d), { c } = d, p = g.attributes.position.array, q = new Float32Array(d.v * 3); for (let i = 0; i < d.v; i++) for (let j = 0; j < 3; j++) q[i * 3 + j] = (p[i * 4 + j] / 32767) * d.r + c[j];
   g.setAttribute('position', new THREE.BufferAttribute(q, 3)); if (d.cut) g.cut = d.cut; return g;
 }
 
@@ -160,36 +147,36 @@ function puddles(track, WET, tall = 1e9) {
 }
 
 export function* alberoSteps(track) {
-  const id = track.theme, is = WORLDS[id], turn = track.id.endsWith('~specchio'), side = turn ? -1 : 1, set = (m, d) => { m.position.set(d.c[0] * side, d.c[1], d.c[2]); m.scale.setScalar(d.r); };
+  const id = track.theme, is = WORLDS[id], set = (m, d) => { m.position.set(d.c[0], d.c[1], d.c[2]); m.scale.setScalar(d.r); };
   const W = recipeOf(track), group = new THREE.Group(), T0 = W.luce, SUN = new THREE.Vector3(...W.sun).normalize(), lamp = { lRim: { value: new THREE.Color(T0.rim[0]).multiplyScalar(T0.rim[1]) }, lSun: { value: SUN }, lGlow: { value: new THREE.Color(T0.glow) }, lMist: { value: T0.mist }, lNight: { value: W.night ? 1 : 0 }, lFine: { value: 1 } };
   const crowd = makeCrowd(group), near = [], at = new THREE.Vector3(); crowd.slant = { x: -SUN.x / SUN.y, z: -SUN.z / SUN.y }; let gone = false, pools = null, indoors = null;
   /** Al chiuso il bosco si intravede appena da un'apertura: bastano gli alberi leggeri. */
-  const sheltered = (p) => { if (!indoors?.cavo) return false; const { cavo: [x, z, r, h], chiuso } = indoors; if (Math.hypot(p.x * side - x, p.z - z) < r) return p.y < h; const q = track.find(p.x, p.z); return chiuso.some(([a, b]) => q.d > a && q.d < b) && Math.abs(p.y - track.at(q.d, q.lat).y) < 16; };
+  const sheltered = (p) => { if (!indoors?.cavo) return false; const { cavo: [x, z, r, h], chiuso } = indoors; if (Math.hypot(p.x - x, p.z - z) < r) return p.y < h; const q = track.find(p.x, p.z); return chiuso.some(([a, b]) => q.d > a && q.d < b) && Math.abs(p.y - track.at(q.d, q.lat).y) < 16; };
   yield;
   /** Si vede solo entro `reach` metri. Un riquadro che ha anche la sagoma leggera se la scambia alla stessa distanza: `c`, `r` uguali per tutti e due. */
-  const swap = (m, reach, c, r, out) => near.push({ m, b: new THREE.Sphere(new THREE.Vector3(c[0] * side, c[1], c[2]), r), reach, out });
+  const swap = (m, reach, c, r, out) => near.push({ m, b: new THREE.Sphere(new THREE.Vector3(c[0], c[1], c[2]), r), reach, out });
   const far = (m, reach, from = 0) => { m.geometry.computeBoundingSphere(); m.updateMatrix(); const b = (m.boundingSphere ?? m.geometry.boundingSphere).clone(); if (!m.boundingSphere) b.applyMatrix4(m.matrix); near.push({ m, b, reach, from, out: false }); };
   function build(F) {
     if (gone) return; indoors = F.info; pools = puddles(track, is.wet ?? F.info.bagnato, is.tall); Object.assign(F, { id, is, mirror: pools.uniforms }); const { info, bin } = F, own = [], glassy = [], plain = skin(F, lamp), mapped = skin(F, lamp, { uv: true }), leafy = skin(F, lamp, { wind: true });
-    for (const d of info.blocchi) { const m = new THREE.Mesh(shape(bin, d, turn), d.u !== undefined ? mapped : plain); set(m, d); m.castShadow = d.cast; m.receiveShadow = d.cl !== 'lontano'; group.add(m); if (d.u !== undefined) own.push(m); const reach = { fine: 260, mid: 380, dentro: 170 }[d.cl]; if (d.a) swap(m, d.a, d.c, d.r, false); else if (d.da) swap(m, d.da, d.c0, d.r0, true); else if (reach) far(m, reach); }
+    for (const d of info.blocchi) { const m = new THREE.Mesh(shape(bin, d), d.u !== undefined ? mapped : plain); set(m, d); m.castShadow = d.cast; m.receiveShadow = d.cl !== 'lontano'; group.add(m); if (d.u !== undefined) own.push(m); const reach = { fine: 260, mid: 380, dentro: 170 }[d.cl]; if (d.a) swap(m, d.a, d.c, d.r, false); else if (d.da) swap(m, d.da, d.c0, d.r0, true); else if (reach) far(m, reach); }
     const SMALL = { Lampione: 260, 'Lanterna appesa': 260, 'Mucchio di foglie': 260, Ninfee: 260, Masso: 240, Radice: 240, Liana: 200, 'Fungo di luce': 220, Cristallo: 220, 'Funghi luminosi': 160, Parete: 300, Paletto: 130, ...(id === 'gola' ? { Masso: 190 } : {}) };
     const NEAR = id === 'gola' ? { Pilastro: 95, Parete: 62, Masso: 30, Spalla: 60, Paletto: 24 } : {}; // pezzi scolpiti: fin dove si vede la versione fine
     for (const d of info.tipi) { // `vicino`: fin dove si vede il modello più ricco; `fino`, `da`: gli alberi lontani hanno altri due modelli, ancora più leggeri
-      const small = Object.entries(SMALL).find(([k]) => d.nome.startsWith(k)); crowd.add(real(bin, d, turn), d.albero || d.vento ? leafy : plain, d.l.map(([x, y, z, r, s, sy, c]) => ({ x: x * side, y, z, r: r * side, s, sy, c })), { reach: d.vicino ?? NEAR[d.nome.split(' ')[0]] ?? 34, min: d.da, max: d.fino ?? small?.[1] ?? 1e9, loose: !!d.albero, cast: !d.da });
+      const small = Object.entries(SMALL).find(([k]) => d.nome.startsWith(k)); crowd.add(real(bin, d), d.albero || d.vento ? leafy : plain, d.l.map(([x, y, z, r, s, sy, c]) => ({ x, y, z, r, s, sy, c })), { reach: d.vicino ?? NEAR[d.nome.split(' ')[0]] ?? 34, min: d.da, max: d.fino ?? small?.[1] ?? 1e9, loose: !!d.albero, cast: !d.da });
     }
     for (const d of info.piccoli) { // cose minute: a riquadri, e solo da vicino; l'erba ha due versioni
-      const by = new Map(), g = real(bin, d, turn), o = new THREE.Object3D(), k = new THREE.Color(), SIDE = 48, wild = d.nome !== 'foglie', reach = { foglie: 90, bosco: 62 }[d.nome] ?? 95; for (const q of d.l) { const c = `${Math.floor(q[0] / SIDE)},${Math.floor(q[2] / SIDE)}`; by.has(c) ? by.get(c).push(q) : by.set(c, [q]); }
+      const by = new Map(), g = real(bin, d), o = new THREE.Object3D(), k = new THREE.Color(), SIDE = 48, wild = d.nome !== 'foglie', reach = { foglie: 90, bosco: 62 }[d.nome] ?? 95; for (const q of d.l) { const c = `${Math.floor(q[0] / SIDE)},${Math.floor(q[2] / SIDE)}`; by.has(c) ? by.get(c).push(q) : by.set(c, [q]); }
       const cuts = g.cut ? [[0, g.cut, d.vicino, 0], [g.cut, g.index.count - g.cut, reach, d.vicino]].map(([at, many, to, from]) => { const e = new THREE.BufferGeometry(); e.attributes = g.attributes; e.index = g.index; e.setDrawRange(at, many); return [e, to, from]; }) : [[g, reach, 0]];
       for (const part of by.values()) {
-        let first = null; for (const [e, to, from] of cuts) { const m = new THREE.InstancedMesh(e, wild ? leafy : plain, part.length); if (first) { m.instanceMatrix = first.instanceMatrix; m.instanceColor = first.instanceColor; } else part.forEach(([x, y, z, r, s, c], i) => { o.position.set(x * side, y, z); o.rotation.y = r * side; o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (c) m.setColorAt(i, k.set(c)); }); first ??= m; m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); far(m, to, from); }
+        let first = null; for (const [e, to, from] of cuts) { const m = new THREE.InstancedMesh(e, wild ? leafy : plain, part.length); if (first) { m.instanceMatrix = first.instanceMatrix; m.instanceColor = first.instanceColor; } else part.forEach(([x, y, z, r, s, c], i) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (c) m.setColorAt(i, k.set(c)); }); first ??= m; m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); far(m, to, from); }
       }
     }
     const lake = pond(lamp, is.clear); let falling = null, rays = null;
     for (const d of info.foto) {
       const water = ['cascata', 'velo', 'lago'].includes(d.f), clear = d.f === 'velo' || d.f === 'raggi', mat = d.f === 'lago' ? lake : d.f === 'cascata' ? (falling ??= falls(lamp, is)) : d.f === 'velo' ? veil(lamp, d.largo) : d.f === 'raggi' ? (rays ??= shafts()) : hook(std('#ffffff', { map: F.photos[d.f], side: THREE.DoubleSide, roughness: 0.8 }), { head: LIGHT, uniforms: lamp, late: CLOTHS, haze: MIST, key: 'tende' });
-      const m = new THREE.Mesh(shape(bin, d, turn), mat); set(m, d); m.receiveShadow = !clear; m.castShadow = !water && !clear; m.renderOrder = clear ? 5 : 0; if (clear) glassy.push(m); group.add(m);
+      const m = new THREE.Mesh(shape(bin, d), mat); set(m, d); m.receiveShadow = !clear; m.castShadow = !water && !clear; m.renderOrder = clear ? 5 : 0; if (clear) glassy.push(m); group.add(m);
     }
-    for (const [x, y, z, w, h] of info.acqua) { const m = new THREE.Mesh((h ? new THREE.PlaneGeometry(w, h, 24, 24) : new THREE.CircleGeometry(w, 40)).rotateX(-Math.PI / 2), lake); m.position.set(x * side, y, z); m.receiveShadow = true; group.add(m); }
+    for (const [x, y, z, w, h] of info.acqua) { const m = new THREE.Mesh((h ? new THREE.PlaneGeometry(w, h, 24, 24) : new THREE.CircleGeometry(w, 40)).rotateX(-Math.PI / 2), lake); m.position.set(x, y, z); m.receiveShadow = true; group.add(m); }
     pools.hide = [...own, ...glassy];
     group.traverse((o) => { if (o.matrixAutoUpdate) o.updateMatrix(); }); group.updateMatrixWorld(true);
   }
@@ -197,10 +184,11 @@ export function* alberoSteps(track) {
   const CHEER = 'float up=step(fract(iw.x*7.3+iw.z*3.7),.35+.65*uJoy); transformed.y += abs(sin(uT*(5.+3.*uJoy)+iw.x*3.1*(1.-.6*uJoy)+iw.z*2.3*(1.-.6*uJoy)))*(.32+.55*uJoy)*up;';
   const skins = new Map(), own = (a, m, sky, move, wind) => { const key = `${a}|${sky}|${move}|${wind}`; if (!skins.has(key)) skins.set(key, sky ? new THREE.MeshLambertMaterial({ map: m.skin.map, emissive: '#f2d2c4', emissiveIntensity: 0.5, fog: false }) : hook(new THREE.MeshStandardMaterial({ ...m.skin, side: wind ? THREE.DoubleSide : THREE.FrontSide }), { move, color: LUME(W.glow), head: LIGHT, uniforms: lamp, late: EDGE('lRim') + (wind ? LEAVES : ''), haze: MIST, key: `albero-gioco2-${a}-${move.length}-${wind}`, mask: true })); return skins.get(key); };
   const RANGE = { Felce: [40, 170], Cespuglio: [40, 260], Sasso: [40, 300], Amanita: [40, 380], Orsetto: [32, 260], Coniglietto: [32, 260], Micio: [32, 260] };
-  const arrived = Promise.all([fetched(id), ...atlasesOf(track).map(load)]).then(async ([F]) => { build(F); for (const g of F.info.gioco) { const m = await load(g.a), sky = g.p === 'Nuvola', folk = g.a === 'folla', wind = ['Felce', 'Cespuglio'].includes(g.p); if (!m || gone) continue; const [reach, max] = RANGE[g.p] ?? [1e5, 1e9]; crowd.add(m.parts[g.p], own(g.a, m, sky, folk ? CHEER : wind ? WIND : '', wind), g.l.map(([x, y, z, r, s, sy, c]) => ({ x: x * side, y, z, r: r * side, s, sy, c })), { reach, max, cast: !sky && !folk }); } });
+  const arrived = Promise.all([fetched(id), ...atlasesOf(track).map(load)]).then(async ([F]) => { build(F); for (const g of F.info.gioco) { const m = await load(g.a), sky = g.p === 'Nuvola', folk = g.a === 'folla', wind = ['Felce', 'Cespuglio'].includes(g.p); if (!m || gone) continue; const [reach, max] = RANGE[g.p] ?? [1e5, 1e9]; crowd.add(m.parts[g.p], own(g.a, m, sky, folk ? CHEER : wind ? WIND : '', wind), g.l.map(([x, y, z, r, s, sy, c]) => ({ x, y, z, r, s, sy, c })), { reach, max, cast: !sky && !folk }); } });
   // Strisce turbo: le stesse del gioco, appoggiate alla strada.
   const slate = std('#2b2f3a', { roughness: 0.5 }), arrows = turbo(), plate = new RoundedBoxGeometry(5.5, 0.14, 6.1, 3, 0.05), face = new THREE.PlaneGeometry(5, 5.6).rotateX(-Math.PI / 2).rotateY(Math.PI);
-  for (const p of track.pads) { const q = track.at(p.d, p.lat), g = new THREE.Group(), [lx, lz] = track.lean(Math.round(p.d / track.step) % track.N, q.h); g.position.set(q.x, q.y, q.z); g.rotation.set(lx, q.h, lz, 'YXZ'); g.add(put(plate, slate, 0, 0.04, 0), put(face, arrows, 0, 0.125, 0)); for (const o of g.children) o.receiveShadow = true; group.add(g); }
+  const onCut = track.cuts.flatMap((c) => c.pads.map((f) => { const p = c.at(c.len * f), i = track.find(p.x, p.z, c.d0 + (c.d1 - c.d0) * f), a = c.at(c.len * f + 2), b = c.at(c.len * f - 2); return { ...p, y: track.over(i, p.x, p.z) + 0.05, tip: Math.atan((track.over(i, b.x, b.z) - track.over(i, a.x, a.z)) / 4) }; }));
+  for (const p of [...track.pads, ...onCut]) { const q = p.tip === undefined ? track.at(p.d, p.lat) : p, g = new THREE.Group(), [lx, lz] = p.tip === undefined ? track.lean(Math.round(p.d / track.step) % track.N, q.h) : [p.tip, 0]; g.position.set(q.x, q.y, q.z); g.rotation.set(lx, q.h, lz, 'YXZ'); g.add(put(plate, slate, 0, 0.04, 0), put(face, arrows, 0, 0.125, 0)); for (const o of g.children) o.receiveShadow = true; group.add(g); }
   const air = W.air ? AIR(W.air, false) : null; if (air) group.add(air.mesh);
   return {
     group, crowd, W, sun: SUN, arrived, patience: 30000, ground: () => 0, // qui anche il terreno arriva dopo: senza non si parte

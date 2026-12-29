@@ -14,7 +14,7 @@ export const SOUNDS = {
   pickup: ['pickup'], boxpop: ['scatola'], use: (e) => [`usa-${e.item}`], gust: [],
   hit: (e, { mover }) => (e.by === 'mover' ? [mover, 'hit'] : e.by === 'banana' ? ['scivolata'] : e.by === 'pacco' ? ['sorpresa', 'hit'] : e.by === 'travolto' ? ['travolto'] : ['hit']),
   boom: ['boom'], block: ['block'], zap: ['zap'], shrink: ['shrink'], paint: ['paint'], dizzy: ['dizzy'], glue: ['impiccicato'], blown: ['folata'], steal: ['preso'], robbed: ['rubato'], prank: ['pacco'],
-  boost: (e) => [e.pad ? 'striscia' : 'boost'], drift: ['derapa'], slide: [], land: ['land'], tow: ['tow'], push: ['spinta'], cut: ['scorciatoia'], cutmiss: ['mancata'], respawn: ['ripesca'],
+  boost: (e) => [e.pad ? 'striscia' : 'boost'], drift: ['derapa'], slide: [], land: ['land'], tow: ['tow'], push: ['spinta'], cut: ['scorciatoia'], stacco: [], cutmiss: ['mancata'], respawn: ['ripesca'],
   bump: (e) => [e.other === undefined ? 'bump' : e.force > 0.55 ? 'sportellatona' : 'tamponamento'],
   sector: (e) => (e.j === 2 ? [] : [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore']), laptime: (e) => [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore'], elec: ['elettrico'], elecoff: (e) => [e.empty ? 'scarica' : 'elettricofine'], elecfull: ['piena'],
   scatto: (e) => [e.come === 'anticipo' ? 'mancata' : e.come === 'perfetto' ? 'striscia' : 'boost'], pozza: ['folata'], cascata: ['folata'], caduta: ['scivolata', 'sportellatona'], risale: ['spinta'], taglio: ['avviso'], penalita: ['scade'], duello: [], gomme: ['avviso'], box: ['regola'], boxfermo: ['pistola'], boxverde: ['pistola'], boxvia: (e) => [e.come === 'perfetta' ? 'striscia' : 'spinta'], boxfuori: [], passaboost: ['piena'], sicura: ['sicura'], sicurafine: ['avviso'], verde: ['verde'],
