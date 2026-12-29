@@ -121,8 +121,9 @@ export function motori({ voci = [], colpi = [] } = {}) {
   for (const c of colpi) playAt(c.vol, c.su ? 'marciasu' : 'marciagiu');
 }
 
-/** Suoni continui: gomme che stridono, freni, erba, aria. Livelli da 0 a 1; senza argomenti tacciono. */
-const RUBS = { gomme: ['bandpass', 1500, 5, 0.16], freni: ['bandpass', 2300, 7, 0.14], erba: ['lowpass', 420, 0.7, 0.22], aria: ['bandpass', 700, 0.8, 0.1], pioggia: ['highpass', 2600, 0.4, 0.05] };
+/** Suoni continui: gomme che stridono, freni, erba, aria, e il rotolare sui terreni di chi ne ha più d'uno. Livelli da 0 a 1; senza argomenti tacciono. */
+const RUBS = { gomme: ['bandpass', 1500, 5, 0.16], freni: ['bandpass', 2300, 7, 0.14], erba: ['lowpass', 420, 0.7, 0.22], aria: ['bandpass', 700, 0.8, 0.1], pioggia: ['highpass', 2600, 0.4, 0.05],
+  terra: ['lowpass', 520, 0.6, 0.12], legno: ['bandpass', 210, 1.8, 0.34], pietra: ['bandpass', 980, 1.1, 0.09], corteccia: ['bandpass', 330, 1.4, 0.24], foglie: ['bandpass', 3400, 0.8, 0.10], funghi: ['lowpass', 230, 0.8, 0.16] };
 export function rub(levels = {}) {
   if (ctx?.state !== 'running') return;
   if (!rubs) {

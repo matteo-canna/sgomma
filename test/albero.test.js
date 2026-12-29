@@ -1,4 +1,4 @@
-// Il Grande albero, prima mappa di Pianeta Terra: lunga il doppio delle altre, modellata in Blender e scaricata a parte.
+// Il Grande albero, prima mappa di Pianeta Terra: strada su più piani, larghezza che cambia, sei terreni; il mondo si scarica a parte.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -23,13 +23,24 @@ const finish = (t, n, seed) => { const race = makeRace(t, crew(n), { rng: rng(se
 test('albero: sta solo su Pianeta Terra, senza rampe né ostacoli, e la scheda lo dice', () => {
   assert.ok(PLANET_TRACKS.includes(def) && !TRACKS.includes(def)); const p = planetById('foresta'), [m] = mapsOf(p);
   assert.deepEqual(allMaps(p), ['albero']); assert.equal(howMany(p), '1 mappa'); assert.equal(m.name, 'Grande albero');
-  assert.equal(def.ramps.length + def.movers.length, 0); assert.equal(def.pads.length, 12); assert.equal(danger(m), 'Nessun ostacolo: solo turbo'); assert.deepEqual(traits(m), ['3 km', 'Media']);
+  assert.equal(def.ramps.length + def.movers.length, 0); assert.equal(def.pads.length, 12); assert.equal(danger(m), 'Nessun ostacolo: solo turbo'); assert.deepEqual(traits(m), ['3,8 km', 'Media']);
 });
-test('albero: strada larga, partenza in piano, salite dolci, curve larghe, tratti separati', () => {
-  assert.equal(track.half, 20); assert.ok(track.length > 2900 && track.length < 3100, `${track.length}`);
-  for (let d = -30; d <= 60; d += 2) /* poi comincia a salire, come nel disegno */ for (const lat of [-track.wall, 0, track.wall]) assert.ok(Math.abs(track.at(d, lat).y) < 0.02, `${d} ${lat} ${track.at(d, lat).y}`);
-  assert.ok(Math.max(...track.rise.map(Math.abs)) < 0.13); assert.ok(Math.max(...track.tilt.map(Math.abs)) <= 0.2 + 1e-9); assert.ok(1 / Math.max(...track.curv.map(Math.abs)) > track.wall);
-  let sep = Infinity; for (let i = 0; i < track.N; i += 2) for (let j = i + 90; j < track.N; j += 2) if (track.N - j + i >= 90) sep = Math.min(sep, Math.hypot(track.x[i] - track.x[j], track.z[i] - track.z[j])); assert.ok(sep > track.wall * 2 + 2, `distanza ${sep}`);
+test('albero: partenza in piano, salite dolci, curve più larghe della strada', () => {
+  assert.ok(track.length > 3700 && track.length < 3850, `${track.length}`);
+  for (let d = -30; d <= 60; d += 2) for (const lat of [-track.roomAt(d).wall, 0, track.roomAt(d).wall]) assert.ok(Math.abs(track.at(d, lat).y) < 0.02, `${d} ${lat} ${track.at(d, lat).y}`);
+  assert.ok(Math.max(...track.rise.map(Math.abs)) < 0.13); assert.ok(Math.max(...track.tilt.map(Math.abs)) <= 0.2 + 1e-9); for (let i = 0; i < track.N; i++) assert.ok(1 / Math.max(1e-9, Math.abs(track.curv[i])) > track.walls[i] * 1.5, `${i}`);
+});
+test('albero: la strada si stringe e si allarga, su sei terreni che cambiano solo aspetto', () => {
+  const { halves, walls } = track; assert.ok(Math.min(...halves) >= 12.4 && Math.min(...halves) < 13.5, 'mai meno di 25 metri'); assert.ok(Math.max(...halves) > 23); for (let i = 0; i < track.N; i++) { assert.ok(walls[i] > halves[i] + 1); assert.ok(Math.abs(halves[i] - halves[(i + 1) % track.N]) < 0.2, `${i}: gradino`); }
+  assert.deepEqual([...new Set(track.lands.map((l) => l[1]))].sort(), ['corteccia', 'foglie', 'funghi', 'legno', 'pietra', 'terra']); assert.equal(track.landAt(0), 'terra'); assert.equal(track.landAt(700), 'pietra'); assert.equal(track.landAt(1300), 'legno'); assert.equal(track.landAt(1900), 'foglie'); assert.equal(track.landAt(2600 + track.length), 'funghi');
+  const run = (d) => { const r = makeRace(makeTrack(d), crew(4), { rng: rng(3) }); while (r.time < 60) step(r, []); return r.karts.map((k) => [k.x, k.z, k.v]); }; assert.deepEqual(run(def), run({ ...def, lands: undefined }));
+});
+test('albero: la strada passa sopra sé stessa quattro volte, sempre con spazio per chi sta sotto', () => {
+  const spots = []; for (let i = 0; i < track.N; i += 3) for (let j = i + 60; j < track.N; j += 3) { if (track.N - j + i < 60 || Math.hypot(track.x[i] - track.x[j], track.z[i] - track.z[j]) > track.walls[i] + track.walls[j] + 2) continue; const gap = Math.abs(track.hy[i] - track.hy[j]); assert.ok(gap > 14, `${i} ${j}: ${gap}`); assert.ok(track.split(i * track.step, j * track.step)); if (!spots.some(([a, b]) => Math.abs(a - i) < 200 && Math.abs(b - j) < 200)) spots.push([i, j]); }
+  assert.equal(spots.length, 4, JSON.stringify(spots));
+});
+test('albero: chi passa sotto la cascata lo fa sentire, una volta a giro', () => {
+  assert.equal(track.falls.length, 1); assert.equal(track.landAt(track.falls[0]), 'pietra'); const race = makeRace(track, crew(2), { rng: rng(2) }), wet = [0, 0]; while (race.time < 150) { step(race, []); for (const e of race.events.splice(0)) if (e.type === 'cascata') { wet[e.slot]++; assert.ok(Math.abs((e.d % track.length) - track.falls[0]) < 3); } } assert.deepEqual(wet, [2, 2]);
 });
 test('albero: quattro kart del computer finiscono 20 gare', () => { for (let s = 1; s <= 20; s++) { const r = finish(track, 4, s); assert.ok(r.over && r.karts.every((k) => k.done), `gara ${s} non finita`); assert.deepEqual(r.karts.map((k) => k.place).sort(), [1, 2, 3, 4]); } });
 test('albero: allo specchio, di notte e in sedici si arriva tutti', () => {
@@ -46,7 +57,8 @@ test('mondi: senza rete lo dice, un file rovinato si rifiuta, e poi riprovando a
   const bad = Buffer.from(file); bad[5000] ^= 1; globalThis.fetch.mock.mockImplementation(reply(bad)); await assert.rejects(bring('albero'), /rovinato/);
   globalThis.fetch.mock.mockImplementation(reply(Buffer.from('<!doctype html>'))); await assert.rejects(bring('albero'), /incompleto/);
   globalThis.fetch.mock.mockImplementation(reply(file)); asked = 0; const [a, b] = await Promise.all([bring('albero', (n) => parts.push(n)), bring('albero')]); assert.equal(asked, 1); assert.equal(a, b); assert.equal(parts.at(-1), 1);
-  const all = await openWorld('albero'), info = JSON.parse(new TextDecoder().decode(all['albero.json'])); assert.equal(Object.keys(all).filter((n) => n.startsWith('strato')).length, info.strati.length); assert.ok(all['albero.bin'].byteLength > 1e6); for (const f of info.foto) if (f.f !== 'cascata') assert.ok(all[f.f], f.f);
+  const all = await openWorld('albero'), info = JSON.parse(new TextDecoder().decode(all['albero.json'])); assert.equal(Object.keys(all).filter((n) => n.startsWith('strato')).length, info.strati.length); assert.ok(all['albero.bin'].byteLength > 1e6); for (const f of info.foto) if (f.f.endsWith('.webp')) assert.ok(all[f.f], f.f);
+  info.pista.forEach(([x, y, z, wall], i) => { const k = i * 90; assert.ok(Math.hypot(track.x[k] - x, track.hy[k] - y, track.z[k] - z, track.walls[k] - wall) < 0.05, `mondo fatto per un altro percorso: rifallo con modelli/albero (${k})`); });
 });
 test('file da scaricare: elenco aggiornato, interi, e per ogni pilota, mappa, kart e pianeta', async () => {
   const kept = JSON.stringify(pieces), now = pour(); assert.equal(JSON.stringify(now), kept, 'lancia `npm test` e carica anche src/contenuti/lontani.json');

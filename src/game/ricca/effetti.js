@@ -59,6 +59,8 @@ function skids(max, { color = '#15161a', wide = 0.2, alpha = 0.5, map = null } =
 }
 
 const WET = { sapone: '#d8f6ff', ghiaccio: '#ffffff', giungla: '#bfeedd' }, DRY = { deserto: '#f0c48a', autunno: '#e0c090', vulcano: '#a08a88', spiaggia: '#f4dfae', formaggio: '#ffe08a' };
+/** Pista con più terreni: `dust` la nube che si alza sul ciglio, `bits` le schegge, `trail` il velo dietro a chi corre, `fly` ciò che le ruote lanciano sempre, `wet` gocce. */
+const LANDS = { terra: { dust: '#c59a66', bits: ['#7c9234', '#8a5a34'], trail: '#d8b484', ruts: true }, legno: { dust: '#e2c290', bits: ['#c98a45', '#f3cc88'] }, pietra: { dust: '#b9c2cc', bits: ['#8b8c9c'], wet: '#d5ecf6' }, corteccia: { dust: '#b08a68', bits: ['#7c9234', '#7a5038'], fly: ['#7c9234', '#7a5038'], often: 0.05 }, foglie: { dust: '#e6a25a', bits: ['#e2761f', '#f6b545', '#c23a1c'], fly: ['#e2761f', '#f6b545', '#c23a1c', '#b9a83c'], often: 0.3 }, funghi: { dust: '#ffe9c4', bits: ['#fff4d8'], trail: '#fff0d4' } };
 /** Il solco: terra smossa, scura nel mezzo e con un orlo chiaro ai lati. */
 function rut() { const c = document.createElement('canvas'); c.width = 32; c.height = 32; const x = c.getContext('2d'); for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) { const u = Math.abs(i - 15.5) / 16, edge = u > 0.66 && u < 0.9, v = edge ? 215 : 70 + Math.random() * 50, a = u > 0.9 ? 0 : edge ? 0.6 : 0.95; x.fillStyle = `rgba(${v},${v},${v},${a * (0.75 + Math.random() * 0.25)})`; x.fillRect(i, j, 1, 1); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 export function makeEffects() {
@@ -88,12 +90,12 @@ export function makeEffects() {
     tick(dt, race, karts, W) {
       const n = dt * 60, T = race.track, high = T.flat ? null : (i) => (x, z) => T.over(karts[i].gi, x, z);
       race.karts.forEach((k, i) => {
-        const m = karts[i], s = m.scale.x, h = m.rotation.y, fx = Math.sin(h), fz = Math.cos(h), rx = -fz, rz = fx, air = m.up > 0.4, level = high?.(i), v = Math.abs(k.v), at = (r, f) => [m.position.x + (rx * r + fx * f) * s, m.position.z + (rz * r + fz * f) * s], old = was[i] ?? {};
+        const m = karts[i], s = m.scale.x, h = m.rotation.y, fx = Math.sin(h), fz = Math.cos(h), rx = -fz, rz = fx, air = m.up > 0.4, level = high?.(i), v = Math.abs(k.v), land = LANDS[T.landAt?.(k.dist)], soil = land?.dust ?? ground[0], chip = () => (land ? land.bits[Math.floor(Math.random() * land.bits.length)] : ground[1]), at = (r, f) => [m.position.x + (rx * r + fx * f) * s, m.position.z + (rz * r + fz * f) * s], old = was[i] ?? {};
         for (const side of [1, -1]) {
           if (m.two && side < 0) continue; // due ruote in fila: una traccia sola
           const [x, z] = m.two ? at(0, -1.06) : at(1.05 * side, -1.15), g = base(level ? level(x, z) : 0), key = i * 2 + (side > 0 ? 1 : 0);
           if (!air && !k.off && (k.drift || k.spin > 0 || (m.two && k.frena > 0.8 && v > 16 && k.piega < 0.3)) && v > 5) marks.draw(key, x, z, h, level); else marks.lift(key);
-          if (!air && k.off && !k.box && v > 3 && on('solchi')) ruts.draw(key, x, z, h, level); else ruts.lift(key);
+          if (!air && k.off && !k.box && v > 3 && (!land || land.ruts) && on('solchi')) ruts.draw(key, x, z, h, level); else ruts.lift(key);
           // Sul bagnato ogni ruota alza una nube d'acqua, che chi segue si trova davanti.
           if (DAMP.value > 0.3 && !air && v > 14 && Math.random() < 1.1 * n * DAMP.value) smoke.add(x, g + 0.25, z, -fx * v * 0.1 + rx * side * 1.6 + R() * 2, 1.6 + Math.random() * 2, -fz * v * 0.1 + rz * side * 1.6 + R() * 2, { color: '#d3dce4', life: 0.4 + Math.random() * 0.45, from: 0.7, to: 3.6 + v * 0.03, alpha: 0.075 + 0.035 * RAIN.value, fall: 1.5, hot: 1.02 });
           if (k.drift && !air) {
@@ -102,10 +104,12 @@ export function makeEffects() {
             if (Math.random() < 0.55 * n * (1 - 0.9 * Math.min(1, DAMP.value * 1.4))) smoke.add(x, g + 0.25, z, R() * 2, 0.8 + Math.random(), R() * 2, { color: puff, life: 0.6 + Math.random() * 0.4, from: 0.5, to: 2.1, alpha: 0.4, hot: lit });
           }
           if (k.box && k.box.fase !== 'fermo') continue; // la corsia box è asfalto: niente polvere
-          if (k.off && !air && v > 6 && Math.random() < 0.6 * n) { smoke.add(x, g + 0.2, z, R() * 3, 1.2 + Math.random() * 1.5, R() * 3, { color: ground[0], life: 0.7 + Math.random() * 0.4, from: 0.5, to: 2.3, alpha: 0.42 }); if (Math.random() < 0.5) smoke.add(x, g + 0.2, z, R() * 5 - fx * 4, 3 + Math.random() * 4, R() * 5 - fz * 4, { color: ground[1], life: 0.6, from: 0.22, to: 0.16, alpha: 1.6, fall: 16, drag: 0.4 }); }
+          if (k.off && !air && v > 6 && Math.random() < 0.6 * n) { smoke.add(x, g + 0.2, z, R() * 3, 1.2 + Math.random() * 1.5, R() * 3, { color: soil, life: 0.7 + Math.random() * 0.4, from: 0.5, to: 2.3, alpha: 0.42 }); if (Math.random() < 0.5) smoke.add(x, g + 0.2, z, R() * 5 - fx * 4, 3 + Math.random() * 4, R() * 5 - fz * 4, { color: chip(), life: 0.6, from: 0.22, to: 0.16, alpha: 1.6, fall: 16, drag: 0.4 }); }
           // Gocce dalle ruote dove è bagnato, un filo di polvere dietro a chi corre dove è secco.
-          if (WET[W?.id] && !air && v > 14 && Math.random() < (k.drift ? 0.9 : 0.28) * n) smoke.add(x, g + 0.12, z, -fx * v * 0.12 + rx * side * 2 + R() * 3, 2.2 + Math.random() * 2.6, -fz * v * 0.12 + rz * side * 2 + R() * 3, { color: WET[W.id], life: 0.45 + Math.random() * 0.25, from: 0.1, to: 0.07, alpha: 1.8, fall: 13, drag: 0.4, hot: 1.3 });
-          if (DRY[W?.id] && !air && !k.off && !k.drift && v > 22 && Math.random() < 0.2 * n) smoke.add(x, g + 0.15, z, R(), 0.5 + Math.random() * 0.5, R(), { color: DRY[W.id], life: 0.8, from: 0.3, to: 1.7, alpha: 0.2 });
+          const drops = land ? land.wet : WET[W?.id], veil = land ? land.trail : DRY[W?.id];
+          if (land?.fly && !air && v > 14 && Math.random() < (k.drift ? 3 : 1) * land.often * n) smoke.add(x, g + 0.2, z, -fx * v * 0.15 + rx * side * 2 + R() * 4, 2.5 + Math.random() * 3.5, -fz * v * 0.15 + rz * side * 2 + R() * 4, { color: land.fly[Math.floor(Math.random() * land.fly.length)], life: 0.7 + Math.random() * 0.5, from: 0.3, to: 0.24, alpha: 2, fall: 8, drag: 0.8 });
+          if (drops && !air && v > 14 && Math.random() < (k.drift ? 0.9 : 0.28) * n) smoke.add(x, g + 0.12, z, -fx * v * 0.12 + rx * side * 2 + R() * 3, 2.2 + Math.random() * 2.6, -fz * v * 0.12 + rz * side * 2 + R() * 3, { color: drops, life: 0.45 + Math.random() * 0.25, from: 0.1, to: 0.07, alpha: 1.8, fall: 13, drag: 0.4, hot: 1.3 });
+          if (veil && !air && !k.off && !k.drift && v > 22 && Math.random() < 0.2 * n) smoke.add(x, g + 0.15, z, R(), 0.5 + Math.random() * 0.5, R(), { color: veil, life: 0.8, from: 0.3, to: 1.7, alpha: 0.2 });
           if (k.boost > 0) for (let j = 0; j < 2; j++) if (Math.random() < 0.8 * n) { const [ex, ez] = at(0.5 * side, -2.4); light.add(ex, m.position.y + 1.05 * s, ez, -fx * 6 + R() * 2, R() * 2, -fz * 6 + R() * 2, { color: Math.random() > 0.4 ? '#ff7a1a' : '#ffd21f', life: 0.28 + Math.random() * 0.22, from: 0.3, to: 0.05, alpha: 1, hot: 3.2 }); }
         }
         if (m.two) { // il ginocchio che striscia, e la moto per terra
@@ -115,7 +119,7 @@ export function makeEffects() {
         } else
         // Boost elettrico: scariche bianche e nel colore della scuderia da ruote e ala, oltre ai nastri di elettrica.js.
         if (k.elec && !air) for (const side of [1, -1]) if (Math.random() < 0.85 * n) { const wing = Math.random() < 0.4, [ex, ez] = at((wing ? 0.67 : 1) * side, wing ? -2.95 : -2.3); light.add(ex, m.position.y + (wing ? 1.35 : 0.2) * s, ez, fx * v * 0.45 + rx * side * 2.5 + R() * 7, R() * 5 + 1.2, fz * v * 0.45 + rz * side * 2.5 + R() * 7, { color: Math.random() > 0.6 ? m.volt : Math.random() > 0.4 ? '#c9ff2e' : '#ffffff', life: 0.16 + Math.random() * 0.2, from: 0.24, to: 0.04, alpha: 1, fall: 4, hot: 3.6 }); }
-        if (old.air && !air) for (let j = 0; j < 14; j++) { const a = (j / 14) * 6.28; smoke.add(m.position.x + Math.cos(a), m.low + 0.2, m.position.z + Math.sin(a), Math.cos(a) * 7, 0.8, Math.sin(a) * 7, { color: k.off ? ground[0] : '#e4e0d8', life: 0.6, from: 0.7, to: 2.2, alpha: 0.5 }); }
+        if (old.air && !air) for (let j = 0; j < 14; j++) { const a = (j / 14) * 6.28; smoke.add(m.position.x + Math.cos(a), m.low + 0.2, m.position.z + Math.sin(a), Math.cos(a) * 7, 0.8, Math.sin(a) * 7, { color: k.off || land ? soil : '#e4e0d8', life: 0.6, from: 0.7, to: 2.2, alpha: 0.5 }); }
         if (v < 4 && !air && Math.random() < 0.12 * n) { const [ex, ez] = m.two ? at(-0.3, -1.1) : at(0.5 * (Math.random() > 0.5 ? 1 : -1), -2.2); smoke.add(ex, m.low + 1.05, ez, -fx * 1.5, 0.7, -fz * 1.5, { color: '#d8dadf', life: 0.8, from: 0.2, to: 0.9, alpha: 0.35 }); }
         was[i] = { air };
       });
