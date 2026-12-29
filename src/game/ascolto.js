@@ -17,7 +17,7 @@ export const SOUNDS = {
   boost: (e) => [e.pad ? 'striscia' : 'boost'], drift: ['derapa'], slide: [], land: ['land'], tow: ['tow'], push: ['spinta'], cut: ['scorciatoia'], cutmiss: ['mancata'], respawn: ['ripesca'],
   bump: (e) => [e.other === undefined ? 'bump' : e.force > 0.55 ? 'sportellatona' : 'tamponamento'],
   sector: (e) => (e.j === 2 ? [] : [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore']), laptime: (e) => [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore'], elec: ['elettrico'], elecoff: (e) => [e.empty ? 'scarica' : 'elettricofine'], elecfull: ['piena'],
-  scatto: (e) => [e.come === 'anticipo' ? 'mancata' : e.come === 'perfetto' ? 'striscia' : 'boost'], pozza: ['folata'], taglio: ['avviso'], penalita: ['scade'], duello: [], gomme: ['avviso'], box: ['regola'], boxfermo: ['pistola'], boxverde: ['pistola'], boxvia: (e) => [e.come === 'perfetta' ? 'striscia' : 'spinta'], boxfuori: [], passaboost: ['piena'], sicura: ['sicura'], sicurafine: ['avviso'], verde: ['verde'],
+  scatto: (e) => [e.come === 'anticipo' ? 'mancata' : e.come === 'perfetto' ? 'striscia' : 'boost'], pozza: ['folata'], cascata: ['folata'], taglio: ['avviso'], penalita: ['scade'], duello: [], gomme: ['avviso'], box: ['regola'], boxfermo: ['pistola'], boxverde: ['pistola'], boxvia: (e) => [e.come === 'perfetta' ? 'striscia' : 'spinta'], boxfuori: [], passaboost: ['piena'], sicura: ['sicura'], sicurafine: ['avviso'], verde: ['verde'],
   crown: ['corona'], crownlost: ['coronapersa'], crownback: ['stellona'], star: (e) => [e.big ? 'stellona' : 'stella'], starlost: ['stellapersa'],
   spud: ['patata'], spudpass: ['passata'], spudboom: ['scoppio'], mini: ['regola'], miniwarn: ['avviso'], miniend: ['regolafine'],
   whistle: ['fischio'], kick: ['pallone'], post: ['palo'], puff: ['usa-soffio'], golden: ['sfida'], save: ['parata'], goal: (e, { k }) => ['gol', 'tifo', ...(k?.human && !e.own ? ['urlo'] : [])], thud: ['sponda'], reset: ['rientro'],
@@ -50,7 +50,7 @@ export function makeEar() {
     reset() { was = new Map(); wait = {}; },
     /** Restituisce { cues: [{ name, loud }], flow: { gomme, freni, erba, aria } }: suoni singoli e livelli (0-1) di quelli continui. */
     hear(race, dt) {
-      const cues = [], flow = { gomme: 0, freni: 0, erba: 0, aria: 0 }, live = new Set(), people = race.karts.filter((k) => k.human), top = (what, v) => { flow[what] = Math.max(flow[what], Math.min(1, v)); };
+      const cues = [], flow = { gomme: 0, freni: 0, erba: 0, aria: 0 }, live = new Set(), people = race.karts.filter((k) => k.human), top = (what, v) => { flow[what] = Math.max(flow[what] ?? 0, Math.min(1, v)); };
       if (dt <= 0) return { cues, flow };
       for (const k of people) {
         const p = was.get(k.slot), level = k.drift ? (k.charge > SLIDE.huge ? 3 : k.charge > SLIDE.big ? 2 : k.charge > SLIDE.small ? 1 : 0) : 0, now = { v: k.v, y: k.y, level, item: k.item, rolling: !!k.item && k.roll > 0, shield: k.shield > 0, small: k.small > 0, dizzy: k.dizzy > 0, paint: k.paint > 0, glued: k.glued > 0, place: k.place };
@@ -72,7 +72,7 @@ export function makeEar() {
         if (k.y <= 0.05) {
           if (k.drift || k.spin > 0) top('gomme', 0.3 + fast);
           else if ((p.v - k.v) / dt > TOP * 0.79 && k.v > 5 && !(k.bounced > 0)) top('freni', 0.3 + fast);
-          if (k.off) top('erba', fast * 1.4);
+          if (k.off) top('erba', fast * 1.4); else if (!k.drift) { const land = race.track.landAt?.(k.dist); if (land) top(land, fast * 0.8); } // ogni terreno ha il suo fruscio
         }
         if (k.elec) beat(cues, live, `corrente${k.slot}`, 'corrente', 0.13, dt, 0.8);
         if (k.tow > 0.3 || k.boost > 0 || k.elec || k.y > 0.4) top('aria', Math.max(k.tow * 0.7, k.boost > 0 || k.elec ? 0.9 : 0, k.y > 0.4 ? 0.5 : 0) * Math.min(1, fast));
