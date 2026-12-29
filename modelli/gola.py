@@ -37,6 +37,15 @@ M = np.arange(N) * STEP; inside = lambda r, more=0: (M > r[0] - more) & (M < r[1
 AIR = inside(HANG) | inside(HIGH) | inside(LOW); CAVE = inside(TUNNEL) | inside(GALLERY)
 WATER = -10.0   # la laguna sul fondo del canyon
 
+# pezzi scolpiti e materiali fatti con Blender (modelli/gola_blender.py): se la cartella non c'e' si rifanno
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); BL = os.environ.get('PEZZI', OUT.rstrip('/') + '_blender')
+if not os.path.exists(f'{BL}/pezzi.npz') or not os.path.exists(f'{BL}/muschio.png'): subprocess.run([sys.executable, f'{ROOT}/modelli/gola_blender.py', BL], check=True)
+SCULPT = {}
+with np.load(f'{BL}/pezzi.npz') as z_:
+    for k_ in z_.files: n_, l_, a_ = k_.split('|'); SCULPT.setdefault(n_, [{}, {}])[int(l_)][a_] = z_[k_]
+sculpted = {}
+def stand(name, x, y, z, yaw, s, sy=None): sculpted.setdefault(name, []).append([round(float(v), 3) for v in (x, y, z, yaw, s, sy or s)])
+
 # ---------------------------------------------------------------- rumore
 def noise(shape, cell, seed):
     r = np.random.default_rng(seed); g = r.random([int(np.ceil(s / c)) + 4 for s, c in zip(shape, cell)]).astype(np.float32)
@@ -71,7 +80,8 @@ for d in np.arange(130, L - 90, 31.0):
         w = float(wide(d, WALL)); q = at(d, s * (w + rng.uniform(12, 17))); g = np.hypot(TX - q[0], TZ - q[2]) - WALL
         if g.min() < 11 or (AIR & (g < 24)).any() or any(np.hypot(q[0] - a[0], q[2] - a[1]) < 74 for a in pillars): continue
         pillars.append((q[0], q[2], q[1] + rng.uniform(17, 33), rng.uniform(8.5, 12.5))); break
-for x, z, y, rr in pillars: m = np.hypot(XX - x, ZZ - z) + 2.5 * n3 + 1.5 * n2; k = ease((rr - m) / 3.2 + 0.5); nat = nat * (1 - k) + np.maximum(nat, y + 1.5 * n3) * k
+# il cuore soltanto: attorno ci va il pilastro scolpito
+for x, z, y, rr in pillars: k = ease((rr - 2.6 - np.hypot(XX - x, ZZ - z) - 0.8 * n3) / 2.4 + 0.5); nat = nat * (1 - k) + np.maximum(nat, y + 1.5 * n3) * k
 print('pilastri', len(pillars), flush=True)
 butte = spot(528, 188, 88, 74, 0.3); nat = nat * (1 - butte) + np.maximum(nat, 36 + 3 * n2) * butte  # il torrione da cui cade la cascata grande
 GA, GB = at(GALLERY[0]), at(GALLERY[1]); lip = ease((XX - GA[0] + 6) / 8) * ease((GB[0] + 6 - XX) / 8) * ease((ZZ - GA[2] + 28) / 5) * ease((GA[2] + 60 - ZZ) / 10); lip = np.minimum(1, lip * 1.6) # la tettoia di roccia sopra la strada
@@ -168,7 +178,10 @@ def bore(r, left, right, tall, more=3):
 bore(TUNNEL, 2.4, 2.4, 14.5, 14); bore(GALLERY, 30, 2.2, 16, 14)
 # l'altra strada passa sopra la galleria: li' la roccia deve arrivare fin sotto l'asfalto (l'arco)
 v, f, _, _ = marching_cubes(np.pad(solid, ((0, 0), (1, 0), (0, 0)), constant_values=9).transpose(0, 2, 1), 0); P = np.c_[v[:, 0] * V + vx[0], (v[:, 2] - 1) * VY + vy[0], v[:, 1] * V + vz[0]]
-F = f.astype(np.int64); a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]; nrm = np.cross(b - a, c - a); area = np.linalg.norm(nrm, axis=1)
+F = f.astype(np.int64); F = F[P[F][:, :, 1].max(1) > WATER - 2.6]
+from gola_blender import polish
+used, F = np.unique(F, return_inverse=True); P = P[used]; F = F.reshape(-1, 3); near_ = ndi.map_coordinates(edge, [(P[:, 0] - X0) / G, (P[:, 2] - Z0) / G], order=1, mode='nearest'); P, F = polish(P, F, 0.62, 1 - ease((near_ - 1.5) / 4))
+a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]; nrm = np.cross(b - a, c - a); area = np.linalg.norm(nrm, axis=1)
 mid = (a + b + c) / 3; q = np.round([(mid[:, 0] - vx[0]) / V, (mid[:, 1] - vy[0]) / VY, (mid[:, 2] - vz[0]) / V]).astype(int); q = [np.clip(o, 1, s - 2) for o, s in zip(q, S3)]
 gy = solid[q[0], q[1] + 1, q[2]] - solid[q[0], q[1] - 1, q[2]]; gx3 = solid[q[0] + 1, q[1], q[2]] - solid[q[0] - 1, q[1], q[2]]; gz3 = solid[q[0], q[1], q[2] + 1] - solid[q[0], q[1], q[2] - 1]
 if ((nrm[:, 0] * gx3 + nrm[:, 1] * gy + nrm[:, 2] * gz3) > 0).mean() > 0.5: F = F[:, ::-1]; nrm = -nrm
@@ -186,7 +199,7 @@ def shade(p, n):
 
 # ---------------------------------------------------------------- raccolta dei pezzi
 # strati (materiali con immagine): 3-4 strada, 5-6 assi dei ponti, poi quelli semplici
-LAY = {n: i + 3 for i, n in enumerate(['strada', 'strada2', 'assi', 'assi2', 'roccia', 'erba', 'muschio', 'arancio', 'ambra', 'rosso', 'giallo', 'oliva', 'verde', 'legno', 'legnoscuro', 'legnochiaro', 'corteccia', 'panna', 'amanita', 'roccia2'])}
+LAY = {n: i + 3 for i, n in enumerate(['strada', 'strada2', 'assi', 'assi2', 'roccia', 'erba', 'muschio', 'arancio', 'ambra', 'rosso', 'giallo', 'oliva', 'verde', 'legno', 'legnoscuro', 'legnochiaro', 'corteccia', 'panna', 'amanita', 'roccia2', 'ghiaia'])}
 OLD = {12: 'corteccia', 13: 'erba', 14: 'muschio', 15: 'roccia2', 16: 'arancio', 17: 'ambra', 18: 'rosso', 19: 'giallo', 20: 'oliva', 21: 'legno', 22: 'legnoscuro', 23: 'legnochiaro', 24: 'legnochiaro', 25: 'legnoscuro', 26: 'legno', 27: 'panna', 28: 'amanita'}
 OLDLAY = np.array([0, 1, 2] + [LAY[OLD.get(i, 'legno')] for i in range(3, 29)] + [0] * 226 + [255])
 def lin(c): c = np.asarray(c, float); return c
@@ -210,7 +223,7 @@ def stone(p, n):
 vn = np.zeros_like(P); [np.add.at(vn, F[:, k], nrm) for k in range(3)]; vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-9)[:, None]; ao = shade(P, vn)
 q = P[F]; ff = np.repeat(un, 3, axis=0); fn = vn[F].reshape(-1, 3); mix = np.where(np.repeat(un[:, 1] > 0.72, 3)[:, None], 0.85, 0.35); nn = ff * (1 - mix) + fn * mix; nn /= np.linalg.norm(nn, axis=1)[:, None]
 wob = np.sin(mid[:, 0] * 0.09) * np.cos(mid[:, 2] * 0.075) + 0.6 * np.sin(mid[:, 0] * 0.031 + mid[:, 2] * 0.043); up = un[:, 1]
-roof = shade(mid, np.tile([0, 1.0, 0], (len(mid), 1))) < 0.62
+roof = shade(mid, np.tile([0, 1.0, 0], (len(mid), 1))) < 0.62; roof_ = roof
 lay = np.full(len(F), LAY['roccia']); lay[(up > 0.6 + 0.07 * wob) & ~roof] = LAY['erba']; lay[(up > 0.42) & (mid[:, 1] < 3 + 5 * wob) & (lay == LAY['roccia']) & ~roof] = LAY['muschio']; lay[mid[:, 1] < WATER + 0.4] = LAY['roccia2']
 lay[(lay == LAY['erba']) & (mid[:, 1] < -1 + 3 * wob)] = LAY['muschio']
 col = stone(q.reshape(-1, 3), nn); L3 = np.repeat(lay, 3); green = np.where(np.repeat(wob > 0.7, 3)[:, None], hexa('#f2e2b0'), hexa('#eef0d8')); col[L3 == LAY['erba']] = green[L3 == LAY['erba']]; col[L3 == LAY['muschio']] = hexa('#d6e6c8'); col[L3 == LAY['roccia2']] = hexa('#8fa09a'); col = col * ao[F].reshape(-1)[:, None]
@@ -261,7 +274,7 @@ def rail(r, every=4.0, high=1.25):
     d = np.arange(r[0], r[1] + 0.1, (r[1] - r[0]) / round((r[1] - r[0]) / every))
     for s in (-1, 1):
         p = at(d, s * (wide(d, WALL) - 0.15))
-        for q in p: beam(q - [0, 0.9, 0], q + [0, high, 0], 0.17, piles['base'], WOOD, (0.95, 0.9, 0.85))
+        for q in p: stand('Paletto', *q, rng.uniform(0, 6), 1)
         for h, rr in ((high - 0.1, 0.11), (high * 0.5, 0.09)): rope(p + [0, h, 0], rr, piles['base'], WOOD, (0.9, 0.84, 0.78))
 def low_at(x, z, below):
     """Quota della roccia in (x, z), sotto una certa altezza."""
@@ -319,7 +332,7 @@ for a, b in grounds:
             if far: run.append(p)
             if (not far or d + 4 >= min(b, L - 66)) and run:
                 if len(run) > 2:
-                    for q in run: beam(q - [0, 0.8, 0], q + [0, 1.9, 0], 0.2, piles['base'], WOOD, (0.95, 0.88, 0.82))
+                    for q in run: stand('Paletto', *q, rng.uniform(0, 6), 1.2, 1.35)
                     for h in (1.6, 0.95): rope(np.array(run) + [0, h, 0], 0.12, piles['base'], WOOD, (0.9, 0.82, 0.76))
                 run = []
 kap = np.array([(HX[(i + 6) % N] * HZ[i - 6] - HZ[(i + 6) % N] * HX[i - 6]) / (12 * STEP) for i in range(N)]) # >0: gira a sinistra
@@ -422,25 +435,58 @@ def fall(x, z, y0, y1, width, face, out=3.0, lean=0.0):
     for k in np.arange(-width / 2, width / 2 + 0.1, 3.6): q = np.array([x, 0, z]) + r * k + f * (out + 1.5 + rng.uniform(-0.7, 1.2)); foam.append([round(q[0], 2), round(y1 - 0.1, 2), round(q[2], 2), round(rng.uniform(-3, 3), 2), round(rng.uniform(1.4, 2.4), 2), round(rng.uniform(1.2, 2), 2)])
 def cliff(x, z, face, width, span=95, lift=1.7):
     """Torrente che scende da una parete seguendone i gradoni: da (x, z) verso `face`, fino alla strada o all'acqua."""
-    f = np.array([np.sin(face), np.cos(face)]); s = np.arange(0, span, 1.0); px, pz = x + f[0] * s, z + f[1] * s; h = np.max([ground(px + f[1] * k, pz - f[0] * k) for k in np.linspace(-width / 2, width / 2, 5)], axis=0); edge = tree_all.query(np.c_[px, pz])[0] - WALL[tree_all.query(np.c_[px, pz])[1]]
+    f = np.array([np.sin(face), np.cos(face)]); s = np.arange(0, span, 1.0); px, pz = x + f[0] * s, z + f[1] * s; h = np.max([ground(px + f[1] * k, pz - f[0] * k) for k in np.linspace(-width / 2, width / 2, 5)], axis=0); h = np.array([max([v] + [low_at(a + f[1] * k, b - f[0] * k, v + 7) + 0.6 for k in np.linspace(-width / 2, width / 2, 7)]) for a, b, v in zip(px, pz, h)]); edge = tree_all.query(np.c_[px, pz])[0] - WALL[tree_all.query(np.c_[px, pz])[1]]
     lv = level(px, pz); lv[:8] = WATER; h = np.maximum(h, lv - lift - 0.3); y = h.copy()
     for i in range(1, len(s)): y[i] = max(h[i], y[i - 1] - 9)
     stop = next((i for i in range(len(s)) if edge[i] < 5.5 or y[i] + lift < lv[i]), len(s) - 1); y = y[:stop + 1]
     if stop < 4 or y[0] - y[-1] < 6: return   # non cade: niente cascata
-    y = np.minimum.accumulate(y) + lift
+    y = np.minimum.accumulate(y); y = np.minimum.accumulate(np.r_[y[0], ndi.gaussian_filter1d(ndi.maximum_filter1d(y, 3), 1.5)[1:-1], y[-1]]) + lift + 0.4
     r = np.array([f[1], -f[0]]); nu = max(5, int(width / 1.7)); vv = np.r_[0, np.cumsum(np.hypot(1, np.diff(y)))]; p, u, n = [], [], []; slope = np.gradient(y)
     for i in range(stop + 1):
         for j in range(nu + 1):
             e = j / nu * 2 - 1; w = width / 2 * (0.86 + 0.14 * np.sin(i * 0.23 + e * 2) + 0.12 * i / (stop + 1)); q = [px[i] + r[0] * e * w, y[i] - 1.7 * abs(e) ** 3 + 0.25 * np.sin(e * 6 + i * 0.4), pz[i] + r[1] * e * w]; p.append(q); u.append([e * w, vv[i]]); m = np.array([-f[0] * slope[i], 1, -f[1] * slope[i]]); n.append(m / np.linalg.norm(m))
     a = np.array([[i * (nu + 1) + j + k for k in (0, 1, nu + 1, 1, nu + 2, nu + 1)] for i in range(stop) for j in range(nu)]).reshape(-1, 3); falls.append((np.array(p), np.array(n), np.array(u), a)); print('cascata', round(px[0]), round(pz[0]), 'da', round(float(y[0]), 1), 'a', round(float(y[-1]), 1), 'lunga', stop, flush=True)
-    for i in [i for i in range(3, stop + 1) if slope[i - 2] < -2.5 and (i == stop or slope[i] > -1)] or [stop]:
+    for i in [stop]: # schiuma dove tocca l'acqua
         for k in np.arange(-width / 2, width / 2 + 0.1, 3.4): foam.append([round(px[i] + r[0] * k + f[0], 2), round(float(y[i]) - 1.3, 2), round(pz[i] + r[1] * k + f[1], 2), round(rng.uniform(-3, 3), 2), round(rng.uniform(1.1, 1.9), 2), round(rng.uniform(1, 1.6), 2)])
 g = at((GALLERY[0] + GALLERY[1]) / 2, 0); roof = lambda x: next((z for z in np.arange(g[2] - 45, g[2], 1.0) if low_at(x, z, 60) > 20), g[2] - 20)   # quella grande, davanti alla galleria: piu' teli d'acqua, uno accanto all'altro
-for x, w, o in ((-19, 11, 0.6), (-10, 13, -0.6), (-1, 10, 1.4), (7, 12, 0), (16, 12, -0.9), (22, 7, 1.0)): z = min(roof(g[0] + x + k) for k in (-4, 0, 4)); fall(g[0] + x, z + 1.5 - o, min(low_at(g[0] + x, z + 3, 60) + 1.2, 36), WATER, w, np.pi, 4.0)
+for x, w, o in ((-19, 11, 0.6), (-10, 13, -0.6), (-1, 10, 1.4), (7, 12, 0), (16, 12, -0.9), (22, 7, 1.0)): z = min(roof(g[0] + x + k) for k in (-4, 0, 4)); fall(g[0] + x, z + 1.5 - o, min(low_at(g[0] + x, z + 3, 60) + 1.2, 36), WATER, w, np.pi, 5.6)
 for k, (x, z, face, w) in enumerate(CLIFFS): cliff(x, z, face, w, lift=1.2 if k >= len(CLIFFS) - len(SPILL) else 1.7)
 canals = []; print('canali', [(int(d[0]), int(d[-1]), sd, round(float(w_.max()))) for d, sd, w_ in DITCH], flush=True)
 for d, sd, w_ in DITCH:
     t = np.linspace(0, 1, 7); w = wide(d, WALL); p = np.stack([np.c_[at(d, sd * (w + NEAR - 1.6 + (w_ + 4.2) * e))[:, 0], at(d, sd * w)[:, 1] - 1.15, at(d, sd * (w + NEAR - 1.6 + (w_ + 4.2) * e))[:, 2]] for e in t], 1); n, m = p.shape[:2]; q = np.array([[i * m + j + k for k in ((0, 1, m, 1, m + 1, m) if sd < 0 else (0, m, 1, 1, m, m + 1))] for i in range(n - 1) for j in range(m - 1)]).reshape(-1, 3); t3 = p.reshape(-1, 3)[q]; q = q if np.cross(t3[:, 1] - t3[:, 0], t3[:, 2] - t3[:, 0])[:, 1].mean() > 0 else q[:, ::-1]; canals.append((p.reshape(-1, 3), np.tile([0, 1.0, 0], (n * m, 1)), np.zeros((n * m, 2)), q))
+# ---------------------------------------------------------------- pezzi scolpiti: pilastri, pareti, massi, spalle dei ponti
+def solid_at(x, y, z): i, j, k = (int(np.clip(round(v), 0, n - 1)) for v, n in zip(((x - vx[0]) / V, (y - vy[0]) / VY, (z - vz[0]) / V), S3)); return float(solid[max(0, i - 1):i + 2, max(0, j - 1):j + 2, max(0, k - 1):k + 2].max())
+rock_at = lambda x, y, z, s: (solid_at(x, y - s * 0.3, z) > 0 and low_at(x, z, y + s) > y - 2.2 - s) and stand(f'Masso {rng.integers(1, 7)}', x, y, z, rng.uniform(0, 6.28), s, s * rng.uniform(0.75, 1.15))
+clearance = lambda x, z: (lambda q: q[0] - WALL[q[1]])(tree_all.query(np.c_[np.atleast_1d(x), np.atleast_1d(z)]))
+for k, (x, z, y, rr) in enumerate(pillars):
+    t = np.arange(12) / 12 * 6.283; foot = max(float(ground(x + (rr + 2) * np.sin(t), z + (rr + 2) * np.cos(t)).min()), WATER - 1) - 2.5; tall = y + 0.6 - foot; stand(f'Pilastro {k % 4 + 1}', x, foot + tall / 2, z, rng.uniform(0, 6.28), rr / 9.6, tall / 40)
+    for a in rng.uniform(0, 6.28, 5): q = (x + np.sin(a) * (rr + 1), z + np.cos(a) * (rr + 1)); sz = rng.uniform(1.0, 2.2); (clearance(*q)[0] > sz + 0.6) and rock_at(q[0], max(float(ground(*q)), float(level(*q)[0]) - 0.5), q[1], sz)
+wet = cKDTree(np.concatenate([f_[0] for f_ in falls])); steep_ = np.where((abs(un[:, 1]) < 0.5) & ~roof_)[0]; e = clearance(mid[steep_, 0], mid[steep_, 2]); steep_ = steep_[(e > 4) & (e < 55)]; pick = rng.choice(steep_, 14000, p=area[steep_] / area[steep_].sum()); done = np.zeros((0, 3)); slabs = 0
+for i in pick:
+    q, n = mid[i], un[i]; yaw = np.arctan2(n[0], n[2]); f_ = np.array([np.sin(yaw), 0, np.cos(yaw)]); t = np.array([f_[2], 0, -f_[0]])
+    if slabs >= 620: break
+    if len(done) and np.linalg.norm((done - q) * [1, 1.15, 1], axis=1).min() < 8.2: continue
+    lv = float(level(q[0], q[2])[0]); up_ = float(ground(q[0] - f_[0] * 5, q[2] - f_[2] * 5)); sz = min(rng.uniform(0.65, 1.1), (up_ + 1.5 - q[1]) / 5.5)
+    if sz < 0.42 or q[1] < lv + 1 or wet.query(q)[0] < 6.5 * sz + 1.5: continue
+    ends = np.array([q + t * k * 6.5 * sz + f_ * 1.8 for k in (-1, 0, 1)])
+    if clearance(ends[:, 0], ends[:, 2]).min() < 1.6 or (np.hypot(TX - q[0], TZ - q[2]) < 14).any() and inside((TUNNEL[0] - 6, TUNNEL[1] + 6))[tree_all.query([q[0], q[2]])[1]]: continue
+    done = np.r_[done, q[None]]; slabs += 1; stand(f'Parete {rng.integers(1, 7)}', *(q - f_ * 0.5), yaw, sz, sz * rng.uniform(0.9, 1.1))
+shore = 0
+for x, z in np.c_[rng.uniform(X0 + 20, X1 - 20, 60000), rng.uniform(Z0 + 20, Z1 - 20, 60000)]:
+    y = ground(x, z); lv = float(level(x, z)[0]); sz = rng.uniform(0.5, 1.1) * rng.choice([1, 1.7], p=[0.8, 0.2])
+    if shore < 620 and abs(y - lv) < 1.3 and sz + 0.5 < clearance(x, z)[0] < 45 and abs(low_at(x, z, y + 5) - y) < 3.5: shore += 1; rock_at(x, max(y, lv - 0.5) - 0.1 * sz, z, sz)
+for k, q in enumerate(foam): (k % 2 == 0 and clearance(q[0], q[2])[0] > 2.4) and rock_at(q[0] + rng.uniform(-1, 1), q[1] - 0.1, q[2] + rng.uniform(-1, 1), rng.uniform(0.8, 1.7))
+for x, z, face, w in CLIFFS: # massi ai due lati di ogni bocca
+    for sd in (-1, 1): a, b = x + np.cos(face) * sd * (w / 2 + 1.2) + np.sin(face) * 3, z - np.sin(face) * sd * (w / 2 + 1.2) + np.cos(face) * 3; clearance(a, b)[0] > 4 and rock_at(a, float(ground(a, b)) + 0.4, b, rng.uniform(1.6, 2.7))
+for r_ in (HANG, HIGH, LOW):
+    for d in (r_[0] - 0.5, r_[1] + 0.5):
+        for sd in (-1, 1): q = at(d, sd * (float(wide(d, WALL)) + 2.5)); stand('Spalla', *q, np.arctan2(HX[int(d / STEP) % N], HZ[int(d / STEP) % N]), 1)
+for d in (*np.arange(TUNNEL[0] - 14, TUNNEL[0] + 6, 3.0), *np.arange(TUNNEL[1] - 6, TUNNEL[1] + 15, 3.0)): # arco di massi alle bocche del tunnel
+    w = float(wide(d, WALL)) + 2.4
+    for t in np.linspace(-1, 1, 11): h_ = 14.5 * np.sqrt(max(0.12, 1 - 0.75 * abs(t) ** 2.6)); sz = rng.uniform(1.7, 2.5); q = at(d, t * (w + sz * 0.8)); rock_at(q[0], q[1] + h_ + sz * 0.75, q[2], sz)
+    for sd in (-1, 1):
+        for h_ in (0.4, 4.0): q = at(d, sd * (w + 2.0)); rock_at(q[0], q[1] + h_, q[2], rng.uniform(1.6, 2.1))
+print('scolpiti', {k: len(v) for k, v in sculpted.items()}, flush=True)
 places['Schiuma'] = foam
 
 # ---------------------------------------------------------------- lontananza: anello di terra e montagne a gradoni
@@ -478,6 +524,15 @@ for name, l in places.items():
     d = kinds.get(name) or next(x for x in INFO['tipi'] if x['nome'] == name); m = piece(d); lay = OLDLAY[m['l']]; c = m['c'].copy()
     if name.startswith('Albero') and name.split()[2] == '5': lay = np.where(lay == LAY['oliva'], LAY['verde'], lay)   # tanti alberi verdi, fra quelli d'autunno
     e = store(m['p'], m['n'], c, lay, m['f']); e.update(nome=name, l=l, **({'cut': d['cut']} if d.get('cut') else {}), **({'albero': True} if d.get('albero') else {})); info['tipi'].append(e)
+for name, l in sculpted.items():
+    p, n, c, lay, f, k = [], [], [], [], [], 0
+    for q in SCULPT[name]:
+        if name.startswith('Paletto'): base_, lay_ = np.broadcast_to(hexa('#f0dcc4'), q['p'].shape), np.full(len(q['p']), LAY['legno'])
+        else: base_ = stone(q['p'] + [0, 14, 0], q['n']) if name[0] == 'P' else np.broadcast_to(hexa('#c4b59a'), q['p'].shape); lay_ = np.where((q['n'][:, 1] > 0.74) & (name != 'Spalla') & (name[:5] != 'Masso' or int(name[-1]) > 3), LAY['muschio'], LAY['roccia']); base_ = np.where((lay_ == LAY['muschio'])[:, None], hexa('#dcebcf'), base_)
+        p.append(q['p']); n.append(q['n']); c.append(base_ * q['o'][:, None]); lay.append(lay_); f.append(q['f'] + k); k += len(q['p'])
+    # lo strato non si puo' mescolare dentro un triangolo: ogni faccia prende quello del primo vertice, sdoppiando dove serve
+    p, n, c, lay, f = map(np.concatenate, (p, n, c, lay, f)); cut = len(SCULPT[name][0]['f']) * 3; fl = np.where((lay[f] == LAY['muschio']).sum(1) >= 2, LAY['muschio'], np.where(name == 'Paletto', LAY['legno'], LAY['roccia'])); key = f.reshape(-1) * 64 + np.repeat(fl, 3); u_, inv = np.unique(key, return_inverse=True); v = u_ // 64
+    e = store(p[v], n[v], c[v], u_ % 64, inv.reshape(-1, 3)); e.update(nome=name, l=l, cut=int(cut)); info['tipi'].append(e)
 for d in INFO['foto']:
     if d['f'] == 'cascata': continue
     m = piece(d); info['foto'].append(dict(store(m['p'] + shift, m['n'], m['c'], m['l'], m['f'], m['u']), f=d['f']))
@@ -502,7 +557,7 @@ for d in INFO['piccoli']:
 for g in INFO['gioco']:
     l = [[round(q[0] + START[0], 2), q[1], round(q[2] + START[2], 2), *q[3:]] for q in g['l'] if abs(q[0]) < 46 and -62 < q[2] < 52] if g['a'] == 'folla' else []
     tint = [q[6] for q in g['l'] if len(q) > 6]
-    more = {'Felce': (420, 2.2, 14, (0.9, 1.7)), 'Cespuglio': (190, 3, 14, (1.0, 1.9)), 'Sasso': (260, 2.6, 16, (1.0, 2.8)), 'Amanita': (90, 4, 16, (3, 8))}.get(g['p'])
+    more = {'Felce': (420, 2.2, 14, (0.9, 1.7)), 'Cespuglio': (190, 3, 14, (1.0, 1.9)), 'Sasso': (90, 2.6, 16, (1.0, 2.8)), 'Amanita': (90, 4, 16, (3, 8))}.get(g['p'])
     if more: l += [q + [str(rng.choice(tint))] for q in scatter(g['p'], *more)]
     if g['p'] == 'Nuvola': l = [[q[0] - 100, q[1], q[2], *q[3:]] for q in g['l']]
     info['gioco'].append(dict(a=g['a'], p=g['p'], l=l))
@@ -526,7 +581,12 @@ def boards(seed):
 rock = pic('strato12.webp'); g = rock.mean(2, keepdims=True); rock_new = np.clip(0.80 + (g - g.mean()) * 1.7 + grain(5, ((3, 40), (6, 110)), (0.16, 0.10))[..., None], 0, 1) * [1.0, 0.96, 0.91]
 imgs = dict(strada=roadpic('strato00.webp'), strada2=roadpic('strato01.webp'), assi=boards(1), assi2=boards(2), roccia=rock_new, erba=np.clip(pic('strato10.webp') * [0.93, 1.0, 0.85], 0, 1), muschio=np.clip(pic('strato11.webp') * [0.95, 0.98, 0.8], 0, 1), arancio=pic('strato13.webp'), ambra=pic('strato14.webp'), rosso=pic('strato15.webp'), giallo=pic('strato16.webp'), oliva=pic('strato17.webp'), verde=np.clip(pic('strato17.webp') @ np.array([[0.42, 0.14, 0.05], [0.08, 0.70, 0.22], [0.0, 0.0, 0.5]]), 0, 1), legno=pic('strato18.webp'), legnoscuro=pic('strato19.webp') * 0.6, legnochiaro=pic('strato20.webp'), corteccia=pic('strato09.webp'), panna=pic('strato24.webp'), amanita=pic('strato25.webp'), roccia2=rock)
 SIZE = dict(strada=[25, 50, True, 0.86, 1.5, 0], strada2=[25, 50, False, 0.86, 1.5, 0], assi=[14, 12, True, 0.72, 1.5, 0], assi2=[14, 12, False, 0.72, 1.5, 0], roccia=[44, 34, False, 0.86, 2.4, 0], erba=[48, 48, False, 0.95, 1.1, 0.15], muschio=[16, 16, False, 0.96, 1.4, 0.2], legno=[8, 24, False, 0.6, 1.4, 0], legnoscuro=[8, 24, False, 0.6, 1.4, 0], legnochiaro=[8, 24, False, 0.6, 1.4, 0], corteccia=[16, 32, False, 0.88, 2.2, 0], panna=[8, 16, False, 0.6, 0.8, 0.4], amanita=[4, 4, False, 0.24, 0.5, 0.7], roccia2=[40, 30, False, 0.74, 2.4, 0])
-for i, n in enumerate(LAY): Image.fromarray((np.clip(imgs[n], 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/strato{i:02d}.webp', quality=52, method=6); info['strati'].append(SIZE.get(n, [24, 24, False, 0.9, 1.7, 1]))
+photo = lambda n: np.asarray(Image.open(f'{BL}/{n}.png').convert('RGB').crop((7, 7, 1017, 1017)).resize((1024, 1024), Image.LANCZOS)).astype(float) / 255   # fotografati dai modelli di Blender
+for n in ('roccia', 'erba', 'muschio', 'assi', 'assi2', 'legno', 'strada', 'strada2', 'ghiaia'): imgs[n] = photo(n)
+imgs['strada'] = np.clip(imgs['strada'] * [1.06, 1.0, 0.94], 0, 1); imgs['strada2'] = np.clip(imgs['strada2'] * [1.06, 1.0, 0.94], 0, 1); imgs['legnoscuro'] = photo('legno') * [0.52, 0.48, 0.46]; imgs['roccia2'] = photo('roccia') * [0.62, 0.68, 0.66]
+SIZE.update(roccia=[19, 19, False, 0.86, 1.7, 0], roccia2=[19, 19, False, 0.7, 1.7, 0], erba=[9, 9, False, 0.95, 1.0, 0.15], muschio=[6, 6, False, 0.96, 1.0, 0.2], legno=[4, 12, False, 0.66, 1.2, 0], legnoscuro=[4, 12, False, 0.7, 1.2, 0], ghiaia=[5, 5, False, 0.9, 1, 0])
+FINE = {'roccia', 'erba', 'muschio', 'assi', 'assi2', 'strada', 'strada2', 'ghiaia'}
+for i, n in enumerate(LAY): Image.fromarray((np.clip(imgs[n], 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/strato{i:02d}.webp', quality=66 if n in FINE else 50, method=6); info['strati'].append(SIZE.get(n, [24, 24, False, 0.9, 1.7, 1]))
 for n in ('foto1.webp', 'foto2.webp', 'foto3.webp', 'foto4.webp'): open(f'{OUT}/{n}', 'wb').write(ALB[n])
 json.dump(info, open(f'{OUT}/gola.json', 'w'), separators=(',', ':')); open(f'{OUT}/gola.bin', 'wb').write(blob)
 tri = lambda k: sum(b['m'] // 3 for b in info['blocchi'] if b['cl'] == k); print('blocchi', len(info['blocchi']), {k: tri(k) for k in ('base', 'mid', 'lontano')}, 'bin', round(len(blob) / 1e6, 2), 'MB')

@@ -8,8 +8,8 @@ import { openWorld } from './scarica.js';
 import { AIR } from './suolo.js';
 
 const FIRST = 3; // strati 0-2: tinta unita, luce forte, luce leggera
-/** Che cosa cambia da un mondo all'altro. `water`: quanto è chiara l'acqua che cade; `wet`: tratto bagnato, da dove a dove in metri di strada, dove le pozzanghere specchiano la gara; `rain`: pozzanghere sparse su tutta la pista, senza specchio; `clear`: acqua chiara e turchese; `shift`: dove comincia a contare l'immagine della strada. */
-const WORLDS = { albero: { wet: [1893, 1968], shift: 151 }, gola: { wet: [1812, 1880], shift: 0, water: 0.86, tall: 16, crown: 105, clear: true, rain: 0.9 } };
+/** Che cosa cambia da un mondo all'altro. `water`: quanto è chiara l'acqua che cade; `wet`: tratto bagnato, da dove a dove in metri di strada, dove le pozzanghere specchiano la gara; `rain`: pozzanghere sparse su tutta la pista, senza specchio; `grit`: l'ultimo strato è ghiaia fine, stesa sulla strada vicino a chi guarda; `clear`: acqua chiara e turchese; `shift`: dove comincia a contare l'immagine della strada. */
+const WORLDS = { albero: { wet: [1893, 1968], shift: 151 }, gola: { wet: [1812, 1880], shift: 0, water: 0.86, tall: 16, crown: 105, clear: true, rain: 0.9, grit: true } };
 const FLOW = ['cascata', 'lago']; // acqua: niente immagine, la disegna il materiale
 const files = new Map();
 /** Dati e immagini si caricano una volta sola. */
@@ -76,10 +76,11 @@ function skin(F, lamp, { uv = false, wind = false } = {}) {
   const n = F.info.strati.length, { wet: WET, shift: SHIFT } = F.is, m = hook(std('#ffffff', { roughness: 0.86, side: THREE.DoubleSide }), {
     head: `${LIGHT} varying vec3 vTint; varying vec3 vBox; flat varying float vLay; ${uv ? 'varying vec2 vMap; uniform sampler2D mir; uniform mat4 mirM; uniform float mirK;' : ''} uniform mediump sampler2DArray tiles,rel; uniform vec3 size[${n}],kind[${n}];
       float n2(vec2 p); ${CAUSTIC}`, uniforms: { ...lamp, tiles: { value: F.tiles }, rel: { value: F.rel }, size: { value: F.info.strati.map(([w, h, two]) => new THREE.Vector3(w, h, two ? 1 : 0)) }, kind: { value: F.info.strati.map((k) => new THREE.Vector3(k[3], k[4], k[5])) }, ...F.mirror }, move: wind ? WIND : '',
-    color: `int L=int(vLay+.5)-${FIRST}; bool cloth=L==${255 - FIRST}; if(cloth) L=-1; vec3 tC=vTint; vec2 q,qx,qy; float wet=0.,pool=0.,mirr=0.,ao=clamp(max(vTint.r,max(vTint.g,vTint.b)),0.,1.),mA=n2(vW.xz*.023+vW.y*.017),mB=n2(vW.xz*.13+vec2(vW.y*.09,3.)); if(L>=0) {
+    color: `int L=int(vLay+.5)-${FIRST}; bool cloth=L==${255 - FIRST}; if(cloth) L=-1; vec3 tC=vTint; vec2 q,qx,qy;${uv && F.is.grit ? ' vec2 gq=vW.xz*.27,gx=dFdx(gq),gy=dFdy(gq);' : ''} float wet=0.,pool=0.,mirr=0.,ao=clamp(max(vTint.r,max(vTint.g,vTint.b)),0.,1.),mA=n2(vW.xz*.023+vW.y*.017),mB=n2(vW.xz*.13+vec2(vW.y*.09,3.)); if(L>=0) {
       ${uv ? 'float flip=1.; if(size[L].z>.5){ L+=int(step(0.,vMap.x)); flip=sign(vMap.x); } q=vec2(abs(vMap.x),vMap.y); qx=dFdx(vMap)*vec2(flip,1.); qy=dFdy(vMap)*vec2(flip,1.);'
     : 'vec3 bx=dFdx(vBox),by=dFdy(vBox),bn=abs(cross(bx,by)); vec2 s=1./size[L].xy; if(bn.y>max(bn.x,bn.z)){ q=vBox.xz*s; qx=bx.xz*s; qy=by.xz*s; } else if(bn.x>bn.z){ q=vBox.zy*s; qx=bx.zy*s; qy=by.zy*s; } else { q=vBox.xy*s; qx=bx.xy*s; qy=by.xy*s; }'}
       tC*=textureGrad(tiles,vec3(q,float(L)),qx,qy).rgb;
+      ${uv && F.is.grit ? `if(L<2&&tC.r>tC.g*1.02){ float gF=1.-smoothstep(18.,70.,length(vViewPosition)); if(gF>0.) tC*=mix(vec3(1.),textureGrad(tiles,vec3(gq,${n - 1}.),gx,gy).rgb*2.05,gF*.55); }` : ''}
       tC*=(.74+.36*mA+.20*mB)*mix(vec3(.95,1.,1.05),vec3(1.06,.99,.92),mA); }
       ${uv ? `if(L>=0&&L<4){ float d=vMap.y*size[L].y,on=smoothstep(${WET[0] + SHIFT}.,${WET[0] + SHIFT + 16}.,d)*smoothstep(${WET[1] + SHIFT}.,${WET[1] + SHIFT - 16}.,d); mirr=smoothstep(0.,.5,on);${F.is.rain ? ` if(L<2) on=max(on,${F.is.rain.toFixed(2)}*smoothstep(.50,.68,n2(vW.xz*.021+11.)));` : ''} if(on>0.){ float a=n2(vW.xz*.075+3.)*.72+n2(vW.xz*.31)*.28; pool=smoothstep(.50,.535,a*(.35+.65*on)+.0)*on; wet=smoothstep(.36,.52,a*(.35+.65*on))*on; } tC*=1.-.42*wet; }` : ''}
       diffuseColor.rgb*=tC; if(vLay>.5&&vLay<1.5) totalEmissiveRadiance+=diffuseColor.rgb*3.4; else if(vLay>1.5&&vLay<2.5) totalEmissiveRadiance+=diffuseColor.rgb*(.55+.25*sin(uT*1.3+vW.x*.2));`,
@@ -153,8 +154,8 @@ export function* alberoSteps(track) {
   function build(F) {
     if (gone) return; Object.assign(F, { id, is, mirror: pools.uniforms }); const { info, bin } = F, own = [], plain = skin(F, lamp), mapped = skin(F, lamp, { uv: true }), leafy = skin(F, lamp, { wind: true });
     for (const d of info.blocchi) { const m = new THREE.Mesh(shape(bin, d, turn), d.u !== undefined ? mapped : plain); set(m, d); m.castShadow = d.cast; m.receiveShadow = d.cl !== 'lontano'; group.add(m); if (d.u !== undefined) own.push(m); if (d.cl === 'fine') far(m, 260); else if (d.cl === 'mid') far(m, 380); }
-    const SMALL = { Lampione: 260, 'Lanterna appesa': 260, 'Funghi luminosi': 160, 'Mucchio di foglie': 260, Ninfee: 260 };
-    for (const d of info.tipi) { const small = Object.entries(SMALL).find(([k]) => d.nome.startsWith(k)); crowd.add(real(bin, d, turn), d.albero ? leafy : plain, d.l.map(([x, y, z, r, s, sy]) => ({ x: x * side, y, z, r: r * side, s, sy })), { reach: d.nome.startsWith('Chioma') ? is.crown ?? 135 : d.nome.includes('leggero') ? 125 : d.albero ? 66 : 34, max: small?.[1] ?? 1e9 }); }
+    const SMALL = { Lampione: 260, 'Lanterna appesa': 260, 'Funghi luminosi': 160, 'Mucchio di foglie': 260, Ninfee: 260, Masso: 190, Parete: 300, Paletto: 130 }, NEAR = { Pilastro: 95, Parete: 62, Masso: 30, Spalla: 60, Paletto: 24 }; // pezzi scolpiti: fin dove si vede la versione fine
+    for (const d of info.tipi) { const small = Object.entries(SMALL).find(([k]) => d.nome.startsWith(k)); crowd.add(real(bin, d, turn), d.albero ? leafy : plain, d.l.map(([x, y, z, r, s, sy]) => ({ x: x * side, y, z, r: r * side, s, sy })), { reach: d.nome.startsWith('Chioma') ? is.crown ?? 135 : d.nome.includes('leggero') ? 125 : d.albero ? 66 : NEAR[d.nome.split(' ')[0]] ?? 34, max: small?.[1] ?? 1e9 }); }
     for (const d of info.piccoli) { // cose minute: a riquadri, e solo da vicino
       const by = new Map(), g = real(bin, d, turn), o = new THREE.Object3D(), k = new THREE.Color(); for (const q of d.l) { const c = `${Math.floor(q[0] / 60)},${Math.floor(q[2] / 60)}`; by.has(c) ? by.get(c).push(q) : by.set(c, [q]); }
       for (const part of by.values()) { const m = new THREE.InstancedMesh(g, d.nome === 'foglie' ? plain : leafy, part.length); part.forEach(([x, y, z, r, s, c], i) => { o.position.set(x * side, y, z); o.rotation.y = r * side; o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (c) m.setColorAt(i, k.set(c)); }); m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); far(m, d.nome === 'foglie' ? 120 : 95); }
