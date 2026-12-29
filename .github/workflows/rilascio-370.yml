@@ -1,0 +1,27 @@
+# Una volta sola: mette fra le Release il DMG 3.7.0 già costruito e provato dalla costruzione 52559260351 (stesso codice di v3.7.0).
+# Serve perché la costruzione con l'etichetta non trova un Mac libero. Vive solo in questo ramo, non in main.
+name: Rilascio 3.7.0
+on:
+  push:
+    branches: [rilascio-3.7.0]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  rilascio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', RUN: '52559260351', TAG: v3.7.0 }
+    steps:
+      - name: È lo stesso codice, e quella costruzione è riuscita
+        run: |
+          set -e
+          tag=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha); run=$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq .head_sha); esito=$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq .conclusion)
+          echo "etichetta $tag, costruzione $run, esito $esito"; test "$tag" = "$run"; test "$esito" = success
+      - name: Prende il DMG
+        run: |
+          set -e
+          gh run download "$RUN" -n Formula-Folle-mac; ls -la; test "$(stat -c %s Formula-Folle-mac.dmg)" -gt 200000000; sha256sum Formula-Folle-mac.dmg
+      - name: Mette l'app fra le Release
+        run: |
+          gh release create "$TAG" Formula-Folle-mac.dmg --verify-tag --title "Formula Folle ${TAG#v}" --notes "App per Mac Intel e Apple Silicon. La prima volta il Mac la blocca, perché non è firmata con un account Apple: apri Impostazioni di Sistema, Privacy e sicurezza, e scegli Apri comunque. Poi si aggiorna da sola."
