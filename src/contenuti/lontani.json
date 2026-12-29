@@ -109,6 +109,11 @@
   "size": 1000165,
   "sha256": "920a8c32999f20918c762562fb431d33579f8cce1c1bacc274c0f2d474342902"
  },
+ "moto": {
+  "file": "moto-47c4d077.pezzo",
+  "size": 1733956,
+  "sha256": "47c4d077c60ade01124483f9d312613ef8507256156212f7b91f14514d79cfa7"
+ },
  "mucca": {
   "file": "mucca-c568e3ee.pezzo",
   "size": 473961,

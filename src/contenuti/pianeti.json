@@ -44,5 +44,22 @@
    { "id": "lusail", "km": 2.9, "difficile": 2, "testo": "Nel deserto, sotto mille fari: curve medie e veloci senza sosta." },
    { "id": "yasmarina", "km": 2.9, "difficile": 2, "testo": "L’ultima dell’anno: il porto al tramonto e l’albergo che si illumina." }
   ]
+ },
+ {
+  "id": "moto",
+  "nome": "Moto",
+  "vai": "Tutti in sella!",
+  "motto": "Tre piste, due ruote. Chi non piega resta indietro, chi piega troppo raccoglie margherite.",
+  "testo": "Il pianeta delle due ruote: colline, oceano e un ottovolante. Mappe © OpenStreetMap.",
+  "monoposto": true,
+  "moto": true,
+  "kart": [
+   "moto"
+  ],
+  "mappe": [
+   { "id": "mugello", "km": 2.9, "difficile": 2, "testo": "Colline toscane, un rettilineo infinito e le due Arrabbiate col fiato sospeso." },
+   { "id": "phillipisland", "km": 2.7, "difficile": 1, "testo": "Un prato a picco sull’oceano: curve velocissime, gabbiani e canguri che guardano." },
+   { "id": "portimao", "km": 2.6, "difficile": 3, "testo": "L’ottovolante del Portogallo: in cima alle salite la ruota davanti si alza." }
+  ]
  }
 ]

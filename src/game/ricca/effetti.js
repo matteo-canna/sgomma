@@ -65,7 +65,7 @@ const LANDS = { terra: { dust: '#c59a66', bits: ['#7c9234', '#8a5a34'], trail: '
 function rut() { const c = document.createElement('canvas'); c.width = 32; c.height = 32; const x = c.getContext('2d'); for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) { const u = Math.abs(i - 15.5) / 16, edge = u > 0.66 && u < 0.9, v = edge ? 215 : 70 + Math.random() * 50, a = u > 0.9 ? 0 : edge ? 0.6 : 0.95; x.fillStyle = `rgba(${v},${v},${v},${a * (0.75 + Math.random() * 0.25)})`; x.fillRect(i, j, 1, 1); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 export function makeEffects() {
   const ruts = skids(900, { color: '#8a7350', wide: 0.27, alpha: 0.8, map: rut() });
-  const smoke = cloud(900, false), light = cloud(700, true), marks = skids(1400), group = new THREE.Group(), R = () => Math.random() - 0.5, was = []; let ground = ['#b99a63', '#4f9a35'], puff = '#eef0f2', lit = 1; const base = (y) => { smoke.floor = light.floor = y; return y; };
+  const smoke = cloud(900, false), light = cloud(700, true), marks = skids(1400), group = new THREE.Group(), R = () => Math.random() - 0.5, was = [], knee = new THREE.Vector3(); let ground = ['#b99a63', '#4f9a35'], puff = '#eef0f2', lit = 1; const base = (y) => { smoke.floor = light.floor = y; return y; };
   const volts = makeTrails(16); let clock = 0; group.add(marks.mesh, ruts.mesh, smoke.mesh, volts.mesh, light.mesh);
   return {
     group,
@@ -92,8 +92,9 @@ export function makeEffects() {
       race.karts.forEach((k, i) => {
         const m = karts[i], s = m.scale.x, h = m.rotation.y, fx = Math.sin(h), fz = Math.cos(h), rx = -fz, rz = fx, air = m.up > 0.4, level = high?.(i), v = Math.abs(k.v), land = LANDS[T.landAt?.(k.dist)], soil = land?.dust ?? ground[0], chip = () => (land ? land.bits[Math.floor(Math.random() * land.bits.length)] : ground[1]), at = (r, f) => [m.position.x + (rx * r + fx * f) * s, m.position.z + (rz * r + fz * f) * s], old = was[i] ?? {};
         for (const side of [1, -1]) {
-          const [x, z] = at(1.05 * side, -1.15), g = base(level ? level(x, z) : 0), key = i * 2 + (side > 0 ? 1 : 0);
-          if (!air && !k.off && (k.drift || k.spin > 0) && v > 5) marks.draw(key, x, z, h, level); else marks.lift(key);
+          if (m.two && side < 0) continue; // due ruote in fila: una traccia sola
+          const [x, z] = m.two ? at(0, -1.06) : at(1.05 * side, -1.15), g = base(level ? level(x, z) : 0), key = i * 2 + (side > 0 ? 1 : 0);
+          if (!air && !k.off && (k.drift || k.spin > 0 || (m.two && k.frena > 0.8 && v > 16 && k.piega < 0.3)) && v > 5) marks.draw(key, x, z, h, level); else marks.lift(key);
           if (!air && k.off && !k.box && v > 3 && (!land || land.ruts) && on('solchi')) ruts.draw(key, x, z, h, level); else ruts.lift(key);
           // Sul bagnato ogni ruota alza una nube d'acqua, che chi segue si trova davanti.
           if (DAMP.value > 0.3 && !air && v > 14 && Math.random() < 1.1 * n * DAMP.value) smoke.add(x, g + 0.25, z, -fx * v * 0.1 + rx * side * 1.6 + R() * 2, 1.6 + Math.random() * 2, -fz * v * 0.1 + rz * side * 1.6 + R() * 2, { color: '#d3dce4', life: 0.4 + Math.random() * 0.45, from: 0.7, to: 3.6 + v * 0.03, alpha: 0.075 + 0.035 * RAIN.value, fall: 1.5, hot: 1.02 });
@@ -111,10 +112,15 @@ export function makeEffects() {
           if (veil && !air && !k.off && !k.drift && v > 22 && Math.random() < 0.2 * n) smoke.add(x, g + 0.15, z, R(), 0.5 + Math.random() * 0.5, R(), { color: veil, life: 0.8, from: 0.3, to: 1.7, alpha: 0.2 });
           if (k.boost > 0) for (let j = 0; j < 2; j++) if (Math.random() < 0.8 * n) { const [ex, ez] = at(0.5 * side, -2.4); light.add(ex, m.position.y + 1.05 * s, ez, -fx * 6 + R() * 2, R() * 2, -fz * 6 + R() * 2, { color: Math.random() > 0.4 ? '#ff7a1a' : '#ffd21f', life: 0.28 + Math.random() * 0.22, from: 0.3, to: 0.05, alpha: 1, hot: 3.2 }); }
         }
+        if (m.two) { // il ginocchio che striscia, e la moto per terra
+          const p = m.bike.knee; if (p && !k.off && v > 15 && Math.random() < 0.55 * n) { knee.copy(p).applyMatrix4(m.matrixWorld); const g = level ? level(knee.x, knee.z) : 0; for (let j = 0; j < 2; j++) light.add(knee.x, g + 0.08, knee.z, fx * v * 0.35 + R() * 3, 0.8 + Math.random() * 2.2, fz * v * 0.35 + R() * 3, { color: j ? '#ffd27a' : '#ff9a3a', life: 0.16 + Math.random() * 0.22, from: 0.13, to: 0.03, alpha: 1, fall: 12, hot: 3.2 }); }
+          if (k.caduta && v > 3) { const [cx, cz] = at((Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 2.4), g = level ? level(cx, cz) : 0; if (!k.off && Math.random() < 0.9 * n) for (let j = 0; j < 3; j++) light.add(cx, g + 0.12, cz, Math.sin(k.dir ?? h) * v * 0.6 + R() * 7, 1 + Math.random() * 4.5, Math.cos(k.dir ?? h) * v * 0.6 + R() * 7, { color: j ? '#ffd86a' : '#ff8a2a', life: 0.24 + Math.random() * 0.4, from: 0.2, to: 0.04, alpha: 1, fall: 14, hot: 3.4 }); if (Math.random() < 0.8 * n) smoke.add(cx, g + 0.3, cz, R() * 3, 1.2 + Math.random(), R() * 3, { color: k.off ? ground[0] : '#d8d4cc', life: 0.7 + Math.random() * 0.5, from: 0.6, to: 2.8, alpha: 0.4 }); if (k.off && Math.random() < 0.8 * n) smoke.add(cx, g + 0.3, cz, R() * 8, 4 + Math.random() * 5, R() * 8, { color: ground[1], life: 0.7, from: 0.26, to: 0.18, alpha: 1.6, fall: 16, drag: 0.4 }); }
+          if (k.elec && !air && Math.random() < 0.8 * n) { const [ex, ez] = at(0.05 * (Math.random() > 0.5 ? 1 : -1), -1.45), y = m.position.y + 1.34; light.add(ex, y, ez, fx * v * 0.4 + R() * 3, R() * 2 + 0.6, fz * v * 0.4 + R() * 3, { color: Math.random() > 0.5 ? m.volt : '#ffffff', life: 0.14 + Math.random() * 0.18, from: 0.2, to: 0.04, alpha: 1, fall: 3, hot: 3.6 }); }
+        } else
         // Boost elettrico: scariche bianche e nel colore della scuderia da ruote e ala, oltre ai nastri di elettrica.js.
         if (k.elec && !air) for (const side of [1, -1]) if (Math.random() < 0.85 * n) { const wing = Math.random() < 0.4, [ex, ez] = at((wing ? 0.67 : 1) * side, wing ? -2.95 : -2.3); light.add(ex, m.position.y + (wing ? 1.35 : 0.2) * s, ez, fx * v * 0.45 + rx * side * 2.5 + R() * 7, R() * 5 + 1.2, fz * v * 0.45 + rz * side * 2.5 + R() * 7, { color: Math.random() > 0.6 ? m.volt : Math.random() > 0.4 ? '#c9ff2e' : '#ffffff', life: 0.16 + Math.random() * 0.2, from: 0.24, to: 0.04, alpha: 1, fall: 4, hot: 3.6 }); }
         if (old.air && !air) for (let j = 0; j < 14; j++) { const a = (j / 14) * 6.28; smoke.add(m.position.x + Math.cos(a), m.low + 0.2, m.position.z + Math.sin(a), Math.cos(a) * 7, 0.8, Math.sin(a) * 7, { color: k.off || land ? soil : '#e4e0d8', life: 0.6, from: 0.7, to: 2.2, alpha: 0.5 }); }
-        if (v < 4 && !air && Math.random() < 0.12 * n) { const [ex, ez] = at(0.5 * (Math.random() > 0.5 ? 1 : -1), -2.2); smoke.add(ex, m.low + 1.05, ez, -fx * 1.5, 0.7, -fz * 1.5, { color: '#d8dadf', life: 0.8, from: 0.2, to: 0.9, alpha: 0.35 }); }
+        if (v < 4 && !air && Math.random() < 0.12 * n) { const [ex, ez] = m.two ? at(-0.3, -1.1) : at(0.5 * (Math.random() > 0.5 ? 1 : -1), -2.2); smoke.add(ex, m.low + 1.05, ez, -fx * 1.5, 0.7, -fz * 1.5, { color: '#d8dadf', life: 0.8, from: 0.2, to: 0.9, alpha: 0.35 }); }
         was[i] = { air };
       });
       clock += dt; volts.tick(dt, clock, race, karts, (i) => karts[i].volt); smoke.tick(dt); light.tick(dt);

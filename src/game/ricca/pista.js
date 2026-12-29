@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { raceLine } from '../linea.js';
+import { MOTO, andatura } from '../moto.js';
 import { put, std } from './base.js';
 
 /** Quanto si riesce a girare, in radianti al secondo: di qui si sa a che velocità una curva non si tiene più. Viene dalla simulazione (lo controlla test/nove.test.js). */
@@ -13,25 +14,28 @@ export const COLORI = { verde: 0.5, giallo: 0.82 };
 export function piega(track) { const l = raceLine(track), b = l.bend, n = l.n; return { n, ds: l.ds, bend: b.map((_, i) => (b[(i + n - 1) % n] + b[i] + b[(i + 1) % n]) / 3) }; }
 
 const LARGA = 0.62, PASSO = 2;
+/** Sulle moto il colore dice proprio se si sta andando troppo forte per quel punto: in ogni punto si sa a che velocità bisogna esserci già. Qui le soglie, in quota di quella velocità. */
+export const SOGLIE = { verde: 0.93, giallo: 1.03 };
 /** La striscia: una sola per tutta la pista. `segui(kart)` la accende per un riquadro, da poco davanti alla macchina fino a un centinaio di metri. */
 export function makeGuida(track) {
   const line = raceLine(track), { n, ds, bend } = piega(track), N = Math.round(track.length / PASSO), pos = [], dato = [], ix = [], at = (d) => { const u = (((d / ds) % n) + n) % n, i = Math.floor(u), f = u - i; return bend[i] * (1 - f) + bend[(i + 1) % n] * f; };
   for (let i = 0; i <= N; i++) {
     const d = (i / N) * track.length, lat = line.at(d), p = track.at(d, lat), a = line.at(d - 2), b = line.at(d + 2), q0 = track.at(d - 2, a), q1 = track.at(d + 2, b), h = Math.atan2(q1.x - q0.x, q1.z - q0.z), nx = -Math.cos(h), nz = Math.sin(h);
-    let piu = 0; for (let k = 0; k <= 22; k += 4) piu = Math.max(piu, at(d + k) * (1 - k / 60)); // il colore arriva un poco prima della curva, così si fa in tempo
+    let piu = 0; for (let k = 0; k <= 22; k += 4) piu = Math.max(piu, at(d + k) * (1 - k / 60)); if (track.moto) piu = 1 / andatura(track, d, MOTO.tiene, MOTO.freno * 0.8); // il colore arriva un poco prima della curva, così si fa in tempo
     for (const s of [1, -1]) { const x = p.x + nx * LARGA * s, z = p.z + nz * LARGA * s; pos.push(x, p.y + 0.062, z); dato.push(d, s, piu); }
     if (i < N) { const k = i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('dato', new THREE.Float32BufferAttribute(dato, 3)); g.setIndex(ix);
+  const conto = track.moto ? 'q.z*v' : `q.z*max(v,38.)/${GIRA}`, verde = track.moto ? SOGLIE.verde : COLORI.verde, giallo = track.moto ? SOGLIE.giallo : COLORI.giallo, dolce = track.moto ? 0.035 : 0.06;
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, uniforms: { io: { value: 0 }, v: { value: 0 }, giro: { value: track.length }, notte: { value: 0 } },
     vertexShader: 'attribute vec3 dato; varying vec3 q; void main(){ q=dato; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec3 q; uniform float io,v,giro,notte; void main(){
       float s=mod(q.x-io,giro); if(s<4.||s>125.) discard; float a=smoothstep(4.,13.,s)*smoothstep(125.,70.,s), w=abs(q.y);
-      float k=q.z*max(v,38.)/${GIRA}, t=fract(q.x/4.6+w*.42);
-      vec3 c=mix(vec3(.10,.95,.36),vec3(1.,.80,.07),smoothstep(${(COLORI.verde - 0.06).toFixed(2)},${(COLORI.verde + 0.06).toFixed(2)},k)); c=mix(c,vec3(1.,.13,.10),smoothstep(${(COLORI.giallo - 0.07).toFixed(2)},${(COLORI.giallo + 0.05).toFixed(2)},k));
+      float k=${conto}, t=fract(q.x/4.6+w*.42);
+      vec3 c=mix(vec3(.10,.95,.36),vec3(1.,.80,.07),smoothstep(${(verde - dolce).toFixed(3)},${(verde + dolce).toFixed(3)},k)); c=mix(c,vec3(1.,.13,.10),smoothstep(${(giallo - (track.moto ? dolce : 0.07)).toFixed(3)},${(giallo + (track.moto ? dolce : 0.05)).toFixed(3)},k));
       float f=smoothstep(.02,.09,t)*smoothstep(.62,.55,t)*smoothstep(1.,.86,w); if(a*f<.02) discard; gl_FragColor=vec4(c*mix(1.25,1.,notte),a*f*.86); }` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; o.visible = false;
-  return { mesh: o, segui(k, notte = false) { o.visible = !!k && k.done === null && !k.box; if (!o.visible) return; m.uniforms.io.value = ((k.dist % track.length) + track.length) % track.length; m.uniforms.v.value = Math.abs(k.v); m.uniforms.notte.value = notte ? 1 : 0; m.uniformsNeedUpdate = true; }, drop() { g.dispose(); m.dispose(); } };
+  return { mesh: o, segui(k, notte = false) { o.visible = !!k && k.done === null && !k.box; if (!o.visible) return; m.uniforms.io.value = ((k.dist % track.length) + track.length) % track.length; m.uniforms.v.value = Math.abs(k.v) / (track.moto ? Math.sqrt(k.presa ?? 1) : 1); m.uniforms.notte.value = notte ? 1 : 0; m.uniformsNeedUpdate = true; }, drop() { g.dispose(); m.dispose(); } };
 }
 
 /**

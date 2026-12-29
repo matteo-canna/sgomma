@@ -107,12 +107,14 @@ function voice() {
   const oscs = [[1, 'sawtooth', 0.5], [1.502, 'sawtooth', 0.24], [0.5, 'triangle', 0.26], [3.01, 'sawtooth', 0.12]].map(([k, type, vol]) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; v.gain.value = vol; o.connect(v).connect(mix); o.start(t); return { o, k }; });
   bite.curve = curve; f.type = 'lowpass'; f.Q.value = 1.6; g.gain.value = wg.gain.value = 0; whine.type = 'triangle'; whine.start(t); mix.connect(bite).connect(f).connect(g).connect(pan); whine.connect(wg).connect(pan); pan.connect(master); return { oscs, f, g, pan, whine, wg };
 }
+/** Le quattro onde di una moto: scoppi irregolari, un tono sotto e uno a metà strada, e il raschio in alto. */
+const VI = [1, 0.5, 0.752, 2.51];
 export function motori({ voci = [], colpi = [] } = {}) {
   if (ctx?.state !== 'running' || (!voci.length && !box.size)) return; const t = ctx.currentTime, here = new Set(voci.map((v) => v.id));
   for (const [id, e] of box) if (!here.has(id)) { e.g.gain.setTargetAtTime(0, t, 0.06); e.wg.gain.setTargetAtTime(0, t, 0.06); box.delete(id); spare.push(e); }
-  for (const { id, f, vol, gas, pan, fischio } of voci) {
+  for (const { id, f, vol, gas, pan, fischio, moto } of voci) {
     let e = box.get(id); if (!e) box.set(id, (e = spare.shift() ?? voice()));
-    for (const { o, k } of e.oscs) o.frequency.setTargetAtTime(f * k, t, 0.028);
+    for (const [i, { o, k }] of e.oscs.entries()) o.frequency.setTargetAtTime(f * (moto ? VI[i] : k), t, 0.028);
     e.f.frequency.setTargetAtTime(420 + f * (2 + 8 * gas), t, 0.05); e.g.gain.setTargetAtTime(vol * (0.036 + 0.05 * gas), t, 0.05); e.pan.pan.setTargetAtTime(pan, t, 0.05);
     e.whine.frequency.setTargetAtTime(1150 + f * 7, t, 0.12); e.wg.gain.setTargetAtTime(fischio * vol * 0.017, t, fischio ? 0.09 : 0.16);
   }
