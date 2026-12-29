@@ -50,3 +50,7 @@ test('un GP da riprendere si riconosce dal giorno', async () => {
   const { quando } = await import('../src/quando.js'), t = (...a) => new Date(...a).getTime(), now = t(2026, 11, 29, 15);
   assert.equal(quando(t(2026, 11, 29, 9, 5), now), 'oggi alle 9:05'); assert.equal(quando(t(2026, 11, 28, 23, 50), now), 'ieri'); assert.equal(quando(t(2026, 11, 8), now), 'l\'8 dicembre'); assert.equal(quando(t(2026, 11, 1), now), 'il 1º dicembre');
 });
+test('nell\'ultima pagina del GP le etichette sono corte: quelle lunghe spingono i tasti fuori dal telefono', () => {
+  const [, corsa] = tel.match(/<div id="corsa" hidden>(.*?)<\/div>\s*<div id="rivals"/s); const names = [...corsa.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]); assert.ok(names.length >= 4);
+  for (const n of names) assert.ok(n.length <= 12, n);
+});
