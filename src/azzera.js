@@ -31,7 +31,7 @@ export function makeReset(box, where, online) {
   let sure = false;
   act.onclick = async () => {
     if (act.dataset.k === 'form') { ++turn; say(''); oops.textContent = ''; view('form'); form.elements.nome.focus(); return; }
-    if (!sure) { sure = true; act.textContent = 'Sicuro? Tocca ancora'; return; }
+    if (!sure) { sure = true; act.textContent = 'Scollego questo Mac?'; return; }
     try { await ask('scollega'); load(); } catch { say('Non ci sono riuscito: controlla la rete e riprova.'); }
   };
   form.onsubmit = async (e) => {

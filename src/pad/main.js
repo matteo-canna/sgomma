@@ -18,7 +18,7 @@ import { TRACKS, trackById } from '../game/tracks.js';
 import { directPad } from '../direct.js';
 import { makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
-import { COLORS, hue } from '../colori.js';
+import { COLORS, hue, teamOf } from '../colori.js';
 import { MAX_ZOOM, cleanCode, isCode, readQr, scan } from './stanza.js';
 import { connect } from '../net.js';
 import { CARDS, KEEP_AS, addToAlbum, cardArt, licence, loadAlbum, LICENCES, progress } from './album.js';
@@ -66,9 +66,9 @@ const BACK = {
 const goBack = (k) => link.send({ t: 'step', k });
 $('undo').onclick = () => { buzz(10); if (!$('scan').hidden) stopScan(); else Object.entries(BACK).find(([id]) => (entrance?.screens[id] ?? $(id))?.hidden === false)?.[1](); };
 /** Esce dalla partita senza ricaricare la pagina e torna al codice. */
-function exit(note = accounts ? `Sei uscito dalla partita ${code}.` : HELP) {
-  link?.close(); direct.stop(); link = st = null; entered = hostOn = offline = atStart = false; code = ''; was = null; match.shut(); history.replaceState(null, '', location.pathname); $('room').value = '';
-  door(note);
+function exit(note = accounts ? `Sei uscito dalla partita ${spaced(code)}.` : HELP) {
+  const left = code; link?.close(); direct.stop(); link = st = null; entered = hostOn = offline = atStart = false; code = ''; was = null; match.shut(); history.replaceState(null, '', location.pathname); $('room').value = '';
+  door(note); if (isCode(left)) { $('rientra').hidden = false; $('rientra').onclick = () => { buzz(10); enter(left); }; }
 }
 
 // ---- Lo spazio dietro alle schermate: lo stesso pianeta del Mac. Si scarica dopo, così la prima schermata compare subito.
@@ -98,7 +98,7 @@ function dressStage(box, c, name, note) {
   if ((box.id === 'pick') !== entered) tint(c); // comanda la pedana che si vede
   const key = c.id + c.color + name + note; if (box.dataset.k === key) return; box.dataset.k = key; box.style.setProperty('--c', c.color); box.style.setProperty('--dark', c.dark);
   const kart = box.querySelector('.kart'); if (box.dataset.c !== c.id) { box.dataset.c = c.id; kart.classList.remove('hop'); void kart.offsetWidth; kart.classList.add('hop'); }
-  const n = CHARS.findIndex((x) => x.id === c.id) + 1, tag = box.querySelector('.tag'); box.querySelector('.num').textContent = n; box.querySelector('.kart').src = img(`pilota-${c.id}`);
+  const n = CHARS.findIndex((x) => x.id === c.id) + 1, tag = box.querySelector('.tag'); box.querySelector('.num').textContent = n; const tone = box.id === 'me' ? st?.tones?.[c.id] : null; if (teamOf(tone)) pose(kart, c.id, { ...look, color: tone }); else { delete kart.dataset.chi; kart.classList.remove('serie', 'qui', 'gia'); kart.src = img(`pilota-${c.id}`); }
   tag.querySelector('i').textContent = n; tag.querySelector('b').textContent = name; tag.querySelector('small').textContent = note;
 }
 
@@ -142,7 +142,7 @@ let msAt = 0, badFor = { k: '', at: 0 };
 function showMs(n, way) {
   const t = performance.now(); way.add(t - n); if (t - msAt < 900) return; msAt = t; const ms = delay(), straight = direct.alive();
   const now = ms < 110 ? '' : ms < 220 ? 'mid' : 'slow'; if (now !== badFor.k) badFor = { k: now, at: t }; if (!now || t - badFor.at > 1500) $('dot').className = now; // un singhiozzo non fa comparire l'avviso
-  $('wire').querySelector('small').textContent = straight ? `Diretto col Mac: ${Math.max(1, Math.round(ms))} millesimi di secondo.` : `Passa da internet: ${Math.round(ms)} millesimi di secondo. Con lo stesso Wi-Fi del Mac è più svelto.`;
+  $('wire').querySelector('small').textContent = `${ms < 45 ? 'Ottimo' : ms < 110 ? 'Buono' : 'Lento'}: i comandi arrivano in ${Math.max(1, Math.round(ms))} millesimi di secondo. ${straight ? 'Il telefono parla direttamente col Mac.' : 'Passa da internet: con lo stesso Wi-Fi del Mac è più svelto.'}`;
 }
 $('form').onsubmit = (e) => {
   e.preventDefault();
@@ -169,6 +169,8 @@ const LEVEL = (n) => LICENCES.findIndex((l) => l.nome === n) + 1;
 const spin = makeSpin($('spin'), $('me')); // il kart dei risultati, col colore con cui si è corso
 /** La sala riparte dall'alto. */
 function fresh() { $('body').scrollTop = 0; $('body').classList.remove('in'); void $('body').offsetWidth; $('body').classList.add('in'); }
+/** Dice con una sfumatura che più sotto c'è altro. */
+for (const el of [$('body'), $('options')]) { const f = () => el.classList.toggle('altro', el.scrollHeight - el.scrollTop - el.clientHeight > 12); el.addEventListener('scroll', f, { passive: true }); new ResizeObserver(f).observe(el); new MutationObserver(f).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); }
 let playing = false;
 $('now').onclick = () => { playing = !playing; buzz(10); render(); };
 fresh();
@@ -242,10 +244,11 @@ function render() {
   if (!entered) return accounts ? undefined : show('join');
   if (!st?.you) {
     const c = charById(char) ?? CHARS[0]; dressStage($('me'), c, $('name').value, c.name);
-    if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? `È in corso un ${st.cup.gp ? 'GP' : 'torneo'}: entri appena finisce.` : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 16: entri dopo questa gara.'); } else wait('Entro in gara…', '');
+    if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? `È in corso un ${st.cup.gp ? 'GP' : 'torneo'}: entri appena finisce.` : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 16: entri dopo questa gara.'); } else wait('Entro in partita…', '');
     return;
   }
   const { you, phase } = st, c = dyed(you.char);
+  { const go = !!st.dive && (phase === 'lobby' || phase === 'end'), id = st.next?.k ?? st.gp?.l?.[0], name = go && id ? trackById(id)?.name : null; $('arrivo').hidden = !go; if (go) { $('arrivo').firstChild.textContent = name ?? 'Si parte!'; $('arrivo').lastChild.textContent = 'Il Mac prepara la pista. Gira il telefono in orizzontale.'; } }
   if (phase === 'lobby' && st.dive && (atStart || !$('match').hidden) && cosmo?.on && sky.at !== 'tuffo') { sky.at = 'tuffo'; document.body.classList.add('dive'); cosmo.go(() => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.max(innerWidth, innerHeight) * 2 }), { dive: true, time: 1.25 }); }
   if (phase !== 'lobby' || !st.dive) document.body.classList.remove('dive'); else if (sky.at === 'tuffo') return;
   document.documentElement.style.setProperty('--me', c.color); stage.style.setProperty('--deep', c.dark);
@@ -277,7 +280,7 @@ function render() {
 function paintHost() {
   $('caos').hidden = $('caos').previousElementSibling.hidden = !!planetById(st?.gp?.p)?.monoposto; // sul pianeta Formula non ci sono scatole
   for (const [id, k] of [['level', st?.level], ['caos', st?.caos]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k);
-  if (st?.fine) { for (const b of $('giri').children) b.setAttribute('aria-pressed', Number(b.dataset.k) === st.fine.giri); for (const b of $('quali').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.quali); for (const b of $('sicura').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.sicura); }
+  if (st?.fine) { for (const b of $('giri').children) b.setAttribute('aria-pressed', Number(b.dataset.k) === st.fine.giri); for (const b of $('quali').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.quali); for (const b of $('sicura').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.sicura); $('sicura').hidden = $('sicura').previousElementSibling.hidden = !!st.fine.moto; /* le moto non ce l'hanno */ }
   if (st?.bots) { const [less, now, more] = $('bots').children; now.textContent = st.bots.n; less.disabled = st.bots.n < 1; more.disabled = st.bots.n >= st.bots.most; }
 }
 /** Prima del via: il mio kart sul pianeta, e sotto chi c'è e chi è pronto. */
@@ -508,14 +511,17 @@ async function keepAwake() { try { if (!lock || lock.released) lock = await navi
 // ---- Rete
 let lastMsg = Date.now();
 /** Chi arriva dal QR salta questa pagina; gli altri inquadrano da qui o scrivono il codice. */
-const HELP = 'Lo trovi sul Mac, sotto il QR.', canShoot = isSecureContext && !!navigator.mediaDevices?.getUserMedia; let unscan = null;
+const spaced = (c) => `${c.slice(0, 3)} ${c.slice(3)}`; // come è scritto sul Mac
+const HELP = 'Lo trovi sul Mac, accanto al QR.', canShoot = isSecureContext && !!navigator.mediaDevices?.getUserMedia; let unscan = null;
 function door(note = HELP, bad = false) {
-  stopScan(); tint(me ? hue(char, look.color) : charById(char) ?? CHARS[0]); $('shoot').hidden = !canShoot; $('net').hidden = true;
+  stopScan(); tint(me ? hue(char, look.color) : charById(char) ?? CHARS[0]); $('shoot').hidden = !canShoot; $('rientra').hidden = true; $('net').hidden = true;
   $('doorNote').textContent = canShoot || bad || note !== HELP ? note : `${note} Per inquadrarlo usa la fotocamera del telefono.`; $('doorNote').classList.toggle('bad', bad); show('door'); paintRoom();
 }
 function paintRoom() { const v = $('room').value, at = document.activeElement === $('room') ? Math.min(v.length, 5) : -1; [...$('typed').querySelectorAll('i')].forEach((b, i) => { b.textContent = v[i] ?? ''; b.className = i === at ? 'at' : ''; }); }
 $('room').oninput = () => { const v = $('room').value, c = cleanCode(v); if (c !== v) $('room').value = c; if ($('doorNote').classList.contains('bad')) { $('doorNote').classList.remove('bad'); $('doorNote').textContent = HELP; } paintRoom(); if (isCode(c)) enter(c); };
 $('room').onfocus = $('room').onblur = paintRoom;
+// Un codice sbagliato resta scritto: si cancella l'ultima lettera, o si ricomincia a scrivere da capo.
+$('room').addEventListener('beforeinput', (e) => { if (e.data && $('doorNote').classList.contains('bad') && $('room').value.length === 6) $('room').value = ''; });
 $('typed').onsubmit = (e) => { e.preventDefault(); const c = $('room').value; if (isCode(c)) enter(c); else { $('doorNote').textContent = 'Il codice ha 6 fra lettere e numeri.'; $('doorNote').classList.add('bad'); } };
 function stopScan() { unscan?.(); unscan = null; zoomTo = null; $('scan').hidden = true; }
 /** Lo zoom sul QR: con due dita, o con i tasti − e +. */
@@ -550,10 +556,10 @@ function enter(c, twin = false) {
       if (on) { lastMsg = Date.now(); last = ''; if (entered) hello(); }
       if (!final) return;
       if (c === 4005 && !twin) return enter(code, true);
-      if (c === 4005 || (twin && c === 4004)) fail('Partita piena', 'Troppi telefoni collegati a questa partita.');
-      else if (c === 4004) { entered = false; $('room').value = ''; door(`Nessuna partita con il codice ${code}. Controlla che sia lo stesso scritto sul Mac.`, true); }
-      else if (c === 4006) fail('Aperto altrove', 'Il telecomando è aperto in un\'altra scheda di questo telefono.');
-      else door('Il collegamento non riesce. Riprova.', true);
+      if (c === 4005 || (twin && c === 4004)) fail('Partita piena', 'Ci sono già troppi telefoni collegati. Quando qualcuno esce, tocca Riprova.');
+      else if (c === 4004) { entered = false; $('room').value = code; door(`Nessuna partita con il codice ${spaced(code)}. Controlla che sia lo stesso scritto sul Mac.`, true); }
+      else if (c === 4006) fail('Aperto altrove', 'Il telecomando è già aperto in un\'altra scheda. Tocca Riprova per usare questa.');
+      else { const c = code; door('Il collegamento non riesce. Controlla la rete del telefono, poi tocca Rientra in partita.', true); if (isCode(c)) { $('rientra').hidden = false; $('rientra').onclick = () => { buzz(10); enter(c); }; } }
     },
     onmessage: (m) => {
       lastMsg = Date.now();
@@ -586,7 +592,7 @@ function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) 
 /** Profilo e Impostazioni sono due finestre di vetro sopra alla pagina, una per volta: si aprono e si chiudono dalla loro icona, e aprirne una chiude l'altra. */
 function turnTab(k) {
   const was = tab; tab = k; if (was === 'profile') shutDress(); else if (was === 'prefs') { $('prefs').hidden = true; uncover(); tilt = makeTilt(); }
-  document.body.toggleAttribute('data-tab', !!k); for (const b of $('cima').children) b.setAttribute('aria-expanded', b.dataset.k === k);
+  document.body.toggleAttribute('data-tab', !!k); for (const b of $('cima').children) { const on = b.dataset.k === k, name = b.dataset.k === 'profile' ? 'Profilo' : 'Impostazioni'; b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? `Chiudi ${name}` : name); }
   if (k === 'profile') profile(); else if (k === 'prefs') prefs();
 }
 /** Le impostazioni del telecomando: sempre le stesse, dalla home o dalla partita. */
@@ -604,6 +610,8 @@ function rules() {
   return { taken, busy, note: TEAMS.has(st?.mode) ? 'A squadre potete avere anche lo stesso colore.' : COLORS.some((c) => busy.has(c.id)) ? 'I colori spenti li ha già un altro.' : '' };
 }
 for (const b of $('cima').children) b.onclick = () => { buzz(10); turnTab(tab === b.dataset.k ? null : b.dataset.k); };
+// Si chiudono anche toccando fuori, o con Esc.
+addEventListener('click', (e) => { if (tab === 'prefs' && e.isTrusted && !e.target.closest?.('#prefs,#cima')) turnTab(null); }); addEventListener('keydown', (e) => { if (e.key === 'Escape' && tab === 'prefs') turnTab(null); });
 const match = makeMatch({ photo: (el, more) => pose(el, st.you.char, { ...look, ...(st.tones?.[st.you.char] ? { color: st.tones[st.you.char] } : {}), ...more }), sky: () => sky('match'), giri: () => (accounts ? giriMigliori(st.gp?.l?.[0]) : null), hasGiri: () => !!accounts, line: () => aid.line, turnLine: () => $('lineOn').onclick(), brake: () => aid.brake, turnBrake: () => $('brakeOn').onclick(), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);

@@ -29,9 +29,11 @@
       <button type="button" class="go" id="shoot">Inquadra il QR</button>
       <form id="typed"><label for="room">Oppure scrivi il codice</label><div><input id="room" maxlength="6" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="doorNote"><span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div></form>
       <p id="doorNote" role="status"></p>
+      <button type="button" class="slab" id="rientra" hidden>Rientra in partita</button>
     </div>
   </main>
   <div id="scan" role="dialog" aria-label="Inquadra il QR" hidden><video playsinline muted></video><div></div><p>Inquadra il QR sullo schermo del Mac</p><section id="zoom" role="group" aria-label="Zoom" hidden><button type="button" aria-label="Allontana">−</button><output aria-live="polite">1×</output><button type="button" aria-label="Avvicina">+</button></section></div>
+  <div id="arrivo" role="status" hidden><b></b><span></span></div>
   <button type="button" class="slab undo" id="undo" hidden>Indietro</button>
   <nav id="cima" aria-label="Profilo e impostazioni" hidden><button type="button" class="icona" data-k="profile" aria-label="Profilo" aria-expanded="false"></button><button type="button" class="icona" data-k="prefs" aria-label="Impostazioni" aria-expanded="false"></button></nav>
 

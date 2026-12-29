@@ -5,9 +5,10 @@ import { img } from '../img.js';
 import { GOMME } from '../game/weekend.js';
 import { MINI } from '../game/series.js';
 import { drawing } from '../tracciati.js';
+import { quando } from '../quando.js';
 
 const esc = (t) => { const e = document.createElement('i'); e.textContent = t; return e.innerHTML; };
-const LATER = [['Sfida', 'coniglio'], ['Battaglia', 'leone'], ['Tornei', 'unicorno'], ['Allenamento', 'gufo']]; // sul telefono per ora si sceglie solo il GP: il resto si vede, in grigio, con un pilota che aspetta
+const LATER = [['Sfida', 'coniglio', 'Dal Mac'], ['Battaglia', 'leone', 'In arrivo'], ['Tornei', 'unicorno', 'In arrivo'], ['Allenamento', 'gufo', 'In arrivo']]; // sul telefono per ora si sceglie solo il GP: il resto si vede, in grigio, con un pilota che aspetta
 /** I due bottoni delle gomme, uguali prima del GP e fra una gara e l'altra. */
 export const gommeSeg = (f) => `<div class="gomme" role="group" aria-label="Gomme al via">${Object.entries(GOMME).map(([k, g]) => `<button type="button" data-k="${k}" aria-pressed="${f.gomma === k}"><i>${g.nome[0]}</i><span>${g.nome}<small>${f.moto ? (k === 'morbida' ? 'Forti subito, cedono alla fine' : 'Sempre uguali, fino in fondo') : k === 'morbida' ? 'Veloci, durano poco' : 'Più lente, durano di più'}</small></span></button>`).join('')}</div>`;
 /** `act`: { send(messaggio), last(), sky(), photo(img, look) = mette il ritratto di chi gioca, vestito com'è o con `look` } */
@@ -52,13 +53,13 @@ export function makeMatch(act) {
   const STEPS = {
     scelta() {
       if (!st.cap) { body.innerHTML = `<h2></h2><p>Sta scegliendo che cosa si gioca. Può farlo anche chi è al Mac.</p>${crew()}`; body.firstChild.textContent = `Comanda ${st.boss}`; names(); return; }
-      body.innerHTML = `<h1 class="sr">Che cosa si gioca?</h1><button type="button" data-k="gp" class="go gp"><span>GP<small>Un pianeta,<br>una coppa</small></span><i class="stemma"></i><canvas></canvas><img alt=""></button><div class="saved"></div><div class="kinds">${LATER.map(([n, who]) => `<button type="button" class="go" disabled><span>${n}<small>In arrivo</small></span><img src="${img(`volto-${who}`)}" alt=""></button>`).join('')}</div><p class="say">Dormono ancora. Li svegliamo presto!</p>`; act.photo(body.querySelector('.gp img'));
-      body.querySelector('.saved').append(...(st.saved ?? []).map((c) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<span><b></b><small></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>'; b.querySelector('b').textContent = `Riprendi ${c.n}`; b.querySelector('small').textContent = `Gara ${c.r} di ${c.of}`; b.onclick = () => act.send({ t: 'resume', k: c.id }); return b; }));
+      body.innerHTML = `<h1 class="sr">Che cosa si gioca?</h1><button type="button" data-k="gp" class="go gp"><span>GP<small>Un pianeta,<br>una coppa</small></span><i class="stemma"></i><canvas></canvas><img alt=""></button><div class="saved"></div><div class="kinds">${LATER.map(([n, who, when]) => `<button type="button" class="go" disabled><span>${n}<small>${when}</small></span><img src="${img(`volto-${who}`)}" alt=""></button>`).join('')}</div><p class="say">Dormono ancora. Li svegliamo presto!</p>`; act.photo(body.querySelector('.gp img'));
+      body.querySelector('.saved').append(...(st.saved ?? []).map((c) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<span><b></b><small></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>'; b.querySelector('b').textContent = `Riprendi ${c.n}`; b.querySelector('small').textContent = `Gara ${c.r} di ${c.of}${c.at ? `, ${quando(c.at)}` : ''}`; b.onclick = () => act.send({ t: 'resume', k: c.id }); return b; }));
       all('[data-k]', (k) => act.send({ t: 'kind', k }));
     },
     pianeti() {
       const { v, mine } = st.planets, cap = st.cap, now = cap ? picked ?? mine ?? PLANETS.at(-1).id : mine; foot.hidden = false; go.hidden = !cap; note.textContent = cap ? '' : `Decide ${st.boss}, o chi è al Mac.`; if (near) return world(planetById(near));
-      body.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${now === p.id}"><img alt="" hidden><span><b></b><small></small></span></button>`).join('')}</div><p class="say"></p>`; body.querySelector('.say').textContent = cap ? planetById(now).motto : mine ? `Hai votato ${planetById(mine).nome}.` : 'Tocca un pianeta per votarlo.';
+      body.innerHTML = `<div class="planets" style="--n:${PLANETS.length}">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${now === p.id}"><img alt="" hidden><span><b></b><small></small></span></button>`).join('')}</div><p class="say"></p>`; body.querySelector('.say').textContent = cap ? planetById(now).motto : mine ? `Hai votato ${planetById(mine).nome}.` : 'Tocca un pianeta per votarlo.';
       go.disabled = false; go.textContent = cap ? planetById(now).vai : ''; go.onclick = () => act.send({ t: 'confirm', k: now });
       PLANETS.forEach((p, i) => { const b = body.querySelectorAll('.planets button')[i]; b.querySelector('b').textContent = p.nome; b.querySelector('small').textContent = v[p.id] ? `${v[p.id]} ${v[p.id] === 1 ? 'voto' : 'voti'}` : howMany(p, 'pista', 'piste'); if (now === p.id) { const f = b.querySelector('img'); f.hidden = false; act.photo(f); } }); all('.planets button', pick);
     },

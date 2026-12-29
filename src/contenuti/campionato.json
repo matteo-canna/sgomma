@@ -24,14 +24,14 @@
   },
   {
    "nome": "Giro dei 13 Mondi",
-   "testo": "Corri almeno una volta su tutte e 13 le piste del gioco.",
+   "testo": "Corri almeno una volta su 13 piste diverse.",
    "misura": "piste",
    "quanto": 13,
    "id": "piste"
   },
   {
    "nome": "Banda al Completo",
-   "testo": "Scendi in pista provando tutti e 12 gli animali.",
+   "testo": "Scendi in pista con 12 animali diversi.",
    "misura": "personaggi",
    "quanto": 12,
    "id": "personaggi"
@@ -66,7 +66,7 @@
   },
   {
    "nome": "Scorta di Trucchi",
-   "testo": "Usa 100 oggetti in gara fra turbo, scudi, bombe e razzi.",
+   "testo": "Usa 100 oggetti in gara, dal turbo allo scudo.",
    "misura": "oggetti",
    "quanto": 100,
    "id": "oggetti"
