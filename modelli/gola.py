@@ -35,7 +35,7 @@ TUNNEL = (3424, 3530)  # galleria sotto l'arco di roccia
 GALLERY = (1800, 1882) # dietro la cascata
 M = np.arange(N) * STEP; inside = lambda r, more=0: (M > r[0] - more) & (M < r[1] + more)
 AIR = inside(HANG) | inside(HIGH) | inside(LOW); CAVE = inside(TUNNEL) | inside(GALLERY)
-WATER = -12.0
+WATER = -10.0   # la laguna sul fondo del canyon
 
 # ---------------------------------------------------------------- rumore
 def noise(shape, cell, seed):
@@ -61,6 +61,9 @@ def carve(points, half, bottom, bank=1.5):
 # un gradone ogni otto metri e mezzo: le pareti del canyon scendono a cenge
 def terraces(h, s=13.0, sharp=5.5): q = (h + 3 * n1) / s; k = np.floor(q); f = q - k; return (k + ease((f - 0.5) * sharp / 2 + 0.5)) * s - 3 * n1
 nat = nat + (terraces(nat) - nat) * ease((edge - 5) / 12) * (0.35 + 0.6 * out) + n3 * 0.5 * ease((edge - 4) / 10)
+# la laguna: dove la strada corre in basso, tutto attorno e' acqua; restano isolotti e, ai lati, le pareti
+low = ease((13 - base) / 7); bay = 1 - out * ease((edge - 30 - 16 * n1) / 12); isle = ease((n1 + 0.7 * n2 - 0.42) / 0.2) * ease((edge - 14) / 8); sea = low * bay * (1 - isle) * ease((edge - 5) / 8)
+nat = nat * (1 - sea) + np.minimum(nat, -16 + 1.5 * n2) * sea
 # pilastri di roccia accanto alla strada: stringono la vista e fanno sentire l'altezza
 under = np.isin(I, np.where(AIR)[0]); lowest = base; pillars = []
 for d in np.arange(130, L - 90, 31.0):
@@ -71,10 +74,40 @@ for d in np.arange(130, L - 90, 31.0):
 for x, z, y, rr in pillars: m = np.hypot(XX - x, ZZ - z) + 2.5 * n3 + 1.5 * n2; k = ease((rr - m) / 3.2 + 0.5); nat = nat * (1 - k) + np.maximum(nat, y + 1.5 * n3) * k
 print('pilastri', len(pillars), flush=True)
 butte = spot(528, 188, 88, 74, 0.3); nat = nat * (1 - butte) + np.maximum(nat, 36 + 3 * n2) * butte  # il torrione da cui cade la cascata grande
-GA, GB = at(GALLERY[0]), at(GALLERY[1]); lip = ease((XX - GA[0] + 6) / 8) * ease((GB[0] + 6 - XX) / 8) * ease((ZZ - GA[2] + 28) / 5) * ease((GA[2] + 60 - ZZ) / 10); lip = np.minimum(1, lip * 1.6); nat = np.maximum(nat, lip * (34 + 2 * n2)) # la tettoia di roccia sopra la strada
+GA, GB = at(GALLERY[0]), at(GALLERY[1]); lip = ease((XX - GA[0] + 6) / 8) * ease((GB[0] + 6 - XX) / 8) * ease((ZZ - GA[2] + 28) / 5) * ease((GA[2] + 60 - ZZ) / 10); lip = np.minimum(1, lip * 1.6) # la tettoia di roccia sopra la strada
 RIVER = [(600, 44), (520, 50), (440, 54), (360, 58), (290, 62), (230, 66), (175, 62), (120, 62), (84, 74)]
 carve(RIVER, 13, -16); carve([((GA[0] + GB[0]) / 2, 48), ((GA[0] + GB[0]) / 2, 70)], 22, -17, 2.2); lake = spot(80, 74, 34, 74, 0.5); nat = nat * (1 - lake) + np.minimum(nat, -16) * lake; nat = np.where(lip > 0, np.maximum(nat, lip * (34 + 2 * n2)), nat)
 stream = [(530, 235), (520, 190), (528, 150), ((GA[0] + GB[0]) / 2, 112)]; carve(stream, 6, 31.5, 1.1)                    # il torrente in cima
+# acqua a filo della strada, da tutte e due le parti dove c'e' posto: canali larghi da 5 a 26 metri
+rocky = np.any([np.hypot(XX - x, ZZ - z) < rr + 1 for x, z, _, rr in pillars], axis=0) # i pilastri restano, in mezzo all'acqua
+LV = np.full(S2, -1e3); DITCH = []; NEAR = 2.3; ds = np.arange(76, L - 74, 4.0)
+for sd in (-1, 1):
+    wide_ = np.zeros(len(ds))
+    for k, d in enumerate(ds):
+        i = int(d / STEP) % N
+        if (AIR | CAVE)[[(i + e) % N for e in range(-12, 13)]].any(): continue
+        for w in (26, 20, 15, 11, 8):
+            q = at(d, sd * (WALL[i] + np.array([NEAR + w / 2, NEAR + w, NEAR + w + 5]))); e = tree_all.query(q[:, [0, 2]]); e = e[0] - WALL[e[1]]
+            if (e > np.array([NEAR + w / 2, NEAR + w, NEAR + w + 5]) - 1).all(): wide_[k] = w; break
+    wide_ = np.where(((ds / 260 + (sd > 0) * 0.5) % 1) < 0.80, wide_, 0)   # ogni tanto una pausa, con gli alberi fin sulla strada
+    wide_ = ndi.minimum_filter1d(wide_, 3); cut = np.r_[0, np.where(np.diff((wide_ > 0).astype(int)))[0] + 1, len(ds)]
+    for a, b in zip(cut[:-1], cut[1:]):
+        if wide_[a] > 0 and b - a > 8: w = np.minimum(ndi.gaussian_filter1d(wide_[a:b], 3), ndi.maximum_filter1d(wide_[a:b], 3)); end = np.minimum(np.arange(b - a), np.arange(b - a)[::-1]); DITCH.append((ds[a:b], sd, w * np.minimum(1, 0.45 + end / 7)))
+for d_, sd, w_ in DITCH:
+    k = np.where(inside((d_[0], d_[-1])))[0]; d, j = cKDTree(np.c_[TX[k], TZ[k]]).query(np.c_[XX.ravel(), ZZ.ravel()], distance_upper_bound=70); m = np.isfinite(d) & (j > 0) & (j < len(k) - 1); j = k[j[m]]; lat = ((XX.ravel()[m] - TX[j]) * -HZ[j] + (ZZ.ravel()[m] - TZ[j]) * HX[j]) * sd - WALL[j]; w = np.interp(M[j], d_, w_); y = TY[j] + TILT[j] * sd * WALL[j]; f = nat.ravel().copy(); v = f[m]; dry_ = rocky.ravel()[m]; bed = ~dry_ & (lat > NEAR - 0.6) & (lat < NEAR + w); bank = (lat >= NEAR + w) & (lat < NEAR + w + 5); v[bed] = np.minimum(v, y - 3.4)[bed]; v[bed] = np.maximum(v, y - 6)[bed]; v[bank] = np.maximum(v, y - 0.4)[bank]; f[m] = v; nat = f.reshape(S2); g2 = LV.ravel().copy(); w2 = g2[m]; w2[bed] = np.maximum(w2, y - 1.15)[bed]; g2[m] = w2; LV = g2.reshape(S2)
+print('acqua lungo la strada, metri', round(sum(a[-1] - a[0] for a, _, _ in DITCH)), 'tratti', len(DITCH), flush=True)
+def by_water(d, sd): return any(s_ == sd and a[0] + 4 < d < a[-1] - 4 for a, s_, _ in DITCH)
+# laghetti sui piani alti, a filo della strada: [x, z, raggio, quota]
+pools = []; cx = rng.uniform(X0 + 40, X1 - 40, 6000); cz = rng.uniform(Z0 + 40, Z1 - 40, 6000); cd, ci = tree_all.query(np.c_[cx, cz]); cr = rng.uniform(12, 25, 6000)
+for x, z, d, i, rr in zip(cx, cz, cd - WALL[ci], ci, cr):
+    y = TY[i] - abs(TILT[i]) * WALL[i] - 1.4
+    if not rr + 6 < d < rr + 13 or AIR[i] or CAVE[i] or TY[i] < -2 or (abs(x) < 85 and abs(z - at(0)[2]) < 95) or np.hypot(x - 540, z - 120) < 90 or any(np.hypot(x - a, z - b) < 30 + rr + c for a, b, c, _ in pools): continue
+    if LV[np.hypot(XX - x, ZZ - z) < rr + 5].max() > -900: continue
+    j = np.where(np.hypot(TX - x, TZ - z) < rr + WALL + 24)[0]
+    if (TY[j] < y - 7).any() or np.ptp(TY[j]) > 9: continue
+    q = np.hypot(XX - x, ZZ - z) + 1.2 * n2; nat = np.where(q < rr, np.minimum(nat, y - 4 * ease((rr - q) / 5)), np.maximum(nat, y + 0.9 - np.maximum(0, q - rr - 5) * 1.3)); LV = np.where(q < rr + 1, y, LV); pools.append((x, z, rr, y))
+print('laghetti', len(pools), flush=True)
+def dry(x, z, y): return y > ndi.map_coordinates(LV, [np.atleast_1d((x - X0) / G), np.atleast_1d((z - Z0) / G)], order=0, mode='nearest') + 0.3
 # vincoli della strada: sotto l'asfalto il terreno sta appena piu' basso, di lato sale e scende al massimo cosi' ripido
 hi, lo = np.full(S2, 1e3), np.full(S2, -1e3)
 for a in range(0, N, 40):
@@ -91,15 +124,36 @@ top = np.minimum(np.maximum(nat, lo), hi); top = np.where(arena & (edge > 1), np
 def ground(x, z):
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); r = ndi.map_coordinates(top, [np.atleast_1d((x - X0) / G), np.atleast_1d((z - Z0) / G)], order=1, mode='nearest'); return r if x.ndim else float(r[0])
 
+# torrenti giu' dalle pareti: da dove, verso dove (come le strade), larghi quanto. I primi quattro scelti a mano, gli altri dove una parete alta scende dritta nell'acqua
+CLIFFS = [(668, 46, -np.pi / 2, 24), (120, 372, np.pi, 13), (-62, -95, np.pi / 2, 13), (-72, 178, np.pi / 2, 12)]
+def path(x, z, face, span=85): t = np.arange(0, span, 2.0); px, pz = x + np.sin(face) * t, z + np.cos(face) * t; return ground(px, pz), ndi.map_coordinates(edge, [(px - X0) / G, (pz - Z0) / G], order=1, mode='nearest')
+tries = []
+def level(px, pz): return np.maximum(WATER, ndi.map_coordinates(LV, [np.clip((np.atleast_1d(px) - X0) / G, 0, S2[0] - 1), np.clip((np.atleast_1d(pz) - Z0) / G, 0, S2[1] - 1)], order=0))   # quota dell'acqua, qualunque sia
+for x, z in np.c_[rng.uniform(X0 + 20, X1 - 20, 5000), rng.uniform(Z0 + 20, Z1 - 20, 5000)]:
+    if ground(x, z) < 14 or tree_all.query([x, z])[0] > 110: continue
+    for face in np.arange(0, 6.28, np.pi / 6):
+        h, e = path(x, z, face); t = np.arange(0, 85, 2.0); lv = level(x + np.sin(face) * t, z + np.cos(face) * t); k = np.where(h < lv - 1)[0]
+        if len(k) and k[0] < 40 and e[:k[0] + 1].min() > 8 and e[k[0]] < 45 and h[0] - lv[k[0]] > 14 and (np.diff(h[:k[0]]) < 2.5).all(): tries.append(((h[0] - lv[k[0]]) / (k[0] + 9), x, z, face))
+for q, x, z, face in sorted(tries, reverse=True):
+    end = lambda c: (c[0] + 25 * np.sin(c[2]), c[1] + 25 * np.cos(c[2]))
+    if len(CLIFFS) < 38 and all(np.hypot(end((x, z, face))[0] - end(c)[0], end((x, z, face))[1] - end(c)[1]) > 44 for c in CLIFFS): CLIFFS.append((x, z, face, rng.uniform(9, 20)))
+SPILL = [] # e dai laghetti, dove trabocca
+for x, z, rr, y in pools:
+    best = None
+    for face in np.arange(0, 6.28, np.pi / 12):
+        px, pz = x + np.sin(face) * (rr - 1), z + np.cos(face) * (rr - 1); h, e = path(px, pz, face, 60); k = np.where(h < y - 9)[0]
+        if len(k) and e[:k[0] + 2].min() > 7: best = min(best or (99,), (k[0], px, pz, face))
+    if best: SPILL.append((*best[1:], 9.0))
+CLIFFS += SPILL; print('torrenti dalle pareti', len(CLIFFS), 'di cui dai laghetti', len(SPILL), flush=True)
+
 if os.environ.get('MAPPA'): # pianta di controllo
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as pl; fig = pl.figure(figsize=(14, 13)); ax = fig.add_axes([0.04, 0.04, 0.95, 0.95]); gyy, gxx = np.gradient(top.T, G); ax.imshow(top.T, origin='lower', extent=[X0, X1, Z0, Z1], cmap='gist_earth', vmin=-40, vmax=90); ax.imshow(np.clip(0.5 + 0.35 * (gxx + gyy), 0, 1), origin='lower', extent=[X0, X1, Z0, Z1], cmap='gray', alpha=0.45); ax.plot(TX, TZ, 'r', lw=1)
     for k in range(0, N, 100): ax.text(TX[k], TZ[k], str(k), fontsize=8, color='w')
-    ax.contour(XX.T[0], ZZ.T[:, 0], top.T, [-12], colors='c'); ax.invert_xaxis(); ax.set_xticks(range(-200, 850, 50)); ax.set_yticks(range(-550, 550, 50)); ax.grid(alpha=0.25); fig.savefig(os.environ['MAPPA'], dpi=62); sys.exit()
+    ax.contour(XX.T[0], ZZ.T[:, 0], top.T, [WATER], colors='c'); ax.imshow(np.where((top < WATER) | (LV > top), 1.0, np.nan).T, origin='lower', extent=[X0, X1, Z0, Z1], cmap='cool', vmin=0, vmax=2, alpha=0.6); [ax.plot([c[0], c[0] + 60 * np.sin(c[2])], [c[1], c[1] + 60 * np.cos(c[2])], 'w', lw=3) for c in CLIFFS]; ax.invert_xaxis(); ax.set_xticks(range(-200, 850, 50)); ax.set_yticks(range(-550, 550, 50)); ax.grid(alpha=0.25); fig.savefig(os.environ['MAPPA'], dpi=62); sys.exit()
 
 # ---------------------------------------------------------------- roccia: densita' su cubetti
 V = 3.6; vx, vy, vz = np.arange(X0 + 6, X1 - 6, V), np.arange(-22, 96, V * 0.75), np.arange(Z0 + 6, Z1 - 6, V); VY = V * 0.75; S3 = (len(vx), len(vy), len(vz)); print('cubetti', S3, flush=True)
-calm = ease((ndi.map_coordinates(edge, np.meshgrid((vx - X0) / G, (vz - Z0) / G, indexing='ij'), order=1) - 5) / 12); AX, AZ = np.meshgrid(vx, vz, indexing='ij'); solid = np.empty(S3, np.float32)
-CLIFFS = ((668, 46, -np.pi / 2, 24), (120, 372, np.pi, 13), (-62, -95, np.pi / 2, 13), (-72, 178, np.pi / 2, 12)) # torrenti giu' dalle pareti: da dove, verso dove, larghi quanto
+calm = ease((ndi.map_coordinates(edge, np.meshgrid((vx - X0) / G, (vz - Z0) / G, indexing='ij'), order=1) - 5) / 12); AX, AZ = np.meshgrid(vx, vz, indexing='ij'); calm = calm * (1 - 0.9 * ndi.map_coordinates(ndi.gaussian_filter(ndi.binary_dilation(LV > -900, iterations=5).astype(float), 1.5), [(AX - X0) / G, (AZ - Z0) / G], order=1)); solid = np.empty(S3, np.float32)
 for x, z, face, w in CLIFFS: # li' la roccia resta liscia, altrimenti buca l'acqua
     s0 = (AX - x) * np.sin(face) + (AZ - z) * np.cos(face); q = abs((AX - x) * np.cos(face) - (AZ - z) * np.sin(face)); calm = calm * np.where((s0 > -10) & (s0 < 100), 0.12 + 0.88 * ease((q - w / 2 - 1) / 8), 1)
 wa, wb = noise(S3, (9, 3.2, 9), 5), noise(S3, (9, 3.2, 9), 6)                                    # la roccia sporge e rientra a strati
@@ -118,7 +172,7 @@ F = f.astype(np.int64); a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]; nrm = np.c
 mid = (a + b + c) / 3; q = np.round([(mid[:, 0] - vx[0]) / V, (mid[:, 1] - vy[0]) / VY, (mid[:, 2] - vz[0]) / V]).astype(int); q = [np.clip(o, 1, s - 2) for o, s in zip(q, S3)]
 gy = solid[q[0], q[1] + 1, q[2]] - solid[q[0], q[1] - 1, q[2]]; gx3 = solid[q[0] + 1, q[1], q[2]] - solid[q[0] - 1, q[1], q[2]]; gz3 = solid[q[0], q[1], q[2] + 1] - solid[q[0], q[1], q[2] - 1]
 if ((nrm[:, 0] * gx3 + nrm[:, 1] * gy + nrm[:, 2] * gz3) > 0).mean() > 0.5: F = F[:, ::-1]; nrm = -nrm
-keep = (area > 1e-4) & (mid[:, 1] > -19.5); F, nrm, area, mid = F[keep], nrm[keep], area[keep], mid[keep]; un = nrm / area[:, None]; print('roccia', len(P), len(F), flush=True)
+keep = (area > 1e-4) & (mid[:, 1] > WATER - 2.6); F, nrm, area, mid = F[keep], nrm[keep], area[keep], mid[keep]; un = nrm / area[:, None]; print('roccia', len(P), len(F), flush=True)
 
 # ---------------------------------------------------------------- luce che manca negli angoli: quanta roccia c'e' attorno
 full = (solid > 0).astype(np.float32); deck = np.zeros(S3, np.float32)
@@ -149,10 +203,10 @@ class Pile:
 piles = {k: Pile() for k in ('terra', 'strada', 'base', 'fine')}
 
 # colori della roccia a fasce: rosso bruno in basso, ocra e crema salendo
-BANDS = np.array([hexa(c) for c in ('#8f6a5a', '#b9826a', '#d79a72', '#c67f5c', '#e6bd90', '#cf9168', '#eed0a6', '#d99f74', '#f2dcb8')])
+BANDS = np.array([hexa(c) for c in ('#6c7f78', '#98968a', '#c0a988', '#a38c76', '#d6c4a0', '#b89f86', '#e2d4b4', '#c6af92', '#e8e0c8')])
 def stone(p, n):
     y = p[:, 1] + 2.2 * np.sin(p[:, 0] * 0.021 + 1) + 1.8 * np.sin(p[:, 2] * 0.027); q = np.clip((y + 16) / 7.2, 0, len(BANDS) - 1.001); i = q.astype(int); f = ease((q - i - 0.5) * 3 + 0.5)[:, None]; c = BANDS[i] * (1 - f) + BANDS[np.minimum(i + 1, len(BANDS) - 1)] * f
-    wet = ease((WATER + 7 - p[:, 1]) / 6)[:, None]; return c * (1 - wet) + c * np.array([0.55, 0.62, 0.62]) * wet
+    wet = ease((WATER + 9 - p[:, 1]) / 8)[:, None]; return c * (1 - wet) + c * np.array([0.55, 0.62, 0.62]) * wet
 vn = np.zeros_like(P); [np.add.at(vn, F[:, k], nrm) for k in range(3)]; vn /= np.maximum(np.linalg.norm(vn, axis=1), 1e-9)[:, None]; ao = shade(P, vn)
 q = P[F]; ff = np.repeat(un, 3, axis=0); fn = vn[F].reshape(-1, 3); mix = np.where(np.repeat(un[:, 1] > 0.72, 3)[:, None], 0.85, 0.35); nn = ff * (1 - mix) + fn * mix; nn /= np.linalg.norm(nn, axis=1)[:, None]
 wob = np.sin(mid[:, 0] * 0.09) * np.cos(mid[:, 2] * 0.075) + 0.6 * np.sin(mid[:, 0] * 0.031 + mid[:, 2] * 0.043); up = un[:, 1]
@@ -183,7 +237,7 @@ for a, b in grounds:
     for s in (-1, 1): # bordo che scende nel terreno, e argine di muschio
         ribbon(a, b, lambda d: [(s * wide(d, WALL), 0.0, 0), (s * (wide(d, WALL) + 1.5), -0.3, 0), (s * (wide(d, WALL) + 2.6), -2.6, 0)], LAY['muschio'], lambda p, n: hexa('#c9d6a8') * shade(p, n)[:, None], piles['terra'], uv=False)
 def berm(a, b, s):
-    lump = lambda d, k: 0.75 + 0.35 * np.sin(d * 0.31 + k * 2) + 0.25 * np.sin(d * 0.83 + s)
+    shore = lambda d: np.array([0.3 if by_water(q, s) else 1.0 for q in d]); lump = lambda d, k: (0.75 + 0.35 * np.sin(d * 0.31 + k * 2) + 0.25 * np.sin(d * 0.83 + s)) * shore(d)   # basso dove c'e' l'acqua, cosi' si vede
     ribbon(a, b, lambda d: [(s * (wide(d, WALL) - 0.75), -0.1, 0), (s * (wide(d, WALL) - 0.55), 0.7 * lump(d, 0), 0), (s * (wide(d, WALL) + 0.1), 1.05 * lump(d, 0), 0), (s * (wide(d, WALL) + 0.9), 0.75 * lump(d, 1), 0), (s * (wide(d, WALL) + 1.6), -0.5, 0)], LAY['muschio'], lambda p, n: (np.array([0.86, 0.9, 0.66]) * (0.7 + 0.3 * np.clip(n[:, 1], 0, 1))[:, None]) * shade(p, n)[:, None], piles['base'], step=1.6, uv=False)
 
 # ---------------------------------------------------------------- pezzi semplici
@@ -261,7 +315,7 @@ for a, b in grounds:
     for s in (-1, 1):
         run = []
         for d in np.arange(max(a, 66), min(b, L - 66), 4.0):
-            w = float(wide(d, WALL)); p = at(d, s * (w + 1.3)); o = at(d, s * (w + 9)); far = ground(o[0], o[2]) < p[1] - 4
+            w = float(wide(d, WALL)); p = at(d, s * (w + 1.3)); o = at(d, s * (w + 9)); far = ground(o[0], o[2]) < p[1] - 4 and not by_water(d, s)
             if far: run.append(p)
             if (not far or d + 4 >= min(b, L - 66)) and run:
                 if len(run) > 2:
@@ -302,7 +356,7 @@ def flatness(x, z): e = 3.0; return np.hypot(ground(x + e, z) - ground(x - e, z)
 cand = np.c_[rng.uniform(X0 + 16, X1 - 16, 26000), rng.uniform(Z0 + 16, Z1 - 16, 26000)]; dd, ii = tree_all.query(cand); gap = dd - WALL[ii]; yy = ground(cand[:, 0], cand[:, 1]); fl = flatness(cand[:, 0], cand[:, 1]); wood = ndi.map_coordinates(n1 + 0.5 * n2, [(cand[:, 0] - X0) / G, (cand[:, 1] - Z0) / G], order=1)
 taken, spots = [], []; st = START
 for (x, z), g, y, s, w in sorted(zip(map(tuple, cand), gap, yy, fl, wood), key=lambda q: q[1]):
-    if g < 6 or s > 0.55 or y < WATER + 2.2 or (abs(x) < 60 and st[2] - 72 < z < st[2] + 62) or w < -0.8: continue
+    if g < 6 or s > 0.55 or y < WATER + 2.2 or (abs(x) < 60 and st[2] - 72 < z < st[2] + 62) or w < -0.8 or not dry(x, z, y)[0]: continue
     size = rng.uniform(0.85, 1.35) * (1.0 if g < 40 else 1.35); r = 5.2 * size + (0 if g > 40 else 1.5)
     if g < 7.5 * size: size = max(0.55, g / 9.5); r = 5 * size
     # niente chiome che bucano una strada piu' in alto
@@ -313,7 +367,7 @@ for (x, z), g, y, s, w in sorted(zip(map(tuple, cand), gap, yy, fl, wood), key=l
     taken.append((x, z, r)); spots.append((x, y, z, size, g))
 print('alberi', len(spots), flush=True); places = {}
 for x, y, z, s, g in spots:
-    form = rng.choice(['tondo', 'nuvola', 'ombrello', 'alto'], p=[0.3, 0.22, 0.2, 0.28]); k = int(rng.choice([1, 2, 3, 4, 5], p=[0.17, 0.14, 0.1, 0.16, 0.43])); end = ' leggero' if g > 75 else ' con foglie' if g < 22 and rng.random() < 0.6 else ''
+    form = rng.choice(['tondo', 'nuvola', 'ombrello', 'alto'], p=[0.3, 0.22, 0.2, 0.28]); k = int(rng.choice([1, 2, 3, 4, 5], p=[0.07, 0.09, 0.05, 0.11, 0.68])); end = ' leggero' if g > 75 else ' con foglie' if g < 22 and rng.random() < 0.6 else ''
     name = next(o for o in (f'Albero {form} {k}{end}', f'Albero {form} {k} con foglie', f'Albero {form} {k}', f'Albero tondo {k}{end}', 'Albero tondo 1') if o in kinds); places.setdefault(name, []).append([round(x, 2), round(y - 0.5, 2), round(z, 2), round(rng.uniform(-3.1, 3.1), 2), round(s, 3), round(s * rng.uniform(0.92, 1.25), 3)])
 def scatter(name, n, gmin, gmax, size, sink=0.1, flat=0.6, ymax=99, ymin=WATER + 1):
     out = []; tries = 0
@@ -323,6 +377,7 @@ def scatter(name, n, gmin, gmax, size, sink=0.1, flat=0.6, ymax=99, ymin=WATER +
         y = float(ground(p[0], p[2]))
         if float(flatness(p[0], p[2])) > flat or not ymin < y < ymax: continue
         if abs(low_at(p[0], p[2], y + 5) - y) > 3.2: continue
+        if not dry(p[0], p[2], y)[0]: continue
         k = rng.uniform(*size); out.append([round(p[0], 2), round(y - sink * k, 2), round(p[2], 2), round(rng.uniform(-3.1, 3.1), 2), round(k, 3), round(k, 3)])
     return out
 for d in np.arange(90, L - 70, 34.0): # lampioni lungo la strada, a lati alterni
@@ -337,13 +392,23 @@ glow = []
 for r in (TUNNEL, GALLERY):
     for d in np.arange(r[0] - 4, r[1] + 6, 9.0): s = 1 if r is GALLERY else rng.choice([-1, 1]); p = at(d, s * (float(wide(d, WALL)) + 1.4)); glow.append([round(p[0], 2), round(p[1] - 0.3, 2), round(p[2], 2), round(rng.uniform(-3, 3), 2), round(rng.uniform(0.7, 1.15), 2), 1])
 places['Funghi luminosi'] = glow; places['Mucchio di foglie'] = scatter('', 34, 1.5, 6, (0.8, 1.3), 0.05)
-for i in (1, 2, 3): # ninfee sul lago e sul fiume calmo
-    q = []
-    for _ in range(4000):
-        if len(q) >= 14: break
-        x, z = rng.uniform(52, 104), rng.uniform(12, 140)
-        if ground(x, z) < WATER - 1.2 and tree_all.query([x, z])[0] > 20: q.append([round(x, 2), WATER + 0.02, round(z, 2), round(rng.uniform(-3, 3), 2), round(rng.uniform(0.6, 1), 2), 1])
+for i in (1, 2, 3): # ninfee dappertutto: laguna e laghetti
+    q = []; put_ = lambda x, z, y: q.append([round(x, 2), round(y + 0.02, 2), round(z, 2), round(rng.uniform(-3, 3), 2), round(rng.uniform(0.6, 1.15), 2), 1])
+    for x, z in np.c_[rng.uniform(X0 + 20, X1 - 20, 9000), rng.uniform(Z0 + 20, Z1 - 20, 9000)]:
+        e = tree_all.query([x, z]); e = e[0] - WALL[e[1]]
+        if len(q) < 95 and 9 < e < 48 and ground(x, z) < WATER - 1.5 and solid[int((x - vx[0]) / V), int((WATER + 1 - vy[0]) / VY), int((z - vz[0]) / V)] < 0: put_(x, z, WATER)
+    for x, z, rr, y in pools: a = rng.uniform(0, 6.28); put_(x + np.sin(a) * rr * 0.55, z + np.cos(a) * rr * 0.55, y)
     places[f'Ninfee {i}'] = q
+boats = [] # barche legate vicino a riva
+def boat(x, z, yaw, tint):
+    c, sn = np.cos(yaw), np.sin(yaw); t = np.linspace(-1, 1, 9); half = 1.35 * (1 - abs(t) ** 2.6); up = 0.55 * abs(t) ** 2; turn_ = lambda q: np.c_[q[:, 0] * c + q[:, 2] * sn, q[:, 1], -q[:, 0] * sn + q[:, 2] * c] + [x, WATER, z]
+    rows = np.array([[[-w, 0.75 + u, 3.6 * k], [-w * 0.72, -0.2, 3.3 * k], [w * 0.72, -0.2, 3.3 * k], [w, 0.75 + u, 3.6 * k]] for w, u, k in zip(half, up, t)]).reshape(-1, 3); f = [[i * 4 + j + k for k in o] for i in range(8) for j in range(3) for o in ((0, 1, 4), (1, 5, 4))]
+    piles['base'].flat(turn_(rows), f, tint, WOOD)
+    for k in (-0.35, 0.3): box(turn_(np.array([[0, 0.45, 3.6 * k]]))[0], (1.15, 0.06, 0.28), piles['base'], PALE, (0.95, 0.88, 0.78), yaw)
+for d in rng.permutation(np.arange(90, L - 80, 23.0)):
+    s = rng.choice([-1, 1]); q = at(d, s * (float(wide(d, WALL)) + rng.uniform(13, 20))); e = tree_all.query([q[0], q[2]]); ring = [ground(q[0] + 5 * np.sin(k), q[2] + 5 * np.cos(k)) for k in range(6)]
+    if len(boats) < 14 and max(ring) < WATER - 1 and e[0] - WALL[e[1]] > 10 and all(np.hypot(q[0] - a, q[2] - b) > 45 for a, b in boats): boats.append((q[0], q[2])); boat(q[0], q[2], rng.uniform(0, 6.28), hexa(rng.choice(['#d8c2ae', '#e07a4a', '#5fb8c4', '#f0d070'])))
+print('barche', len(boats), flush=True)
 
 # ---------------------------------------------------------------- cascate: [cima, base, larghezza, verso]
 falls = []; foam = []
@@ -355,12 +420,14 @@ def fall(x, z, y0, y1, width, face, out=3.0, lean=0.0):
         for i in range(nu + 1): e = i / nu * 2 - 1; bulge = np.sin(e * 5 + x) * 0.5 + 1.1 * (1 - e * e); w = width / 2 * (1 + 0.10 * t); p.append(np.array([x, y, z]) + r * e * w + f * (out * (1 - (1 - min(1, t * 2.4)) ** 2) + bulge * min(1, t * 4) - (3.5 if j == 0 else 0))); u.append([e * w, (y0 - y1) * t])
     a = np.array([[j * (nu + 1) + i + k for k in (0, 1, nu + 1, 1, nu + 2, nu + 1)] for j in range(nv) for i in range(nu)]).reshape(-1, 3); falls.append((np.array(p), np.tile(f, (len(p), 1)), np.array(u), a))
     for k in np.arange(-width / 2, width / 2 + 0.1, 3.6): q = np.array([x, 0, z]) + r * k + f * (out + 1.5 + rng.uniform(-0.7, 1.2)); foam.append([round(q[0], 2), round(y1 - 0.1, 2), round(q[2], 2), round(rng.uniform(-3, 3), 2), round(rng.uniform(1.4, 2.4), 2), round(rng.uniform(1.2, 2), 2)])
-def cliff(x, z, face, width, span=95, back=16):
+def cliff(x, z, face, width, span=95, lift=1.7):
     """Torrente che scende da una parete seguendone i gradoni: da (x, z) verso `face`, fino alla strada o all'acqua."""
     f = np.array([np.sin(face), np.cos(face)]); s = np.arange(0, span, 1.0); px, pz = x + f[0] * s, z + f[1] * s; h = np.max([ground(px + f[1] * k, pz - f[0] * k) for k in np.linspace(-width / 2, width / 2, 5)], axis=0); edge = tree_all.query(np.c_[px, pz])[0] - WALL[tree_all.query(np.c_[px, pz])[1]]
-    stop = next((i for i in range(len(s)) if edge[i] < 5.5 or h[i] < WATER), len(s) - 1); y = np.empty(stop + 1); y[0] = h[0]
-    for i in range(1, stop + 1): y[i] = max(h[i], y[i - 1] - 6.5)
-    y = np.minimum.accumulate(y) + 1.7
+    lv = level(px, pz); lv[:8] = WATER; h = np.maximum(h, lv - lift - 0.3); y = h.copy()
+    for i in range(1, len(s)): y[i] = max(h[i], y[i - 1] - 9)
+    stop = next((i for i in range(len(s)) if edge[i] < 5.5 or y[i] + lift < lv[i]), len(s) - 1); y = y[:stop + 1]
+    if stop < 4 or y[0] - y[-1] < 6: return   # non cade: niente cascata
+    y = np.minimum.accumulate(y) + lift
     r = np.array([f[1], -f[0]]); nu = max(5, int(width / 1.7)); vv = np.r_[0, np.cumsum(np.hypot(1, np.diff(y)))]; p, u, n = [], [], []; slope = np.gradient(y)
     for i in range(stop + 1):
         for j in range(nu + 1):
@@ -370,7 +437,10 @@ def cliff(x, z, face, width, span=95, back=16):
         for k in np.arange(-width / 2, width / 2 + 0.1, 3.4): foam.append([round(px[i] + r[0] * k + f[0], 2), round(float(y[i]) - 1.3, 2), round(pz[i] + r[1] * k + f[1], 2), round(rng.uniform(-3, 3), 2), round(rng.uniform(1.1, 1.9), 2), round(rng.uniform(1, 1.6), 2)])
 g = at((GALLERY[0] + GALLERY[1]) / 2, 0); roof = lambda x: next((z for z in np.arange(g[2] - 45, g[2], 1.0) if low_at(x, z, 60) > 20), g[2] - 20)   # quella grande, davanti alla galleria: piu' teli d'acqua, uno accanto all'altro
 for x, w, o in ((-19, 11, 0.6), (-10, 13, -0.6), (-1, 10, 1.4), (7, 12, 0), (16, 12, -0.9), (22, 7, 1.0)): z = min(roof(g[0] + x + k) for k in (-4, 0, 4)); fall(g[0] + x, z + 1.5 - o, min(low_at(g[0] + x, z + 3, 60) + 1.2, 36), WATER, w, np.pi, 4.0)
-for x, z, face, w in CLIFFS: cliff(x, z, face, w)
+for k, (x, z, face, w) in enumerate(CLIFFS): cliff(x, z, face, w, lift=1.2 if k >= len(CLIFFS) - len(SPILL) else 1.7)
+canals = []; print('canali', [(int(d[0]), int(d[-1]), sd, round(float(w_.max()))) for d, sd, w_ in DITCH], flush=True)
+for d, sd, w_ in DITCH:
+    t = np.linspace(0, 1, 7); w = wide(d, WALL); p = np.stack([np.c_[at(d, sd * (w + NEAR - 1.6 + (w_ + 4.2) * e))[:, 0], at(d, sd * w)[:, 1] - 1.15, at(d, sd * (w + NEAR - 1.6 + (w_ + 4.2) * e))[:, 2]] for e in t], 1); n, m = p.shape[:2]; q = np.array([[i * m + j + k for k in ((0, 1, m, 1, m + 1, m) if sd < 0 else (0, m, 1, 1, m, m + 1))] for i in range(n - 1) for j in range(m - 1)]).reshape(-1, 3); t3 = p.reshape(-1, 3)[q]; q = q if np.cross(t3[:, 1] - t3[:, 0], t3[:, 2] - t3[:, 0])[:, 1].mean() > 0 else q[:, ::-1]; canals.append((p.reshape(-1, 3), np.tile([0, 1.0, 0], (n * m, 1)), np.zeros((n * m, 2)), q))
 places['Schiuma'] = foam
 
 # ---------------------------------------------------------------- lontananza: anello di terra e montagne a gradoni
@@ -411,17 +481,22 @@ for name, l in places.items():
 for d in INFO['foto']:
     if d['f'] == 'cascata': continue
     m = piece(d); info['foto'].append(dict(store(m['p'] + shift, m['n'], m['c'], m['l'], m['f'], m['u']), f=d['f']))
-p, n, u, f, k = [], [], [], [], 0
-for a, b, c, d in falls: p.append(a); n.append(b); u.append(c); f.append(d + k); k += len(a)
-p, n, u, f = map(np.concatenate, (p, n, u, f)); info['foto'].append(dict(store(p, n, np.ones((len(p), 3)), np.zeros(len(p), int), f, u), f='cascata'))
-info['acqua'] = [[(X0 + X1) / 2, WATER, (Z0 + Z1) / 2, X1 - X0 - 40, Z1 - Z0 - 40]]
+for name, many in (('cascata', falls), ('lago', canals)):
+    p, n, u, f, k = [], [], [], [], 0
+    for a, b, c, d in many: p.append(a); n.append(b); u.append(c); f.append(d + k); k += len(a)
+    p, n, u, f = map(np.concatenate, (p, n, u, f)); info['foto'].append(dict(store(p, n, np.ones((len(p), 3)), np.zeros(len(p), int), f, u), f=name))
+info['acqua'] = [[(X0 + X1) / 2, WATER, (Z0 + Z1) / 2, X1 - X0 - 40, Z1 - Z0 - 40]] + [[round(x, 2), round(y, 2), round(z, 2), round(rr + 3.5, 2), 0] for x, z, rr, y in pools] # altezza 0: laghetto tondo, il quarto numero e' il raggio
 # erba, fiori e foglie cadute
 for d in INFO['piccoli']:
-    m = piece(d); q = []; want = {'erba': 9000, 'fiori': 700, 'foglie': 9000}[d['nome']]; tone = [t[5] for t in d['l'] if len(t) > 5 and t[5]]
-    s = rng.uniform(0, L, want * 3); w = wide(s, WALL); h = wide(s, HALF); sd = rng.choice([-1, 1], len(s)); o = np.where(rng.random(len(s)) < 0.6, rng.uniform(0, 1, len(s)) * w, w + rng.uniform(0, 5, len(s))) if d['nome'] == 'foglie' else w + 1.4 + rng.exponential(5, len(s)); P3 = at(s, sd * o); i = (s / STEP).astype(int) % N; y = np.where(o < w, P3[:, 1] + 0.03, ground(P3[:, 0], P3[:, 2])); ok = (~AIR[i] | (o < w)) & ~CAVE[i] & ((o < w) | ((flatness(P3[:, 0], P3[:, 2]) < 0.5) & (y > WATER + 1) & (tree_all.query(P3[:, [0, 2]])[0] > WALL[i] + 0.4)))
+    m = piece(d); q = []; want = {'erba': 9000, 'fiori': 900, 'foglie': 3500}[d['nome']]; tone = [t[5] for t in d['l'] if len(t) > 5 and t[5]]
+    s = rng.uniform(0, L, want * 3); w = wide(s, WALL); h = wide(s, HALF); sd = rng.choice([-1, 1], len(s)); o = np.where(rng.random(len(s)) < 0.6, rng.uniform(0, 1, len(s)) * w, w + rng.uniform(0, 5, len(s))) if d['nome'] == 'foglie' else w + 1.4 + rng.exponential(5, len(s)); P3 = at(s, sd * o); i = (s / STEP).astype(int) % N; y = np.where(o < w, P3[:, 1] + 0.03, ground(P3[:, 0], P3[:, 2])); ok = (~AIR[i] | (o < w)) & ~CAVE[i] & ((o < w) | ((flatness(P3[:, 0], P3[:, 2]) < 0.5) & (y > WATER + 1) & dry(P3[:, 0], P3[:, 2], y) & (tree_all.query(P3[:, [0, 2]])[0] > WALL[i] + 0.4)))
     for t in np.where(ok)[0][:want]:
         if o[t] > w[t] and abs(low_at(P3[t, 0], P3[t, 2], y[t] + 5) - y[t]) > 3.2: continue
         q.append([round(float(P3[t, 0]), 2), round(float(y[t]), 2), round(float(P3[t, 2]), 2), round(float(rng.uniform(0, 6.2)), 2), round(float(rng.choice([r[4] for r in d['l'][:200]])), 2), str(rng.choice(tone)) if tone else '#ffffff'])
+    if d['nome'] == 'erba': # canne alte a riva
+        for x, z in np.c_[rng.uniform(X0 + 20, X1 - 20, 60000), rng.uniform(Z0 + 20, Z1 - 20, 60000)]:
+            y = ground(x, z); e = edge[int((x - X0) / G), int((z - Z0) / G)]
+            if WATER - 1.6 < y < WATER + 0.7 and 4 < e < 50 and len(q) < want + 2600: q.append([round(x, 2), round(max(y, WATER - 0.4), 2), round(z, 2), round(float(rng.uniform(0, 6.2)), 2), round(float(rng.uniform(2.2, 3.8)), 2), str(rng.choice(['#8fbf6a', '#a9cf7c', '#6fae7e']))])
     e = store(m['p'], m['n'], m['c'], OLDLAY[m['l']], m['f']); e.update(nome=d['nome'], l=q); info['piccoli'].append(e)
 # personaggi e piante che il gioco ha gia'
 for g in INFO['gioco']:

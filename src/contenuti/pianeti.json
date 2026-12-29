@@ -7,7 +7,7 @@
   "testo": "Il bosco d'autunno: cascate, foglie rosse e un albero gigante.",
   "mappe": [
    { "id": "albero", "km": 3, "difficile": 2, "testo": "Strada larga fra le cascate, fino al grande albero. Lunga il doppio." },
-   { "id": "gola", "km": 4, "difficile": 3, "testo": "Giù nel canyon e su fino al viadotto: la strada si incrocia sei volte." }
+   { "id": "gola", "km": 4, "difficile": 3, "testo": "Un canyon allagato, fra cascate e laghetti: la strada si incrocia sei volte." }
   ]
  },
  {

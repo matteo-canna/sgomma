@@ -8,8 +8,9 @@ import { openWorld } from './scarica.js';
 import { AIR } from './suolo.js';
 
 const FIRST = 3; // strati 0-2: tinta unita, luce forte, luce leggera
-/** Che cosa cambia da un mondo all'altro. `water`: quanto è chiara l'acqua che cade; `wet`: tratto bagnato, da dove a dove in metri di strada, dove le pozzanghere specchiano la gara; `shift`: dove comincia a contare l'immagine della strada. */
-const WORLDS = { albero: { wet: [1893, 1968], shift: 151 }, gola: { wet: [1812, 1880], shift: 0, water: 0.66, tall: 16, crown: 105 } };
+/** Che cosa cambia da un mondo all'altro. `water`: quanto è chiara l'acqua che cade; `wet`: tratto bagnato, da dove a dove in metri di strada, dove le pozzanghere specchiano la gara; `rain`: pozzanghere sparse su tutta la pista, senza specchio; `clear`: acqua chiara e turchese; `shift`: dove comincia a contare l'immagine della strada. */
+const WORLDS = { albero: { wet: [1893, 1968], shift: 151 }, gola: { wet: [1812, 1880], shift: 0, water: 0.86, tall: 16, crown: 105, clear: true, rain: 0.9 } };
+const FLOW = ['cascata', 'lago']; // acqua: niente immagine, la disegna il materiale
 const files = new Map();
 /** Dati e immagini si caricano una volta sola. */
 const fetched = (id) => files.get(id) ?? files.set(id, (async () => {
@@ -19,7 +20,7 @@ const fetched = (id) => files.get(id) ?? files.set(id, (async () => {
   pics.forEach((p, i) => { x.drawImage(p, 0, 0); data.set(x.getImageData(0, 0, n, n).data, i * n * n * 4); p.close(); });
   const tiles = new THREE.DataArrayTexture(data, n, n, count); Object.assign(tiles, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
   const rel = await relief(data, n, info.strati);
-  const photos = {}; for (const f of info.foto) if (f.f !== 'cascata') { const url = URL.createObjectURL(pic(f.f)), t = await new THREE.TextureLoader().loadAsync(url); URL.revokeObjectURL(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; photos[f.f] = t; }
+  const photos = {}; for (const f of info.foto) if (!FLOW.includes(f.f)) { const url = URL.createObjectURL(pic(f.f)), t = await new THREE.TextureLoader().loadAsync(url); URL.revokeObjectURL(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; photos[f.f] = t; }
   return { info, bin, tiles, rel, photos };
 })().catch((e) => { files.delete(id); throw e; })).get(id);
 /** Normal map, ruvidità e fessure di ogni materiale, calcolate dalla sua immagine: un riquadro solo, quattro valori. */
@@ -75,18 +76,18 @@ function skin(F, lamp, { uv = false, wind = false } = {}) {
   const n = F.info.strati.length, { wet: WET, shift: SHIFT } = F.is, m = hook(std('#ffffff', { roughness: 0.86, side: THREE.DoubleSide }), {
     head: `${LIGHT} varying vec3 vTint; varying vec3 vBox; flat varying float vLay; ${uv ? 'varying vec2 vMap; uniform sampler2D mir; uniform mat4 mirM; uniform float mirK;' : ''} uniform mediump sampler2DArray tiles,rel; uniform vec3 size[${n}],kind[${n}];
       float n2(vec2 p); ${CAUSTIC}`, uniforms: { ...lamp, tiles: { value: F.tiles }, rel: { value: F.rel }, size: { value: F.info.strati.map(([w, h, two]) => new THREE.Vector3(w, h, two ? 1 : 0)) }, kind: { value: F.info.strati.map((k) => new THREE.Vector3(k[3], k[4], k[5])) }, ...F.mirror }, move: wind ? WIND : '',
-    color: `int L=int(vLay+.5)-${FIRST}; bool cloth=L==${255 - FIRST}; if(cloth) L=-1; vec3 tC=vTint; vec2 q,qx,qy; float wet=0.,pool=0.,ao=clamp(max(vTint.r,max(vTint.g,vTint.b)),0.,1.),mA=n2(vW.xz*.023+vW.y*.017),mB=n2(vW.xz*.13+vec2(vW.y*.09,3.)); if(L>=0) {
+    color: `int L=int(vLay+.5)-${FIRST}; bool cloth=L==${255 - FIRST}; if(cloth) L=-1; vec3 tC=vTint; vec2 q,qx,qy; float wet=0.,pool=0.,mirr=0.,ao=clamp(max(vTint.r,max(vTint.g,vTint.b)),0.,1.),mA=n2(vW.xz*.023+vW.y*.017),mB=n2(vW.xz*.13+vec2(vW.y*.09,3.)); if(L>=0) {
       ${uv ? 'float flip=1.; if(size[L].z>.5){ L+=int(step(0.,vMap.x)); flip=sign(vMap.x); } q=vec2(abs(vMap.x),vMap.y); qx=dFdx(vMap)*vec2(flip,1.); qy=dFdy(vMap)*vec2(flip,1.);'
     : 'vec3 bx=dFdx(vBox),by=dFdy(vBox),bn=abs(cross(bx,by)); vec2 s=1./size[L].xy; if(bn.y>max(bn.x,bn.z)){ q=vBox.xz*s; qx=bx.xz*s; qy=by.xz*s; } else if(bn.x>bn.z){ q=vBox.zy*s; qx=bx.zy*s; qy=by.zy*s; } else { q=vBox.xy*s; qx=bx.xy*s; qy=by.xy*s; }'}
       tC*=textureGrad(tiles,vec3(q,float(L)),qx,qy).rgb;
       tC*=(.74+.36*mA+.20*mB)*mix(vec3(.95,1.,1.05),vec3(1.06,.99,.92),mA); }
-      ${uv ? `if(L>=0&&L<4){ float d=vMap.y*size[L].y,on=smoothstep(${WET[0] + SHIFT}.,${WET[0] + SHIFT + 16}.,d)*smoothstep(${WET[1] + SHIFT}.,${WET[1] + SHIFT - 16}.,d); if(on>0.){ float a=n2(vW.xz*.075+3.)*.72+n2(vW.xz*.31)*.28; pool=smoothstep(.50,.535,a*(.35+.65*on)+.0)*on; wet=smoothstep(.36,.52,a*(.35+.65*on))*on; } tC*=1.-.42*wet; }` : ''}
+      ${uv ? `if(L>=0&&L<4){ float d=vMap.y*size[L].y,on=smoothstep(${WET[0] + SHIFT}.,${WET[0] + SHIFT + 16}.,d)*smoothstep(${WET[1] + SHIFT}.,${WET[1] + SHIFT - 16}.,d); mirr=smoothstep(0.,.5,on);${F.is.rain ? ` if(L<2) on=max(on,${F.is.rain.toFixed(2)}*smoothstep(.50,.68,n2(vW.xz*.021+11.)));` : ''} if(on>0.){ float a=n2(vW.xz*.075+3.)*.72+n2(vW.xz*.31)*.28; pool=smoothstep(.50,.535,a*(.35+.65*on)+.0)*on; wet=smoothstep(.36,.52,a*(.35+.65*on))*on; } tC*=1.-.42*wet; }` : ''}
       diffuseColor.rgb*=tC; if(vLay>.5&&vLay<1.5) totalEmissiveRadiance+=diffuseColor.rgb*3.4; else if(vLay>1.5&&vLay<2.5) totalEmissiveRadiance+=diffuseColor.rgb*(.55+.25*sin(uT*1.3+vW.x*.2));`,
     late: `if(L>=0){ float dV=length(vViewPosition); if(dV<150.){ vec4 rl=textureGrad(rel,vec3(q,float(L)),qx,qy); vec2 nn=(rl.xy*2.-1.)*(1.-2.*mod(floor(q),2.))*(1.-smoothstep(70.,150.,dV));
         vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px),tT=r1*qx.x+r2*qy.x,tB=r1*qx.y+r2*qy.y; float k=1./sqrt(max(max(dot(tT,tT),dot(tB,tB)),1e-12)); vec3 flat0=normal;
         normal=normalize(normal+(tT*nn.x+tB*nn.y)*k); roughnessFactor=rl.z; diffuseColor.rgb*=mix(1.,rl.w,.8);
-        ${uv ? `if(wet>0.){ roughnessFactor=mix(roughnessFactor,.34,wet*.8); if(pool>0.){ normal=normalize(mix(normal,flat0,pool*.985)); roughnessFactor=mix(roughnessFactor,.07,pool); vec3 V=normalize(vViewPosition); float f=1.-clamp(dot(flat0,V),0.,1.),fr=.10+.86*f*f*f; diffuseColor.rgb*=1.-pool*.62; totalEmissiveRadiance+=lGlow*vec3(.9,1.,.95)*caus(vW.xz*.55)*pool*.16*(1.-fr)*(1.-smoothstep(25.,60.,dV));
-          if(mirK>0.){ vec2 wv=vec2(n2(vW.xz*1.4+uT*.8),n2(vW.xz*1.4+7.-uT*.7))-.5; vec4 pm=mirM*vec4(vW,1.); vec3 im=texture2D(mir,pm.xy/pm.w+wv*vec2(.006,.016)).rgb; totalEmissiveRadiance+=min(im,vec3(3.))*fr*pool*mirK*.92; roughnessFactor=mix(roughnessFactor,.5,pool*mirK); } } }` : ''} } }
+        ${uv ? `if(wet>0.){ roughnessFactor=mix(roughnessFactor,.34,wet*.8); if(pool>0.){ normal=normalize(mix(normal,flat0,pool*.985)); roughnessFactor=mix(roughnessFactor,.07,pool); vec3 V=normalize(vViewPosition); float f=1.-clamp(dot(flat0,V),0.,1.),fr=.10+.86*f*f*f; diffuseColor.rgb*=1.-pool*.62; totalEmissiveRadiance+=lGlow*vec3(.55,.78,.95)*fr*pool*(1.-mirr)*.55; totalEmissiveRadiance+=lGlow*vec3(.9,1.,.95)*caus(vW.xz*.55)*pool*.16*(1.-fr)*(1.-smoothstep(25.,60.,dV));
+          if(mirK*mirr>0.){ vec2 wv=vec2(n2(vW.xz*1.4+uT*.8),n2(vW.xz*1.4+7.-uT*.7))-.5; vec4 pm=mirM*vec4(vW,1.); vec3 im=texture2D(mir,pm.xy/pm.w+wv*vec2(.006,.016)).rgb; totalEmissiveRadiance+=min(im,vec3(3.))*fr*pool*mirK*mirr*.92; roughnessFactor=mix(roughnessFactor,.5,pool*mirK); } } }` : ''} } }
       #if NUM_DIR_LIGHTS > 0
       { float through=cloth?1.:L>=0?kind[L].z:0.; if(through>0.){ vec3 sL=directionalLights[0].direction; float bk=smoothstep(-.15,1.,-dot(normal,sL)),vs=max(0.,-dot(normalize(vViewPosition),sL)); totalEmissiveRadiance+=diffuseColor.rgb*lGlow*through*(cloth?.10+.95*bk:(bk*.42+vs*vs*vs*.42)*(.25+.75*ao)); } }
       #endif
@@ -113,9 +114,9 @@ function falls(lamp, dim = 1) {
   const before = m.onBeforeCompile; m.onBeforeCompile = (s) => { before(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vFall;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vFall=uv;'); }; m.defines = { ...m.defines, USE_UV: '' }; return m;
 }
 /** Lago: onde basse, cielo riflesso di taglio, fondale chiaro a riva con la rete di luce, scintille verso il sole. */
-const pond = (lamp) => hook(std('#ffffff', { roughness: 0.1 }), { head: `${LIGHT} float n2(vec2 p); ${CAUSTIC}`, uniforms: lamp, haze: MIST, key: 'lago2',
-  color: 'float wA=n2(vW.xz*.018),shal=smoothstep(.45,.75,n2(vW.xz*.03+5.)); diffuseColor.rgb=mix(vec3(.025,.13,.22),vec3(.07,.32,.38),smoothstep(.3,.7,wA)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.42,.36),shal*.7); float wC=caus(vW.xz*.16); diffuseColor.rgb+=vec3(.42,.52,.44)*wC*(.18+.62*shal);',
-  late: '{ float dV=length(vViewPosition),k=1.-smoothstep(60.,420.,dV); vec2 p=vW.xz*.32; float e=.25,h0=n2(p+uT*.35)+.5*n2(p*2.3-uT*.5),hx=n2(p+vec2(e,0.)+uT*.35)+.5*n2((p+vec2(e,0.))*2.3-uT*.5),hz=n2(p+vec2(0.,e)+uT*.35)+.5*n2((p+vec2(0.,e))*2.3-uT*.5); vec3 wN=normalize(vec3((h0-hx)*.42*(k+.12),1.,(h0-hz)*.42*(k+.12))); normal=normalize((viewMatrix*vec4(wN,0.)).xyz); float f=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); totalEmissiveRadiance+=mix(vec3(.62,.50,.50),lGlow,.35)*f*f*f*.55; }' });
+const pond = (lamp, clear = false) => hook(std('#ffffff', { roughness: clear ? 0.24 : 0.1, envMapIntensity: clear ? 0.45 : 1 }), { head: `${LIGHT} float n2(vec2 p); ${CAUSTIC}`, uniforms: lamp, haze: MIST, key: `lago2-${clear}`,
+  color: `float wA=n2(vW.xz*.018),shal=smoothstep(.45,.75,n2(vW.xz*.03+5.)); diffuseColor.rgb=mix(${clear ? 'vec3(.012,.20,.30),vec3(.03,.42,.50)' : 'vec3(.025,.13,.22),vec3(.07,.32,.38)'},smoothstep(.3,.7,wA)); diffuseColor.rgb=mix(diffuseColor.rgb,${clear ? 'vec3(.10,.58,.56)' : 'vec3(.20,.42,.36)'},shal*.7); float wC=caus(vW.xz*.16); diffuseColor.rgb+=vec3(.42,.52,.44)*wC*(.18+.62*shal);`,
+  late: `{ float dV=length(vViewPosition),k=1.-smoothstep(60.,420.,dV); vec2 p=vW.xz*.32; float e=.25,h0=n2(p+uT*.35)+.5*n2(p*2.3-uT*.5),hx=n2(p+vec2(e,0.)+uT*.35)+.5*n2((p+vec2(e,0.))*2.3-uT*.5),hz=n2(p+vec2(0.,e)+uT*.35)+.5*n2((p+vec2(0.,e))*2.3-uT*.5); vec3 wN=normalize(vec3((h0-hx)*.42*(k+.12),1.,(h0-hz)*.42*(k+.12))); normal=normalize((viewMatrix*vec4(wN,0.)).xyz); float f=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); totalEmissiveRadiance+=${clear ? 'lGlow*vec3(.10,.46,.62)*f*f*.5' : 'mix(vec3(.62,.50,.50),lGlow,.35)*f*f*f*.55'}; }` });
 /** Frecce del turbo: accese più del bianco, così il bagliore le fa ardere. */
 function turbo() {
   const m = std('#7a2408', { roughness: 0.5, emissive: '#ffffff' });
@@ -158,12 +159,12 @@ export function* alberoSteps(track) {
       const by = new Map(), g = real(bin, d, turn), o = new THREE.Object3D(), k = new THREE.Color(); for (const q of d.l) { const c = `${Math.floor(q[0] / 60)},${Math.floor(q[2] / 60)}`; by.has(c) ? by.get(c).push(q) : by.set(c, [q]); }
       for (const part of by.values()) { const m = new THREE.InstancedMesh(g, d.nome === 'foglie' ? plain : leafy, part.length); part.forEach(([x, y, z, r, s, c], i) => { o.position.set(x * side, y, z); o.rotation.y = r * side; o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (c) m.setColorAt(i, k.set(c)); }); m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); far(m, d.nome === 'foglie' ? 120 : 95); }
     }
+    const lake = pond(lamp, is.clear);
     for (const d of info.foto) {
-      const mat = d.f === 'cascata' ? falls(lamp, is.water) : hook(std('#ffffff', { map: F.photos[d.f], side: THREE.DoubleSide, roughness: 0.8 }), { head: LIGHT, uniforms: lamp, late: CLOTHS, haze: MIST, key: 'tende' });
-      const m = new THREE.Mesh(shape(bin, d, turn), mat); set(m, d); m.receiveShadow = true; m.castShadow = d.f !== 'cascata'; group.add(m);
+      const mat = d.f === 'lago' ? lake : d.f === 'cascata' ? falls(lamp, is.water) : hook(std('#ffffff', { map: F.photos[d.f], side: THREE.DoubleSide, roughness: 0.8 }), { head: LIGHT, uniforms: lamp, late: CLOTHS, haze: MIST, key: 'tende' });
+      const m = new THREE.Mesh(shape(bin, d, turn), mat); set(m, d); m.receiveShadow = true; m.castShadow = !FLOW.includes(d.f); group.add(m);
     }
-    const lake = pond(lamp);
-    for (const [x, y, z, w, h] of info.acqua) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 24, 24).rotateX(-Math.PI / 2), lake); m.position.set(x * side, y, z); m.receiveShadow = true; group.add(m); }
+    for (const [x, y, z, w, h] of info.acqua) { const m = new THREE.Mesh((h ? new THREE.PlaneGeometry(w, h, 24, 24) : new THREE.CircleGeometry(w, 40)).rotateX(-Math.PI / 2), lake); m.position.set(x * side, y, z); m.receiveShadow = true; group.add(m); }
     pools.hide = own;
     group.traverse((o) => { if (o.matrixAutoUpdate) o.updateMatrix(); }); group.updateMatrixWorld(true);
   }
