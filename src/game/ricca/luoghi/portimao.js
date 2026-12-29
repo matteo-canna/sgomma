@@ -1,11 +1,12 @@
 // Portimão: l'ottovolante dell'Algarve. La tribuna lunga con la pensilina a onde, la torre di vetro, i muri di azulejos, le case bianche coi comignoli, le pale eoliche sulla serra e i nidi di cicogna.
 import { anello, loggia, reticolo, gara, circuito } from './codex-comuni.js';
-import { animale, branco, fumogeni, pale, prato, uccelli } from './moto-comuni.js';
+import { animale, branco, fumogeni, pale, prato, timpano, uccelli } from './moto-comuni.js';
 
 const ambiente = {
   nome: 'PORTIMÃO', luogo: 'ALGARVE', livrea: ['#16467e', '#f6f1e4', '#e8a02c'], bandiera: ['#1f7a48', '#c22f33'],
   curve: [[0.091, 'PRIMEIRA'], [0.164, 'LAGOS'], [0.314, 'TORRE VIP'], [0.436, 'CURVA 8'], [0.523, 'CURVA 9'], [0.586, 'PORTIMÃO'], [0.682, 'SAGRES'], [0.727, 'CURVA 14'], [0.813, 'ULTIMA CURVA']],
-  ponti: [0.25, 0.945], pini: true, seme: 2008, alberi: 1500, altezza: 9, giri: 420, vicino: 40, fitto: 1, bosco: 0.4, nuvolosita: 0.3, sole: [-0.62, 0.52, 0.58],
+  ponti: [0.25, 0.945],
+  pini: true, seme: 2008, alberi: 1500, altezza: 9, giri: 420, vicino: 40, fitto: 1, bosco: 0.4, nuvolosita: 0.3, sole: [-0.62, 0.52, 0.58],
   cielo: ['#f3e3c4', '#7fb8de', '#2b74b8'], suolo: ['#8f8648', '#b39f5c', '#cdb377'], righe: 0.07, asfalto: ['#454342', '#66605c'],
   luce: { sun: ['#ffe8c2', 4.15], fog: ['#ecdcc0', 190, 980] },
   ricetta: { curb: ['#f6f1e4', '#1c62ae'], runoff: '#a9583a', tyres: ['#16467e', '#f6f1e4'], stands: 11, seats: ['#1c62ae', '#e8a02c'], crowd: ['#c22f33', '#1f7a48', '#e8a02c', '#f6f1e4', '#1c62ae'], flags: ['#1f7a48', '#c22f33', '#e8a02c', '#f6f1e4'], wild: 1.6, tufts: { n: 12000, c: ['#9a9450', '#b3a55e', '#7f8a48', '#c7b56e'] },
@@ -27,7 +28,7 @@ function azulejos(k) {
 /** Una casa bianca dell'Algarve: cubi intonacati, fascia blu, tetto a terrazza o di coppi, il comignolo traforato, la bouganville. */
 function casa(k, s, r) {
   s.libera(); const b = s.box, w = 9 + r() * 4, h = r() < 0.4 ? 7 : 4, f = 8 + r() * 2, fascia = ['#2f6fb8', '#e0a93a', '#c9643f'][Math.floor(r() * 3)], tetto = '#c0683f'; b('#fbf8ef', 0, h / 2 - 1, 0, w, h + 2, f); b(fascia, 0, 0.35, 0, w + 0.06, 0.9, f + 0.06);
-  if (r() < 0.6) for (const e of [-1, 1]) { b(tetto, 0, h + 0.85, e * f * 0.25, w + 0.8, 0.28, f * 0.55).rotation.x = e * 0.36; b('#fbf8ef', e * (w / 2 - 0.1), h + 0.6, 0, 0.2, 1.3, f * 0.5); } else { for (const e of [-1, 1]) { b('#fbf8ef', 0, h + 0.4, e * f / 2, w + 0.2, 0.9, 0.3); b('#fbf8ef', e * w / 2, h + 0.4, 0, 0.3, 0.9, f); } b('#fbf8ef', -w * 0.25, h + 1.4, -1, 3, 2.8, 3); }
+  if (r() < 0.6) for (const e of [-1, 1]) { b(tetto, 0, h + 0.85, e * f * 0.25, w + 0.8, 0.28, f * 0.55).rotation.x = e * 0.36; s.g.add(k.put(timpano(k, f, 0.72 + f * 0.09), k.std('#fbf8ef'), e * (w / 2 - 0.13), h - 0.02, 0)); } else { for (const e of [-1, 1]) { b('#fbf8ef', 0, h + 0.4, e * f / 2, w + 0.2, 0.9, 0.3); b('#fbf8ef', e * w / 2, h + 0.4, 0, 0.3, 0.9, f); } b('#fbf8ef', -w * 0.25, h + 1.4, -1, 3, 2.8, 3); }
   for (const u of [-0.32, 0.32]) for (let y = 2; y < h; y += 3.1) { b(fascia, u * w, y, f / 2 + 0.02, 1.7, 1.9, 0.1); b('#2b4a66', u * w, y, f / 2 + 0.07, 1.2, 1.4, 0.1); } b(fascia, 0, 1.3, f / 2 + 0.03, 1.7, 2.7, 0.1); b('#2f6f8a', 0, 1.2, f / 2 + 0.08, 1.2, 2.3, 0.1);
   const x = w * 0.28, z = -f * 0.2, y = h + 0.8; b('#fbf8ef', x, y + 0.8, z, 0.95, 2.4, 0.95); for (const [u, v] of [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36], [0, 0.4], [0, -0.4]]) b('#fbf8ef', x + u, y + 2.4, z + v, 0.14, 0.9, 0.14); b('#fbf8ef', x, y + 2.95, z, 1.1, 0.2, 1.1); s.g.add(k.put(new k.THREE.ConeGeometry(0.66, 0.8, 8), k.std('#fbf8ef'), x, y + 3.4, z));
   const fiore = k.std(r() < 0.6 ? '#c0307e' : '#e06a2c', { roughness: 1 }); for (let i = 0; i < 7; i++) { const o = k.put(new k.THREE.IcosahedronGeometry(0.5 + r() * 0.5, 1), fiore, -w / 2 + r() * 1.6, 1 + r() * h * 0.7, f / 2 + 0.2); s.g.add(o); }

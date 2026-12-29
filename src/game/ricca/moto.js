@@ -12,6 +12,8 @@ const FRONT = [0.45, 1.07], REAR = [0.48, -1.06], PIVOT = [0.63, -0.2], HEAD = [
 const ARM = [0.4, 0.4], LEG = [0.58, 0.565], SHOULDER = [0.215, 0.5], NECK = 0.62, HAND = [0.4, 1.285, 0.6], FOOT = [0.3, 0.71, -0.5], HIP = [0.12, -0.04, 0.03];
 /** Il profilo delle gomme: mezza larghezza e quanto è bombata. Serve a tenerle a terra anche tutte piegate. */
 const TYRE = [0.13, 0.115];
+/** A tutta piega sullo schermo ci si inclina un filo meno dei gradi veri: con la testa così grande toccherebbe terra. */
+const VISTA = 0.96;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (now, to, rate, dt) => now + (to - now) * (1 - Math.exp(-rate * dt));
 export const NEAR = 24, SCALE = 0.62; // `NEAR`: metri entro cui si vede il modello pieno; `SCALE`: la testa rispetto a quella sul kart
 
@@ -93,7 +95,7 @@ export function mountMoto(k, team) {
     const v = Math.abs(o.v), fast = clamp(v / 14, 0, 1), giu = o.caduta;
     p.L = giu ? 0 : inclinata(o); const verso = Math.sign(p.L) || p.side;
     if (giu) { p.down = ease(p.down, 1, 9, dt); p.side = giu.lato > 0 ? 1 : -1; p.roll = ease(p.roll, p.side * 1.46, 9, dt); p.tumble = (p.tumble ?? 0) + dt * Math.min(9, v * 0.5) * p.side; p.sale = p.dive = 0; p.steer = ease(p.steer, 0.5 * p.side, 5, dt); }
-    else { if (p.down) { p.down = 0; p.tumble = 0; p.roll = 0; } p.roll = ease(p.roll, p.L * MOTO.angolo - (o.nudge ?? 0) * 0.16, 20, dt); }
+    else { if (p.down) { p.down = 0; p.tumble = 0; p.roll = 0; } p.roll = ease(p.roll, p.L * VISTA - (o.nudge ?? 0) * 0.16, 20, dt); }
     p.hang = ease(p.hang, giu ? 0 : clamp(p.L * 1.25, -1, 1), 7.5, dt); p.stop = ease(p.stop, v < 2.5 && !giu ? 1 : 0, 6, dt); const dritto = 1 - Math.min(1, Math.abs(p.L) * 2.4), festa = o.done !== null && o.place <= 3;
     p.up = ease(p.up, festa && dritto > 0.5 ? 1 : 0, 3, dt); p.wave = festa ? t : 0; p.brake = ease(p.brake, (o.frena ?? 0) * (1 - Math.abs(p.L) * 0.5), 8, dt); p.tuck = ease(p.tuck, clamp((v - 26) / 14, 0, 1) * dritto * (1 - (o.frena ?? 0)) * (festa ? 0 : 1), 5, dt);
     // In staccata si toglie il piede dalla parte in cui si sta per girare.

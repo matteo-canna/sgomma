@@ -57,9 +57,9 @@
    "moto"
   ],
   "mappe": [
-   { "id": "mugello", "km": 2.9, "difficile": 2, "testo": "Colline toscane e un rettilineo che non finisce più. Poi giù, su e ancora giù: Casanova, Savelli e le due Arrabbiate." },
-   { "id": "phillipisland", "km": 2.7, "difficile": 1, "testo": "Un prato a picco sull’oceano. Curve velocissime, vento, gabbiani e qualche canguro che guarda." },
-   { "id": "portimao", "km": 2.6, "difficile": 3, "testo": "L’ottovolante del Portogallo: in cima a ogni salita la strada sparisce e la ruota davanti si alza." }
+   { "id": "mugello", "km": 2.9, "difficile": 2, "testo": "Colline toscane, un rettilineo infinito e le due Arrabbiate col fiato sospeso." },
+   { "id": "phillipisland", "km": 2.7, "difficile": 1, "testo": "Un prato a picco sull’oceano: curve velocissime, gabbiani e canguri che guardano." },
+   { "id": "portimao", "km": 2.6, "difficile": 3, "testo": "L’ottovolante del Portogallo: in cima alle salite la ruota davanti si alza." }
   ]
  }
 ]

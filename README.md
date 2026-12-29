@@ -35,6 +35,7 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Tribuna:** chi aspetta il turno vota dal telefono un regalo o un dispetto per chi corre.
 - **Quattordici piste**, tutte larghe 32 metri, con saliscendi e curve inclinate; sei con una scorciatoia rischiosa: Prato, Deserto, Vulcano, Giungla, Spiaggia e Grande Circo. Foresta ha anche un ponte.
 - **Grande albero**, la prima mappa di Pianeta Terra: 3 km, larga 40 metri, solo turbo, niente rampe né ostacoli. Si corre dal GP, con la sua musica. Pesa 9,4 MB: l'app la scarica dal sito la prima volta, poi si gioca anche senza rete.
+- **Pianeta Moto:** Mugello, Phillip Island e Portimão in sella a una moto. In curva si frena e ci si piega, chi esagera cade e risale. Frenata assistita per chi comincia, linea di guida, gomme che devono durare tutta la gara.
 - **Limite online:** il ponte gratuito ha un tetto giornaliero, che riparte a mezzanotte UTC. Il gioco avvisa all'80% e al 95%, e se è finito dice fra quanto si torna online. Il conto (`/limite.json`) riguarda solo Formula Folle: altri progetti sullo stesso account Cloudflare non ci sono.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo, o dell'ultimo gol, al rallentatore: un tocco lo salta. Se lo si guarda diventa un video, da salvare sul Mac o da mandare agli amici dal telefono.

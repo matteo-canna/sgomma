@@ -60,13 +60,15 @@ export function vigna(k, sito, x, z, { file = 9, lunga = 46, passo = 3.4, giro =
   const r = k.seeded(Math.round(x * 3 + z)), c = Math.cos(giro), n = Math.sin(giro); for (let i = 0; i < file; i++) for (let j = 0; j < lunga / 4.6; j++) { const a = (i - (file - 1) / 2) * passo, b = (j - lunga / 9.2) * 4.6, s = sito(x + a * c + b * n, z - a * n + b * c, 1.6, false, false); if (!s) continue; s.g.rotation.y = giro * k.place.f; s.box(foglia[Math.floor(r() * 3)], 0, 1.05, 0, 0.62 + r() * 0.3, 0.95 + r() * 0.35, 4.4); s.box('#6a543c', 0, 0.8, 2.2, 0.12, 1.75, 0.12); }
 }
 
+/** Il triangolo di muro sotto a un tetto a due falde: largo `f`, alto `h`, nel piano della facciata di fianco. */
+export function timpano(k, f, h, spesso = 0.24) { const T = k.THREE, t = new T.Shape(); t.moveTo(-f / 2, 0); t.lineTo(f / 2, 0); t.lineTo(0, h); t.closePath(); return new T.ExtrudeGeometry(t, { depth: spesso, bevelEnabled: false }).translate(0, 0, -spesso / 2).rotateY(Math.PI / 2); }
 /** Un casolare di pietra e intonaco: corpo, ala più bassa, tetti di coppi a due falde, torretta, archi, persiane, camino. */
 export function casolare(k, sito, x, z, { giro = 0, muro = '#dcb988', ala = '#cfa873', tetto = '#b1623f', torre = true, s: scala = 1 } = {}) {
-  const s = sito(x, z, 13 * scala); if (!s) return null; s.libera(); s.g.rotation.y = giro * k.place.f; s.g.scale.multiplyScalar(scala); const b = s.box, scuro = '#8d4a30', pietra = '#a08d74', persiana = '#4d6a45';
+  const s = sito(x, z, 13 * scala); if (!s) return null; s.libera(); s.g.rotation.y = giro * k.place.f; s.g.scale.multiplyScalar(scala); const b = s.box, tinte = {}, scuro = '#8d4a30', pietra = '#a08d74', persiana = '#4d6a45';
   /** Un corpo con tetto a due falde: centro, misure, colore. */
   const corpo = (c, u, w, larga, alta, fonda) => {
     b(c, u, alta / 2 - 1, w, larga, alta + 2, fonda); b(pietra, u, 0.1, w, larga + 0.3, 2.2, fonda + 0.3); const p = 0.42, l = fonda / 2 / Math.cos(p) + 0.7; for (const e of [-1, 1]) { b(tetto, u, alta + fonda / 4 * Math.tan(p) + 0.12, w + e * fonda / 4 * 1.04, larga + 1.1, 0.34, l).rotation.x = e * p; for (let i = 0; i < larga / 1.5; i++) b(scuro, u - larga / 2 + 0.75 + i * 1.5, alta + fonda / 4 * Math.tan(p) + 0.32, w + e * fonda / 4 * 1.04, 0.2, 0.1, l).rotation.x = e * p; } b(scuro, u, alta + fonda / 2 * Math.tan(p) + 0.24, w, larga + 1.1, 0.36, 0.5);
-    for (const e of [-1, 1]) { b(c, u + e * (larga / 2 - 0.12), alta + fonda * 0.09, w, 0.24, fonda * 0.19, fonda * 0.52); b(c, u + e * (larga / 2 - 0.12), alta + fonda * 0.155, w, 0.24, fonda * 0.1, fonda * 0.22); } // timpano
+    const punta = timpano(k, fonda, fonda / 2 * Math.tan(p)), intonaco = (tinte[c] ??= k.std(c)); for (const e of [-1, 1]) s.g.add(k.put(punta, intonaco, u + e * (larga / 2 - 0.12), alta - 0.02, w));
   };
   const finestra = (u, y, w, fronte = 1) => { b('#2b2f33', u, y, w + 0.06 * fronte, 1, 1.5, 0.14); b('#e9dcc2', u, y - 0.86, w + 0.12 * fronte, 1.4, 0.16, 0.3); for (const e of [-1, 1]) b(persiana, u + e * 0.82, y, w + 0.14 * fronte, 0.56, 1.6, 0.1); };
   corpo(muro, 0, 0, 14, 8, 9); corpo(ala, 11, 1, 9, 5, 7.4);

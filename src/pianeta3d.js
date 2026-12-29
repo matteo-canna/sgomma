@@ -60,7 +60,7 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
   body.add(ground);
   }
   function add(id) {
-  const body = new THREE.Group(), modeled = hasModel(id), light = sun.clone(), uni = { sun: { value: light } }, globe = { body, light, model: null, born: modeled ? 0 : 1, at: at[id] = { x: 0, y: 0, r: 1 }, places: PLACES[id], home: Object.values(PLACES[id])[0], tilt: modeled ? TILT : 0, sway: 0, alone: Object.keys(PLACES[id]).filter((k) => SHAPES[k]).length === 1, lon: modeled ? 40 : 28, lat: 10, goal: null }; scene.add(body); globes.push(globe);
+  const body = new THREE.Group(), modeled = hasModel(id), light = sun.clone(), uni = { sun: { value: light } }, globe = { id, body, light, model: null, born: modeled ? 0 : 1, at: at[id] = { x: 0, y: 0, r: 1 }, places: PLACES[id], home: Object.values(PLACES[id])[0], tilt: modeled ? TILT : 0, sway: 0, alone: Object.keys(PLACES[id]).filter((k) => SHAPES[k]).length === 1, lon: modeled ? 40 : 28, lat: 10, goal: null }; scene.add(body); globes.push(globe);
   if (CORSE.includes(id)) { const f = makeFormula(gl, { fine, light, tema: id }); globe.aria = f.air; globe.extra = f.extra; globe.formula = globe.model = f; globe.fit = f.fit; globe.places = f.places; globe.home = f.places[0]; globe.alone = false; globe.tilt = 17; globe.lon = -14; globe.lat = -13; globe.born = 0; body.add(f.body); scene.add(f.extra); } else if (modeled) loadModel(id, gl, { fine }).then((m) => { body.add(m.body); globe.model = m; globe.lat = globe.home[0] - TILT; }).catch((e) => { console.error('Il modello del pianeta non si carica: resta quello dipinto.', e); globe.tilt = 0; globe.born = 1; classic(id, body, light); }); else classic(id, body, light);
   const air = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({ uniforms: { ...uni, tone: { value: new THREE.Vector3(...(globe.aria ?? [0.36, 0.62, 1])) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform vec3 sun,tone;void main(){float r=length(p);float a=exp(-abs(r-1.02)*26.)*.62+exp(-abs(r-1.02)*7.)*.12;float d=smoothstep(-.55,.9,dot(normalize(p),normalize(sun.xy)));gl_FragColor=vec4(tone*a*(d*1.1+.04),a*d);}' })); air.position.z = -2; scene.add(air);
   globe.air = air;
@@ -82,7 +82,7 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
     at, ids: PLACES_IDS, speed: (v) => { speed = v; }, /** Il giro completo, sempre alla stessa velocità, anche per chi di solito dondola. */ spin: (v) => { spin = v; },
     /** Quanto si vedono le stelle: dietro ai testi devono quasi sparire. */ stars: (v) => { dim = v; },
     /** Porta una pista davanti, sul suo pianeta; gli altri, e tutti senza nome, girano da soli. */
-    look(id) { for (const g of globes) g.goal = g.formula ? (PLACES.formula[id] ? g.formula.pick(id) : null) : g.places[id] ?? null; },
+    look(id) { for (const g of globes) g.goal = g.formula ? (PLACES[g.id][id] ? g.formula.pick(id) : null) : g.places[id] ?? null; },
     resize(w, h, k) { cam.right = wide = w; cam.bottom = -h; cam.updateProjectionMatrix(); stars.scale.set(w, h, 1); gl.setPixelRatio(1); gl.setSize(Math.round(w * k), Math.round(h * k), false); su.k.value = k; },
     /** Un pianeta da solo, piccolo, copiato su un altro foglio quadrato: serve l'angolo in alto dello stesso disegno, che `frame` subito dopo rifà da capo. `turn`: di quanti gradi è girato. */
     stamp(id, sheet, turn) {

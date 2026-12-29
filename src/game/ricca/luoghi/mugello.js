@@ -4,8 +4,9 @@ import { casolare, cipressi, fumogeni, prato, uccelli, vigna } from './moto-comu
 
 const ambiente = {
   nome: 'MUGELLO', luogo: 'SCARPERIA', livrea: ['#7c1f24', '#f4ecd8', '#f0b52c'], bandiera: ['#2c7a48', '#f2efe4', '#c22f33'],
-  curve: [[0.154, 'SAN DONATO'], [0.195, 'LUCO'], [0.216, 'POGGIO SECCO'], [0.295, 'MATERASSI'], [0.315, 'BORGO SAN LORENZO'], [0.386, 'CASANOVA'], [0.415, 'SAVELLI'], [0.469, 'ARRABBIATA 1'], [0.523, 'ARRABBIATA 2'], [0.593, 'SCARPERIA'], [0.614, 'PALAGIO'], [0.705, 'CORRENTAIO'], [0.76, 'BIONDETTI'], [0.867, 'BUCINE']],
-  ponti: [0.255, 0.65], seme: 1914, alberi: 1500, altezza: 13, giri: 300, vicino: 74, fitto: 0.8, bosco: 0.38, nuvolosita: 0.55, sole: [-0.56, 0.5, 0.66],
+  curve: [[0.154, 'SAN DONATO'], [0.195, 'LUCO'], [0.216, 'POGGIO SECCO'], [0.295, 'MATERASSI'], [0.315, 'BORGO SAN LORENZO'], [0.386, 'CASANOVA'], [0.415, 'SAVELLI'], [0.469, 'ARRABBIATA 1'], [0.523, 'ARRABBIATA 2'], [0.593, 'SCARPERIA'], [0.614, 'PALAGIO'], [0.705, 'CORRENTAIO'], [0.772, 'BIONDETTI'], [0.867, 'BUCINE']],
+  ponti: [0.255, 0.65],
+  seme: 1914, alberi: 1500, altezza: 13, giri: 300, vicino: 74, fitto: 0.8, bosco: 0.38, nuvolosita: 0.55, sole: [-0.56, 0.5, 0.66],
   cielo: ['#f0e2c4', '#8fb6d2', '#3f78a8'], suolo: ['#5d7a35', '#7f9a47', '#a9b562'], righe: 0.12, asfalto: ['#3f3e3d', '#5b5957'],
   luce: { sun: ['#ffe6bd', 3.95], fog: ['#e2dcc4', 170, 900] },
   ricetta: { curb: ['#f1ede0', '#c4302f'], runoff: '#3f7d52', tyres: ['#2c7a48', '#f2efe4'], stands: 15, seats: ['#b8282c', '#e0b23a'], crowd: ['#f4d13a', '#c8262b', '#f3efe2', '#f4d13a', '#2f7a4c', '#2e4f8a'], flags: ['#2c7a48', '#f2efe4', '#c22f33', '#f4d13a'], wild: 2, tufts: { n: 19000, c: ['#86a04c', '#6f8f40', '#a3b05c', '#c0b566'] },

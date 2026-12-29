@@ -7,9 +7,9 @@ import { makeTrack } from '../src/game/track.js';
 const root = path.resolve(import.meta.dirname, '..'), at = (f) => path.join(root, 'src/contenuti', f), raw = JSON.parse(fs.readFileSync(path.join(root, 'modelli/moto-piste.json'), 'utf8'));
 // nome, difficoltà, quanto si esagerano le salite, quota più bassa del giro, frase. `quote`: le altezze vere ogni trentesimo di giro (Terrain Tiles), rispetto alla partenza.
 const INFO = {
-  mugello: { name: 'Mugello', hard: 2, k: 0.6, box: 1, bank: 13, text: 'Colline toscane e un rettilineo che non finisce più. Poi giù, su e ancora giù: Casanova, Savelli e le due Arrabbiate.', quote: [0, 6, 2, -9, 11, 17, 27, 28, 20, 22, 21, 14, -1, -11, -12, -5, 12, 14, 15, 15, 17, 14, 6, 5, 6, 5, 5, -6, -5, -2] },
-  phillipisland: { name: 'Phillip Island', hard: 1, k: 0.75, box: -1, bank: 12, text: 'Un prato a picco sull’oceano. Curve velocissime, vento, gabbiani e qualche canguro che guarda.', quote: [0, -2, -4, -7, -12, -11, -9, -7, -9, -14, -17, -15, -14, -10, -12, -15, -12, -8, -6, -4, -2, 3, 8, 3, 7, 7, 6, 4, 5, 1] },
-  portimao: { name: 'Portimão', hard: 3, k: 0.85, box: 1, bank: 14, text: 'L’ottovolante del Portogallo: in cima a ogni salita la strada sparisce e la ruota davanti si alza.', quote: [0, 0, -1, 5, 5, 5, 7, 12, 17, 9, 12, 19, 18, 14, 20, 18, 16, 25, 22, 13, 16, 20, 18, 14, 13, 5, -3, 0, 3, 5] },
+  mugello: { name: 'Mugello', hard: 2, k: 0.6, box: 1, bank: 13, text: 'Colline toscane, un rettilineo infinito e le due Arrabbiate col fiato sospeso.', quote: [0, 6, 2, -9, 11, 17, 27, 28, 20, 22, 21, 14, -1, -11, -12, -5, 12, 14, 15, 15, 17, 14, 6, 5, 6, 5, 5, -6, -5, -2] },
+  phillipisland: { name: 'Phillip Island', hard: 1, k: 0.75, box: -1, bank: 12, text: 'Un prato a picco sull’oceano: curve velocissime, gabbiani e canguri che guardano.', quote: [0, -2, -4, -7, -12, -11, -9, -7, -9, -14, -17, -15, -14, -10, -12, -15, -12, -8, -6, -4, -2, 3, 8, 3, 7, 7, 6, 4, 5, 1] },
+  portimao: { name: 'Portimão', hard: 3, k: 0.85, box: 1, bank: 14, text: 'L’ottovolante del Portogallo: in cima alle salite la ruota davanti si alza.', quote: [0, 0, -1, 5, 5, 5, 7, 12, 17, 9, 12, 19, 18, 14, 20, 18, 16, 25, 22, 13, 16, 20, 18, 14, 13, 5, -3, 0, 3, 5] },
 };
 const tracks = [], planet = [], shapes = JSON.parse(fs.readFileSync(at('tracciati.json'), 'utf8'));
 for (const [id, { name, hard, k, box, bank, text, quote }] of Object.entries(INFO)) {

@@ -10,7 +10,7 @@ import { makeTrack } from '../src/game/track.js';
 import { PLANET_TRACKS, TRACKS, trackById } from '../src/game/tracks.js';
 
 const all14 = { mappe: TRACKS.map((t) => ({ id: t.id })) }; // un pianeta finto con tante mappe
-test('pianeti: Pianeta Terra con tutti i piloti e i kart, Formula con le sue monoposto; le piste classiche non stanno su nessun pianeta', () => { assert.deepEqual(PLANETS.map((p) => p.id), ['foresta', 'formula']); const [p, f] = PLANETS; assert.equal(p.piloti.length, CHARS.length); assert.ok(p.kart.includes(null) && p.kart.length > 1); assert.deepEqual([f.monoposto, f.kart, f.mappe.length], [true, ['monoposto'], 23]); for (const t of TRACKS) assert.equal(homeOf(t.id), undefined, t.id); });
+test('pianeti: Pianeta Terra con tutti i piloti e i kart, Formula con le sue monoposto, Moto con le sue tre piste; le piste classiche non stanno su nessun pianeta', () => { assert.deepEqual(PLANETS.map((p) => p.id), ['foresta', 'formula', 'moto']); const [p, f, m] = PLANETS; assert.deepEqual([m.monoposto, m.moto, m.kart, m.mappe.length], [true, true, ['moto'], 3]); assert.equal(p.piloti.length, CHARS.length); assert.ok(p.kart.includes(null) && p.kart.length > 1); assert.deepEqual([f.monoposto, f.kart, f.mappe.length], [true, ['monoposto'], 23]); for (const t of TRACKS) assert.equal(homeOf(t.id), undefined, t.id); });
 test('piste classiche: lunghezza e difficoltà dicono il vero', () => { for (const t of TRACKS) { const m = about(t.id); assert.ok(Math.abs(makeTrack(t).length / 1000 - m.km) <= 0.051, t.id); assert.ok([1, 2, 3].includes(m.difficile), t.id); } assert.equal(about('albero').km, 3); });
 test('pianeti: ogni mappa esiste e la sua scheda dice il vero', () => {
   assert.equal(new Set(PLANETS.map((p) => p.id)).size, PLANETS.length);

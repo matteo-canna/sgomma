@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SEATS, TEAMS, assignTeams, hue, teamOf } from '../src/colori.js';
 import FORMULA from '../src/contenuti/formula.json' with { type: 'json' };
+import MOTO from '../src/contenuti/moto.json' with { type: 'json' };
 import pieces from '../src/contenuti/lontani.json' with { type: 'json' };
 import { CHARS } from '../src/game/characters.js';
 import { mapsOf, planetById } from '../src/game/pianeti.js';
@@ -38,7 +39,7 @@ test('formula: ogni circuito si può correre anche allo specchio', async () => {
   for (const t of PLANET_TRACKS.filter((q) => q.long)) { const a = makeTrack(t), b = makeTrack(variant(t, '~specchio')); assert.ok(Math.abs(a.length - b.length) < 2, t.id); assert.equal(a.bridges.length, b.bridges.length, t.id); }
 });
 
-test('stile: tutte le 23 piste usano la stessa scheda e gli stessi attrezzi, ognuna coi suoi colori', async () => {
+test('stile: tutte le 26 piste (23 di Formula e 3 di Moto) usano la stessa scheda e gli stessi attrezzi, ognuna coi suoi colori', async () => {
   const { FORMULA: W } = await import('../src/game/ricca/formula.js'), { readFileSync } = await import('node:fs'), livree = new Set(), nomi = new Set();
   for (const [id, w] of Object.entries(W)) {
     const src = readFileSync(new URL(`../src/game/ricca/luoghi/${id}.js`, import.meta.url), 'utf8');
@@ -47,12 +48,12 @@ test('stile: tutte le 23 piste usano la stessa scheda e gli stessi attrezzi, ogn
     assert.ok(w.ads.length >= 3 && w.ads.every(([a, b, t]) => /^#/.test(a) && /^#/.test(b) && t), id); assert.ok(!w.ads.some(([, , t]) => /FORMULA FOLLE|TURBO|DIVANO|PECORA/.test(t)), `${id}: cartelloni di prima`);
     livree.add(w.ads.map((a) => a.slice(0, 2).join()).join()); nomi.add(w.ads[0][2]);
   }
-  assert.equal(livree.size, 23); assert.equal(nomi.size, 23);
+  assert.equal(livree.size, 26); assert.equal(nomi.size, 26);
 });
 
 test('nomi delle curve: ogni cartello sta davvero su una curva, le passerelle sui rettilinei', () => {
   let con = 0;
-  for (const d of FORMULA) {
+  for (const d of [...FORMULA, ...MOTO]) {
     const src = readFileSync(new URL(`../src/game/ricca/luoghi/${d.id}.js`, import.meta.url), 'utf8'), m = src.match(/\n {2}curve: (\[\[.*\]\]),\n {2}ponti: (\[.*\]),/); if (!m) continue; con++;
     const leggi = (x) => JSON.parse(x.replace(/'/g, '"').replace(/"L"([^"]+)"/g, '"L\'$1"')), curve = leggi(m[1]), ponti = leggi(m[2]);
     const t = makeTrack(d), forte = (u, r) => { let k = 0; for (let i = -r; i <= r; i++) k = Math.max(k, Math.abs(t.curv[(Math.round(u * t.N) + i + t.N) % t.N])); return k; };
@@ -60,5 +61,5 @@ test('nomi delle curve: ogni cartello sta davvero su una curva, le passerelle su
     for (const [i, [u, n]] of curve.entries()) { assert.ok(u > 0 && u < 1 && (!i || u > curve[i - 1][0]), `${d.id}: ${n} fuori ordine`); assert.ok(forte(u, 4) > 0.006, `${d.id}: ${n} non è su una curva`); assert.equal(n, n.toUpperCase()); }
     for (const u of ponti) assert.ok(forte(u, 2) < 0.012, `${d.id}: passerella in curva a ${u}`);
   }
-  assert.equal(con, FORMULA.length);
+  assert.equal(con, FORMULA.length + MOTO.length);
 });

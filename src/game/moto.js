@@ -7,9 +7,9 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
  * `tiene`: spinta di lato che le gomme reggono (m/s²): in una curva di raggio R si passa a √(tiene·R). `freno`: frenata a moto dritta. `assistita`: quanto della frenata e della tenuta usa l'aiuto.
  * `piega`: quanto in fretta ci si piega (da dritti a tutta piega in 1/piega secondi); `giro`: quanto si gira da fermi; `gas`: prontezza in uscita e accelerazione massima, che è quella a cui la ruota davanti si alza.
  */
-export const MOTO = { tiene: 40, freno: 31, assistita: { freno: 0.86, tiene: 0.9 }, piega: 4.6, giro: 1.9, gas: { rate: 1.25, max: 23 }, scia: { push: 0.2, far: 22 }, angolo: 1.06 };
+export const MOTO = { tiene: 40, freno: 31, assistita: { freno: 0.84, tiene: 0.875 }, piega: 4.6, giro: 1.9, gas: { rate: 1.25, max: 23 }, scia: { push: 0.2, far: 22 }, angolo: 1.06 };
 /** Cadute: `muro` m/s contro la barriera, `erba` secondi piegati oltre `piega` sul prato sopra i `v` m/s; `giu` secondi per terra, `scivola` quanto frena l'asfalto, `via` m/s con cui si riparte. */
-export const CADUTA = { muro: 13, erba: 0.3, piega: 0.5, v: 24, giu: 2.3, scivola: 1.5, via: 11, safe: 2.2 };
+export const CADUTA = { muro: 13, erba: 0.42, piega: 0.56, v: 25, giu: 2.3, scivola: 1.5, via: 11, safe: 2.2 };
 /** Le gomme durano quanto la gara: le morbide danno di più e nell'ultimo quarto cedono, le dure restano uguali fino in fondo. Quota di vita consumata in una gara intera. */
 export const DURATA = { morbida: 1.02, dura: 0.5 };
 
