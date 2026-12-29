@@ -27,12 +27,14 @@ export function andatura(track, dist, tiene, freno, quale = 'linea') {
   return best;
 }
 /** Quanto tiene la gomma di `k` adesso: `presa` arriva da gomme e pioggia. */
-export const tenuta = (k) => MOTO.tiene * (k.presa ?? 1) * (k.auto ? 0.9 + 0.12 * clamp((k.skill - 0.84) / 0.16, 0, 1) : 1);
+export const tenuta = (k, presa = k.presa ?? 1) => MOTO.tiene * presa * (k.auto ? 0.9 + 0.12 * clamp((k.skill - 0.84) / 0.16, 0, 1) : 1);
 
+/** Quello su cui si può contare più avanti: la tenuta senza la pozzanghera di adesso, e la frenata che il bagnato permette. */
+const prevista = (k) => tenuta(k, k.fondo ?? 1), frenabile = (k) => MOTO.freno * (k.frenano ?? 1);
 /** Prepara una gara di moto: chi è in sella è dritto e in piedi. */
 export function setupMoto(race) {
   race.senzaSicura = true;
-  for (const k of race.karts) Object.assign(k, { piega: 0, frena: 0, apre: 0, sale: 0, caduta: null, cadute: 0, erba: 0, presa: 1, aiLat: k.auto ? (k.slot % 3 - 1) * 1.7 : k.aiLat });
+  for (const k of race.karts) Object.assign(k, { piega: 0, frena: 0, apre: 0, sale: 0, caduta: null, cadute: 0, erba: 0, presa: 1, fondo: 1, frenano: 1, aiLat: k.auto ? (k.slot % 3 - 1) * 1.7 : k.aiLat });
 }
 /** Dove passa il computer: sulla traiettoria, un poco di lato per non stare tutti in fila sullo stesso filo. */
 export function corda(race, k, look) {
@@ -50,10 +52,10 @@ export function tieni(race, k, look, s) { const l = raceLine(race.track).at(k.di
 export const inclinata = (k) => (k.piega ?? 0) * clamp((Math.abs(k.v) * MOTO.giro) / (MOTO.tiene * (k.presa ?? 1)), 0, 1) * clamp(Math.abs(k.v) / 14, 0, 1);
 export const gradi = (k) => Math.round(Math.min(1, Math.abs(inclinata(k))) * MOTO.angolo * 57.3);
 /** Il computer frena quando serve, come fa chi guida. */
-export function frenaAuto(race, k) { const v = andatura(race.track, k.dist, tenuta(k) * 0.93, MOTO.freno * 0.8); return k.v > v + 0.6 || k.piano > 1.5; }
+export function frenaAuto(race, k) { const v = andatura(race.track, k.dist, prevista(k) * (0.93 - 0.05 * (k.umido ?? 0)), frenabile(k) * 0.8); return k.v > v + 0.6 || k.piano > 1.5; }
 /** L'aiuto per chi guida: tocca il freno al posto suo se sta arrivando troppo forte. Un po' prudente: chi frena da sé fa meglio. */
 export function frenaAiuto(race, k, input) {
-  if (input.b || race.time < 0) return false; const A = MOTO.assistita, v = andatura(race.track, k.dist, tenuta(k) * A.tiene, MOTO.freno * A.freno * 0.85, k.aid?.steer ? 0.6 : 0.4); return k.v > v + 0.8;
+  if (input.b || race.time < 0) return false; const A = MOTO.assistita, v = andatura(race.track, k.dist, prevista(k) * (A.tiene - 0.05 * (k.umido ?? 0)), frenabile(k) * A.freno * 0.85, k.aid?.steer ? 0.6 : 0.4); return k.v > v + 0.8;
 }
 /** Un passo di piega: `s` è lo sterzo chiesto (da -1 a 1). Restituisce quanto gira la moto, in radianti al secondo. Frenando ci si può piegare meno. */
 export function piega(k, s, dt) {

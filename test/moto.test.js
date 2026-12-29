@@ -41,6 +41,9 @@ test('l\'andatura giusta rallenta prima delle curve e non chiede mai di frenare 
 test('a mani ferme, con gli aiuti, si finisce la gara senza cadere e senza uscire', () => {
   for (const id of IDS) for (const twist of ['', '~specchio']) { const race = gara(id, { twist }), io = race.karts.at(-1), ev = corri(race, ferme, 260); assert.ok(io.done !== null, id); assert.equal(io.cadute, 0, id + twist); assert.ok((io.stat.grass ?? 0) < 6, `${id}${twist}: ${io.stat.grass}`); assert.equal((ev.caduta ?? []).length, 0); }
 });
+test('sotto la pioggia gli aiuti frenano prima: a mani ferme non si cade nemmeno lì', () => {
+  for (const id of IDS) { const asciutto = gara(id, { n: 1 }), bagnato = makeRace(pista(id), [{ char: 'volpe', name: 'V', human: true, aid: { gas: true, steer: true, brake: true } }], { laps: 3, rng: dado(7), level: 1, sky: 'pioggia' }); corri(asciutto, ferme, 260); corri(bagnato, ferme, 300); const io = bagnato.karts[0]; assert.ok(io.done !== null && io.cadute === 0, `${id} ${io.cadute}`); assert.ok(io.done > asciutto.karts[0].done + 4, id); }
+});
 test('chi guida davvero: con la frenata assistita non cade; chi frena da sé al punto giusto va più forte; chi non frena mai finisce per terra', () => {
   const giro = {}; for (const [nome, aid, frena] of [['aiuto', { gas: true, brake: true }, undefined], ['bravo', { gas: true, brake: false }, (k, race) => k.v > andatura(race.track, k.dist, tenuta(k) * 0.93, MOTO.freno * 0.86) + 0.3], ['matto', { gas: true, brake: false }, undefined]]) { const race = gara('mugello', { n: 1, aid, gomma: 'dura' }), io = race.karts[0]; corri(race, mano(dado(3), frena), 260); giro[nome] = { t: io.tm.best.lap ?? 999, cadute: io.cadute, tutto: io.done ?? 999 }; }
   assert.equal(giro.aiuto.cadute, 0); assert.equal(giro.bravo.cadute, 0); assert.ok(giro.bravo.tutto < giro.aiuto.tutto - 1, JSON.stringify(giro)); assert.ok(giro.matto.cadute > 3 && giro.matto.tutto > giro.aiuto.tutto, JSON.stringify(giro));

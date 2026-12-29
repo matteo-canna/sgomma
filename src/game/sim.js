@@ -465,7 +465,7 @@ function moveKart(race, k, input) {
 
 /** Un passo in sella a una moto: ci si piega, si frena davvero, e in curva si passa solo fino a dove tengono le gomme (moto.js). */
 function inSella(race, k, input, s, max, cap, come) {
-  k.presa = come.presa; const aiuto = !input.b && !k.auto && k.done === null && k.aid?.brake !== false && frenaAiuto(race, k, input), brake = input.b || aiuto, speed = Math.abs(k.v); k.held = input.b ? k.held + DT : 0; k.aiutato = aiuto;
+  k.presa = come.presa; k.fondo = come.fondo; k.frenano = come.freno; const aiuto = !input.b && !k.auto && k.done === null && k.aid?.brake !== false && frenaAiuto(race, k, input), brake = input.b || aiuto, speed = Math.abs(k.v); k.held = input.b ? k.held + DT : 0; k.aiutato = aiuto;
   if (brake) k.v = Math.max(aiuto || k.auto ? 0 : -4, k.v - frenata(k, come.freno, aiuto) * DT);
   else if (input.g) { const G = MOTO.gas, rate = (k.v > max ? 1.5 : k.elec ? ERS.rate * 0.7 : (k.tow > 0.3 ? 1.9 : G.rate * k.stats.accel) * spunto(race, k)); k.v += Math.min((max - k.v) * rate, (k.elec ? 1.35 : 1) * G.max) * DT; }
   else k.v -= k.v * 0.7 * DT;

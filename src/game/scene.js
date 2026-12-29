@@ -212,7 +212,7 @@ export function makeScene(canvas) {
     let n = 0; wakeMat.uniforms.t.value = t % 100;
     race.karts.forEach((k, i) => {
       if (k.wake === null || k.tow < 0.05) return; const a = karts[k.wake].home, b = karts[i].home, yaw = Math.atan2(a.x - b.x, a.z - b.z), long = Math.hypot(a.x - b.x, a.z - b.z); if (long > 24) return;
-      for (const [side, up] of WISPS) { wakePose.position.set((a.x + b.x) / 2 - Math.cos(yaw) * side - Math.sin(yaw) * TAIL / 2, up + (a.y + b.y) / 2, (a.z + b.z) / 2 + Math.sin(yaw) * side - Math.cos(yaw) * TAIL / 2); wakePose.rotation.set(Math.atan2(a.y - b.y, long), yaw + Math.PI, 0, 'YXZ'); wakePose.scale.set(1, 1, long + TAIL); wakePose.updateMatrix(); wakes.setMatrixAt(n, wakePose.matrix); wakePower.setX(n++, k.tow); }
+      const due = !!race.moto; for (const [lato, su] of WISPS) { const side = due ? lato * 0.42 : lato, up = due ? su * 0.8 + 0.2 : su; wakePose.position.set((a.x + b.x) / 2 - Math.cos(yaw) * side - Math.sin(yaw) * TAIL / 2, up + (a.y + b.y) / 2, (a.z + b.z) / 2 + Math.sin(yaw) * side - Math.cos(yaw) * TAIL / 2); wakePose.rotation.set(Math.atan2(a.y - b.y, long), yaw + Math.PI, 0, 'YXZ'); wakePose.scale.set(due ? 0.42 : 1, 1, long + TAIL); wakePose.updateMatrix(); wakes.setMatrixAt(n, wakePose.matrix); wakePower.setX(n++, k.tow); }
     });
     wakes.count = n || 1; wakes.visible = n > 0; // mai zero: così la prova generale la disegna davvero
     if (n) wakes.instanceMatrix.needsUpdate = wakePower.needsUpdate = true;

@@ -101,7 +101,7 @@ export function condizioni(race, k) {
   k.acqua = Math.max(0, k.acqua - 1 / 60);
   if (race.pozze.length && !k.box && k.spin <= 0) for (const p of race.pozze) { const g2 = gap(race.track, k.dist, p.d); if (Math.abs(g2) < p.len / 2 && Math.abs(k.lat - p.lat) < p.wide / 2) { if (k.acqua <= 0 && k.v > 18) race.events.push({ type: 'pozza', slot: k.slot, x: k.x, z: k.z }); k.acqua = 0.38; } }
   const slitta = k.acqua > 0;
-  return { v: g.v * (1 - WET.v * w) * (slitta ? 0.93 : 1), presa: g.presa * (1 - WET.presa * w) * (slitta ? 0.42 : 1), freno: 1 - WET.freno * w, prudente: k.auto && w > 0 ? w : 0 };
+  return { v: g.v * (1 - WET.v * w) * (slitta ? 0.93 : 1), presa: g.presa * (1 - WET.presa * w) * (slitta ? (race.moto ? 0.74 : 0.42) : 1), /* `fondo`: come sopra, senza la pozzanghera di adesso */ fondo: g.presa * (1 - WET.presa * w), freno: 1 - WET.freno * w, prudente: k.auto && w > 0 ? w : 0 };
 }
 
 /** Dopo che `k` si è mosso: gomme che si consumano, tagli, duello, distacchi. */
