@@ -1,0 +1,22 @@
+{
+ "luci": ["Tieni d'occhio le luci.", "Concentrati sulle luci."],
+ "gomme": ["Gomme quasi finite. Vieni ai box.", "Le gomme sono andate. Box, box."],
+ "fuoribox": ["Gomme nuove. Adesso spingi.", "Bel lavoro. Gomme fresche, vai."],
+ "sostaperfetta": ["Sosta perfetta!", "Ripartenza da campioni!"],
+ "ultimogiro": ["Ultimo giro. Dai tutto.", "Ultimo giro, usa tutto il boost."],
+ "dietro": ["{nome} è a {tempo} da te.", "Occhio dietro: {nome} a {tempo}."],
+ "davanti": ["{nome} è davanti a {tempo}. Puoi prenderlo.", "Ti avvicini a {nome}: {tempo}."],
+ "primo": ["Sei primo. Continua così.", "Prima posizione!"],
+ "pioggia": ["Comincia a piovere. Attento alle pozzanghere.", "Piove. Cerca la parte asciutta."],
+ "asciutto": ["La pista si asciuga.", "Ha smesso di piovere."],
+ "taglio": ["Attento ai limiti della pista.", "Ancora un taglio e arriva la penalità."],
+ "penalita": ["Cinque secondi di penalità. Recuperiamoli.", "Penalità di cinque secondi."],
+ "giroveloce": ["Giro veloce! Fantastico.", "È il giro più veloce della gara."],
+ "sicura": ["Safety car in pista. Niente sorpassi.", "Safety car. Resta in fila."],
+ "sicurabox": ["Safety car. È il momento buono per i box.", "Safety car. Vieni ai box adesso."],
+ "sicurafine": ["La safety car rientra. Preparati.", "Si riparte fra tre secondi."],
+ "compagno": ["{nome} ti passa un po' di boost.", "Boost in arrivo da {nome}."],
+ "vittoria": ["Hai vinto! Che gara!", "Primo al traguardo! Bravissimi tutti."],
+ "podio": ["{posto} posto. Sei sul podio!", "Podio! {posto} posto."],
+ "arrivo": ["{posto} posto. Bel lavoro.", "Finita. {posto} posto."]
+}

@@ -31,6 +31,7 @@
   <div id="flash"></div>
   <div id="big" role="status"></div>
   <div id="lamps" aria-hidden="true" hidden><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="sicura" role="status" hidden><b>Safety car</b><span></span></div>
   <div id="rule" hidden><div><b id="ruleName"></b><span id="ruleText"></span></div><u></u></div>
   <div id="cast" role="status"></div>
 
@@ -54,6 +55,7 @@
 
   <section id="end" hidden>
     <div class="row"><h2 id="endTitle">Arrivo!</h2></div>
+    <p id="detto" hidden></p>
     <p id="teamEnd" class="teams" hidden></p>
     <ol id="podium" hidden></ol>
     <p id="penalty" class="plate" hidden></p>
@@ -63,7 +65,7 @@
       <div id="scuderie" class="plate" hidden><h3 id="scuderieTitle">Scuderie</h3><ol id="scuderieList" class="board"></ol></div>
     </div>
     <p class="turns" hidden></p>
-    <div class="row"><button id="back" class="slab">Torna al QR</button><button id="saveClip" class="slab" hidden>Salva il video</button><button id="reset" class="slab">Azzera la serata</button></div>
+    <div class="row"><button id="back" class="slab">Torna al QR</button><button id="raccontoOpen" class="slab" hidden>Com'è andata</button><button id="saveClip" class="slab" hidden>Salva il video</button><button id="reset" class="slab">Azzera la serata</button></div>
   </section>
 
   <section id="griglia" class="live" aria-label="Griglia di partenza" hidden></section>
@@ -74,6 +76,7 @@
       <div class="dial"><span>Caos</span><div id="caos" role="group" aria-label="Quanto caos"></div></div>
       <div class="dial half" hidden><span>Giri</span><div id="giri" role="group" aria-label="Quanti giri per gara"></div></div>
       <div class="dial half" hidden><span>Qualifica</span><div id="quali" role="group" aria-label="Giro di qualifica prima della gara"></div></div>
+      <div class="dial half" hidden><span>Safety car</span><div id="sicure" role="group" aria-label="La safety car può entrare dopo un incidente"></div></div>
       <div class="dial"><span>Computer</span><div id="bots" class="step" role="group" aria-label="Quanti kart guida il computer"></div></div>
       <div class="dial"><span>Bravura</span><div id="level" role="group" aria-label="Quanto è bravo il computer"></div></div>
     </div>
@@ -99,6 +102,13 @@
     <div id="seasonGrid"><div class="plate"><h3>Classifica di sempre</h3><ol id="seasonTable"></ol></div><div class="plate"><h3>Record delle piste</h3><ol id="seasonTimes"></ol></div><div class="plate"><h3>Titoli</h3><ol id="seasonTitles"></ol></div></div>
     <div class="row"><button id="seasonClose" class="slab">Indietro</button><button id="seasonNew" class="slab">Ricomincia il campionato</button></div>
   </section>
+  <section id="racconto" class="sheet" role="dialog" aria-label="Riassunto della gara" hidden>
+    <h2>Com'è andata</h2>
+    <div id="raccontoGrafico" class="plate"></div>
+    <p class="legenda"><span class="b">B</span> sosta ai box <span id="raccontoGialla"><i></i> safety car</span></p>
+    <ul id="raccontoSchede"></ul>
+    <button id="raccontoClose" class="slab">Indietro</button>
+  </section>
   <section id="pins" class="sheet" role="dialog" aria-label="PIN dimenticato" hidden>
     <h2>PIN dimenticato</h2>
     <p role="status"></p>
@@ -117,7 +127,7 @@
   </section>
 
   <div id="version"></div>
-  <div id="tools"><button id="lostPin" class="chip">PIN dimenticato</button><button id="audio" class="chip">Audio: pieno</button><button id="full" class="chip">Schermo intero</button><button id="quit" class="chip" hidden>Esci dalla gara</button></div>
+  <div id="tools"><button id="lostPin" class="chip">PIN dimenticato</button><button id="radio" class="chip" hidden>Radio: voce</button><button id="audio" class="chip">Audio: pieno</button><button id="full" class="chip">Schermo intero</button><button id="quit" class="chip" hidden>Esci dalla gara</button></div>
   <div id="net" role="status" hidden></div>
   <div id="wipe" role="status" hidden><div></div><b></b><span></span></div>
 </body>

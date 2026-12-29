@@ -1,6 +1,7 @@
 // I kart veri schierati per l'arrivo e i premi, e il passaggio che copre i cambi di pista.
 const GAP = 2.95, AHEAD = 21, FAR = 13.5; // metri: fra un kart e l'altro, oltre il traguardo, dalla telecamera
 import { drawing } from './tracciati.js';
+import { PODIO } from './game/scene.js';
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), painted = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
 
@@ -52,6 +53,14 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
       return (cam, t, w, h) => {
         const k = race.karts[i], a = k.home + (calm.matches ? 0.25 : Math.sin(t * 0.4) * 0.3), free = 1 - plate(), wide = Math.max(4.4 / (w / h), 4.1 / free); near += (0 - near) * (calm.matches ? 1 : 0.045);
         cam.fov = (Math.atan(wide / 2 / (8.5 + near * 5)) * 360) / Math.PI * (1 + near * 0.25); const d = 8.5 + near * 5; cam.position.set(k.x + Math.sin(a) * d, 2.4 + near * 1.6, k.z + Math.cos(a) * d); cam.lookAt(k.x, 1.75, k.z); cam.setViewOffset(w, h, 0, (h * plate()) / 2, w, h); cam.updateProjectionMatrix();
+      };
+    },
+    /** Il podio di fine GP: di fronte, un po' dal basso, nello spazio che la classifica lascia libero. Si avvicina piano. */
+    podio() {
+      const beside = follow(side), p = race.track.at(PODIO), fx = Math.sin(p.h), fz = Math.cos(p.h); let from = null;
+      return (cam, t, w, h) => {
+        const { left, bottom } = beside(t); from ??= t; const vai = calm.matches ? 1 : 1 - Math.exp((from - t) * 0.55), d = 21 - 3.6 * vai, giro = calm.matches ? 0 : Math.sin((t - from) * 0.22) * 2.6, alto = 5 - 0.7 * vai, wide = Math.max(12 / ((w - left) / w) / (w / h), 8.6 / ((h - bottom) / h));
+        cam.fov = (Math.atan(wide / 2 / 17.4) * 360) / Math.PI; cam.position.set(p.x + fx * d + fz * giro, (p.y ?? 0) + alto, p.z + fz * d - fx * giro); cam.lookAt(p.x, (p.y ?? 0) + 3.1, p.z); cam.setViewOffset(w, h, -left / 2, bottom / 2, w, h); cam.updateProjectionMatrix();
       };
     },
     /** Chi ha vinto, visto di faccia mentre continua a girare. */

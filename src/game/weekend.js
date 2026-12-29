@@ -2,6 +2,7 @@
 // Sono le regole che stanno sopra alla guida (guida.js). La simulazione chiama questi pezzi quando `track.pure`.
 import { raceLine } from './linea.js';
 import { skyAt } from './meteo.js';
+import { sicuraTick } from './sicura.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const gap = (track, a, b) => { const L = track.length; return ((((a - b) % L) + L * 1.5) % L) - L / 2; };
@@ -61,10 +62,10 @@ const OGNI = 20; // metri fra un cronometraggio e l'altro, per i distacchi
 
 /** Prepara il fine settimana. `entries[i].gomma`: quella scelta per il via. */
 export function setupWeekend(race, entries, { quali = false, sky = null } = {}) {
-  Object.assign(race, { quali, sky, wet: 0, rain: 0, pozze: [] });
+  Object.assign(race, { quali, sky, wet: 0, rain: 0, pozze: [], sicura: null, storia: [], gialle: [] });
   race.karts.forEach((k, i) => {
     const scelta = GOMME[entries[i]?.gomma] ? entries[i].gomma : k.human ? adatta(race.laps) : race.rng() < (race.laps <= 3 ? 0.5 : 0.35) ? 'morbida' : 'dura';
-    Object.assign(k, { gomma: { k: quali ? 'morbida' : scelta, vita: 1 }, box: null, soste: 0, vuole: false, fuori: 0, visto: false, tagli: 0, pen: 0, scatto: null, duello: false, segni: [], acqua: 0, giro: null });
+    Object.assign(k, { gomma: { k: quali ? 'morbida' : scelta, vita: 1 }, box: null, soste: 0, vuole: false, fuori: 0, visto: false, tagli: 0, pen: 0, scatto: null, duello: false, segni: [], acqua: 0, giro: null, scuderia: entries[i]?.scuderia ?? null, sporco: false, fermate: [], persi: { box: 0, erba: 0, sett: [0, 0, 0] } });
     k.estro = race.rng(); // quanto anticipa o ritarda la sosta, e che riflessi ha
   });
   if (quali) lancia(race);
@@ -76,13 +77,13 @@ function lancia(race) {
 
 /** A ogni passo, prima che i kart si muovano: il cielo. */
 export function weekendTick(race) {
-  if (!race.sky) return; const { wet, rain } = skyAt(race.sky, avanti(race)); race.wet = wet; race.rain = rain; race.pozze = wet > 0.3 ? pozze(race.track) : [];
+  sicuraTick(race, 1 / 60); if (!race.sky) return; const { wet, rain } = skyAt(race.sky, avanti(race)); race.wet = wet; race.rain = rain; race.pozze = wet > 0.3 ? pozze(race.track) : [];
 }
 
 /** Riflessi al via: si preme Boost quando le luci si spengono. Tenerlo premuto prima fa partire piano. */
 export function riflessi(race, k, input) {
   const t = race.time; if (race.quali || race.laps > 1e3 || k.scatto || t > SCATTO.late) return; const on = !!input.e;
-  const dai = (come, at = null) => { k.scatto = { come, at }; race.events.push({ type: 'scatto', slot: k.slot, come, at }); };
+  const dai = (come, at = null) => { k.scatto = { come, at }; if (come === 'perfetto') k.stat.scatto = 1; race.events.push({ type: 'scatto', slot: k.slot, come, at }); };
   if (k.auto) { if (t >= 0) { const wit = race.lv.wit ?? 0.5, at = 0.24 + (1 - wit) * 0.22 + k.estro * 0.3; k.scatto = { come: at <= SCATTO.top ? 'perfetto' : at <= SCATTO.good ? 'buono' : 'normale', at }; } return; }
   if (t < 0) { k.teso = on; return; }
   if (k.teso) return dai('anticipo'); if (on) dai(t <= SCATTO.top ? 'perfetto' : t <= SCATTO.good ? 'buono' : 'normale', t);
@@ -106,22 +107,37 @@ export function dopo(race, k, was, dt) {
   if (race.time < 0) return; const { track } = race;
   { const a = Math.floor(was / OGNI), b = Math.floor(k.dist / OGNI); if (b > a && b >= 0) for (let n = Math.max(0, a + 1); n <= b; n++) k.segni[n] ??= race.time - dt * clamp((k.dist - n * OGNI) / Math.max(1e-6, k.dist - was), 0, 1); }
   if (k.done !== null || race.quali || race.laps > 1e3) return;
+  lento(race, k, dt); insieme(race, k, dt);
   const g = k.gomma, prima = g.vita; g.vita = Math.max(0, prima - (Math.max(0, k.dist - was) / track.length / GOMME[g.k].giri) * (1 + (k.drift ? 0.5 : 0) + (k.off ? 0.6 : 0)) * (1 - 0.35 * race.wet));
   if (prima >= 0.3 && g.vita < 0.3 && k.lap < race.laps) race.events.push({ type: 'gomme', slot: k.slot });
   taglio(race, k, dt);
+}
+/** I secondi lasciati ai box e sull'erba, settore per settore: li racconta il riassunto a fine gara. Un giro con le ruote fuori o contro il muro non è un giro pulito. */
+function lento(race, k, dt) {
+  if (k.off || k.bounced > 0) k.sporco = true; if (!k.box && !k.off) return;
+  const s = dt * clamp(1 - k.v / (44 * race.track.pace), 0, 1), j = k.tm.n % 3; k.persi[k.box ? 'box' : 'erba'] += s; k.persi.sett[j] += s;
+}
+/** Due macchine della stessa scuderia: entro `far` metri si caricano a vicenda. Dà chi ne ha di più, e mai sotto `keep` secondi; `rate`: quanto al secondo, `own`: quanto ne riceve in più chi viaggia in coppia. */
+export const COPPIA = { far: 32, keep: 2.2, rate: 0.7, own: 0.1, full: 5 };
+export const compagno = (race, k) => (k.scuderia ? race.karts.find((o) => o !== k && o.scuderia === k.scuderia) ?? null : null);
+function insieme(race, k, dt) {
+  const o = compagno(race, k), vicini = !!o && race.time > 5 && !race.sicura && o.done === null && !k.box && !o.box && !k.off && Math.abs(gap(race.track, o.dist, k.dist)) < COPPIA.far; k.coppia = vicini ? o.slot : null; if (!vicini) return;
+  if (!k.elec) k.ers = Math.min(COPPIA.full, k.ers + COPPIA.own * dt);
+  if (k.elec || k.ers <= COPPIA.keep || k.ers < o.ers + 0.5) return; const n = Math.min(COPPIA.rate * dt, k.ers - COPPIA.keep, COPPIA.full - o.ers); if (n <= 0) return;
+  k.ers -= n; o.ers += n; o.dono = (o.dono ?? 0) + n; if (o.dono > 0.35 && race.time > (o.donoAt ?? -99) + 14) { o.donoAt = race.time; race.events.push({ type: 'passaboost', slot: o.slot, by: k.slot }); } if (o.dono > 0.35) o.dono = 0;
 }
 /** Fuori con tutte le ruote all'interno di una curva: due avvisi, al terzo cinque secondi. Chi ci finisce per una botta non ha colpa. */
 function taglio(race, k, dt) {
   const { track } = race, bend = track.curv[k.idx], dentro = !k.box && Math.abs(k.lat) > track.half + TAGLI.out && k.lat * bend > 0 && Math.abs(bend) > TAGLI.bend;
   k.urto = Math.max(0, (k.urto ?? 0) - dt); if (k.bounced > 0 || k.nudge > 0.2 || k.spin > 0 || k.wrong > 0) k.urto = 1.2;
   if (!dentro) { if (Math.abs(k.lat) < track.half) { k.fuori = 0; k.visto = false; } return; }
-  if (k.urto > 0 || k.v < 12 || k.visto || (k.fuori += dt) < TAGLI.time) return; k.visto = true; k.tagli++;
+  if (k.urto > 0 || k.v < 12 || k.visto || (k.fuori += dt) < TAGLI.time) return; k.visto = true; k.tagli++; k.sporco = true;
   if (k.tagli > TAGLI.avvisi) { k.tagli = 0; k.pen += TAGLI.pen; race.events.push({ type: 'penalita', slot: k.slot, sec: TAGLI.pen }); } else race.events.push({ type: 'taglio', slot: k.slot, n: k.tagli });
 }
 /** Chi sta incollato a chi lo precede ricarica il boost: quanto in questo passo. */
 export function inDuello(race, k, dt) {
-  const was = k.duello; k.duello = !race.quali && race.time > 5 && !k.off && !k.box && k.v > 15 && race.karts.some((o) => { if (o === k || o.done !== null || o.box) return false; const g = gap(race.track, o.dist, k.dist); return g > DUELLO.near && g < DUELLO.far; });
-  if (k.duello && !was) race.events.push({ type: 'duello', slot: k.slot }); return k.duello ? DUELLO.rate * dt : 0;
+  const was = k.duello; k.duello = !race.quali && !race.sicura && race.time > 5 && !k.off && !k.box && k.v > 15 && race.karts.some((o) => { if (o === k || o.done !== null || o.box) return false; const g = gap(race.track, o.dist, k.dist); return g > DUELLO.near && g < DUELLO.far; });
+  if (k.duello && !was) race.events.push({ type: 'duello', slot: k.slot }); if (k.duello) k.stat.duello = (k.stat.duello ?? 0) + dt; return k.duello ? DUELLO.rate * dt : 0;
 }
 
 /** Secondi fra chi sta davanti e chi sta dietro, misurati nello stesso punto della pista; `ago`: com'era qualche centinaio di metri prima. */
@@ -139,6 +155,8 @@ export function piano(tipo, vita, left, T, costo = SOSTA) {
   if (left <= 0) return { s: 0, ora: false }; const g = GOMME[tipo].giri, resta = persi(tipo, vita, T) + piano(tipo, vita - 1 / g, left - 1, T, costo).s; if (vita >= 1) return { s: resta, ora: false };
   const cambia = costo + Math.min(...Object.keys(GOMME).map((k) => piano(k, 1, left, T, costo).s)); return cambia < resta ? { s: cambia, ora: true } : { s: resta, ora: false };
 }
+/** La ripartenza dai box: secondi di riflessi sotto cui è perfetta, dopo quanti si riparte da soli, quanto costa aver premuto prima, quanto è più corto il cambio gomme di chi deve premere, secondi di boost in regalo. */
+export const SOSTE = { top: 0.3, late: 0.5, presto: 0.35, meno: 0.35, gift: 0.8 };
 /** Quanti secondi costa in tutto una sosta. */
 export const SOSTA = 7.5;
 /** La gomma migliore per cominciare `n` giri. */
@@ -168,11 +186,16 @@ function entra(race, k, dt, s) {
  * Dalla riga d'ingresso a quella d'uscita guida la corsia: si rallenta, ci si ferma alla piazzola, si riparte con le gomme nuove.
  * Restituisce { s, cap } = sterzo e velocità massima, o null se `k` è in pista.
  */
-export function aiBox(race, k, dt, sterzo = 0) {
+export function aiBox(race, k, dt, sterzo = 0, premuto = false) {
   if (!k.box) entra(race, k, dt, sterzo); const b = k.box; if (!b) return null; const { track } = race, q = daLinea(track, k.dist), c = corsia(track), spot = piazzola(b.j), left = spot - q;
   let lat = c.via, cap = BOX.limit;
-  if (b.fase === 'entra') { if (left < 24) lat = c.stop; cap = Math.min(q < BOX.piano ? Infinity : BOX.limit, Math.sqrt(Math.max(0, left - 0.4) * 2 * 24) + 0.6); if (left < 0.7) { b.fase = 'fermo'; b.di = b.t = BOX.stop[0] + race.rng() * (BOX.stop[1] - BOX.stop[0]); race.events.push({ type: 'boxfermo', slot: k.slot }); } }
-  if (b.fase === 'fermo') { cap = 0; lat = c.stop; if ((b.t -= dt) <= 0) { b.fase = 'esce'; k.gomma = { k: adatta(race.laps - k.dist / track.length), vita: 1 }; k.soste++; race.events.push({ type: 'boxvia', slot: k.slot, gomma: k.gomma.k }); } }
+  if (b.fase === 'entra') { if (left < 24) lat = c.stop; cap = Math.min(q < BOX.piano ? Infinity : BOX.limit, Math.sqrt(Math.max(0, left - 0.4) * 2 * 24) + 0.6); if (left < 0.7) { b.fase = 'fermo'; b.di = b.t = BOX.stop[0] + race.rng() * (BOX.stop[1] - BOX.stop[0]) - (k.auto ? 0 : SOSTE.meno); race.events.push({ type: 'boxfermo', slot: k.slot }); } }
+  if (b.fase === 'fermo') { cap = 0; lat = c.stop; if ((b.t -= dt) <= 0) { b.fase = 'via'; b.t = 0; k.gomma = { k: adatta(race.laps - k.dist / track.length), vita: 1 }; k.soste++; k.fermate.push(k.lap); if (!k.auto) race.events.push({ type: 'boxverde', slot: k.slot }); } else b.presto = premuto && b.t < 0.5; }
+  // Gomme montate, luce verde: chi preme Boost subito riparte subito. Tenerlo premuto prima fa perdere un attimo; senza premere si riparte lo stesso.
+  if (b.fase === 'via') {
+    cap = 0; lat = c.stop; b.t += dt; if (!premuto) b.libero = true; const scatta = premuto && (b.libero || !b.presto), come = k.auto ? 'computer' : scatta && b.t <= SOSTE.top ? 'perfetta' : scatta ? 'buona' : b.t >= SOSTE.late + (b.presto ? SOSTE.presto : 0) ? (b.presto ? 'presto' : 'normale') : null;
+    if (come) { b.fase = 'esce'; if (come === 'perfetta') { k.stat.sosta = (k.stat.sosta ?? 0) + 1; k.ers = Math.min(5, k.ers + SOSTE.gift); } race.events.push({ type: 'boxvia', slot: k.slot, gomma: k.gomma.k, come, at: b.t }); }
+  }
   if (b.fase === 'esce') { lat = q > BOX.end - 12 ? c.side * (track.half - 3) : left > -14 ? c.stop + (c.via - c.stop) * clamp(-left / 14, 0, 1) : c.via; if (q > BOX.end) cap = Infinity; if (q > BOX.end && (Math.abs(k.lat) < track.half - 0.6 || q > BOX.end + 60)) { k.box = null; k.safe = Math.max(k.safe, 0.8); race.events.push({ type: 'boxfuori', slot: k.slot }); return null; } }
   const p = track.at(k.dist + 6 + k.v * 0.32, lat); return { s: clamp(-wrap(Math.atan2(p.x - k.x, p.z - k.z) - k.h) * 2.6, -1, 1), cap };
 }

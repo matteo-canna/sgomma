@@ -128,6 +128,13 @@ export function ghost(k) {
   return () => { for (const [o, m, seen] of was) { o.material = m; o.visible = seen; } };
 }
 
+/** Solo la testa di un pilota, col suo cappello: per chi sta in piedi, sul podio. Vuole il modello già caricato. */
+export function makeHead(id, look = {}) {
+  const driver = model(id), g = new THREE.Group(); if (!driver) return null; const add = (o) => { o.castShadow = true; return o; }; g.add(add(piece(driver.parts.Testa, driver.plain, NEAR))); g.lids = lids(id); g.add(g.lids); g.lids.visible = false; // occhi ben aperti, come a riposo
+  const hats = look.hat ? model('cappelli') : null; if (hats) { const felt = painted(hue(id, look.color).color, false, 'cappelli'), worn = new THREE.Group(), fit = FIT[id]; worn.add(add(piece(hats.parts[HATS[look.hat]], felt, NEAR))); if (fit) { worn.position.set(0, fit.y, fit.z); worn.scale.setScalar(fit.s); } g.add(worn); }
+  return g;
+}
+
 /** Veste un kart già montato; scudo e stelle rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
 export function dress(k, id, look = {}) {
   k.shadow.material.opacity = 0.55;

@@ -47,7 +47,7 @@ export function makeMatch(act) {
   function car() {
     const tone = st.tones?.[st.you.char], team = teamOf(tone); if (body.dataset.di !== 'auto') { body.innerHTML = '<div class="nome"><h2></h2></div><div class="anello"><img alt=""></div><div class="vetrata"></div><div class="chi"></div>'; body.dataset.di = 'auto'; }
     body.querySelector('h2').textContent = team?.nome ?? 'La tua macchina'; document.documentElement.style.setProperty('--sq', team?.hud ?? '#3a62d6'); const photo = body.querySelector('.anello img'); if (photo.dataset.k !== tone) { photo.dataset.k = tone; act.photo(photo, { color: tone }); }
-    body.querySelector('.vetrata').innerHTML = garage(team) + tyres(); all('.gomme button', (k) => act.send({ t: 'gomma', k })); all('.teams button', (k) => act.send({ t: 'team', k })); body.querySelector('.chi').innerHTML = crew(); names();
+    body.querySelector('.vetrata').innerHTML = `${garage(team)}${tyres()}<div class="due"><button type="button" class="slab linea" role="switch" aria-checked="${act.line()}"><i></i>Linea di guida</button>${act.hasGiri() ? '<button type="button" class="slab tempi">Giri migliori</button>' : ''}</div>`; body.querySelector('.linea').onclick = () => { act.turnLine(); repaint(); }; if (act.hasGiri()) body.querySelector('.tempi').onclick = act.giri; all('.gomme button', (k) => act.send({ t: 'gomma', k })); all('.teams button', (k) => act.send({ t: 'team', k })); body.querySelector('.chi').innerHTML = crew(); names();
   }
   const STEPS = {
     scelta() {

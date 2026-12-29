@@ -8,6 +8,7 @@ import { Readable } from 'node:stream';
 import { WebSocketServer } from 'ws';
 import { MAX_BYTES, RATE, admit, limiter, onClose, onMessage, onOpen, parseConnect } from '../shared/room.js';
 import { isProfiles, makeProfiles } from '../shared/profili.js';
+import { isGiri } from '../shared/giri.js';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
@@ -48,8 +49,8 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ ip: lanAddress(), port: http.address().port }));
     }
-    if (isProfiles(pathname)) {
-      try { const r = await answer(toRequest(req), req.socket.remoteAddress); res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(await r.text()); }
+    if (isProfiles(pathname) || isGiri(pathname)) {
+      try { const r = await (isGiri(pathname) ? answer.giri(toRequest(req)) : answer(toRequest(req), req.socket.remoteAddress)); res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(await r.text()); }
       catch { if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' }); return res.end('{"errore":"guasto"}'); }
     }
     let rel;

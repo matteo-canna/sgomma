@@ -5,6 +5,7 @@ import { MATCH_ITEMS, matchTable, setupMatch, stepMatch, useInMatch } from './ca
 import { ERS, charge, clockKart, setupPure, wantsBoost } from './guida.js';
 import { aiBox, chiedeBox, condizioni, corsia, dopo, riflessi, setupWeekend, spunto, versoBox, weekendTick } from './weekend.js';
 import { EDGE, LEVELS, NATURE, greed, mood, patience, sees, wary } from './bot.js';
+import { botta, tetto } from './sicura.js';
 
 export const DT = 1 / 60;
 export const LAPS = 3;
@@ -356,7 +357,7 @@ function rebound(race, k, th, side, into) {
   // Il kart accelera da solo: il muro deve rimettere il muso verso la strada, altrimenti continua a spingerci contro.
   if (!k.auto) { const out = wrap(base + side * (back ? -1 : 1) * FREE.aim); k.h = wrap(k.h + wrap(out - k.h) * FREE.pull); k.spent = true; }
   if (into <= W.graze) { rub(k); return; } k.drift = 0; k.charge = 0; k.let = 0; k.nudge = -side;
-  if (k.bounced <= 0) { emit(race, 'bump', k, { wall: side, force: Math.min(1, into / 20) }); } k.bounced = W.again; // chi resta appoggiato non fa botti a ripetizione
+  if (k.bounced <= 0) { emit(race, 'bump', k, { wall: side, force: Math.min(1, into / 20) }); if (race.pure) botta(race, k, Math.min(1, into / 20)); } k.bounced = W.again; // chi resta appoggiato non fa botti a ripetizione
 }
 
 /** Una strisciata leggera non rompe la derapata a mano; restare appoggiati al muro sì, altrimenti ci si resta attaccati. */
@@ -364,7 +365,7 @@ export function rub(k) { if (k.auto || !k.drift || !k.aid?.hand || ++k.let < HAN
 
 function moveKart(race, k, input) {
   const { track } = race, c = k.stats, racing = race.time >= 0 || race.quali;
-  if (race.pure) riflessi(race, k, input); const box = race.pure ? aiBox(race, k, DT, (input.mano ?? input.s) * mirror(race, k)) : null, come = race.pure ? condizioni(race, k) : null; if (box) input = { s: box.s, g: true, b: false, e: false };
+  if (race.pure) riflessi(race, k, input); const box = race.pure ? aiBox(race, k, DT, (input.mano ?? input.s) * mirror(race, k), !!input.e) : null, come = race.pure ? condizioni(race, k) : null, cap = box ? box.cap : race.sicura ? tetto(race, k) : null; if (box) input = { s: box.s, g: true, b: false, e: false };
   k.ox = k.x; k.oz = k.z; k.oh = k.h; k.oy = k.y;
   for (const t of ['boost', 'safe', 'roll', 'shield', 'small', 'paint', 'dizzy', 'pad', 'glued', 'push', 'pull', 'gust', 'bounced']) k[t] = Math.max(0, k[t] - DT);
 
@@ -384,6 +385,7 @@ function moveKart(race, k, input) {
   if ((k.paint > 0 || fx.specchio) && k.auto) max *= 0.9;
   if (k.pull > 0) max = Math.max(max, 39 * K * track.pace);
   if (k.glued > 0) max = Math.min(max, GLUE_SPEED);
+  if (cap !== null && !box) max = Math.min(max, cap); // dietro la safety car
 
   if (k.spin > 0) {
     k.spin = Math.max(0, k.spin - DT);
@@ -410,7 +412,7 @@ function moveKart(race, k, input) {
       k.v += (max - k.v) * rate * DT;
     } else if (brake) k.v = Math.max(-9, k.v - 42 * K * (come?.freno ?? 1) * DT);
     else k.v -= k.v * 0.9 * DT;
-    if (box && k.v > box.cap) k.v = Math.max(box.cap, k.v - 46 * K * DT);
+    if (cap !== null && k.v > cap) k.v = Math.max(cap, k.v - (box ? 46 : 26) * K * DT);
 
     const speed = Math.abs(k.v), rush = clamp(speed / TOP, 0, 1), grip = clamp(speed / 9, 0, 1) * (1 + (0.7 * K - 1) * rush); // da lanciati si gira meno, ma lo stesso raggio a ogni TOP
     let turn = s * 1.95 * c.turn * fx.sterzo * grip * Math.sign(k.v || 1);
@@ -545,7 +547,7 @@ function collide(race) {
     if (closing > 2 && Math.abs(along) > 0.6) { const has = front.px * tx + front.pz * tz, add = Math.max(0, Math.min(closing, 10) * 0.35 - has); front.px += tx * add; front.pz += tz * add; }
     // Il botto si sente e si conta una volta per contatto, a chi è andato addosso.
     const pair = a * 16 + b, last = race.rubs.get(pair) ?? -9; race.rubs.set(pair, race.time);
-    if (closing > 2.5 && race.time - last > 0.4) { const at = (k, f) => (Math.sin(k.dir) * nx + Math.cos(k.dir) * nz) * k.v * f, [who, other] = at(A, 1) > at(B, -1) ? [A, B] : [B, A]; emit(race, 'bump', who, { other: other.slot, force: Math.min(1, closing / 14) }); }
+    if (closing > 2.5 && race.time - last > 0.4) { const at = (k, f) => (Math.sin(k.dir) * nx + Math.cos(k.dir) * nz) * k.v * f, [who, other] = at(A, 1) > at(B, -1) ? [A, B] : [B, A]; emit(race, 'bump', who, { other: other.slot, force: Math.min(1, closing / 14) }); if (race.pure) botta(race, who, Math.min(1, closing / 14)); }
   }
 }
 

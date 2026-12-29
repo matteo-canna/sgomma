@@ -12,6 +12,8 @@ import { spud as spudProto, bomb as bombProto, crown as crownProto, glueMats, pe
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { makeEffects } from './ricca/effetti.js';
 import { makeCrew } from './ricca/corsia.js';
+import { makeGuida, makeSicura } from './ricca/pista.js';
+import { makePodio } from './ricca/podio.js';
 import { avanti } from './weekend.js';
 import { volt } from './ricca/elettrica.js';
 import { worldSteps, makeSky } from './ricca/mondo.js';
@@ -19,6 +21,8 @@ import { atlasesOf } from './ricca/ricette.js';
 import { makeBall } from './ricca/stadio.js';
 import { hue } from '../colori.js';
 
+/** Metri oltre il traguardo a cui sta il podio. */
+export const PODIO = 24;
 const mat = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
 const mesh = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
 function canvasTexture(w, h, draw) {
@@ -184,6 +188,9 @@ export function makeScene(canvas) {
     x.fill(); x.stroke(); x.beginPath(); x.moveTo(44, 98); x.lineTo(84, 98); x.lineTo(64, 122); x.closePath(); x.fillStyle = '#fff6e2'; x.fill(); x.lineWidth = 6; x.stroke();
   }), depthTest: false, transparent: true }));
 
+  /** Sul pianeta Formula il segno sopra al compagno ha il colore della scuderia. */
+  const segni = new Map(), segno = (tone) => segni.get(tone) ?? segni.set(tone, new THREE.SpriteMaterial({ map: canvasTexture(128, 128, (x) => { x.lineJoin = 'round'; x.beginPath(); x.moveTo(20, 22); x.lineTo(108, 22); x.lineTo(108, 60); x.lineTo(64, 112); x.lineTo(20, 60); x.closePath(); x.fillStyle = tone; x.fill(); x.lineWidth = 11; x.strokeStyle = '#0b0d11'; x.stroke(); x.lineWidth = 5; x.strokeStyle = '#ffffff'; x.stroke(); }), depthTest: false, transparent: true })).get(tone);
+
   // Corona, stelle e segni degli oggetti nuovi
   const crown = crownProto(); crown.visible = false; stage.add(crown);
   const ringGeo = new THREE.TorusGeometry(1, 0.13, 8, 36).rotateX(Math.PI / 2);
@@ -227,18 +234,31 @@ export function makeScene(canvas) {
   };
   function buildKarts() {
     for (const o of karts) stage.remove(o);
-    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night && !world.W.f1) m.add(headlights()); torch(m); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); m.volt = volt(hue(k.char, k.look?.color).color); stage.add(m); return m; });
+    karts = race.karts.map((k) => { const m = makeKart(k.char, k.look); if (world.W.night && !world.W.f1) m.add(headlights()); torch(m); if (k.team !== null) { m.badge = new THREE.Sprite(badges[k.team]); m.badge.scale.setScalar(1.5); m.badge.position.y = 3.9; m.badge.visible = false; m.add(m.badge); } else if (k.scuderia && race.karts.some((o) => o !== k && o.scuderia === k.scuderia)) { m.badge = new THREE.Sprite(segno(hue(k.char, k.look?.color).color)); m.badge.scale.setScalar(1.25); m.badge.position.y = 3.3; m.badge.visible = false; m.add(m.badge); } m.home = new THREE.Vector3(); m.volt = volt(hue(k.char, k.look?.color).color); stage.add(m); return m; });
   }
   /** Il kart trasparente del record: `who` = { char, look }, o null per toglierlo. */
   let phantom = null, phantomFor = 0;
   function setPhantom(who) { const mine = ++phantomFor; if (phantom) stage.remove(phantom); phantom = null; if (!who) return; dressReady([who]).then(() => { if (mine !== phantomFor) return; phantom = spirit(makeKart(who.char, who.look)); phantom.visible = false; stage.add(phantom); }); }
   function movePhantom(p) { if (!phantom) return; phantom.visible = !!p && !karts.some((m) => (m.position.x - p.x) ** 2 + (m.position.z - p.z) ** 2 < 4); if (p) { settle(phantom, p.x, p.y, p.z, p.h); for (const w of phantom.wheels) w.spin.rotation.x += 0.4; phantom.roll?.(); } }
+  // La linea di guida (una per pista, accesa solo nei riquadri di chi la vuole), la safety car e il podio.
+  let guida = null, sicura = null, podio = null;
+  function linea(slot) { const k = slot === null ? null : race.karts[slot], vuole = !!k?.aid?.line && race.pure && !k.auto; if (vuole && !guida) stage.add((guida = makeGuida(race.track)).mesh); guida?.segui(vuole ? k : null, !!world.W.night); }
+  function drawSicura(now, dt, t) {
+    const s = race.sicura; if (!s) { if (sicura) sicura.visible = false; return; } if (!sicura) stage.add(sicura = makeSicura()); sicura.visible = true;
+    settle(sicura, s.ox + (s.x - s.ox) * now, 0, s.oz + (s.z - s.oz) * now, s.h); sicura.tick(t, s.v, dt, s.fase === 'rientra');
+  }
+  /** Mette in scena il podio: `list` = i primi tre [{ char, look }]; null lo toglie. Le macchine della gara si nascondono: resta quella di chi ha vinto. */
+  async function premia(list, nome = '') {
+    if (podio) stage.remove(podio.group); podio = null; if (!list?.length) return null; const mine = podio = { group: new THREE.Group(), at: 0, tick: () => [] }; stage.add(mine.group);
+    await dressReady(list); if (podio !== mine) return null; const auto = makeKart(list[0].char, list[0].look); auto.head.visible = false; for (const o of [auto.bubble, auto.stars, auto.goo, ...auto.flames, ...auto.sparks]) o.visible = false; auto.roll?.();
+    const g = makePodio(list, { nome, auto }), p = race.track.at(PODIO); g.position.set(p.x, p.y, p.z); g.rotation.y = p.h; mine.group.add(g); mine.at = performance.now(); mine.tick = g.tick; return mine;
+  }
   /** Chi è già in pista cambia vestito appena i modelli sono pronti. */
   function fetchKarts() { const mine = race; if (!wardrobe(race.karts).every(model)) dressReady(race.karts).then(() => { if (race === mine) buildKarts(); }); }
   function setRace(r) {
     race = r;
     for (const o of [...movers, ...live.values()]) stage.remove(o);
-    live.clear(); setTrack(r.track);
+    live.clear(); setTrack(r.track); premia(null); if (guida) { stage.remove(guida.mesh); guida.drop(); guida = null; } if (sicura) sicura.visible = false;
     fetchKarts(); buildKarts();
     if (crates) { stage.remove(crates); crates.dispose(); } stage.add(crates = makeCrates(r.boxes.length)); boxY = r.boxes.map((b) => foot({}, b.x, b.z));
     movers = r.movers.map(() => { const m = makeMover(r.track.mover); stage.add(m); return m; });
@@ -313,6 +333,7 @@ export function makeScene(canvas) {
       }
     });
     race.boxes.forEach((b, i) => { cratePose.position.set(b.x, boxY[i] + 1.5 + Math.sin(t * 2.4 + i) * 0.18, b.z); cratePose.rotation.set(0.35, t * 1.6 + i, 0); cratePose.scale.setScalar(b.off <= 0 ? 1 : 0); cratePose.updateMatrix(); crates.setMatrixAt(i, cratePose.matrix); }); crates.instanceMatrix.needsUpdate = true;
+    if (race.pure) drawSicura(now, dt, t); if (podio) for (const m of karts) m.visible = false;
     drawWakes(t); crew.tick(race, dt, t, (k) => hue(k.char, k.look?.color).color);
     const seen = new Set();
     for (const s of [...(race.stars ?? []), ...(race.loose ?? [])]) {
@@ -410,9 +431,9 @@ export function makeScene(canvas) {
     views.forEach((v, i) => {
       const cam = cams[i], pw = Math.round(v.w * w), ph = Math.round(v.h * hh), px = Math.round(v.x * w), py = Math.round((1 - v.y - v.h) * hh);
       cam.aspect = pw / ph; if (cam.view?.enabled) cam.clearViewOffset(); if (v.pose) v.pose(cam, t, pw, ph); else if (v.slot === null) (race.ball ? tribune(cam) : orbit(cam, t, v.on)); else chase(cam, v.slot, dt, v.h < 1);
-      sky.position.copy(cam.position); sky.updateMatrixWorld();
+      sky.position.copy(cam.position); sky.updateMatrixWorld(); if (race.pure) linea(v.slot);
       // Chi segue da vicino non deve coprire la visuale: in gara si vede in trasparenza, nelle panoramiche non si disegna.
-      const many = views.length > 4; if (many) cam.getWorldDirection(gaze); const shown = karts.map((m) => m.visible), veiled = []; karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (many && j !== v.slot && m.visible && (far > 170 || (far > 6 && toKart.subVectors(m.position, cam.position).dot(gaze) < 0))) { m.visible = false; hidden.push(m); } if (m.specks) for (const o of m.specks) o.visible = !many || far < 100 * VIEW.k; if (j !== v.slot && m.visible) { if (v.slot === null) { if (far < 5.5) { m.visible = false; hidden.push(m); } } else if (far < 10) veiled.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && (!!race.ball || race.karts[j].team === race.karts[v.slot].team); });
+      const many = views.length > 4; if (many) cam.getWorldDirection(gaze); const shown = karts.map((m) => m.visible), veiled = []; karts.forEach((m, j) => { const far = m.position.distanceTo(cam.position); if (many && j !== v.slot && m.visible && (far > 170 || (far > 6 && toKart.subVectors(m.position, cam.position).dot(gaze) < 0))) { m.visible = false; hidden.push(m); } if (m.specks) for (const o of m.specks) o.visible = !many || far < 100 * VIEW.k; if (j !== v.slot && m.visible) { if (v.slot === null) { if (far < 5.5) { m.visible = false; hidden.push(m); } } else if (far < 10) veiled.push(m); } if (m.trifles) for (const o of m.trifles) o.visible = far < 34 * VIEW.k; if (m.badge) m.badge.visible = far > 10 && v.slot !== null && j !== v.slot && (!!race.ball || (race.karts[j].scuderia ? race.karts[j].scuderia === race.karts[v.slot].scuderia : race.karts[j].team === race.karts[v.slot].team)); });
       const metre = (ph * q) / (2 * Math.tan((cam.fov * Math.PI) / 360)); cam.updateMatrixWorld(); const crowded = views.length > 6; VIEW.k = Math.min(1, Math.max(views.length > 12 ? 0.17 : crowded ? 0.22 : many ? 0.32 : 0.45, v.h * hh / (views.length > 2 ? 1000 : 800))) * Math.min(1, 0.35 + detail * 0.434) * share; VIEW.tiny = (2.8 - detail) / share ** 2; VIEW.dark = detail > 0.7 && !many; const fresh = aimShadow(cam, views.length > 2, i > 0, many, roomy && views.length < 3 && detail > 1.2 && on('lontane')); renderer.shadowMap.autoUpdate = fresh; world.around(i, cam, fresh && !many ? sun.target.position : null, detail > 0.9 && !crowded, metre, views.length > 2 && (many ? (i + turn) % 4 !== 0 : (i + turn) % 2 === 0) && v.slot !== null && fast[i] === v.slot && own[i] === fresh, reach + 4); fast[i] = v.slot; own[i] = fresh; effects.lens(metre); world.mirror?.(renderer, stage, cam, views.length < 3 && detail > 0.9); if (!i) finish.beam(world.W.luce.shafts, world.sun, cam, views.length);
       extras(v, i, cam, pw, ph, metre, views.length);
       finish.view(Math.round(px * q), Math.round(py * q), Math.round(pw * q), Math.round(ph * q)); for (const [n, m] of veiled.entries()) veiled[n] = ghost(m); renderer.render(stage, cam); for (const f of veiled) f();
@@ -421,5 +442,5 @@ export function makeScene(canvas) {
     renderer.shadowMap.autoUpdate = true;
     RIM.value.set(0); finish.show(views.length, q / sharp); clock.stop(); // ritratti e garage restano con la loro luce
   }
-  return { setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, weather: weather.now, boom, gust, confetti, clash, splash, setPhantom, movePhantom, cam: (i) => cams[i], renderer, stage, sun };
+  return { premia, podio: (calma) => podio?.tick((performance.now() - podio.at) / 1000, calma) ?? [], setRace, setQuality, prepare, ready, spot, model: (i) => karts[i], get world() { return world; }, sync, render, gpu: clock.read, weather: weather.now, boom, gust, confetti, clash, splash, setPhantom, movePhantom, cam: (i) => cams[i], renderer, stage, sun };
 }

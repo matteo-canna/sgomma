@@ -8,7 +8,7 @@ export { suoni as sounds };
 /** Frasi di riserva, sostituite da quelle consegnate. */
 export const commentary = {
   partenza: ['E sono partiti!'], sorpasso: ['{nome} passa avanti!'], colpito: ['Che botta per {nome}!'],
-  pecora: ['{nome} saluta la pecora!'], ostacolo: ['{nome} centra {cosa}!'], pacco: ['{nome} ha aperto il pacco sbagliato!'], colla: ['{nome} resta sulla colla!'], spinta: ['Che spinta per {nome}!', 'Gioco di squadra: vola {nome}!'], ultimogiro: ['Ultimo giro per {nome}!'], vittoria: ['{nome} vince la gara!'], corona: ['{nome} prende la corona!'], coronapersa: ['{nome} perde la corona!'], stella: ['Tre punti per {nome}!'], ultimo: ['Forza {nome}!'], giroveloce: ['Giro veloce di {nome}!'], pioggia: ['Piove, e davanti c\'è {nome}!'], partenzaformula: ['Via! {nome} scatta davanti!'], fotofinish: ['{nome} vince per un soffio!'],
+  pecora: ['{nome} saluta la pecora!'], ostacolo: ['{nome} centra {cosa}!'], pacco: ['{nome} ha aperto il pacco sbagliato!'], colla: ['{nome} resta sulla colla!'], spinta: ['Che spinta per {nome}!', 'Gioco di squadra: vola {nome}!'], ultimogiro: ['Ultimo giro per {nome}!'], vittoria: ['{nome} vince la gara!'], corona: ['{nome} prende la corona!'], coronapersa: ['{nome} perde la corona!'], stella: ['Tre punti per {nome}!'], ultimo: ['Forza {nome}!'], giroveloce: ['Giro veloce di {nome}!'], pioggia: ['Piove, e davanti c\'è {nome}!'], partenzaformula: ['Via! {nome} scatta davanti!'], sicura: ['Entra la safety car: il gruppo si ricompatta!'], verde: ['Si riparte! Davanti c\'è {nome}!'], fotofinish: ['{nome} vince per un soffio!'],
   ...testi.telecronaca,
 };
 /** Contenuti delle modalità, nella forma che vuole makeRace, e testi dei premi. */

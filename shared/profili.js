@@ -2,7 +2,7 @@
 //
 // `store` è un adattatore senza attese: { get(k), put(k, v), delete(k), list(prefisso) -> [[k, v], …] }
 //   p:<id> il profilo   n:<nome> chi ha quel nome   t:<impronta del token> chi è entrato   f:<id> i PIN sbagliati   d:<impronta del telefono> chi ci gioca
-//   g:<nome> un gruppo di Mac   m:<impronta del Mac> il suo gruppo
+//   g:<nome> un gruppo di Mac   m:<impronta del Mac> il suo gruppo   r: e z: i giri migliori e i loro fantasmi (giri.js)
 //
 //   GET  /profili          la lista pubblica: id, nome, colore, personaggio
 //   POST /profili          { name, pin, char, look }  registra (non fa entrare)
@@ -19,6 +19,8 @@
 // così due famiglie che scelgono la stessa password non finiscono insieme.
 // Il codice vale al posto del PIN per poco tempo, e solo per sceglierne uno nuovo: POST /profili/entra { id, pin: codice, nuovo }.
 // Gli errori sono { errore: 'codice', … }: le parole per chi gioca stanno in src/pad/accesso.js.
+
+import { makeGiri } from './giri.js';
 
 export const PATH = '/profili', MAX_NAME = 12;
 const MAX_BODY = 2048, MAX_PROFILES = 500, MAX_TOKENS = 5, TOKEN_LIFE = 180 * 86400e3;
@@ -62,16 +64,16 @@ const reply = (body, status = 200) => Response.json(body, { status, headers: { '
 /** L'app Mac chiede da un altro indirizzo. Qui non si usano cookie: chi non ha il segreto del Mac non ottiene niente. */
 const open = (r) => { for (const [k, v] of [['origin', '*'], ['headers', 'content-type'], ['methods', 'POST']]) r.headers.set(`access-control-allow-${k}`, v); return r; };
 /** Legge il corpo senza fidarsi della lunghezza dichiarata. */
-async function readBody(request) {
+async function readBody(request, most = MAX_BODY) {
   if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) no(415, 'dati'); // così un altro sito non può mandare un modulo al posto tuo
   const parts = []; let size = 0;
-  for await (const part of request.body ?? []) { size += part.length; if (size > MAX_BODY) no(413, 'dati'); parts.push(part); }
+  for await (const part of request.body ?? []) { size += part.length; if (size > most) no(413, 'dati'); parts.push(part); }
   const all = new Uint8Array(size); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
   let body; try { body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(all)); } catch { no(400, 'dati'); }
   return body && typeof body === 'object' && !Array.isArray(body) ? body : no(400, 'dati');
 }
 
-export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.cleanLook, now = Date.now, rounds = ROUNDS } = {}) {
+export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.cleanLook, isTrack, now = Date.now, rounds = ROUNDS } = {}) {
   const seen = new Map(); // indirizzo -> quanti in quest'ora; solo in memoria, non si salva chi si collega
   const full = ({ id, name, char, look }) => ({ id, name, char, look }), card = ({ id, name, char, look }) => ({ id, name, color: look.color ?? char, char });
   function hourly(kind, who) {
@@ -175,6 +177,8 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
       return reply({ errore: 'assente' }, 404);
     } catch (e) { if (e instanceof Refused) return /\/(mac|azzera|gruppo|scollega)$/.test(what) ? open(reply(e.body, e.status)) : reply(e.body, e.status); throw e; }
   }
-  return Object.assign(handle, { played });
+  // La classifica dei giri vive nello stesso archivio: vuole gli stessi profili e gli stessi token.
+  const laps = makeGiri(store, { owner, readBody, isTrack, now }), giri = async (request) => { try { return await laps(request); } catch (e) { if (e instanceof Refused) return reply(e.body, e.status); throw e; } };
+  return Object.assign(handle, { played, giri });
 }
 export const isProfiles = (pathname) => pathname === PATH || pathname.startsWith(`${PATH}/`);
