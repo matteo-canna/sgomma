@@ -226,10 +226,20 @@ function rotate() {
   for (const pid of c.in) seat(players.get(pid));
 }
 /** I telefoni in tasca si congelano senza scollegarsi: conta solo se si fanno sentire. */
+/**
+ * Chi tace. Su una rete mobile un vuoto di qualche secondo è normale: il telefono non viene dato per uscito, intanto guida il computer (dopo `COVER`)
+ * e appena arriva un comando si torna a guidare. Solo dopo `GONE` è uscito davvero.
+ */
+const COVER = 700, GONE = 9000; let silentAt = 0;
 function checkSilent() {
-  const limit = phase === 'race' || phase === 'count' ? 2500 : 9000; // durante il replay si aspetta come in sala
-  for (const p of players.values()) if (p.on && Date.now() - p.seen > limit) { leave(p); refresh(); }
+  const now = Date.now(), awake = now - silentAt < 400; silentAt = now; // se è il computer che si era fermato, i comandi sono ancora in coda: non è colpa dei telefoni
+  for (const p of players.values()) {
+    if (!p.on) continue; const quiet = now - p.seen; if (quiet > GONE) { leave(p); refresh(); continue; } if (phase !== 'race' || !awake || quiet < COVER) continue;
+    const k = kartOf(p); if (!k || k.done !== null) continue; if (!p.cover) { if (k.auto) continue; p.cover = k.auto = k.sporco = true; } k.rete = quiet > 1300 ? 'Rete ferma: guida il computer' : '';
+  }
 }
+/** Il ponte dice che un telefono non c'è più: può essere solo un cambio di connessione, quindi si aspetta un po'. */
+function adrift(p) { if (p?.on) p.seen = Math.min(p.seen, Date.now() - (phase === 'race' ? COVER + 1 : GONE - 2500)); }
 function sweep() {
   // A gara ferma chi se n'è andato libera il posto, e chi aspettava entra.
   if (phase === 'count' || phase === 'race' || phase === 'replay' || phase === 'griglia') return;
@@ -247,6 +257,7 @@ function onPad(pid, d, near = null) {
   if (p) {
     p.seen = Date.now();
     if (d?.t === 'away') return leave(p);
+    if (p.cover) { p.cover = false; const k = kartOf(p); if (k) { k.auto = false; k.rete = undefined; } }
     if (!p.on) { p.on = true; p.last = ''; const k = kartOf(p); if (k) k.auto = false; refresh(); }
   }
   if (d?.t === 'ping') return reply({ t: 'pong', n: d.n });
@@ -320,15 +331,15 @@ function honk(p) { const k = kartOf(p), now = performance.now(); if (!k || now -
 const kartOf = (p) => ((phase === 'count' || phase === 'race') && !p.wait && p.slot !== null ? race.karts.find((k) => k.pid === p.pid) : null);
 
 function onNet(m) {
-  if (m.t === 'open') { const here = new Set(m.pads); for (const p of players.values()) if (!here.has(p.pid)) leave(p); else p.seen = Date.now(); }
-  else if (m.t === 'leave') leave(players.get(m.pid));
+  if (m.t === 'open') { const here = new Set(m.pads); for (const p of players.values()) if (!here.has(p.pid)) adrift(p); else p.seen = Date.now(); }
+  else if (m.t === 'leave') adrift(players.get(m.pid));
   else if (m.t === 'm') return onPad(m.pid, m.d);
   refresh();
 }
 function leave(p) {
   if (!p?.on) return; play('esce');
-  Object.assign(p, { on: false, left: Date.now(), input: { s: 0, g: false, b: false } });
-  const k = kartOf(p); if (k) k.auto = true; // finché non torna guida il computer
+  Object.assign(p, { on: false, cover: false, left: Date.now(), input: { s: 0, g: false, b: false } });
+  const k = kartOf(p); if (k) { k.auto = true; k.rete = undefined; } // finché non torna guida il computer
 }
 
 /** Uno solo esce a gara iniziata: il suo kart passa al computer, lui aspetta la prossima. */
@@ -822,7 +833,7 @@ function drawHud() {
     setText(h, 'paint', k.paint > 0, (v) => { h.paint.hidden = !v; });
     if (k.paint > 0) h.paint.style.opacity = Math.min(0.85, k.paint / 1.4);
     const flag = segnale(race,k); h.msg.dataset.flag = flag?.[0] || '';
-    setText(h, 'msg', flag?.[1] || (school && k.done !== null ? 'Allenamento finito!' : k.done !== null ? (race.ball ? (k.team === race.win ? 'Vittoria!' : 'Partita finita') : race.limit ? 'Tempo scaduto!' : race.quali ? (k.giro === null ? '' : `${lapTime(k.giro)}: ${k.place}º`) : 'Traguardo!') : k.auto ? 'Guida il computer' : phase === 'count' ? (race.pure && k.teso && race.time < 0 && race.time > -3.5 ? 'Lascia il Boost: si preme quando si spengono le luci' : '') : k.box ? (k.box.fase === 'fermo' ? `Cambio gomme ${Math.max(0, k.box.t).toFixed(1).replace('.', ',')}` : k.box.fase === 'via' ? 'Verde! Premi Boost' : k.box.fase === 'entra' ? 'Ai box' : k.gomma.vita > 0.98 ? `Gomme ${GOMME[k.gomma.k].nome.toLowerCase()} nuove` : '') : k.noteUntil > race.time ? k.note : verso(k) ? verso(k) : k.wrong > 0.7 && !race.crown ? 'Contromano!' : k.dizzy > 0 ? 'Sterzo al contrario!' : k.small > 0 ? 'Rimpicciolito!' : k.lapMsg > 0 && !race.limit ? (k.lap === race.laps ? 'Ultimo giro!' : race.pure ? '' : `Giro ${k.lap}`) : ''), (v) => { h.msg.textContent = v; h.msg.dataset.k = /Contromano|Rimpicc|contrario|Boom|Colpit|Persa|Penalità|Taglio|anticipata|Lascia|-\d/i.test(v) ? 'bad' : phase === 'count' ? 'name' : 'good'; if (v && !(v.startsWith('Cambio gomme') && h.msg.dataset.v)) kick(h.msg, 'in'); h.msg.dataset.v = v.startsWith('Cambio gomme') ? '1' : ''; });
+    setText(h, 'msg', flag?.[1] || (school && k.done !== null ? 'Allenamento finito!' : k.done !== null ? (race.ball ? (k.team === race.win ? 'Vittoria!' : 'Partita finita') : race.limit ? 'Tempo scaduto!' : race.quali ? (k.giro === null ? '' : `${lapTime(k.giro)}: ${k.place}º`) : 'Traguardo!') : k.auto ? k.rete ?? 'Guida il computer' : phase === 'count' ? (race.pure && k.teso && race.time < 0 && race.time > -3.5 ? 'Lascia il Boost: si preme quando si spengono le luci' : '') : k.box ? (k.box.fase === 'fermo' ? `Cambio gomme ${Math.max(0, k.box.t).toFixed(1).replace('.', ',')}` : k.box.fase === 'via' ? 'Verde! Premi Boost' : k.box.fase === 'entra' ? 'Ai box' : k.gomma.vita > 0.98 ? `Gomme ${GOMME[k.gomma.k].nome.toLowerCase()} nuove` : '') : k.noteUntil > race.time ? k.note : verso(k) ? verso(k) : k.wrong > 0.7 && !race.crown ? 'Contromano!' : k.dizzy > 0 ? 'Sterzo al contrario!' : k.small > 0 ? 'Rimpicciolito!' : k.lapMsg > 0 && !race.limit ? (k.lap === race.laps ? 'Ultimo giro!' : race.pure ? '' : `Giro ${k.lap}`) : ''), (v) => { h.msg.textContent = v; h.msg.dataset.k = /Contromano|Rimpicc|contrario|Boom|Colpit|Persa|Penalità|Taglio|anticipata|Lascia|-\d/i.test(v) ? 'bad' : phase === 'count' ? 'name' : 'good'; if (v && !(v.startsWith('Cambio gomme') && h.msg.dataset.v)) kick(h.msg, 'in'); h.msg.dataset.v = v.startsWith('Cambio gomme') ? '1' : ''; });
   }
 }
 

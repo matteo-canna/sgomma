@@ -40,8 +40,28 @@ const TRIP = 3;
 export const SLIDE = { speed: 0.86, steer: 0.28, bend: 0.0085, out: 0.004, small: 0.8, big: 2, huge: 3.3 };
 /** Derapata a mano: da che frazione della velocità massima parte, quanto sterzo serve, saltello, secondi in cui il tasto aspetta lo sterzo prima di frenare. */
 export const HAND = { speed: 0.5, steer: 0.18, hop: 3.2, wait: 0.3, least: 0.25, rubs: 3 }; // `least`: sotto questa frazione di TOP finisce; `rubs`: strisciate contro il muro che la fanno finire
-/** Quanto gira il kart mentre derapa a mano. `inward`: -1 volante tutto dall'altra parte (tira quasi dritto), 0 mani ferme, +1 stringe. Mai sotto zero: il verso è quello con cui è partita. */
-export const carve = (inward) => 0.58 + (inward > 0 ? 0.72 : 0.54) * clamp(inward, -1, STEER_MAX);
+/**
+ * Quanto gira il kart mentre derapa a mano. `inward`: +1 stringe, 0 mani ferme, circa -0,7 tira dritto, -1 (volante tutto dall'altra parte) si apre verso l'esterno.
+ * Il verso della derapata resta quello con cui è partita: sotto zero è solo la traiettoria che si allarga.
+ */
+export const carve = (inward) => 0.58 + (inward > 0 ? 0.72 : 0.84) * clamp(inward, -1, STEER_MAX);
+/** Uscita dalla derapata a mano: secondi in cui il volante rimasto girato dall'altra parte non conta, secondi in cui torna a contare, secondi in cui le gomme riprendono presa. */
+export const EXIT = { hold: 0.3, fade: 0.6, grip: 0.35 };
+/** Derapata a mano lasciata: da qui il volante già girato dall'altra parte vale come dritto. `s` = sterzo di adesso. */
+export function letGo(k, s) { k.after = 0; k.ghost = k.ghost0 = s * k.drift < 0 ? s : 0; }
+/**
+ * Lo sterzo che conta dopo una derapata. Chi allargava ha il volante contro la curva: senza questo il kart scatterebbe di là appena lascia il tasto.
+ * Riportando il volante al centro si torna subito padroni; girandolo ancora, conta quel che si aggiunge; tenendolo fermo la sterzata arriva poco per volta.
+ */
+export function exitSteer(k, s) {
+  if (k.after === null) return s;
+  if (k.drift || k.spin > 0 || k.auto || (k.after += DT) >= EXIT.hold + EXIT.fade) { k.after = null; k.ghost = 0; return s; }
+  const left = Math.abs(k.ghost0) * clamp(1 - (k.after - EXIT.hold) / EXIT.fade, 0, 1);
+  k.ghost = s * k.ghost > 0 ? Math.sign(s) * Math.min(Math.abs(k.ghost), Math.abs(s), left) : 0;
+  return s - k.ghost;
+}
+/** Quanto le gomme sono ancora in scivolata: 1 derapando, poi scende a 0. Così la strada percorsa raggiunge il muso senza strappi. */
+export const sliding = (k) => (k.drift ? 1 : k.after === null ? 0 : clamp(1 - k.after / EXIT.grip, 0, 1));
 /** Chi guida con le mani e resta fermo in un fazzoletto: metri, secondi. E quanto il muro lo rimette dritto. */
 const FREE = { within: 5, wait: 2.5, aim: 0.14, pull: 0.22 };
 /** Rimbalzo sulla barriera: sotto `graze` m/s la si striscia e basta; `keep` quanto dell'angolo d'arrivo resta in uscita. */
@@ -60,7 +80,7 @@ const CHANCES = {
   banana: [20, 3], colla: [13, 2], soffio: [11, 6], pacco: [13, 4], scudo: [25, 7], bomba: [18, 5], vernice: [12, 11], capogiro: [8, 11], razzo: [6, 21], turbo: [6, 24], calamita: [0, 13], fulmine: [0, 9],
 };
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, f) => a + (b - a) * f;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const IDLE = Object.freeze({ s: 0, g: false, b: false, e: false });
@@ -80,7 +100,7 @@ export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode 
       slot: i, char: e.char, stats: CHARS.find((c) => c.id === e.char), name: e.name, human: e.human, auto: !e.human, team: e.team ?? null, aid: e.aid ?? null, push: 0,
       x: p.x, z: p.z, h: p.h, dir: p.h, v: 0, px: 0, pz: 0, ox: p.x, oz: p.z, oh: p.h,
       idx: track.locate(p.x, p.z, track.N - Math.round(-d / track.step)), dist: d, lat, lap: 1, place: i + 1,
-      y: 0, oy: 0, vy: 0, air: 0, su: 0, osu: 0, pend: 0, rinc: 0, shield: 0, small: 0, paint: 0, dizzy: 0, pad: 0, glued: 0, tow: 0, towed: false, wake: null, let: 0, held: 0, bounced: 0,
+      y: 0, oy: 0, vy: 0, air: 0, su: 0, osu: 0, pend: 0, rinc: 0, shield: 0, small: 0, paint: 0, dizzy: 0, pad: 0, glued: 0, tow: 0, towed: false, wake: null, let: 0, held: 0, after: null, ghost: 0, ghost0: 0, bounced: 0,
       boost: 0, drift: 0, charge: 0, spin: 0, safe: 0, pull: 0, prey: null, gust: 0, pts: 0, ease: 1, own: null, ownFor: 0, cut: null, want: null, tried: -1, worst: 0, stat: {}, item: null, roll: 0, off: false, wrong: 0, stuck: 0,
       done: null, steer: 0, aiLat: (rng() - 0.5) * 8 * track.wide, aiItem: 0, skill: ((track.pure ? lv.passo : lv.skill)[0] + rng() * (track.pure ? lv.passo : lv.skill)[1]) * (EDGE[NATURE[e.char]] ?? 1),
     });
@@ -142,7 +162,7 @@ export function blocked(race, k) {
 /** `by` = causa speciale (ostacolo, pacco finto), `from` = il kart di chi ha colpito. */
 export function hit(race, k, by, from = null) {
   if (k.spin > 0 || k.safe > 0 || blocked(race, k)) return false;
-  k.spin = SPIN; k.safe = 2.6; k.boost = 0; k.drift = 0; k.charge = 0; k.tow = 0;
+  k.spin = SPIN; k.safe = 2.6; k.boost = 0; k.drift = 0; k.after = null; k.charge = 0; k.tow = 0;
   emit(race, 'hit', k, { by });
   race.rule.struck?.(race, k, from);
   return true;
@@ -327,6 +347,8 @@ function aided(race, k, input) {
     // Mani ferme: guida la strada. Vicino al bordo l'aiuto cresce.
     const w = Math.abs(input.s) < 0.1 ? (race.moto ? 1 : 0.85) : 0.3 + 0.45 * (c ? 0.3 : clamp((Math.abs(k.lat) - track.halves[k.idx] + 4) / 4, 0, 1));
     out.s = input.s * (1 - w) + road * w;
+    // Chi derapa e allarga lo ha deciso lui: più gira dall'altra parte, meno l'aiuto lo riporta dentro la curva.
+    if (k.aid.hand && k.drift && input.s * mirror(race, k) * k.drift < 0) out.s += (input.s - out.s) * Math.min(1, Math.abs(input.s));
     out.calm = Math.abs(input.s) < 0.2; // a mani ferme non si derapa
   }
   return out;
@@ -373,7 +395,7 @@ function rebound(race, k, th, side, into) {
   k.dir = wrap(base + wrap(base - k.dir) * W.keep); k.h = wrap(k.h + wrap(k.dir - k.h) * (k.bounced > 0 ? 0.12 : 0.45));
   // Il kart accelera da solo: il muro deve rimettere il muso verso la strada, altrimenti continua a spingerci contro.
   if (!k.auto) { const out = wrap(base + side * (back ? -1 : 1) * FREE.aim); k.h = wrap(k.h + wrap(out - k.h) * FREE.pull); k.spent = true; }
-  if (into <= W.graze) { rub(k); return; } k.drift = 0; k.charge = 0; k.let = 0; k.nudge = -side;
+  k.after = null; if (into <= W.graze) { rub(k); return; } k.drift = 0; k.charge = 0; k.let = 0; k.nudge = -side;
   if (k.bounced <= 0) { emit(race, 'bump', k, { wall: side, force: Math.min(1, into / 20) }); if (race.pure) botta(race, k, Math.min(1, into / 20)); } k.bounced = W.again; // chi resta appoggiato non fa botti a ripetizione
 }
 
@@ -415,7 +437,7 @@ function moveKart(race, k, input) {
     if (hand) {
       if (!input.b) k.spent = k.slid = false; // dopo una botta contro il muro bisogna rilasciare, prima di derapare ancora
       if (!k.drift && !k.spent && !k.slid && input.b && quick && !k.off && Math.abs(s) > HAND.steer) { k.drift = Math.sign(s); k.slid = true; k.charge = 0; k.let = 0; if (!race.pure) { k.vy = HAND.hop * K; k.air = 0; } emit(race, 'drift', k); }
-      else if (k.drift && (!input.b || k.v < TOP * HAND.least)) release(race, k); // il verso resta quello finché si tiene il tasto: il volante corregge soltanto
+      else if (k.drift && (!input.b || k.v < TOP * HAND.least)) { letGo(k, s); release(race, k); } // il verso resta quello finché si tiene il tasto: il volante corregge soltanto
     }
     // Derapata automatica: parte da sola entrando in curva a tutta velocità. Finisce raddrizzando, frenando o quando la curva è finita.
     const bend = k.cut !== null ? 0 : track.curv[(k.idx + Math.round((4 + k.v * 0.2 / KK) / track.step)) % track.N], side = Math.sign(s);
@@ -436,7 +458,7 @@ function moveKart(race, k, input) {
     if (cap !== null && k.v > cap) k.v = Math.max(cap, k.v - (box ? 46 : 26) * K * DT);
 
     const speed = Math.abs(k.v), rush = clamp(speed / TOP, 0, 1), grip = clamp(speed / 9, 0, 1) * (1 + (0.7 * KK - 1) * rush); // da lanciati si gira meno, ma lo stesso raggio a ogni TOP
-    let turn = s * 1.95 * c.turn * fx.sterzo * grip * Math.sign(k.v || 1);
+    let turn = exitSteer(k, s) * 1.95 * c.turn * fx.sterzo * grip * Math.sign(k.v || 1);
     if (k.drift) {
       const inward = s * k.drift;             // -1 allarga, +1 stringe
       turn = k.drift * (hand ? carve(inward) : 0.12 + 1.5 * inward) * KK * c.turn * Math.min(1.15, fx.sterzo);
@@ -445,7 +467,7 @@ function moveKart(race, k, input) {
     if (!track.flat) turn *= 1 + clamp(-track.tilt[k.idx] * Math.sign(turn) * 1.2, 0, 0.25); // la curva inclinata tiene il kart
     k.h = wrap(k.h - turn * (flying ? 0.35 : 1) * DT);
   }
-  k.dir = wrap(k.dir + wrap(k.h - k.dir) * Math.min(1, (k.spin > 0 ? 0 : flying ? (fx.gravita * track.gravity < 1 ? 1.6 : 0) : race.moto ? 14 : (k.drift ? 3.4 : 9) * KK * (k.drift ? Math.sqrt(grab) : grab)) * DT));
+  k.dir = wrap(k.dir + wrap(k.h - k.dir) * Math.min(1, (k.spin > 0 ? 0 : flying ? (fx.gravita * track.gravity < 1 ? 1.6 : 0) : race.moto ? 14 : mix(9 * grab, 3.4 * Math.sqrt(grab), sliding(k)) * KK) * DT));
 
   k.x += (Math.sin(k.dir) * k.v + k.px) * DT;
   k.z += (Math.cos(k.dir) * k.v + k.pz) * DT;

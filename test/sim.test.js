@@ -250,10 +250,29 @@ test('aiuti: lo sterzo resta di chi guida, e senza gas automatico non si parte',
 
 const thumb = { gas: true, steer: false, hand: true }; // il telefono di oggi: gas automatico, un tasto solo
 for (const side of [1, -1]) test(`derapata a ${side > 0 ? 'destra' : 'sinistra'}: il verso resta quello finché si tiene il tasto, il volante corregge`, () => {
-  const turned = (s) => { const race = makeRace(track, grid(1)), k = race.karts[0]; race.movers = []; race.boxes = []; go(race); k.aid = thumb; k.v = 26; run(race, 0.2, () => [{ s: side, g: false, b: true }]); assert.equal(k.drift, side); let sum = 0, h = k.h, ev = []; for (let i = 0; i < 40; i++) { step(race, [{ s, g: false, b: true }]); ev.push(...race.events.splice(0)); const d = Math.atan2(Math.sin(k.h - h), Math.cos(k.h - h)); h = k.h; sum -= d * side; assert.ok(d * side <= 1e-9, 'non gira mai dall\'altra parte'); assert.equal(k.drift, side); } assert.ok(!ev.some((e) => e.type === 'drift')); return { race, k, sum }; };
-  const against = turned(-side), still = turned(0), into = turned(side); assert.ok(against.sum < still.sum * 0.35 && still.sum < into.sum * 0.75, `${against.sum} ${still.sum} ${into.sum}`);
+  const turned = (s) => { const race = makeRace(track, grid(1)), k = race.karts[0]; race.movers = []; race.boxes = []; go(race); k.aid = thumb; k.v = 26; run(race, 0.2, () => [{ s: side, g: false, b: true }]); assert.equal(k.drift, side); let sum = 0, h = k.h, ev = []; for (let i = 0; i < 40; i++) { step(race, [{ s, g: false, b: true }]); ev.push(...race.events.splice(0)); const d = Math.atan2(Math.sin(k.h - h), Math.cos(k.h - h)); h = k.h; sum -= d * side; assert.equal(k.drift, side); } assert.ok(!ev.some((e) => e.type === 'drift')); return { race, k, sum }; };
+  const against = turned(-side), still = turned(0), into = turned(side); assert.ok(against.sum < -0.1 && against.sum > -still.sum && still.sum < into.sum * 0.75, `${against.sum} ${still.sum} ${into.sum}`); assert.ok(Math.abs(turned(-0.7 * side).sum) < 0.03, 'in mezzo si tira dritto');
   const end = run(against.race, 0.05, () => [{ s: -side, g: false, b: false }]); assert.equal(against.k.drift, 0); assert.ok(end.some((e) => e.type === 'boost'), 'lasciando il tasto parte la spinta');
   run(against.race, 0.15, () => [{ s: -side, g: false, b: true }]); assert.equal(against.k.drift, -side, 'ripremendo si sceglie un verso nuovo');
+});
+/** Derapa per 1,4 secondi (l'ultimo col volante a `s`), lascia il tasto e prosegue con `after(t)`. Gradi al secondo della strada percorsa, positivi verso l'interno della derapata. */
+const leave = (side, s, after, aid = thumb) => {
+  const t = makeTrack(TRACKS[0]); t.walls.fill(900); t.halves.fill(900); t.cuts.length = t.movers.length = 0; const race = makeRace(t, grid(1).slice(0, 1)), k = race.karts[0]; race.boxes = []; race.time = 5; k.aid = aid; k.v = TOP; const out = [];
+  const go = (sec, f, b, keep) => { for (let i = 0; i < Math.round(sec / DT); i++) { const d = k.dir; step(race, [{ s: f(i * DT) * side, g: true, b }]); if (keep) out.push(-Math.atan2(Math.sin(k.dir - d), Math.cos(k.dir - d)) * side / DT * 180 / Math.PI); } };
+  go(0.4, () => 1, true); go(1, () => s, true); assert.equal(k.drift, side); go(1.2, after, false, true); assert.equal(k.drift, 0); return out;
+};
+for (const side of [1, -1]) test(`fine della derapata a ${side > 0 ? 'destra' : 'sinistra'}: il kart non scatta dove punta il volante`, () => {
+  for (const s of [-1, -0.7, -0.4]) {
+    const held = leave(side, s, () => s), early = held.slice(0, 18); assert.ok(Math.min(...early) > -25, `volante ${s}: ${Math.min(...early).toFixed(0)} gradi/s`);
+    for (let i = 1; i < held.length; i++) assert.ok(Math.abs(held[i] - held[i - 1]) < 9, `volante ${s}: strappo al passo ${i}`);
+    assert.ok(held.at(-1) < 100 * s * 0.8, 'tenendolo girato, poi si sterza davvero');
+    const back = leave(side, s, (t) => Math.min(0, s + t * 4)); assert.ok(Math.min(...back) > -25, `riportandolo al centro si va dritti: ${Math.min(...back).toFixed(0)}`);
+  }
+  assert.ok(leave(side, -0.5, () => 0.8)[20] > 45, 'verso l\'interno risponde subito'); assert.ok(leave(side, -0.3, (t) => (t < 0.05 ? -0.3 : -1))[20] < -40, 'girando di più dall\'altra parte risponde subito');
+  const inside = leave(side, 0.6, () => 0.6); assert.ok(Math.max(...inside) < 110, `niente colpo verso l'interno: ${Math.max(...inside).toFixed(0)}`);
+});
+test('aiuto allo sterzo: chi derapa può allargare lo stesso', () => {
+  const race = makeRace(track, grid(1)), k = race.karts[0]; race.movers = []; race.boxes = []; go(race); k.aid = { gas: true, steer: true, hand: true }; k.v = 26; run(race, 0.2, () => [{ s: 1, g: false, b: true }]); assert.equal(k.drift, 1); const h = k.h; run(race, 0.6, () => [{ s: -1, g: false, b: true }]); assert.equal(k.drift, 1); assert.ok(Math.atan2(Math.sin(k.h - h), Math.cos(k.h - h)) > 0.05);
 });
 test('derapando contro il muro la derapata finisce, e non riparte finché non si lascia il tasto', () => {
   const race = makeRace(track, grid(1)), k = race.karts[0]; race.movers = []; race.boxes = []; go(race); k.aid = thumb; k.v = 30; const ev = run(race, 4, () => [{ s: 1, g: false, b: true }]);
