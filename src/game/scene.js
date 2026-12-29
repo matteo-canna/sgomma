@@ -250,7 +250,7 @@ export function makeScene(canvas) {
   /** Mette in scena il podio: `list` = i primi tre [{ char, look }]; null lo toglie. Le macchine della gara si nascondono: resta quella di chi ha vinto. */
   async function premia(list, nome = '') {
     if (podio) stage.remove(podio.group); podio = null; if (!list?.length) return null; const mine = podio = { group: new THREE.Group(), at: 0, tick: () => [] }; stage.add(mine.group);
-    await dressReady(list); if (podio !== mine) return null; const auto = makeKart(list[0].char, list[0].look); auto.head.visible = false; for (const o of [auto.bubble, auto.stars, auto.goo, ...auto.flames, ...auto.sparks]) o.visible = false; auto.roll?.();
+    await dressReady(list); if (podio !== mine) return null; const auto = makeKart(list[0].char, list[0].look); for (const o of [auto.head, auto.busto, auto.tail, ...(auto.scarf ?? [])]) if (o) o.visible = false; for (const o of [auto.bubble, auto.stars, auto.goo, ...auto.flames, ...auto.sparks]) o.visible = false; auto.roll?.();
     const g = makePodio(list, { nome, auto }), p = race.track.at(PODIO); g.position.set(p.x, p.y, p.z); g.rotation.y = p.h; mine.group.add(g); mine.at = performance.now(); mine.tick = g.tick; return mine;
   }
   /** Chi è già in pista cambia vestito appena i modelli sono pronti. */

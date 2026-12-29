@@ -144,7 +144,7 @@ export function dress(k, id, look = {}) {
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
   const glow = lamps(garage, base), tag = add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, mono ? MONO.tag[0] : 0.68, mono ? MONO.tag[1] : -1.912, [mono ? 0.1 : 0, Math.PI, 0])); if (mono) tag.scale.setScalar(MONO.tag[2]);
-  k.body.add(add(piece(garage ? own.Motore : chassis(base), metal, NEAR), true), glow, tag); if (!mono) k.body.add(add(piece(parts.Corpo, fur, NEAR), true)); // nella monoposto il pilota è scolpito con la tuta
+  k.body.add(add(piece(garage ? own.Motore : chassis(base), metal, NEAR), true), glow, tag); k.busto = mono ? null : add(piece(parts.Corpo, fur, NEAR), true); if (k.busto) k.body.add(k.busto); // nella monoposto il pilota è scolpito con la tuta
   // Le ali mobili: due pezzi col loro perno, che `spread` apre (1) e chiude (0). Con un modello scaricato prima che ci fossero, restano com'erano.
   k.flaps = mono ? Object.entries(MONO.flaps).filter(([n]) => own[n]).map(([n, [y, z, turn, lift = 0]]) => { const g = new THREE.Group(); g.position.set(0, y, z); g.add(add(piece(own[n], metal, NEAR, 0, -y, -z), true)); g.turn = turn; g.lift = lift; g.y0 = y; k.body.add(g); return g; }) : [];
   k.open = 0; k.spread = (to, dt) => { k.open += (to - k.open) * (1 - Math.exp(-dt * (to ? 15 : 11))); for (const g of k.flaps) { g.rotation.x = g.turn * k.open; g.position.y = g.y0 + g.lift * k.open; } };
