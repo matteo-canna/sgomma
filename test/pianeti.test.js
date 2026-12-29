@@ -29,12 +29,17 @@ test('pianeti: ognuno ha il suo aspetto in 3D, con un posto per ogni sua pista',
 test('pianeti modellati: file completi, leggeri e di un tipo che le app installate accettano', async () => {
   const root = new URL('../src/pianeti/', import.meta.url), ok = (await readFile(new URL('../electron/aggiorna.js', import.meta.url), 'utf8')).match(/const FILE = (\/.*\/);/)[1], FILE = new Function(`return ${ok}`)(); const ids = await readdir(root); assert.ok(ids.includes('foresta'));
   for (const id of ids) {
-    assert.ok(PLANETS.some((p) => p.id === id), id); const files = (await readdir(new URL(`${id}/`, root))).sort(); assert.deepEqual(files, ['mappa.webp', 'pianeta.json', 'rilievo-mappa.webp', 'rilievo.webp', 'terra.webp']); let sum = 0; for (const f of files) { assert.match(`assets/${f}`, FILE); sum += (await stat(new URL(`${id}/${f}`, root))).size; } assert.ok(sum < 800 * 1024, `${id}: ${sum} byte`);
+    assert.ok(PLANETS.some((p) => p.id === id), id); const files = (await readdir(new URL(`${id}/`, root))).sort(); const zone = JSON.parse(await readFile(new URL(`${id}/pianeta.json`, root), 'utf8')).altre ?? []; assert.deepEqual(files, ['mappa.webp', 'pianeta.json', 'rilievo-mappa.webp', 'rilievo.webp', 'terra.webp', ...zone.flatMap((_, i) => [`mappa-${i + 2}.webp`, `rilievo-${i + 2}.webp`])].sort()); let sum = 0; for (const f of files) { assert.match(`assets/${f}`, FILE); sum += (await stat(new URL(`${id}/${f}`, root))).size; } assert.ok(sum < 800 * 1024, `${id}: ${sum} byte`);
     const d = JSON.parse(await readFile(new URL(`${id}/pianeta.json`, root), 'utf8')), short = (x) => { const b = Buffer.from(x, 'base64'); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
     for (const [k, m] of [...Object.entries(d.modelli), ['fissi', d.fissi], ['cascate', d.cascate]]) { const n = short(m.v).length / 3; let i = 0, top = 0; for (const x of short(m.i)) { i += x; assert.ok(i >= 0, k); top = Math.max(top, i); } assert.equal(top, n - 1, `${k}: triangoli e punti non tornano`); }
     for (const [k, r] of Object.entries(d.posti)) { assert.ok(d.modelli[k], k); assert.equal(short(r).length % 9, 0, k); }
   }
 });
+test('Pianeta Terra: ogni sua mappa è modellata nel punto dove il pianeta si gira a mostrarla', async () => {
+  const text = await readFile(new URL('../src/pianeta3d.js', import.meta.url), 'utf8'), PLACES = new Function(`return ${text.match(/export const PLACES = (\{[^]*?\} \});/)[1]}`)(), d = JSON.parse(await readFile(new URL('../src/pianeti/foresta/pianeta.json', import.meta.url), 'utf8'));
+  assert.deepEqual([d.mappa, ...d.altre].map(([lat, lon]) => [+lat.toFixed(2), +lon.toFixed(2)]), PLANETS.find((p) => p.id === 'foresta').mappe.map((m) => PLACES.foresta[m.id].slice(0, 2)));
+});
+test('schede: ogni pista dei pianeti ha la sua foto', async () => { const photos = await readdir(new URL('../src/img/', import.meta.url)); for (const t of PLANET_TRACKS) assert.ok(photos.includes(`${t.id}.webp`), t.id); });
 test('tracciati: ogni disegno combacia con la pista vera', () => {
   const all = [...TRACKS, ...PLANET_TRACKS]; assert.deepEqual(Object.keys(SHAPES), all.map((t) => t.id));
   for (const d of all) {

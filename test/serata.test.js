@@ -8,7 +8,7 @@ import { checkDares, pickDares } from '../src/game/dares.js';
 import { STEPS, makeSchool, schoolTick } from '../src/game/school.js';
 import { DT, makeRace, step, useItem } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
-import { TRACKS, trackById, variant } from '../src/game/tracks.js';
+import { TRACKS, trackById, twistFor, variant } from '../src/game/tracks.js';
 import { CHARS } from '../src/game/characters.js';
 import { CARDS, LICENCES, addToAlbum, licence, loadAlbum, progress } from '../src/pad/album.js';
 
@@ -75,6 +75,10 @@ test('allenamento: si finisce in circa un minuto e mezzo, un passo alla volta', 
   }
 });
 
+test('varianti: nel GP la pista è sempre quella normale, fuori dal GP chi torna cambia', () => {
+  const piste = ['monza', 'prato', 'monza', 'gola', 'monza']; for (const id of ['monza', 'gola', 'albero', 'prato']) assert.equal(twistFor(id, piste, true), '');
+  assert.deepEqual([[], ['prato'], ['prato', 'prato'], ['prato', 'prato', 'prato']].map((p) => twistFor('prato', p)), ['', '~specchio', '~notte', '']);
+});
 test('varianti: specchio e notte restano percorribili su ogni pista', () => {
   for (const def of TRACKS) for (const tw of ['~specchio', '~notte']) {
     const v = variant(def, tw), t = makeTrack(v), race = makeRace(t, four, { rng: rng(8) }); assert.equal(t.base, def.id); assert.notEqual(t.name, def.name);
