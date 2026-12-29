@@ -64,7 +64,7 @@ body:not([data-passo=ingresso]) #card { left:auto; bottom:auto; right:29.6rem; t
 /* La sala col voto della pista. */
 #dash .vote { position:static; } .vote p { position:absolute; left:3rem; top:6.9rem; font-size:1.5rem !important; line-height:1.15 !important; max-width:19rem; animation:rise .8s var(--go) .3s backwards; } .tracks b { display:flex; gap:.25rem; } .tracks b i { width:.55rem; height:1.3rem; border-radius:.2rem; background:var(--c); } .tracks:has(.on) li:not(.on,.tie,.now) { opacity:.6; } .tracks.one { grid-template-rows:2.5rem; }
 #launch { position:absolute; right:3.4rem; bottom:2.1rem; width:42.4rem; display:grid; grid-template-columns:1fr auto; gap:.6rem .9rem; align-items:center; animation:rise .8s var(--go) .6s backwards; } #start { grid-column:1/-1; } #boss { grid-row:2; font-size:1.02rem; color:var(--soft); } #launch .row { gap:.5rem; } #launch .slab { min-height:2.4rem; padding:.2rem 1rem; font-size:.92rem; } #launch .row:last-child { grid-column:2; grid-row:2; }
-[data-passo=classica] #setup { bottom:9.4rem; }
+[data-passo=classica] #setup { bottom:10rem; }
 
 /* ---- In gara */
 .hud { position:fixed; pointer-events:none; border:0 solid #05070a; font-size:1rem; text-shadow:0 1px .5em rgb(5 8 12/.75); } .hud > * { position:absolute; } .hud::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgb(5 8 12/.5),transparent 30%),linear-gradient(0deg,rgb(5 8 12/.45),transparent 34%),radial-gradient(38% 52% at 0 100%,rgb(5 8 12/.72),transparent); } .split { font-size:.72rem; } .split::after { content:''; position:absolute; left:0; top:0; width:3em; height:3px; background:var(--c); } .split.r::after { left:auto; right:0; } .split:is(.t0,.t1)::after { width:100%; }
