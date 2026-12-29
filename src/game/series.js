@@ -7,7 +7,7 @@ export function addRace(series, rows) {
     r.pts = r.done === null ? 0 : POINTS[i] ?? 0;
     if (!r.pid) return;
     const s = series.get(r.pid) ?? { pts: 0, wins: 0, races: 0 };
-    series.set(r.pid, { name: r.name, char: r.char, pts: s.pts + r.pts, wins: s.wins + (i === 0 ? 1 : 0), races: s.races + 1 });
+    series.set(r.pid, { name: r.name, char: r.char, pts: s.pts + r.pts, wins: s.wins + (i === 0 && !r.squalificato ? 1 : 0), races: s.races + 1 });
     r.total = s.pts + r.pts;
   });
   return rows;
@@ -41,7 +41,7 @@ export function addCupRace(cup, rows) {
   cup.race++;
   for (const [i, r] of rows.entries()) {
     const id = r.pid ?? `cpu:${r.char}`, s = cup.scores.get(id) ?? { pts: 0, wins: 0 };
-    cup.scores.set(id, { name: r.name, char: r.char, pts: s.pts + (r.pid ? r.pts : POINTS[i] ?? 0), wins: s.wins + (i === 0 ? 1 : 0) });
+    cup.scores.set(id, { name: r.name, char: r.char, pts: s.pts + (r.squalificato ? 0 : r.pid ? r.pts : POINTS[i] ?? 0), wins: s.wins + (i === 0 && !r.squalificato ? 1 : 0) });
   }
   return cup;
 }
@@ -83,7 +83,7 @@ export function addTeamRace(cup, res) {
 // ---- Campionato delle scuderie e GP a puntate (pianeta Formula)
 /** Somma i punti di una gara alle scuderie. `rows` in ordine d'arrivo: { team, done, human }; chi non arriva non porta punti. */
 export function addScuderie(cup, rows) {
-  cup.scuderie ??= new Map(); rows.forEach((r, i) => { if (!r.team) return; const s = cup.scuderie.get(r.team) ?? { pts: 0, wins: 0 }; cup.scuderie.set(r.team, { pts: s.pts + (r.human && r.done === null ? 0 : POINTS[i] ?? 0), wins: s.wins + (i === 0 ? 1 : 0) }); }); return cup;
+  cup.scuderie ??= new Map(); rows.forEach((r, i) => { if (!r.team) return; const s = cup.scuderie.get(r.team) ?? { pts: 0, wins: 0 }; cup.scuderie.set(r.team, { pts: s.pts + (r.human && r.done === null ? 0 : POINTS[i] ?? 0), wins: s.wins + (i === 0 && !r.squalificato ? 1 : 0) }); }); return cup;
 }
 /** Le scuderie dalla prima all'ultima: { id, pts, wins }. */
 export const classificaScuderie = (cup) => [...(cup.scuderie ?? new Map()).entries()].map(([id, s]) => ({ id, ...s })).sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.id.localeCompare(b.id));
@@ -103,7 +103,7 @@ export function readCups(text, now = Date.now()) {
 /** Mette da parte il GP com'è adesso; se è finito lo toglie. Restituisce il nuovo elenco. */
 export function keepCup(list, cup, now = Date.now()) {
   const others = list.filter((c) => c.id !== cup.id); if (cupDone(cup) || !cup.race) return others;
-  return [{ at: now, id: cup.id, race: cup.race, of: cup.of, plan: cup.plan, giri: cup.giri, quali: cup.quali, scores: [...cup.scores], scuderie: [...(cup.scuderie ?? [])] }, ...others].slice(0, SALVATI);
+  return [{ at: now, id: cup.id, race: cup.race, of: cup.of, plan: cup.plan, giri: cup.giri, pro: cup.pro, quali: cup.quali, scores: [...cup.scores], scuderie: [...(cup.scuderie ?? [])] }, ...others].slice(0, SALVATI);
 }
 /** Riprende un GP messo da parte. */
 export const wakeCup = (c) => ({ ...c, scores: new Map(c.scores), scuderie: new Map(c.scuderie) });

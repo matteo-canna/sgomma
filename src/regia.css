@@ -1,0 +1,11 @@
+.ripresa :is(#huds,#rule,#lamps,#big,#order,#end,#map,#teamHud,#cast){visibility:hidden}
+#regia{position:fixed;inset:0;z-index:5;width:100%;height:100%;background:linear-gradient(0deg,#020814b0,transparent 36%);box-shadow:inset 0 5vh #060b15,inset 0 -5vh #060b15;color:white;text-align:left;border:none}
+#regia div{position:absolute;bottom:11%;left:5%;border-left:.42rem solid #ffca14;padding:.2rem 1.4rem;background:linear-gradient(90deg,#09121ee6,transparent);min-width:40%}
+#regia strong,#regia i,#regia span{display:block;white-space:pre;line-height:1.15}
+#regia strong{font-size:3.3rem;transform:skew(-7deg);margin:.36rem 0}
+#regia i{color:#ffcb27;font-size:.95rem;letter-spacing:.1em}
+#regia span{font-size:1.2rem}
+#regia small{position:absolute;right:4%;bottom:1.2vh;font-size:1rem}
+#regia aside{position:absolute;right:5%;top:10%;width:10rem}
+#regia .shape{width:100%;height:auto;fill:none;stroke:white;stroke-width:4;filter:drop-shadow(1px 3px 4px #111)}
+.gomma[data-k=intermedia] .vita{stroke:#3ada8a}

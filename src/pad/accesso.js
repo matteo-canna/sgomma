@@ -10,7 +10,7 @@ const KEY = 'sgomma.profilo', NAME = 12;
 let kept = null;
 const session = { get() { try { return JSON.parse(localStorage.getItem(KEY)) ?? kept; } catch { return kept; } }, set(v) { kept = v; try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch { /* resta in memoria */ } } };
 /** Un profilo può avere un pilota che questa versione del gioco non conosce ancora. */
-const tidy = (p) => ({ id: String(p.id), name: String(p.name), char: charById(p.char) ? p.char : CHARS[0].id, look: cleanLook(p.look) });
+const tidy = (p) => ({ id: String(p.id), name: String(p.name), char: charById(p.char) ? p.char : CHARS[0].id, look: cleanLook(p.look), ...(p.formula && { formula:p.formula }) });
 
 // ---------------------------------------------------------------- server
 class Trouble extends Error { constructor(code, more = {}) { super(words(code, more)); this.code = code; this.more = more; } }
@@ -41,6 +41,14 @@ export async function current() {
   catch (e) { if (e.code !== 'permesso') return tidy(s.profilo); if (session.get()?.token === s.token) session.set(null); return null; }
 }
 /** Cambia pilota, aspetto e, se c'è, il nome di chi è entrato. Se non riesce lancia un errore il cui `message` si può mostrare. */
+export async function salvaFormula(id,evento) {
+  const s = session.get();
+  if (!s?.token || s.profilo.id!==id) throw new Trouble('permesso');
+  const {formula} = await ask('PUT','/io/formula',evento,s.token);
+  const attuale = session.get();
+  if (attuale?.token===s.token) session.set({...attuale,profilo:{...attuale.profilo,formula}});
+  return formula;
+}
 export async function save({ char, look, name }) {
   const s = session.get(); if (!s?.token) throw new Trouble('permesso');
   try { const profilo = tidy((await ask('PUT', '/io', { char, look: cleanLook(look), ...(name && { name }) }, s.token)).profilo); session.set({ ...s, profilo }); return profilo; }

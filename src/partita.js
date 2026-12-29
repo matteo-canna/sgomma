@@ -1,4 +1,5 @@
 // Sul Mac: i passi prima di una partita. Il Mac comanda quanto il primo telefono collegato. Il pianeta sta dietro, in cosmo.js.
+import { guida, titoloSerie } from './paddock.js';
 import { PLANETS, isSoon, howMany, mapsOf, planetById } from './game/pianeti.js';
 import { holdable, openMaps } from './schede.js';
 import { ARENA, drawing } from './tracciati.js';
@@ -25,7 +26,16 @@ export function makeParty(box, act) {
     } else if (s.step === 'pronti') {
       const p = planetById(s.gp.p), maps = mapsOf(p), l = s.gp.l, ready = s.crew.filter((c) => c.pronto || c.boss).length, way = s.gp.mini ? 'mini' : l.length === maps.length ? 'tutte' : 'io';
       box.innerHTML = `<header><h2></h2><p>${total(l.length)}</p></header>${maps.length > 1 ? `<div class="scelte" role="group" aria-label="Quante piste"><button type="button" data-k="tutte" aria-pressed="${way === 'tutte'}">Tutte</button>${maps.length > MINI ? `<button type="button" data-k="mini" aria-pressed="${way === 'mini'}">${way === 'mini' ? 'Altre cinque' : 'Mini mondiale'}</button>` : ''}<button type="button" data-k="io" aria-pressed="${way === 'io'}">Scelgo io</button></div>` : ''}<ol class="album${maps.length === 1 ? ' sola' : maps.length < 5 ? ' poche' : ''}">${maps.map((m) => `<li><button type="button" data-k="${m.id}" aria-pressed="${l.includes(m.id)}" style="background-image:url(${img(m.id)})">${drawing(m.id)}<em>${maps.length > 1 && l.includes(m.id) ? l.indexOf(m.id) + 1 : ''}</em><span></span></button></li>`).join('')}</ol><p class="testo"></p><div class="act"><button type="button" class="go"${l.length ? '' : ' disabled'}>Inizia la partita</button><button type="button" class="slab" data-k="pianeti">Indietro</button><p></p></div>`;
-      text('h2', p.nome); if (maps.length === 1) text('.testo', `${maps[0].testo} ${danger(maps[0])}.`); box.querySelectorAll('ol span').forEach((e, i) => { e.textContent = maps[i].name; }); on('.scelte button', (k) => (k === 'mini' ? act.mini() : act.maps(k === 'tutte'))); on('ol button', act.map); box.querySelector('.go').onclick = act.start; on('.act .slab', act.step);
+      text('h2', p.nome);
+      if (p.monoposto && !p.moto) {
+        const b=document.createElement('button'); b.className='guidaGP'; b.textContent=titoloSerie(s.gp)+'  ›';
+        b.onclick=()=>{
+          let preferite=[];
+          try { preferite=JSON.parse(localStorage.getItem('sgomma.preferite')) ?? []; } catch {}
+          guida({inizio:l[0],record:act.record(),scegli:act.itinerario,preferite,stella:(_,__,lista)=>{try {localStorage.setItem('sgomma.preferite',JSON.stringify(lista));} catch {}}});
+        };
+        box.querySelector('header').append(b);
+      }  if (maps.length === 1) text('.testo', `${maps[0].testo} ${danger(maps[0])}.`); box.querySelectorAll('ol span').forEach((e, i) => { e.textContent = maps[i].name; }); on('.scelte button', (k) => (k === 'mini' ? act.mini() : act.maps(k === 'tutte'))); on('ol button', act.map); box.querySelector('.go').onclick = act.start; on('.act .slab', act.step);
       text('.act p', s.crew.length < 2 ? `oppure dal telefono di ${s.boss}` : ready === s.crew.length ? 'Tutti pronti' : `Pronti ${ready} su ${s.crew.length}`);
       for (const b of box.querySelectorAll('ol button')) { b.onpointerenter = () => act.point(b.dataset.k); b.onpointerleave = () => act.point(null); }
     }

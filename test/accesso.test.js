@@ -14,7 +14,7 @@ const real = globalThis.fetch, server = await startServer({ root: tmpdir(), port
 const post = async (path, body) => (await online(`/profili${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
 test.after(() => server.close());
 
-test('accesso: esporta quello che l\'ingresso si aspetta', () => { assert.deepEqual(Object.keys(accesso).sort(), ['current', 'logout', 'openLogin', 'openRegister', 'save']); });
+test('accesso: esporta quello che l\'ingresso si aspetta', () => { assert.deepEqual(Object.keys(accesso).sort(), ['current', 'logout', 'openLogin', 'openRegister', 'salvaFormula', 'save']); });
 test('accesso: chi è entrato resta, si modifica, esce', async () => {
   assert.equal(await current(), null); await assert.rejects(save({ char: 'orso', look: null }), /accedere di nuovo/);
   const { profilo } = await post('', { name: 'Anna', pin: '4821', char: 'volpe', look: {} }), inside = await post('/entra', { id: profilo.id, pin: '4821' }); memory.set(KEY, JSON.stringify(inside)); assert.deepEqual(await current(), profilo);
@@ -25,3 +25,15 @@ test('accesso: chi è entrato resta, si modifica, esce', async () => {
 });
 test('accesso: un token che non vale più fa uscire', async () => { memory.set(KEY, JSON.stringify({ token: 'f'.repeat(64), profilo: { id: 'x', name: 'Anna', char: 'volpe', look: {} } })); assert.equal(await current(), null); assert.equal(memory.size, 0); });
 test('accesso: un pilota che questa versione non conosce non rompe niente', async () => { const { id } = (await post('', { name: 'Futuro', pin: '1234', char: 'drago', look: { hat: 'laser' } })).profilo; memory.set(KEY, JSON.stringify(await post('/entra', { id, pin: '1234' }))); const p = await current(); assert.equal(p.char, 'volpe'); assert.equal(p.look.hat, null); await logout(); });
+test('Formula: una gara si sincronizza una volta sola e rimane privata', async () => {
+  const {profilo}=await post('',{name:'Irene',pin:'4713',char:'volpe',look:{}});
+  const inside=await post('/entra',{id:profilo.id,pin:'4713'});
+  memory.set(KEY,JSON.stringify(inside));
+  const evento={tipo:'gara',id:'GranPremio12',pos:1};
+  await assert.rejects(accesso.salvaFormula('altro',evento));
+  await accesso.salvaFormula(profilo.id,evento);
+  await accesso.salvaFormula(profilo.id,evento);
+  assert.equal((await current()).formula.vittorie,1);
+  assert.equal((await (await online('/profili')).json()).profili.find(o=>o.id===profilo.id).formula,undefined);
+  await logout();
+});

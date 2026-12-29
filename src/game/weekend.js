@@ -12,7 +12,7 @@ export const GIRI = [3, 5, 8];
 
 // ---------------------------------------------------------------- gomme
 /** `giri`: quanto durano; `v` e `presa`: quanto danno in più da nuove. Morbide veloci ma brevi, dure lente ma durature. */
-export const GOMME = { morbida: { nome: 'Morbide', giri: 2.8, v: 0.03, presa: 0.08 }, dura: { nome: 'Dure', giri: 3.5, v: 0, presa: 0 } };
+export const GOMME = { morbida: { nome: 'Morbide', giri: 2.8, v: 0.03, presa: 0.08 }, dura: { nome: 'Dure', giri: 3.5, v: 0, presa: 0 }, intermedia: { nome: 'Intermedie', giri: 3.1, v: -0.035, presa: -0.04 } };
 /** Sotto questa vita la gomma comincia a cedere; a zero toglie `v` di velocità e `presa` di tenuta. */
 const CEDE = { at: 0.25, v: 0.07, presa: 0.16 };
 /** Che cosa dà adesso una gomma con vita da 1 a 0: { v, presa } da moltiplicare. */
@@ -84,7 +84,7 @@ export function weekendTick(race) {
 
 /** Riflessi al via: si preme Boost quando le luci si spengono. Tenerlo premuto prima fa partire piano. */
 export function riflessi(race, k, input) {
-  const t = race.time; if (race.quali || race.laps > 1e3 || k.scatto || t > SCATTO.late) return; const on = !!input.e;
+  const t = race.time; if (race.quali || race.laps > 1e3 || k.scatto || t > (race.pro ? SCATTO.time : SCATTO.late)) return; const on = !!input.e;
   const dai = (come, at = null) => { k.scatto = { come, at }; if (come === 'perfetto') k.stat.scatto = 1; race.events.push({ type: 'scatto', slot: k.slot, come, at }); };
   if (k.auto) { if (t >= 0) { const wit = race.lv.wit ?? 0.5, at = 0.24 + (1 - wit) * 0.22 + k.estro * 0.3; k.scatto = { come: at <= SCATTO.top ? 'perfetto' : at <= SCATTO.good ? 'buono' : 'normale', at }; } return; }
   if (t < 0) { k.teso = on; return; }
@@ -100,8 +100,12 @@ export function condizioni(race, k) {
   const g = race.quali ? { v: 1 + GOMME.morbida.v, presa: 1 + GOMME.morbida.presa } : resa(k.gomma), w = k.umido = bagnato(race, k);
   k.acqua = Math.max(0, k.acqua - 1 / 60);
   if (race.pozze.length && !k.box && k.spin <= 0) for (const p of race.pozze) { const g2 = gap(race.track, k.dist, p.d); if (Math.abs(g2) < p.len / 2 && Math.abs(k.lat - p.lat) < p.wide / 2) { if (k.acqua <= 0 && k.v > 18) race.events.push({ type: 'pozza', slot: k.slot, x: k.x, z: k.z }); k.acqua = 0.38; } }
-  const slitta = k.acqua > 0;
-  return { v: g.v * (1 - WET.v * w) * (slitta ? 0.93 : 1), presa: g.presa * (1 - WET.presa * w) * (slitta ? (race.moto ? 0.74 : 0.42) : 1), /* `fondo`: come sopra, senza la pozzanghera di adesso */ fondo: g.presa * (1 - WET.presa * w), freno: 1 - WET.freno * w, prudente: k.auto && w > 0 ? w : 0 };
+  const inter = !race.quali && k.gomma.k === 'intermedia';
+  if (inter) { g.presa += w*.26; g.v += w*.06; }
+  if (k.assetto === 'carico') { g.presa *= 1.085; g.v *= .977; }
+  if (k.assetto === 'scarico') { g.presa *= .92; g.v *= 1.018; }
+  const slitta = k.acqua > 0 && !inter;
+  return { v: g.v * (1 - WET.v * w) * (slitta ? 0.93 : 1), presa: g.presa * (1 - WET.presa * w) * (slitta ? (race.moto ? 0.74 : 0.42) : 1), /* `fondo`: come sopra, senza la pozzanghera di adesso */ fondo: g.presa * (1 - WET.presa * w), freno: 1 - WET.freno * w * (inter ? .5 : 1), prudente: k.auto && w > 0 ? w : 0 };
 }
 
 /** Dopo che `k` si è mosso: gomme che si consumano, tagli, duello, distacchi. */
@@ -155,7 +159,7 @@ const persi = (tipo, vita, T) => { let sum = 0; for (let i = 0; i < 4; i++) { co
 /** Il piano migliore da qui alla fine: secondi persi in tutto e se conviene fermarsi adesso. */
 export function piano(tipo, vita, left, T, costo = SOSTA) {
   if (left <= 0) return { s: 0, ora: false }; const g = GOMME[tipo].giri, resta = persi(tipo, vita, T) + piano(tipo, vita - 1 / g, left - 1, T, costo).s; if (vita >= 1) return { s: resta, ora: false };
-  const cambia = costo + Math.min(...Object.keys(GOMME).map((k) => piano(k, 1, left, T, costo).s)); return cambia < resta ? { s: cambia, ora: true } : { s: resta, ora: false };
+  const cambia = costo + Math.min(...['morbida','dura'].map((k) => piano(k, 1, left, T, costo).s)); return cambia < resta ? { s: cambia, ora: true } : { s: resta, ora: false };
 }
 /** La ripartenza dai box: secondi di riflessi sotto cui è perfetta, dopo quanti si riparte da soli, quanto costa aver premuto prima, quanto è più corto il cambio gomme di chi deve premere, secondi di boost in regalo. */
 export const SOSTE = { top: 0.34, late: 0.55, presto: 0.35, meno: 0.38, gift: 0.8 };
@@ -164,7 +168,7 @@ export const SOSTA = 7.5;
 /** La gomma migliore per cominciare `n` giri. */
 export const adatta = (n, T = 48) => { const c = Math.max(1, Math.round(n)); return piano('morbida', 1, c, T).s <= piano('dura', 1, c, T).s ? 'morbida' : 'dura'; };
 /** Conviene fermarsi in questo passaggio? Lo decide chi guida per il computer, poco prima del rettilineo. */
-function conviene(race, k) { const left = race.laps - k.lap; return left >= 1 && piano(k.gomma.k, k.gomma.vita, left, race.track.length / 58, SOSTA - 1 + k.estro * 3).ora; }
+function conviene(race, k) { if (!race.moto && k.danno >= 2) return true; const left = race.laps - k.lap; if (left > 0 && ((race.obbligo && !k.soste && left <= 2) || (!race.moto && race.wet > .55 && k.gomma.k !== "intermedia") || (race.wet < .2 && k.gomma.k === "intermedia"))) return true; return left >= 1 && piano(k.gomma.k, k.gomma.vita, left, race.track.length / 58, SOSTA - 1 + k.estro * 3).ora; }
 /** Dove deve mettersi il computer che vuole entrare ai box, o null. */
 export function versoBox(race, k) {
   if (race.moto || race.quali || k.box || k.done !== null || race.laps > 1e3) return null; const q = daLinea(race.track, k.dist);
@@ -192,7 +196,7 @@ export function aiBox(race, k, dt, sterzo = 0, premuto = false) {
   if (!k.box) entra(race, k, dt, sterzo); const b = k.box; if (!b) return null; const { track } = race, q = daLinea(track, k.dist), c = corsia(track), spot = piazzola(b.j), left = spot - q;
   let lat = c.via, cap = BOX.limit;
   if (b.fase === 'entra') { if (left < 24) lat = c.stop; cap = Math.min(q < BOX.piano ? Infinity : BOX.limit, Math.sqrt(Math.max(0, left - 0.4) * 2 * 24) + 0.6); if (left < 0.7) { b.fase = 'fermo'; b.di = b.t = BOX.stop[0] + race.rng() * (BOX.stop[1] - BOX.stop[0]) - (k.auto ? 0 : SOSTE.meno); race.events.push({ type: 'boxfermo', slot: k.slot }); } }
-  if (b.fase === 'fermo') { cap = 0; lat = c.stop; if ((b.t -= dt) <= 0) { b.fase = 'via'; b.t = 0; k.gomma = { k: adatta(race.laps - k.dist / track.length), vita: 1 }; k.soste++; k.fermate.push(k.lap); if (!k.auto) race.events.push({ type: 'boxverde', slot: k.slot }); } else b.presto = premuto && b.t < 0.5; }
+  if (b.fase === 'fermo') { cap = 0; lat = c.stop; if ((b.t -= dt) <= 0) { b.fase = 'via'; b.t = 0; k.danno = 0; k.gomma = { k: !race.moto && race.wet > .4 ? 'intermedia' : adatta(race.laps - k.dist / track.length), vita: 1 }; k.soste++; k.fermate.push(k.lap); if (!k.auto) race.events.push({ type: 'boxverde', slot: k.slot }); } else b.presto = premuto && b.t < 0.5; }
   // Gomme montate, luce verde: chi preme Boost subito riparte subito. Tenerlo premuto prima fa perdere un attimo; senza premere si riparte lo stesso.
   if (b.fase === 'via') {
     cap = 0; lat = c.stop; b.t += dt; if (!premuto) b.libero = true; const scatta = premuto && (b.libero || !b.presto), come = k.auto ? 'computer' : scatta && b.t <= SOSTE.top ? 'perfetta' : scatta ? 'buona' : b.t >= SOSTE.late + (b.presto ? SOSTE.presto : 0) ? (b.presto ? 'presto' : 'normale') : null;

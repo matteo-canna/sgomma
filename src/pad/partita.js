@@ -1,4 +1,5 @@
 // Prima della partita: che cosa si gioca, quale pianeta, chi è pronto. Decide il Mac: qui si mostra e si chiede.
+import { guida, titoloSerie } from '../paddock.js';
 import { PLANETS, danger, howMany, mapsOf, planetById, traits } from '../game/pianeti.js';
 import { SEATS, hue, teamOf, teamsOf } from '../colori.js';
 import { img } from '../img.js';
@@ -10,7 +11,7 @@ import { quando } from '../quando.js';
 const esc = (t) => { const e = document.createElement('i'); e.textContent = t; return e.innerHTML; };
 const LATER = [['Sfida', 'coniglio', 'Dal Mac'], ['Battaglia', 'leone', 'In arrivo'], ['Tornei', 'unicorno', 'In arrivo'], ['Allenamento', 'gufo', 'In arrivo']]; // sul telefono per ora si sceglie solo il GP: il resto si vede, in grigio, con un pilota che aspetta
 /** I due bottoni delle gomme, uguali prima del GP e fra una gara e l'altra. */
-export const gommeSeg = (f) => `<div class="gomme" role="group" aria-label="Gomme al via">${Object.entries(GOMME).map(([k, g]) => `<button type="button" data-k="${k}" aria-pressed="${f.gomma === k}"><i>${g.nome[0]}</i><span>${g.nome}<small>${f.moto ? (k === 'morbida' ? 'Forti subito, cedono alla fine' : 'Sempre uguali, fino in fondo') : k === 'morbida' ? 'Veloci, durano poco' : 'Più lente, durano di più'}</small></span></button>`).join('')}</div>`;
+export const gommeSeg = (f) => `<div class="gomme" role="group" aria-label="Gomme al via">${Object.entries(GOMME).filter(([k])=>!f.moto || k!=='intermedia').map(([k, g]) => `<button type="button" data-k="${k}" aria-pressed="${f.gomma === k}"><i>${g.nome[0]}</i><span>${g.nome}<small>${f.moto ? (k === 'morbida' ? 'Forti subito, cedono alla fine' : 'Sempre uguali, fino in fondo') : k === 'morbida' ? 'Veloci' : k==='intermedia' ? 'Pioggia' : 'Resistenti'}</small></span></button>`).join('')}</div>`;
 /** `act`: { send(messaggio), last(), sky(), photo(img, look) = mette il ritratto di chi gioca, vestito com'è o con `look` } */
 export function makeMatch(act) {
   const box = document.createElement('main'); box.id = 'match'; box.className = 'screen'; box.hidden = true;
@@ -40,6 +41,13 @@ export function makeMatch(act) {
   function world(p) {
     const maps = mapsOf(p), l = near ? maps.map((m) => m.id) : st.gp.l, count = l.length, edit = st.cap && !near && maps.length > 1; if (body.dataset.di !== p.id) { cards(p); body.dataset.di = p.id; }
     body.querySelector('.nome p').textContent = near ? howMany(p, 'pista', 'piste') : count ? `${count} ${count === 1 ? 'gara' : 'gare'}, una coppa` : st.cap ? 'Tocca le piste che vi piacciono' : `${st.boss} sta scegliendo`;
+    if (p.monoposto && !p.moto) {
+      const b=body.querySelector('.guidaGP') ?? document.createElement('button');
+      b.className='guidaGP'; b.textContent=(edit ? titoloSerie(st.gp) : 'Guida alle piste')+'  ›';
+      b.onclick=()=>guida({inizio:l[0],record:st.fine?.record,preferite:act.carriera().preferite,
+        stella:(id,si)=>act.evento({tipo:'preferita',id,si}),scegli:edit ? k=>act.send({t:'itinerario',k}) : null});
+      body.querySelector('.nome').append(b);
+    }
     const seg = body.querySelector('.quali-piste'), way = st.gp?.mini ? 'mini' : count === maps.length ? 'tutte' : 'io'; seg.hidden = !edit; for (const b of seg.children) b.setAttribute('aria-pressed', b.dataset.k === way); const mini = seg.querySelector('[data-k=mini]'); mini.hidden = maps.length <= MINI; mini.textContent = way === 'mini' ? 'Altre cinque' : 'Mini mondiale';
     for (const b of body.querySelectorAll('.album button')) { const k = l.indexOf(b.dataset.k); b.disabled = !edit; b.setAttribute('aria-pressed', k >= 0); b.querySelector('i').textContent = k >= 0 && maps.length > 1 && !near ? k + 1 : ''; }
     body.querySelector('.chi').innerHTML = near ? '' : crew(); names();
@@ -48,7 +56,11 @@ export function makeMatch(act) {
   function car() {
     const tone = st.tones?.[st.you.char], team = teamOf(tone); if (body.dataset.di !== 'auto') { body.innerHTML = '<div class="nome"><h2></h2></div><div class="anello"><img alt=""></div><div class="vetrata"></div><div class="chi"></div>'; body.dataset.di = 'auto'; }
     body.querySelector('h2').textContent = team?.nome ?? (due() ? 'La tua moto' : 'La tua macchina'); document.documentElement.style.setProperty('--sq', team?.hud ?? '#3a62d6'); const photo = body.querySelector('.anello img'); if (photo.dataset.k !== tone) { photo.dataset.k = tone; act.photo(photo, { color: tone }); }
-    body.querySelector('.vetrata').innerHTML = `${garage(team)}${tyres()}<div class="due${due() && act.hasGiri() ? ' tre' : ''}"><button type="button" class="linea" role="switch" aria-checked="${act.line()}"><i></i>Linea di guida</button>${due() ? `<button type="button" class="linea freno" role="switch" aria-checked="${act.brake()}"><i></i>Frenata assistita</button>` : ''}${act.hasGiri() ? '<button type="button" class="tempi">Giri migliori</button>' : ''}</div>`; body.querySelector('.linea').onclick = (e) => { act.turnLine(); e.currentTarget.setAttribute('aria-checked', act.line()); }; if (due()) body.querySelector('.freno').onclick = (e) => { act.turnBrake(); e.currentTarget.setAttribute('aria-checked', act.brake()); }; if (act.hasGiri()) body.querySelector('.tempi').onclick = act.giri; all('.gomme button', (k) => act.send({ t: 'gomma', k })); all('.teams button', (k) => act.send({ t: 'team', k })); body.querySelector('.chi').innerHTML = crew(); names();
+    body.querySelector('.vetrata').innerHTML = `${garage(team)}${tyres()}<div class="due${due() && act.hasGiri() ? ' tre' : ''}"><button type="button" class="linea" role="switch" aria-checked="${act.line()}"><i></i>Linea di guida</button>${due() ? `<button type="button" class="linea freno" role="switch" aria-checked="${act.brake()}"><i></i>Frenata assistita</button>` : ''}${act.hasGiri() ? '<button type="button" class="tempi">Giri migliori</button>' : ''}</div>`; if (!due()) {
+      const b=body.querySelector('.guidaGP') ?? document.createElement('button'); b.className='guidaGP'; b.textContent='Assetto e carriera  ›';
+      b.onclick=()=>act.garage(team,tone); body.querySelector('.nome').append(b);
+    }
+    body.querySelector('.linea').onclick = (e) => { act.turnLine(); e.currentTarget.setAttribute('aria-checked', act.line()); }; if (due()) body.querySelector('.freno').onclick = (e) => { act.turnBrake(); e.currentTarget.setAttribute('aria-checked', act.brake()); }; if (act.hasGiri()) body.querySelector('.tempi').onclick = act.giri; all('.gomme button', (k) => act.send({ t: 'gomma', k })); all('.teams button', (k) => act.send({ t: 'team', k })); body.querySelector('.chi').innerHTML = crew(); names();
   }
   const STEPS = {
     scelta() {

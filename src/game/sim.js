@@ -3,6 +3,7 @@ import { LAST, MODES, NORMAL, RULES } from './modes.js';
 import { CUT } from './track.js';
 import { MATCH_ITEMS, matchTable, setupMatch, stepMatch, useInMatch } from './calcio.js';
 import { ERS, charge, clockKart, setupPure, wantsBoost } from './guida.js';
+import { incidente, controllo } from './direzione.js';
 import { aiBox, chiedeBox, condizioni, corsia, dopo, riflessi, setupWeekend, spunto, versoBox, weekendTick } from './weekend.js';
 import { EDGE, LEVELS, NATURE, greed, mood, patience, sees, wary } from './bot.js';
 import { botta, tetto } from './sicura.js';
@@ -113,6 +114,7 @@ export const mates = (a, b) => a !== b && a.team !== null && a.team === b.team;
 /** Ogni fatto diventa un evento per lo schermo e un conteggio per i premi della serata. */
 export const emit = (race, type, kart, extra) => {
   race.events.push({ type, slot: kart?.slot, ...extra });
+  if (type === 'bump' && extra?.force) incidente(race, kart, extra.force);
   if (kart && kart.done === null) { const n = type === 'hit' && extra?.by === 'mover' ? 'mover' : type === 'bump' && extra?.other === undefined ? 'wall' : type; kart.stat[n] = (kart.stat[n] ?? 0) + 1; }
 };
 export const lasts = (k, what) => { if (k.done === null) k.stat[what] = (k.stat[what] ?? 0) + DT; };
@@ -418,6 +420,8 @@ function moveKart(race, k, input) {
       k.v += (max - k.v) * rate * DT;
     } else if (brake) k.v = Math.max(-9, k.v - 42 * K * (come?.freno ?? 1) * DT);
     else k.v -= k.v * 0.9 * DT;
+    if (race.pro && !k.auto && !k.scatto && race.time < 1.8) k.v = 0;
+    if (k.limite != null && !box) k.v = Math.min(k.v, k.limite);
     if (cap !== null && k.v > cap) k.v = Math.max(cap, k.v - (box ? 46 : 26) * K * DT);
 
     const speed = Math.abs(k.v), rush = clamp(speed / TOP, 0, 1), grip = clamp(speed / 9, 0, 1) * (1 + (0.7 * K - 1) * rush); // da lanciati si gira meno, ma lo stesso raggio a ogni TOP
@@ -576,10 +580,12 @@ export function step(race, inputs) {
   if (race.ball) return stepMatch(race, inputs);
   const { track } = race;
   const before = race.time;
+  if (race.rossa > 0) { race.rossa -= DT; if (race.rossa <= 0) race.verde = race.time + 3; return; }
   race.time += DT;
   if (before < 0 && race.time >= 0) emit(race, 'go');
 
   if (race.pure) weekendTick(race);
+  if (race.pro) controllo(race);
   const was = race.pure ? race.karts.map((k) => k.dist) : null, lead = Math.max(...race.karts.filter((k) => k.human && !k.auto).map((k) => k.dist), -Infinity);
   for (const k of race.karts) {
     const auto = k.auto || k.done !== null;
@@ -657,6 +663,7 @@ export function step(race, inputs) {
     const end = was ? clockKart(race, k, was[k.slot], DT) : null; if (was) dopo(race, k, was[k.slot], DT);
     if (lap > k.lap) { k.lap = lap; emit(race, 'lap', k, { lap }); }
     if (k.done === null && k.dist >= race.laps * track.length) {
+      if (race.obbligo && !k.soste) { k.pen += 20; emit(race, 'penalita', k, {sec:20}); }
       k.done = (end ?? race.time) + (k.pen ?? 0); k.item = null; if (race.quali) k.giro = k.tm.last;
       if (k.human && race.firstDone === null) race.firstDone = race.time;
       emit(race, 'finish', k);
@@ -679,5 +686,5 @@ export function standings(race) {
   // A tempo contano i punti; a pari punti chi ha fatto più strada.
   if (race.limit) return [...race.karts].sort((a, b) => Math.floor(b.pts) - Math.floor(a.pts) || b.dist - a.dist);
   if (race.quali) return [...race.karts].sort((a, b) => (a.giro ?? Infinity) - (b.giro ?? Infinity) || b.dist - a.dist);
-  return [...race.karts].sort((a, b) => (a.done ?? Infinity) - (b.done ?? Infinity) || b.dist - a.dist);
+  return [...race.karts].sort((a, b) => Number(!!a.squalificato) - Number(!!b.squalificato) || (a.done ?? Infinity) - (b.done ?? Infinity) || b.dist - a.dist);
 }

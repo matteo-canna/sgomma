@@ -53,7 +53,7 @@ const plates = new Map();
 function plate(n) {
   if (!plates.has(n)) {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-    x.fillStyle = '#fff3dc'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#16181d'; x.font = "104px 'Folle', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 64, 72);
+    x.fillStyle = '#fff3dc'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#16181d'; x.font = "104px 'Folle', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 64, 72, 114);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; plates.set(n, std('#c9c4bc', { map: t, roughness: 0.6 })) /* non bianca: col sole addosso il numero si leggerebbe male */;
   }
   return plates.get(n);
@@ -66,7 +66,7 @@ const fender = [1, -1].map((s) => {
   return g;
 });
 /** Dove guarda il muso di ogni carrozzeria: punto, inclinazione all'indietro, misura. */
-const SNOUT = { classico: [0.8, 1.45, 1.25, 0.44], kart: [0.84, 1.42, 1.25, 0.46], vasca: [0.62, 1.88, 0.1, 0.5], scarpa: [0.68, 1.86, 0.75, 0.42], razzino: [1.12, 1.24, 1.2, 0.42], barca: null, divano: [0.68, 1.98, 0.05, 0.5], carrello: [0.92, 2.04, 0, 0.42] };
+const SNOUT = { monoposto: [.86, 1.35, 1.42, .42], classico: [0.8, 1.45, 1.25, 0.44], kart: [0.84, 1.42, 1.25, 0.46], vasca: [0.62, 1.88, 0.1, 0.5], scarpa: [0.68, 1.86, 0.75, 0.42], razzino: [1.12, 1.24, 1.2, 0.42], barca: null, divano: [0.68, 1.98, 0.05, 0.5], carrello: [0.92, 2.04, 0, 0.42] };
 const noses = new Map(), stickers = new Map();
 function nose(body, g) {
   if (!noses.has(body)) {
@@ -157,27 +157,38 @@ function dressMoto(k, id, look, driver) {
 }
 
 /** Veste un kart già montato; scudo e stelle rimangono. Finché i modelli non ci sono, tiene le forme semplici. */
+function livrea(team, cfg) {
+  if (!cfg || cfg.livrea === 'classica') return team;
+  const c = [...team.c], notte = cfg.livrea === 'notte';
+  c[0] = notte ? '#102039' : '#f6bc42'; c[1] = notte ? '#17faca' : '#fff1b1'; c[3] = team.c[0];
+  return {id:team.id+'-'+cfg.livrea,c};
+}
+
 export function dress(k, id, look = {}) {
   k.shadow.material.opacity = 0.55;
   const driver = model(id), base = chassisOf(look); if (!model(base) || !driver) return enrich(k);
   if (base === 'moto') return dressMoto(k, id, look, driver);
   if (base === 'monoposto') look = { ...look, body: null, sticker: null }; const suit = look.body ? model(look.body) : null, hats = look.hat ? model('cappelli') : null, garage = suit?.parts.Scocca;
-  const c = hue(id, look.color), mono = base === 'monoposto', team = mono ? teamOf(look.color) : null, metal = mono ? painted9(team) : painted(c.color, false, base), { parts, plain: fur } = driver, own = model(base).parts;
+  const c = hue(id, look.color), mono = base === 'monoposto', team = mono ? livrea(teamOf(look.color),look.formula) : null, metal = mono ? painted9(team) : painted(c.color, false, base), { parts, plain: fur } = driver, own = model(base).parts;
   k.body.clear(); for (const w of k.wheels) k.remove(w); k.wheels.length = 0; for (const s of k.sparks) k.remove(s); k.sparks.length = 0;
   const add = (o, dark = false) => { o.castShadow = dark; return o; };
-  const glow = lamps(garage, base), tag = add(put(plaque, plate(CHARS.findIndex((x) => x.id === id) + 1), 0, mono ? MONO.tag[0] : 0.68, mono ? MONO.tag[1] : -1.912, [mono ? 0.1 : 0, Math.PI, 0])); if (mono) tag.scale.setScalar(MONO.tag[2]);
+  const glow = lamps(garage, base), tag = add(put(plaque, plate((mono && look.formula?.numero) || CHARS.findIndex((x) => x.id === id) + 1), 0, mono ? MONO.tag[0] : 0.68, mono ? MONO.tag[1] : -1.912, [mono ? 0.1 : 0, Math.PI, 0])); if (mono) tag.scale.setScalar(MONO.tag[2]);
   k.body.add(add(piece(garage ? own.Motore : chassis(base), metal, NEAR), true), glow, tag); k.busto = mono ? null : add(piece(parts.Corpo, fur, NEAR), true); if (k.busto) k.body.add(k.busto); // nella monoposto il pilota è scolpito con la tuta
   // Le ali mobili: due pezzi col loro perno, che `spread` apre (1) e chiude (0). Con un modello scaricato prima che ci fossero, restano com'erano.
   k.flaps = mono ? Object.entries(MONO.flaps).filter(([n]) => own[n]).map(([n, [y, z, turn, lift = 0]]) => { const g = new THREE.Group(); g.position.set(0, y, z); g.add(add(piece(own[n], metal, NEAR, 0, -y, -z), true)); g.turn = turn; g.lift = lift; g.y0 = y; k.body.add(g); return g; }) : [];
   k.open = 0; k.spread = (to, dt) => { k.open += (to - k.open) * (1 - Math.exp(-dt * (to ? 15 : 11))); for (const g of k.flaps) { g.rotation.x = g.turn * k.open; g.position.y = g.y0 + g.lift * k.open; } };
   if (garage) k.body.add(add(piece(garage, painted(c.color, false, look.body), NEAR), true));
+  if (mono && look.formula && look.formula.stemma !== 'nessuno') {
+    k.body.add(new THREE.Mesh(nose('monoposto',own.Scocca),decal(look.formula.stemma)));
+  }
   if (look.sticker) for (const g of [...fender, nose(garage ? look.body : base, garage ?? own.Scocca)]) if (g) { const o = new THREE.Mesh(g, decal(look.sticker)); o.receiveShadow = true; k.body.add(o); }
   k.sw = new THREE.Group(); k.sw.position.set(0, mono ? MONO.sw[0] : 1.05, mono ? MONO.sw[1] : 0.5); k.sw.rotation.x = mono ? MONO.sw[2] : -0.8; k.sw.add(add(piece(own.Volante, metal, NEAR)));
   k.head = new THREE.Group(); k.head.position.set(0, 1.86, -0.25); k.head.add(add(piece(parts.Testa, fur, NEAR), true)); k.lids = lids(id); k.head.add(k.lids); k.blink = 1 + Math.random() * 3;
   faces(k);
 
   k.prop = null; if (hats) {
-    const felt = painted(c.color, false, 'cappelli'), worn = new THREE.Group(), fit = FIT[id]; worn.add(add(piece(hats.parts[HATS[look.hat]], felt, NEAR), true));
+    const colore = mono && look.formula?.casco;
+    const felt = painted(colore==='bianco' ? '#fffdf0' : colore==='nero' ? '#182139' : c.color, false, 'cappelli'), worn = new THREE.Group(), fit = FIT[id]; worn.add(add(piece(hats.parts[HATS[look.hat]], felt, NEAR), true));
     if (look.hat === 'elica') { k.prop = piece(hats.parts.Elica, felt, NEAR, 0, 0.95, 0); worn.add(k.prop); }
     if (fit) { worn.position.set(0, fit.y, fit.z); worn.scale.setScalar(fit.s); } k.head.add(worn);
   }

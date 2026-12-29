@@ -1,0 +1,49 @@
+dialog.paddock{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:16px;border:0;border-radius:22px;width:min(94vw,560px);max-height:92dvh;background:#10182d;color:#fff;box-shadow:0 12px 52px #05102a8a;font:600 16px/1.26 'Baloo',system-ui,sans-serif;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+dialog.paddock::backdrop{background:#040919aa;backdrop-filter:blur(7px)}
+.paddock :is(button,input,select){border:0;border-radius:12px;padding:7px;min-height:42px;background:#25314b;color:white;cursor:pointer;font:inherit;line-height:1.15}
+.paddock button:disabled{opacity:.52}
+.paddock :is(button,select):focus-visible{outline:2px solid #ffcd22}
+.paddock .pTop,.pGiro,.pDati,.pFila{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pTop strong{font:900 italic 23px/1.1 'Baloo',system-ui,sans-serif;letter-spacing:-.5px}
+.paddock :is(.pTop,.pGiro) button{width:42px;font-size:23px;padding:0 0 3px}
+.pGiro{margin:12px 0}
+.pGiro select{flex:1;min-width:0;font-size:19px;text-align:center;font-weight:800}
+.pPan{position:relative;overflow:hidden;border-radius:14px;aspect-ratio:16/9;background:#152039}
+.pPan div{position:absolute;inset:0;background-size:200% 200%;animation:visteGP 5s steps(1,end) infinite}
+@keyframes visteGP{0%{background-position:0 0}25%{background-position:100% 0}50%{background-position:0 100%}75%{background-position:100% 100%}}
+.pPan aside{position:absolute;top:6%;right:4%;width:30%;filter:drop-shadow(0 2px 3px #000)}
+.pPan .shape{width:100%;height:auto;fill:none;stroke:#fff;stroke-width:3}
+.pPan circle{fill:#ffd016;stroke:#111a34;stroke-width:1.8}
+.pPan .run{stroke:#ffcc18;stroke-dasharray:6 94;animation:giroGP 5s linear infinite}
+@keyframes giroGP{to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.pPan div,.pPan .run{animation:none}}
+.paddock .pPan button{position:absolute;top:10px;left:10px;width:42px;background:#080e1fda;font:26px/1 sans-serif;color:#ffd521;padding:0}
+.pDati{margin:16px 0 7px;font-size:14px;font-variant-numeric:tabular-nums}
+.pDati small,.paddock button small,.pNota{display:block;color:#b8c5de;font-size:13px;font-weight:500;line-height:1.25}
+.pNota{margin:6px 0 12px}
+.pSerie{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.pSerie button{padding:10px 12px;text-align:left}
+.pSerie button:last-child{grid-column:span 2;display:flex;align-items:center;justify-content:space-between}
+.paddock button:not(:disabled):active,.paddock button.pOn,.paddock .pGo{background:#ffcf1c;color:#10182d}
+#party header .guidaGP,#match .guidaGP{background:#172340d9;color:#ffda3b;border:1px solid #ffffff3d;border-radius:9px;font-weight:800;text-align:center}
+#party header .guidaGP{margin-top:.7rem;font-size:1.14rem;padding:.52rem 1rem}
+#match .guidaGP{padding:8px 13px;font-size:15px;min-height:38px;flex:none}
+#match .nome .guidaGP{margin-top:5px}
+#match .vetrata>.guidaGP{margin-bottom:8px}
+.paddock .pSpin{position:relative;height:clamp(170px,30dvh,290px);margin:10px 0 4px;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#66799666,transparent 65%),linear-gradient(170deg,#24304c,#0d1323);border-radius:16px}
+.pSpin canvas{width:100%;height:calc(100% - 40px);touch-action:none}
+.pSpin small{position:absolute;bottom:12px;left:0;width:100%;color:#e1e8ff;text-align:center}
+.pFila{margin:6px 0}
+.pFila label{flex:1;display:grid;gap:4px;color:#c5d0e7;font-size:14px}
+.pFila select,.pFila input{font-size:16px;min-width:0;width:100%;box-sizing:border-box}
+.paddock .pGo,.paddock .pFirma{display:block;width:100%;margin-top:12px}
+.paddock h3{margin:15px 0 4px;font-size:18px}
+.paddock .pPremi{display:flex;gap:6px;flex-wrap:wrap;font-size:14px;color:#fcdc68}
+@media(max-width:380px){dialog.paddock{padding:12px}.pDati{font-size:13px}.pDati small{font-size:12px}}
+.paddock :is(.pTop,.pGiro,.pPan) button,.paddock .pGo,.paddock .pFirma{text-align:center}
+.paddock :is(.pTop strong,.pGo,.pSerie b){font-weight:800}
+.paddock .pGo{min-height:48px}
+/* Le 23 piste occupano quattro righe. Lasciare due righe per i comandi sul Mac. */
+[data-passo=pronti] #setup:has(.half:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr));column-gap:1rem}
+[data-passo=pronti] #setup:has(.half:not([hidden])) .dial{grid-column:span 3}
+[data-passo=pronti] #setup:has(.half:not([hidden])) .dial.half{grid-column:span 2;grid-template-columns:auto minmax(0,1fr);gap:.5rem;font-size:1rem}

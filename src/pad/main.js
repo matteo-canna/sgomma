@@ -27,6 +27,7 @@ import { makeSpin } from './giostra.js';
 import { findAccounts, makeEntrance } from './ingresso.js';
 import { cover, customize, leaveDress, refreshDress, shutDress, tidy } from './profilo.js';
 import { FAMILIES, PLANETS, familyOf, isSoon, planetById } from '../game/pianeti.js';
+import { libretto, garageGP } from './formula.js';
 import { gommeSeg, makeMatch } from './partita.js';
 import { makeInvio, openClassifica, sfide } from './classifica.js';
 import { GIRI } from '../game/weekend.js';
@@ -135,7 +136,8 @@ let seq = 0, uses = 0, horns = 0;
 /** La classifica dei giri: i miei migliori partono da qui, e da qui si sceglie chi sfidare. */
 const soloId = (all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.id])), invia = makeInvio((r) => { giroMio = r; link?.send({ t: 'giro', ...r }); if (st) render(); }); let giroMio = null;
 const giriMigliori = (at) => { buzz(10); openClassifica({ at, me, pick: (all) => { buzz(15); link?.send({ t: 'sfide', l: soloId(all) }); } }); };
-const hello = () => { seq = 0; link.send({ t: 'hello', name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look, prof: me?.id ?? null, sfide: soloId(sfide()) }); if (!direct.alive()) direct.start(); };
+const libro=libretto(store,()=>accounts);
+const hello = () => { seq = 0; link.send({ t: 'hello', formula:libro.leggi().config, name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look, prof: me?.id ?? null, sfide: soloId(sfide()) }); if (!direct.alive()) direct.start(); };
 const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); else if (d.t === 'fx') signal(d); else if (d.t === 'ers') cell(d); else if (d.t === 'tempo') record(d); else if (d.t === 'clip' && reel?.id === d.id) reel.job.take(d.i, d.b); });
 const near = makeDelay(), far = makeDelay(), route = makeRoute(direct, { send: (o) => link.send(o), busy: () => link.busy() }, () => near.ms), delay = () => (direct.alive() && near.ms ? (route.sure() || !far.ms ? near.ms : Math.min(near.ms, far.ms)) : far.ms);
 let msAt = 0, badFor = { k: '', at: 0 };
@@ -160,7 +162,7 @@ $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t, i) => { const 
 $('modes').replaceChildren(...Object.entries(MODES).filter(([id]) => !isSoon(id)).map(([id, m]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.innerHTML = `<span>${m.name}</span>`; b.onclick = () => { link.send({ t: 'mode', k: id }); buzz(15); }; return b; }));
 $('caos').replaceChildren(...['calmo', 'normale', 'scatenato'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name[0].toUpperCase() + name.slice(1); b.dataset.k = name; b.onclick = () => { link.send({ t: 'caos', k }); buzz(15); }; return b; }));
 for (const b of $('bots').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'bots', k: st.bots.n + Number(b.dataset.d) }); buzz(15); };
-for (const [id, list] of [['giri', GIRI.map((n) => [n, n])], ['quali', [[1, 'Sì'], [0, 'No']]], ['sicura', [[1, 'Sì'], [0, 'No']]]]) $(id).replaceChildren(...list.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.k = k; b.onclick = () => { link.send({ t: id, k: id === 'giri' ? k : !!k }); buzz(15); }; return b; }));
+for (const [id, list] of [['regole', [[1, 'Sì'], [0, 'No']]], ['giri', GIRI.map((n) => [n, n])], ['quali', [[1, 'Sì'], [0, 'No']]], ['sicura', [[1, 'Sì'], [0, 'No']]]]) $(id).replaceChildren(...list.map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.k = k; b.onclick = () => { link.send({ t: id, k: id === 'giri' ? k : !!k }); buzz(15); }; return b; }));
 $('level').replaceChildren(...['facile', 'normale', 'tosto'].map((name, k) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${FACES[['mucca', 'orso', 'squalo'][k]]}<span>${name[0].toUpperCase() + name.slice(1)}</span>`; b.dataset.k = name; b.onclick = () => { link.send({ t: 'level', k }); buzz(15); }; return b; }));
 $('skip').onclick = () => { link.send({ t: 'skip' }); buzz(15); };
 $('prizes').onclick = () => { link.send({ t: 'prizes' }); buzz(15); }; $('racconto').onclick = () => { link.send({ t: 'racconto' }); buzz(15); }; $('giriOpen').onclick = () => giriMigliori(st?.sum?.p);
@@ -223,10 +225,19 @@ let was = null;
 /** La Tribuna: tre eventi da votare mentre si guarda la gara. */
 let standAt = 0;
 /** Chi aspetta segue la gara: i musi si scavalcano quando cambia la classifica. */
+let seguito;
 function paintLive() {
+  const tv=$('telecronaca'), row=st?.live?.find(o=>o[0]===seguito) ?? st?.live?.[0];
+  tv.hidden=!row || row.length<5;
+  if (!tv.hidden) tv.textContent=row[2]+' · Giro '+row[4]+' · '+row[5]+' km/h · Gomme '+row[6]+'%';
   const l = st?.live, box = $('live'); box.hidden = !l; if (!l) { box.replaceChildren(); return; }
-  if (box.children.length !== l.length) box.replaceChildren(...l.map(([slot, c]) => { const li = document.createElement('li'); li.dataset.slot = slot; li.style.setProperty('--c', dyed(c).color); li.innerHTML = `<b></b>${FACES[c]}<span></span><i></i>`; return li; }));
-  l.forEach(([slot, , name, done], i) => { const li = box.querySelector(`[data-slot="${slot}"]`); if (!li || li.dataset.k === `${i}${done}`) return; if (li.dataset.k && Number(li.dataset.k[0]) > i) { li.classList.remove('up'); void li.offsetWidth; li.classList.add('up'); } li.dataset.k = `${i}${done}`; li.style.transform = `translateY(${i * 54}px)`; li.children[0].textContent = `${i + 1}º`; li.querySelector('span').textContent = name; li.lastChild.textContent = done ? 'Arrivo!' : ''; });
+  if (box.children.length !== l.length) box.replaceChildren(...l.map(([slot, c]) => { const li = document.createElement('li'); li.dataset.slot = slot;
+    if (l[0].length>4) {
+      li.tabIndex=0; li.setAttribute('role','button'); li.title='Segui il pilota';
+      li.onclick=()=>{seguito=slot;paintLive();}; li.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')li.click();};
+    } li.style.setProperty('--c', dyed(c).color); li.innerHTML = `<b></b>${FACES[c]}<span></span><i></i>`; return li; }));
+  l.forEach(([slot, , name, done], i) => { const li = box.querySelector(`[data-slot="${slot}"]`); if (l[0].length>4 && li) li.setAttribute('aria-pressed',String(row[0]===slot));
+    if (!li || li.dataset.k === `${i}${done}`) return; if (li.dataset.k && Number(li.dataset.k[0]) > i) { li.classList.remove('up'); void li.offsetWidth; li.classList.add('up'); } li.dataset.k = `${i}${done}`; li.style.transform = `translateY(${i * 54}px)`; li.children[0].textContent = `${i + 1}º`; li.querySelector('span').textContent = name; li.lastChild.textContent = done ? 'Arrivo!' : ''; });
 }
 function paintStand() {
   const s = st?.stand, box = $('stand'); box.hidden = !s; if (!s) { standAt = 0; return; }
@@ -280,7 +291,7 @@ function render() {
 function paintHost() {
   $('caos').hidden = $('caos').previousElementSibling.hidden = !!planetById(st?.gp?.p)?.monoposto; // sul pianeta Formula non ci sono scatole
   for (const [id, k] of [['level', st?.level], ['caos', st?.caos]]) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === k);
-  if (st?.fine) { for (const b of $('giri').children) b.setAttribute('aria-pressed', Number(b.dataset.k) === st.fine.giri); for (const b of $('quali').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.quali); for (const b of $('sicura').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.sicura); $('sicura').hidden = $('sicura').previousElementSibling.hidden = !!st.fine.moto; /* le moto non ce l'hanno */ }
+  if (st?.fine) { $('regole').hidden=$('regole').previousElementSibling.hidden=!!st.fine.moto; for (const b of $('regole').children) b.setAttribute('aria-pressed',(b.dataset.k==='1')===!!st.fine.pro); for (const b of $('giri').children) { b.disabled=st.fine.endurance; b.setAttribute('aria-pressed', Number(b.dataset.k) === st.fine.giri); }  for (const b of $('quali').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.quali); for (const b of $('sicura').children) b.setAttribute('aria-pressed', (b.dataset.k === '1') === st.fine.sicura); $('sicura').hidden = $('sicura').previousElementSibling.hidden = !!st.fine.moto; /* le moto non ce l'hanno */ }
   if (st?.bots) { const [less, now, more] = $('bots').children; now.textContent = st.bots.n; less.disabled = st.bots.n < 1; more.disabled = st.bots.n >= st.bots.most; }
 }
 /** Prima del via: il mio kart sul pianeta, e sotto chi c'è e chi è pronto. */
@@ -300,7 +311,7 @@ function wait(title, text, hall = false) {
   paintAids();
   const boss = !$('start').hidden;
   const now = !!(free && st?.you && st?.mode), may = boss && !locked && !gp && !st.gp && (st.phase !== 'lobby' || FAMILIES[familyOf(st.mode)].length > 1); if (!may) playing = false; $('now').hidden = !now || (gp && !locked); $('now').disabled = !may; $('now').setAttribute('aria-expanded', playing);
-  if (now && st.gp) { const on = st.crew.filter((c) => c[3]), n = st.gp.l.length; $('now').dataset.k = ''; $('now').innerHTML = `<span><small>Si gioca</small><b>GP ${planetById(st.gp.p).nome}</b><small>${n} ${n === 1 ? 'gara' : 'gare'}, una coppa${on.length > 1 ? ` · Pronti ${on.filter((c) => c[2]).length} su ${on.length}` : ''}</small></span>`; }
+  if (now && st.gp) { const on = st.crew.filter((c) => c[3]), n = st.gp.l.length; $('now').dataset.k = ''; $('now').innerHTML = `<span><small>Si gioca</small><b>${st.fine?.endurance ? 'Endurance' : 'GP '+planetById(st.gp.p).nome}</b><small>${st.fine?.endurance ? '8 giri · Sosta obbligatoria · ' : ''}${n} ${n === 1 ? 'gara' : 'gare'}, una coppa${on.length > 1 ? ` · Pronti ${on.filter((c) => c[2]).length} su ${on.length}` : ''}</small></span>`; }
   else if (now) { const key = `${st.mode}|${st.next?.k ?? ''}|${may}|${playing}`; if ($('now').dataset.k !== key) { $('now').dataset.m = st.mode; $('now').dataset.k = key; $('now').innerHTML = `<span><small>${st.next ? `Prossima pista: ${trackById(st.next.k).name}` : 'Si gioca'}</small><b>${MODES[st.mode].name}</b><small>${MODES[st.mode].brief}</small></span>${may ? `<i>${playing ? 'Fatto' : 'Cambia'}</i>` : ''}`; } }
   $('play').hidden = !may || !playing; for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.id === st?.mode); b.hidden = st?.phase === 'lobby' && !!st.mode && familyOf(b.dataset.id) !== familyOf(st.mode); }
   // I computer si scelgono una volta sola, qui, prima di partire.
@@ -381,6 +392,7 @@ for (const b of $('sides').querySelectorAll('button')) b.onclick = () => { hold.
 for (const b of $('steer').querySelectorAll('button')) b.onclick = () => { tilting = b.dataset.k === '1'; felt = false; shown = 0; store('sgomma.tilt', b.dataset.k); if (tilting) askTilt(); buzz(15); paintHint(); paintCtl(); };
 for (const [k, slot] of [['lean', 'sgomma.gradi'], ['turn', 'sgomma.sterzata']]) for (const b of $(k).querySelectorAll('button')) b.onclick = () => { hold[k] = feel(k, hold[k] + Number(b.dataset.d) * FEEL[k].by); store(slot, hold[k]); buzz(10); paintCtl(); };
 function closeTune() { if ($('tune').hidden) return; $('tune').hidden = true; $('options').prepend($('ctl')); }
+$('saltaGP').onclick = () => link?.send({t:'skip'});
 $('gear').onclick = () => { release(); push(true); $('tuneBody').append($('ctl')); $('tune').hidden = false; layout(); paintCtl(); };
 $('tuned').onclick = () => { closeTune(); tilt = makeTilt(); };
 
@@ -424,7 +436,7 @@ function refresh() {
 function lift(lost) { const quick = performance.now() - downAt < TAP; if (quick && !lost && !pure) { uses++; buzz(15); voice.play($('item').classList.contains('ready') ? `use-${st?.you?.item}` : 'empty'); } grab(false); }
 const range = () => Math.min(90, W * 0.11);
 $('drive').addEventListener('pointerdown', (e) => {
-  if (e.target.closest?.('#gear')) return; // è un pulsante, non la guida
+  if (e.target.closest?.('#gear,#saltaGP')) return; // è un pulsante, non la guida
   e.preventDefault(); $('drive').setPointerCapture?.(e.pointerId);
   const p = local(e);
   if (hold.swap ? p.x > W * 0.52 : p.x < W * 0.48) { if (!(tilting && felt)) { /* comanda sempre l'ultimo pollice: uno rimasto appeso non blocca lo sterzo */ input.s = 0; steerTouch.id = e.pointerId; steerTouch.x0 = p.x; hinted ||= setTimeout(() => { $('hint').hidden = true; }, 1600); } } else rightTouches.set(e.pointerId, pressed(p));
@@ -565,7 +577,26 @@ function enter(c, twin = false) {
       lastMsg = Date.now();
       if (m.t === 'host') { heardFx = 0; hostOn = m.on; if (m.on) { $('net').hidden = true; if (entered) hello(); } render(); return; }
       const d = m.d;
-      if (d.t === 'st') { st = d; collect(); $('net').hidden = hostOn; render(); }
+      if (d.t === 'st') { st = d;
+        $('saltaGP').hidden = !d.sigla;
+        const board = document.getElementById('ingegnere'); board.hidden = !d.flag; board.dataset.flag = d.flag?.[0] || ''; board.textContent = d.flag?.[1] || '';
+        const risultato = $('bilancioGP');
+        risultato.hidden = !d.gpResult;
+        if (d.gpResult && risultato.dataset.gara!==d.gpResult.id) {
+          const prima = libro.leggi();
+          libro.evento(d.gpResult);
+          const dopo = libro.leggi(), n = dopo.contratto;
+          risultato.dataset.gara = d.gpResult.id;
+          risultato.textContent = [
+            dopo.gare+' GP', dopo.podi+' podi', d.gpResult.pulita && 'Gara pulita',
+            !prima.gare && 'Livrea Notte sbloccata',
+            dopo.contratti>prima.contratti && 'Contratto completato · Livrea Oro',
+            prima.contratto && !n && dopo.contratti===prima.contratti && 'Contratto terminato senza podi',
+            n && 'Contratto '+n.gare+'/3'
+          ].filter(Boolean).join(' · ');
+        }
+        if (d.phase!=='lobby' || d.dive || !['pianeti','pronti'].includes(d.step)) document.querySelector('.paddock[open]')?.close();
+        collect(); $('net').hidden = hostOn; render(); }
       else if (d.t === 'pong') { showMs(d.n, far); }
       else if (d.t === 'rtc') direct.signal(d);
       else if (d.t === 'fx') signal(d);
@@ -586,7 +617,7 @@ setInterval(() => {
 
 // ---- Profili: chi non è entrato si registra o accede, anche se arriva dal QR; poi si va in partita o nella home.
 /** Il profilo entrato diventa il giocatore di questo telefono. */
-function wearProfile(p) { me = p; const t = tidy(p); char = t.char; look = t.look; $('name').value = p.name; store('sgomma.name', p.name); store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); entrance.greet({ ...p, ...t }); }
+function wearProfile(p) { me = p; libro.apri(p); const t = tidy(p); char = t.char; look = t.look; $('name').value = p.name; store('sgomma.name', p.name); store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); entrance.greet({ ...p, ...t }); }
 function home() { tint(hue(char, look.color)); show('home'); }
 function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) ? 'Per entrare in questa partita serve un profilo.' : ''); show('start0'); }
 /** Profilo e Impostazioni sono due finestre di vetro sopra alla pagina, una per volta: si aprono e si chiudono dalla loro icona, e aprirne una chiude l'altra. */
@@ -612,7 +643,8 @@ function rules() {
 for (const b of $('cima').children) b.onclick = () => { buzz(10); turnTab(tab === b.dataset.k ? null : b.dataset.k); };
 // Si chiudono anche toccando fuori, o con Esc.
 addEventListener('click', (e) => { if (tab === 'prefs' && e.isTrusted && !e.target.closest?.('#prefs,#cima')) turnTab(null); }); addEventListener('keydown', (e) => { if (e.key === 'Escape' && tab === 'prefs') turnTab(null); });
-const match = makeMatch({ photo: (el, more) => pose(el, st.you.char, { ...look, ...(st.tones?.[st.you.char] ? { color: st.tones[st.you.char] } : {}), ...more }), sky: () => sky('match'), giri: () => (accounts ? giriMigliori(st.gp?.l?.[0]) : null), hasGiri: () => !!accounts, line: () => aid.line, turnLine: () => $('lineOn').onclick(), brake: () => aid.brake, turnBrake: () => $('brakeOn').onclick(), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
+const match = makeMatch({ carriera:libro.leggi, evento:libro.evento,
+  garage:(team,tone)=>garageGP({libro,team,tone,char:st.you.char,hat:look.hat,send:m=>link?.send(m)}), photo: (el, more) => pose(el, st.you.char, { ...look, ...(st.tones?.[st.you.char] ? { color: st.tones[st.you.char] } : {}), ...more }), sky: () => sky('match'), giri: () => (accounts ? giriMigliori(st.gp?.l?.[0]) : null), hasGiri: () => !!accounts, line: () => aid.line, turnLine: () => $('lineOn').onclick(), brake: () => aid.brake, turnBrake: () => $('brakeOn').onclick(), send: (m) => { link?.send(m); buzz(15); if (m.t === 'start' || m.t === 'school') keepAwake(); }, last: () => { atStart = true; render(); } });
 /** La pagina si è ricaricata mentre si guidava: si torna in gara, senza passare dalla home. */
 const DRIVING = 'sgomma.guida'; setInterval(() => { if (!$('drive').hidden) try { sessionStorage.setItem(DRIVING, `${code} ${Date.now()}`); } catch { /* si passa dalla home */ } }, 2000);
 function wasDriving() { try { const [room, at] = (sessionStorage.getItem(DRIVING) ?? '').split(' '); return isCode(code) && room === code && Date.now() - at < 60000; } catch { return false; } }

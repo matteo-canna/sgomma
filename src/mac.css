@@ -191,3 +191,8 @@ body:has(#sicura:not([hidden])) #cast { visibility:hidden; }
 /* Con il tasto della radio la fila in alto è più lunga: codice e QR si spostano. */
 body:not([data-passo=ingresso]):has(#radio:not([hidden])) #card { right:37rem; }
 .mosaic .kmh { font-size:.9em; } .mosaic .kmh s { font-size:1.48em; }
+
+[data-passo=pronti] #setup:has(> .dial:not([hidden]) #regole) {grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+[data-passo=pronti] #setup:has(> .dial:not([hidden]) #regole) .dial {grid-column:span 2}
+[data-passo=pronti] #setup:has(> .dial:not([hidden]) #regole) .dial.half {grid-column:span 1;grid-template-columns:1fr;text-align:center;gap:.2rem}
+.pure .msg[data-flag]:not([data-flag=""]) {font-size:2em;padding-block:.4em}

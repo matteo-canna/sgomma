@@ -1,3 +1,4 @@
+import { sicurezza } from './ricca/sicurezza.js';
 import * as THREE from 'three';
 import { CHARS } from './characters.js';
 import { newHeads } from '../contenuti/index.js';
@@ -303,7 +304,10 @@ export function makeScene(canvas) {
     s.v += (-324 * (s.y - 1) - 16.2 * s.v) * d; s.y = Math.max(0.8, Math.min(1.2, s.y + s.v * d)); s.x *= Math.exp(-d * 9); const w = 1 / Math.sqrt(s.y); m.body.scale.set(w * (1 - s.x), s.y, w * (1 + s.x * 0.4)); m.lean = Math.max(-0.05, Math.min(0.075, -s.acc * 0.0017)) - (k.elec ? 0.018 : 0);
   }
   /** `ahead`: passi disegnati in anticipo. Uno solo toglie il ritardo dell'interpolazione: il kart si vede dov'è, non dov'era un fotogramma fa. */
+  let servizio;
   function sync(now, dt, t, ahead = 0) {
+    if (race.rottami && !servizio) servizio = sicurezza(stage);
+    servizio?.(race);
     race.karts.forEach((k, i) => {
       const alpha = ahead && k.spin <= 0 && Math.abs(k.x - k.ox) + Math.abs(k.z - k.oz) < 3 ? now + ahead : now;
       const m = karts[i], X = k.ox + (k.x - k.ox) * alpha, Z = k.oz + (k.z - k.oz) * alpha, up = m.up = Math.max(0, k.oy + (k.y - k.oy) * alpha), low = m.low = foot(m, X, Z, k.dist); m.position.set(X, low + up, Z);
@@ -323,7 +327,7 @@ export function makeScene(canvas) {
       m.body.position.y = Math.abs(k.v) > 1 ? Math.sin(t * 38 + i) * (k.off ? 0.09 : 0.018) : Math.sin(t * 24 + i) * 0.012;
       for (const w of m.wheels) { w.spin.rotation.x += (k.v / 0.43) * dt; if (w.front) w.rotation.y = -k.steer * 0.42; }
       m.sw.rotation.z = -k.steer * 1.4; m.head.rotation.y = -k.steer * 0.4;
-      if (m.spread) { m.spread(k.elec ? 1 : 0, dt); blinkRear(m, k.refill > 0 && Math.sin(t * 34) > 0); }
+      if (m.spread) { m.spread(k.elec ? 1 : 0, dt); for (const g of m.flaps) g.rotation.z = (k.danno || 0)*.09; blinkRear(m, k.refill > 0 && Math.sin(t * 34) > 0); }
       for (const f of m.flames) { f.visible = k.boost > 0; f.scale.setScalar(0.8 + Math.random() * 0.5); }
       for (const s of m.sparks) { s.visible = k.drift !== 0 && Math.random() > 0.25; s.material.color.set(k.charge > SLIDE.huge ? '#c65cff' : k.charge > SLIDE.big ? '#ff9d1f' : k.charge > SLIDE.small ? '#ffd21f' : '#5fd0ff'); s.scale.setScalar(0.5 + Math.random()); s.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
       m.visible = !(k.safe > 0 && k.spin <= 0 && Math.sin(t * 40) > 0.4);

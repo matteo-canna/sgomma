@@ -26,7 +26,7 @@ export function makeCosmo(box, { map = 2048, most = 1.5, fine = true, rest = () 
   }
   function set(o) { for (const id of ids) Object.assign(at[id], o.at[id]); clip = o.clip; }
   function draw(now) {
-    asked = 0; if (!on || document.hidden) return; const real = (now - last) / 1000 || 0, dt = Math.min(0.05, real); last = now; if (k >= 1 && !grow && rest()) return ask(); // coperto da una finestra: resta fermo l'ultimo disegno
+    asked = 0; if (!on || document.hidden) return; const real = (now - last) / 1000 || 0, dt = Math.max(0, Math.min(0.05, real)); last = now; if (k >= 1 && !grow && rest()) return ask(); // coperto da una finestra: resta fermo l'ultimo disegno
     if (k < 1) {
       k = Math.min(1, k + Math.min(0.3, real) / sec); const e = curve(k), c = slow(Math.min(1, k * 1.15)); for (const id of ids) { const a = from.at[id], b = to.at[id]; at[id].x = mix(a.x, b.x, e); at[id].y = mix(a.y, b.y, e); at[id].r = Math.exp(mix(Math.log(a.r), Math.log(b.r), e)); } clip = from.clip.map((v, i) => mix(v, to.clip[i], c)); if (k >= 1) { if (next) { from = { at: copy(), clip }; ({ to, sec } = next); next = null; k = 0; } else arrive(); }
     }

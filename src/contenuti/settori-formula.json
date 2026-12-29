@@ -1,0 +1,163 @@
+{
+  "melbourne": {
+    "km": 237,
+    "attacco": [
+      33,
+      53
+    ]
+  },
+  "shanghai": {
+    "km": 237,
+    "attacco": [
+      17,
+      49
+    ]
+  },
+  "suzuka": {
+    "km": 236,
+    "attacco": [
+      43,
+      73
+    ]
+  },
+  "miami": {
+    "km": 238,
+    "attacco": [
+      16,
+      33
+    ]
+  },
+  "montreal": {
+    "km": 238,
+    "attacco": [
+      18,
+      43
+    ]
+  },
+  "monaco": {
+    "km": 246,
+    "attacco": [
+      33,
+      94
+    ]
+  },
+  "barcellona": {
+    "km": 234,
+    "attacco": [
+      31,
+      66
+    ]
+  },
+  "spielberg": {
+    "km": 238,
+    "attacco": [
+      34,
+      78
+    ]
+  },
+  "silverstone": {
+    "km": 237,
+    "attacco": [
+      28,
+      55
+    ]
+  },
+  "spa": {
+    "km": 242,
+    "attacco": [
+      8,
+      49
+    ]
+  },
+  "budapest": {
+    "km": 240,
+    "attacco": [
+      29,
+      71
+    ]
+  },
+  "zandvoort": {
+    "km": 240,
+    "attacco": [
+      29,
+      70
+    ]
+  },
+  "monza": {
+    "km": 238,
+    "attacco": [
+      23,
+      50
+    ]
+  },
+  "madrid": {
+    "km": 239,
+    "attacco": [
+      0,
+      55
+    ]
+  },
+  "baku": {
+    "km": 239,
+    "attacco": [
+      52,
+      70
+    ]
+  },
+  "sepang": {
+    "km": 238,
+    "attacco": [
+      39,
+      79
+    ]
+  },
+  "singapore": {
+    "km": 237,
+    "attacco": [
+      15,
+      47
+    ]
+  },
+  "austin": {
+    "km": 238,
+    "attacco": [
+      0,
+      40
+    ]
+  },
+  "messico": {
+    "km": 239,
+    "attacco": [
+      1,
+      56
+    ]
+  },
+  "interlagos": {
+    "km": 238,
+    "attacco": [
+      20,
+      83
+    ]
+  },
+  "lasvegas": {
+    "km": 238,
+    "attacco": [
+      21,
+      47
+    ]
+  },
+  "lusail": {
+    "km": 237,
+    "attacco": [
+      25,
+      59
+    ]
+  },
+  "yasmarina": {
+    "km": 239,
+    "attacco": [
+      1,
+      21
+    ]
+  }
+}

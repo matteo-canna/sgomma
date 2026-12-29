@@ -20,6 +20,7 @@
 // Il codice vale al posto del PIN per poco tempo, e solo per sceglierne uno nuovo: POST /profili/entra { id, pin: codice, nuovo }.
 // Gli errori sono { errore: 'codice', … }: le parole per chi gioca stanno in src/pad/accesso.js.
 
+import { aggiorna, carriera } from './formula.js';
 import { makeGiri } from './giri.js';
 
 export const PATH = '/profili', MAX_NAME = 12;
@@ -75,7 +76,7 @@ async function readBody(request, most = MAX_BODY) {
 
 export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.cleanLook, isTrack, now = Date.now, rounds = ROUNDS } = {}) {
   const seen = new Map(); // indirizzo -> quanti in quest'ora; solo in memoria, non si salva chi si collega
-  const full = ({ id, name, char, look }) => ({ id, name, char, look }), card = ({ id, name, char, look }) => ({ id, name, color: look.color ?? char, char });
+  const full = ({ id, name, char, look, formula }) => ({ id, name, char, look, ...(formula && {formula}) }), card = ({ id, name, char, look }) => ({ id, name, color: look.color ?? char, char });
   function hourly(kind, who) {
     const t = now(); for (const [k, v] of seen) if (t - v.at > 3600e3) seen.delete(k);
     const key = `${kind} ${who}`, v = seen.get(key) ?? { n: 0, at: t }; if (v.n >= HOURLY[kind]) no(429, 'attesa', { secondi: Math.ceil((v.at + 3600e3 - t) / 1000) });
@@ -167,6 +168,12 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
       if (what === 'POST ') return await register(await readBody(request), who);
       if (what === 'POST /entra') return await enter(request, await readBody(request), who);
       if (what === 'GET /io') { const { p } = await owner(request); await phone(request, p.id); return reply({ profilo: full(p) }); }
+      if (what === 'PUT /io/formula') {
+        const { p:{id} } = await owner(request), evento = await readBody(request);
+        const old = store.get('p:'+id), formula = aggiorna(old.formula ?? carriera(), evento);
+        if (formula !== old.formula) store.put('p:'+id, {...old,formula});
+        return reply({formula});
+      }
       if (what === 'PUT /io') return await change(request);
       if (what === 'POST /esci') { store.delete((await owner(request)).key); await phone(request, null); return reply({}); }
       if (what === 'POST /mac') { const body = await readBody(request), all = await knownTo(body); return open(reply({ profili: all.map(card).sort((a, b) => a.name.localeCompare(b.name, 'it')), gruppo: about(groupOf(await printOf(body))) })); }

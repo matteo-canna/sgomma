@@ -189,3 +189,19 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; text
 @media (orientation:portrait) { #griglia { container-type:size; } @container (max-height:170px) { #griglia:has(li) > img { display:none; } } }
 #rientra { margin-top:2px; } .kart { object-position:50% 100%; } #boost em { font-size:max(12px,calc(var(--d)*.075)); }
 .chi li { -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; }
+/* Pianeta Formula */
+#match .gomme:has([data-k=intermedia]),#gomme .gomme:has([data-k=intermedia]){grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+:is(#match,#gomme) .gomme:has([data-k=intermedia]) button{padding:7px 2px;justify-content:center;flex-direction:column;gap:4px;text-align:center;font-size:14px}
+:is(#match,#gomme) .gomme:has([data-k=intermedia]) i{width:26px;height:26px;border-width:4px}
+:is(#match,#gomme) .gomme:has([data-k=intermedia]) small{font-size:12px}
+.gomme:has([data-k=intermedia]) [data-k=intermedia] i{border-color:#37d888}
+#ingegnere{position:absolute;z-index:3;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font:700 14px/1.25 'Baloo',sans-serif;color:white;background:#060c1dcc;border-radius:10px;padding:4px 11px;max-width:35%;font-variant-numeric:tabular-nums}
+#ingegnere.attenzione{background:#ffcf26;color:#0c1323}
+#ingegnere b,#ingegnere span{display:block}
+#telecronaca{color:#ffdc48;font-size:16px;text-align:center}
+#match[data-vista="formula auto"] #matchBody{overflow:auto}
+#match[data-vista="formula auto"] .vetrata{flex:none}
+@media(max-height:500px){#ingegnere{font-size:12px;top:4px}}
+#saltaGP{position:absolute;z-index:5;left:50%;top:38%;transform:translateX(-50%);white-space:nowrap;background:#ffd31b;color:#0b1124;border-radius:20px;padding:12px 18px;font:700 16px/1.2 'Baloo',sans-serif}
+#bilancioGP{color:#ffda46;text-align:center;padding:8px 0}
+#live li[aria-pressed=true]{background:#ffd3191a;color:#ffdd4b}

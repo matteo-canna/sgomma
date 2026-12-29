@@ -129,9 +129,24 @@ export function makeFormula(gl, { fine, light, tema = 'formula' }) {
     for (let i = 20; i < N; i += 30) { const [a, b] = pts[i], [nx, ny] = side(i); for (const k of [1, -1]) { const x = a + nx * k * 3.9, z = b + ny * k * 3.9; if (clear(x, z, i, 8) < 3.4 || !free(x, z, 1.5)) continue; put('faro', x, z, -nx * k, -ny * k); put('luce', x, z, -nx * k, -ny * k); taken.push([x, z, 1]); break; } }
     const GREEN = ['#2f7a3a', '#3c8a3e', '#266a38', '#4f9a44']; for (let i = 0, n = 0; i < 1500 && n < (fine ? 190 : 100); i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * span * 0.93, x = Math.cos(a) * q, z = Math.sin(a) * q, d = clear(x, z); if (d < 4.6 || d > 13 || !free(x, z, 1.4)) continue; const u = rnd() * 6.28; put(rnd() > 0.45 ? 'pino' : 'tondo', x, z, Math.cos(u), Math.sin(u), 0.85 + rnd() * 0.75, GREEN[Math.floor(rnd() * 4)]); n++; }
     for (const [name, list] of Object.entries(lists)) { const m = new THREE.InstancedMesh(piece(name), name === 'luce' ? bulbs : solid, list.length); list.forEach(([w, c], i) => { m.setMatrixAt(i, w); if (c) m.setColorAt(i, tone.set(c)); }); m.castShadow = name !== 'luce'; m.receiveShadow = name !== 'luce'; m.frustumCulled = false; if (name === 'pino' || name === 'tondo') trees.push(m); g.add(m); }
+    // Due vetture seguono la stessa polilinea usata per disegnare la loro pista.
+    if (fine && tema==='formula') {
+      const road = pts.map(([a,b])=>onto(a,b,.002,V(0,0,0)));
+      const pair = [0xffc900,0xf54732].map(color=>{
+        const m = new THREE.Mesh(mini,new THREE.MeshLambertMaterial({color}));
+        m.scale.setScalar(.046); g.add(m); return m;
+      });
+      g.userData.giro = time => pair.forEach((m,j)=>{
+        const lap = time*(.052+j*.004)+j*.34, d = (lap-Math.floor(lap))*N, a = Math.floor(d)%N;
+        m.position.lerpVectors(road[a],road[(a+1)%N],d-a);
+        Y.copy(m.position).normalize(); Z.copy(road[(a+2)%N]).sub(m.position).normalize();
+        X.crossVectors(Y,Z).normalize(); Z.crossVectors(X,Y); m.quaternion.setFromRotationMatrix(M.makeBasis(X,Y,Z));
+      });
+    }
     built.set(id, g); return g;
   }
   const slots = SPOTS.map(([lat, lon], i) => { const c = spots[i], e = V(Math.cos(lon * R), 0, -Math.sin(lon * R)), g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.makeBasis(e, c, V(0, 0, 0).crossVectors(e, c)); body.add(g); return { g, id: null }; }), fill = (i, id) => { const s = slots[i]; if (s.id === id) return; s.g.clear(); s.id = id; s.g.add(build(id)); level(i, id); };
+  const mini = toy();
   FIRST.forEach((id, i) => fill(i, id));
   // Nuvole basse, piccole e bianche, come su Pianeta Terra.
   { const rnd = dice(77), m = new THREE.InstancedMesh(piece('nube'), dress(new THREE.MeshLambertMaterial({ vertexColors: true }), uni, { edge: EDGE }), fine ? TEMA.nubi : 8); for (let i = 0; i < m.count; i++) { const s = SPOTS[i % SPOTS.length], p = dir((i % 2 ? 1 : -1) * (30 + rnd() * 26), s[1] + 36 + (rnd() - 0.5) * 60); Y.copy(p); X.set(-p.z, 0, p.x).normalize(); Z.crossVectors(X, Y); const k = 0.026 + rnd() * 0.022; m.setMatrixAt(i, M.makeBasis(X, Y, Z).scale(T.set(k, k * 0.8, k)).setPosition(p.multiplyScalar(1.13 + rnd() * 0.03))); } m.castShadow = true; m.frustumCulled = false; clouds.add(m); body.add(clouds); }
@@ -152,6 +167,33 @@ export function makeFormula(gl, { fine, light, tema = 'formula' }) {
   // L'arco del traguardo, col semaforo.
   const mid = (RING.from + RING.to) / 2, wide = RING.to - RING.from, gate = new THREE.Group(), post = (w, h, d, x, y, c) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c })); b.position.set(x, y, 0); gate.add(b); }; post(0.012, 0.12, 0.012, -wide * 0.55, 0.06, '#c9ced6'); post(0.012, 0.12, 0.012, wide * 0.55, 0.06, '#8b919b'); post(wide * 1.16, 0.034, 0.016, 0, 0.13, '#15171c'); const lamps = Array.from({ length: 5 }, (_, i) => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.0105, 12), new THREE.MeshBasicMaterial({ color: '#ff2a1c' })); m.position.set((i - 2) * 0.034, 0.13, 0.009); gate.add(m); return m; }); gate.position.set(Math.sin(RING.start) * mid, sale(RING.start), Math.cos(RING.start) * mid); gate.rotation.y = RING.start - Math.PI / 2; extra.add(gate); // di traverso alla pista, col semaforo verso chi arriva
   extra.rotation.set(TEMA.tilt, 0, TEMA.roll, 'ZXY');
+  // Piccoli gruppi di luci lungo le strade fuori dagli autodromi.
+  if (fine && tema==='formula') {
+    const rnd=dice(321), pos=[];
+    for (let i=0;i<15;i++) {
+      const lat=(i%2 ? 1 : -1)*(32+rnd()*17), lon=i*137;
+      for(let j=0;j<24;j++) {
+        const p=dir(lat+(j%4)*1.3+rnd()*.4,lon+Math.floor(j/4)*1.5+rnd()*.4).multiplyScalar(1+TOP+.006);
+        pos.push(p.x,p.y,p.z);
+      }
+    }
+    const dots=new THREE.BufferGeometry();
+    dots.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    body.add(new THREE.Points(dots,new THREE.PointsMaterial({color:'#ffdf9a',size:1.55,sizeAttenuation:false})));
+  }
+  // Un aereo sorvola i cinque autodromi con le luci di navigazione accese.
+  const volo = new THREE.Group(), aereo = new THREE.Group();
+  volo.rotation.z = .66; body.add(volo); volo.add(aereo);
+  const metal = new THREE.MeshLambertMaterial({color:0xf5faff});
+  for (const [w,h,d,z] of [[.023,.024,.15,0],[.17,.008,.031,0],[.067,.008,.021,-.061],[.01,.04,.027,-.058]]) {
+    const part = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),metal);
+    part.position.z=z; aereo.add(part);
+  }
+  const luci = new THREE.MeshBasicMaterial({color:0xff5d27});
+  for(const x of [-.085,.085]) { const lamp = new THREE.Mesh(new THREE.SphereGeometry(.006,5,4),luci); lamp.position.x=x; aereo.add(lamp); }
+  const stella = new THREE.Mesh(new THREE.ConeGeometry(.004,.39,6),new THREE.MeshBasicMaterial({color:0xffefd4,transparent:true}));
+  stella.rotation.z = -1.26; extra.add(stella);
+  volo.visible = tema==='formula';
   const pose = new THREE.Object3D(); pose.rotation.order = 'YXZ'; const run = Array.from({ length: CARS }, (_, i) => ({ g: -(i / CARS) * 3.6 - 0.2 - ((i * 0.7548) % 1) * 0.12, v: 0.34 + ((i * 0.618) % 1) * 0.05, r: mid + (i % 2 ? 0.032 : -0.03) })), up = V(0, 1, 0); let front = 0;
   return {
     body, extra, fit: FIT, air: TEMA.air, places: Object.fromEntries(SPOTS.map((p, i) => [i, p])),
@@ -161,6 +203,13 @@ export function makeFormula(gl, { fine, light, tema = 'formula' }) {
     update(t, at, r) {
       uni.t.value = uni.uT.value = t; uni.center.value.copy(at); uni.uMid.value.copy(at); uni.big.value = r; clouds.rotation.y = t * 0.012; extra.updateMatrixWorld(); uni.tilt.value.copy(up.set(0, 1, 0)).transformDirection(extra.matrixWorld);
       run.forEach((c, i) => { const g = c.g + t * c.v, s = 0.15; pose.position.set(Math.sin(g) * c.r, 0.004 + sale(g), Math.cos(g) * c.r); pose.rotation.set(ONDE ? -Math.atan(Math.cos(g * ONDE) * ONDE * ALTA / c.r) : 0, g + Math.PI / 2, tema === 'moto' ? -0.62 - Math.sin(t * 0.9 + i) * 0.16 : 0); pose.scale.setScalar(tema === 'moto' ? 0.17 : s); pose.updateMatrix(); cars.setMatrixAt(i, pose.matrix); pose.position.set(g - 0.03, 0, c.r); pose.rotation.set(0, 0, 0); pose.scale.setScalar(1); pose.updateMatrix(); tails.setMatrixAt(i, pose.matrix); }); cars.instanceMatrix.needsUpdate = tails.instanceMatrix.needsUpdate = true;
+      const a = t*.21;
+      aereo.position.set(1.18*Math.cos(a),0,1.18*Math.sin(a)); aereo.rotation.set(0,-a,-Math.PI/2,'YXZ');
+      luci.color.set(Math.sin(t*7)>.3 ? 0xffefd7 : 0xe02315);
+      const streak = (t%12)/1.6;
+      stella.visible = tema==="formula" && streak<1;
+      if (stella.visible) { stella.position.set(2.8-5.6*streak,1.85-streak,-.65); stella.material.opacity=Math.sin(streak*Math.PI); }
+      for (const s of slots) s.g.children[0]?.userData.giro?.(t);
       const k = t % 7; lamps.forEach((m, i) => m.material.color.set(k > i * 0.7 && k < 4.6 ? '#ff2a1c' : '#3a0f0c'));
     },
   };

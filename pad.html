@@ -60,13 +60,14 @@
       <section id="race">
         <h2 id="waitTitle"></h2>
         <p id="waitText"></p>
-        <ol id="live" hidden></ol>
+        <p id="telecronaca" hidden></p><ol id="live" hidden></ol>
         <div id="stand" hidden><h3></h3><div></div></div>
         <p id="quota" hidden></p>
         <p id="penance" hidden></p>
         <div id="award" hidden></div>
         <div id="found" hidden></div>
         <div id="honor" hidden><small>Titolo del Campionato</small><b></b></div>
+        <p id="bilancioGP" hidden></p>
         <p id="dare" hidden></p>
         <ol id="results" hidden></ol>
         <p id="laps" hidden></p>
@@ -75,7 +76,7 @@
         <button type="button" id="now" hidden></button>
         <div id="play" hidden><h3>Che cosa giochiamo?</h3><div id="modes"></div></div>
         <div id="gomme" hidden></div>
-        <div id="corsa" hidden><h3>Giri</h3><div id="giri" class="seg"></div><h3>Qualifica</h3><div id="quali" class="seg"></div><h3>Safety car</h3><div id="sicura" class="seg"></div></div>
+        <div id="corsa" hidden><h3>Giri</h3><div id="giri" class="seg"></div><h3>Qualifica</h3><div id="quali" class="seg"></div><h3>Safety car</h3><div id="sicura" class="seg"></div><h3>Regole Pro · Bandiere, danni e partenza manuale</h3><div id="regole" class="seg"></div></div>
         <div id="rivals" hidden><h3>Computer</h3><div id="bots" class="step"><button type="button" data-d="-1" aria-label="Un computer in meno">−</button><output></output><button type="button" data-d="1" aria-label="Un computer in più">+</button></div></div>
         <div id="chaos" hidden><h3>Bravura</h3><div id="level" class="seg"></div><h3>Caos</h3><div id="caos" class="seg"></div></div>
         <div id="squads" hidden><h3>La tua squadra</h3><div><button type="button" data-t="0"><b></b><span></span></button><button type="button" data-t="1"><b></b><span></span></button></div></div>
@@ -113,6 +114,8 @@
 
   <main id="drive" hidden>
     <div id="stage">
+      <button id="saltaGP" type="button" hidden>Salta la presentazione  ›</button>
+      <div id="ingegnere" hidden><b></b><span></span></div>
       <div id="left" aria-label="Sterzo: trascina a sinistra o a destra">
         <div id="wheel">
           <svg id="ticks" viewBox="0 0 200 200" aria-hidden="true"><path opacity=".45" d="M12.9 122.5L6.1 124.3M11.1 114.1L4.2 115.2M10.2 105.5L3.2 105.9M10.1 96.9L3.1 96.6M10.8 88.3L3.8 87.3M12.3 79.8L5.5 78.2M14.7 71.4L8.0 69.2M17.8 63.4L11.4 60.5M21.7 55.7L15.6 52.2M31.6 41.5L26.2 37.0M37.5 35.3L32.6 30.2M44.0 29.6L39.6 24.1M51.0 24.5L47.2 18.6M58.4 20.2L55.2 14.0M66.3 16.6L63.7 10.1M74.4 13.7L72.5 7.0M82.8 11.7L81.5 4.8M91.4 10.4L90.7 3.4M108.6 10.4L109.3 3.4M117.2 11.7L118.5 4.8M125.6 13.7L127.5 7.0M133.7 16.6L136.3 10.1M141.6 20.2L144.8 14.0M149.0 24.5L152.8 18.6M156.0 29.6L160.4 24.1M162.5 35.3L167.4 30.2M168.4 41.5L173.8 37.0M178.3 55.7L184.4 52.2M182.2 63.4L188.6 60.5M185.3 71.4L192.0 69.2M187.7 79.8L194.5 78.2M189.2 88.3L196.2 87.3M189.9 96.9L196.9 96.6M189.8 105.5L196.8 105.9M188.9 114.1L195.8 115.2M187.1 122.5L193.9 124.3"/><path d="M22.9 128.0L8.8 133.2M32.8 53.0L20.5 44.4M100.0 18.0L100.0 3.0M167.2 53.0L179.5 44.4M177.1 128.0L191.2 133.2"/></svg>
