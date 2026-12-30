@@ -1,5 +1,7 @@
 # Serate pronte
 
+> Per ora in gioco non si vota: la Tribuna è spenta e pista e pianeta li sceglie chi comanda. Dove la scaletta parla di Tribuna o di voti, chi aspetta fa il tifo. Battaglia, tornei e allenamento sono « coming soon ».
+
 Scalette e scheda di Gemini, giro 1.0. «Festa di Primavera», «Sfida nella Giungla» e «Gran Giro 1.0» sono fra i tornei del gioco.
 
 ## 30 minuti
@@ -7,7 +9,7 @@ Scalette e scheda di Gemini, giro 1.0. «Festa di Primavera», «Sfida nella Giu
 |---|---|---|
 | 4 | Scansione QR, scelta animale e prova volante. | 4 |
 | 7 | Riscaldamento: due gare classiche su Ciliegi e Prato. | 4 |
-| 8 | Due giri di Patata Bollente con Tribuna attiva. | 6 |
+| 8 | Due giri di Patata Bollente. | 6 |
 | 8 | Doppio turno di Gara Pazza e Caccia alle Stelle. | 6 |
 | 3 | Premi buffi sul divano e rivincita lampo. | 6 |
 

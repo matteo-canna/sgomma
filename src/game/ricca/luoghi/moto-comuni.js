@@ -21,7 +21,7 @@ export function fumogeni(k, list) {
  * Gente seduta e in piedi, coperte, ombrelloni, tende, bandiere; restituisce i posti dei fumogeni.
  */
 export function prato(k, sito, bandiera, { da, a, lato, file = 7, da_m = 6, fitto = 0.6, tende = 0.5, fumo = [], seme = 5, coperte = ['#d9513b', '#f0c43c', '#3e7fc0', '#efe9dc', '#5aa35f'] }) {
-  const r = k.seeded(seme), { track, L, wall, fans, W } = k, f = k.place.f, fumi = [], s = lato * (track.flipped ? -1 : 1), libero = (x, z, m) => k.D(x, z) > wall + m && k.P(x, z) < -0.1 && !k.taken.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + 1) ** 2);
+  const r = k.seeded(seme), { track, L, wall, fans, W } = k, f = k.place.f, fumi = [], s = lato, libero = (x, z, m) => k.D(x, z) > wall + m && k.P(x, z) < -0.1 && !k.taken.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.r + 1) ** 2);
   for (let d = da * L; d < a * L; d += 1.18) for (let j = 0; j < file; j++) {
     if (r() > fitto * (1 - j / file * 0.45)) continue; const p = track.at(d + r() * 1.2, s * (wall + da_m + j * 1.9 + r() * 1.1)); if (!libero(p.x, p.z, da_m - 1)) continue; const giu = r() < 0.42; // chi sta seduto spunta meno dall'erba
     fans.push({ x: p.x, y: giu ? -0.28 : 0.02, z: p.z, r: k.toRoad(p.x, p.z) + (r() - 0.5) * 0.9, s: 0.8 + r() * 0.24, c: W.crowd[Math.floor(r() * W.crowd.length)] });

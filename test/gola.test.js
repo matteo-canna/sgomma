@@ -17,8 +17,8 @@ const crew = (n) => CHARS.slice(0, n).map((c) => ({ char: c.id, name: c.name, hu
 /** Dove la strada passa sopra sé stessa: [campione, campione], con il primo che viene prima nel giro. */
 const crossings = (() => { const out = []; for (let i = 0; i < track.N; i++) for (let j = i + 80; j < track.N; j++) if (track.N - j + i >= 80 && Math.hypot(track.x[i] - track.x[j], track.z[i] - track.z[j]) < 1.5 && !out.some(([a, b]) => Math.abs(a - i) < 15 && Math.abs(b - j) < 15)) out.push([i, j]); return out; })();
 
-test('gola: seconda mappa di Pianeta Terra, senza rampe né ostacoli', () => {
-  const m = mapsOf(planetById('foresta'))[1]; assert.equal(m.name, 'La gola'); assert.equal(def.ramps.length + def.movers.length, 0); assert.equal(danger(m), 'Nessun ostacolo: solo turbo'); assert.deepEqual(traits(m), ['4 km', 'Difficile']);
+test('gola: seconda mappa di Pianeta Terra, con i suoi salti e la sua scorciatoia', () => {
+  const m = mapsOf(planetById('foresta'))[1]; assert.equal(m.name, 'La gola'); assert.equal(def.ramps.length + def.movers.length, 0); assert.equal(danger(m), 'Attenti a radici, gradini e fossati'); assert.deepEqual(traits(m), ['4 km', 'Difficile', '9 salti', 'Scorciatoia']);
 });
 test('gola: sei incroci, sempre con spazio per passare sotto, su almeno quattro piani', () => {
   assert.equal(crossings.length, 6); for (const [i, j] of crossings) assert.ok(Math.abs(track.hy[i] - track.hy[j]) > 11.5, `${i} ${j}`);
@@ -37,7 +37,7 @@ test('gola: chi sta sopra non prende le cose di chi sta sotto', () => {
     assert.equal(k.spin > 0, same, `incrocio ${i}/${j}, ${same ? 'stesso piano' : 'altro piano'}`);
   }
 });
-for (const [twist, n, seeds] of [['', 4, [1, 2, 3, 4, 5, 6]], ['~specchio', 4, [7]], ['~notte', 4, [8]], ['', 16, [9]]]) test(`gola: ${n} kart del computer arrivano tutti, senza cadere né saltare di piano (${twist || 'di giorno'})`, () => {
+for (const [twist, n, seeds] of [['', 4, [1, 2, 3, 4, 5, 6]], ['~notte', 4, [8]], ['', 16, [9]]]) test(`gola: ${n} kart del computer arrivano tutti, senza cadere né saltare di piano (${twist || 'di giorno'})`, () => {
   const t = makeTrack(variant(def, twist)); for (const s of seeds) {
     const race = makeRace(t, crew(n), { rng: rng(s) }); let last = race.karts.map((k) => k.dist);
     while (!race.over && race.time < 330) { step(race, []); race.karts.forEach((k, i) => { assert.ok(Math.abs(k.dist - last[i]) < 6, `gara ${s}: salto a ${Math.round(k.dist)}`); last[i] = k.dist; }); }

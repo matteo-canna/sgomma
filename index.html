@@ -86,7 +86,7 @@
       <div class="dial"><span>Bravura</span><div id="level" role="group" aria-label="Quanto è bravo il computer"></div></div>
     </div>
     <div id="party" hidden></div>
-    <div class="vote" hidden><p></p><ul class="tracks"></ul></div>
+    <div class="piste" hidden><p></p><ul class="tracks"></ul></div>
     <div id="launch" hidden>
       <button id="start" class="go">Inizia la gara</button>
       <p id="boss"></p>
@@ -133,7 +133,9 @@
 
   <div id="version"></div>
   <div id="cadutaRete" role="status" hidden></div>
-  <div id="tools"><button id="vediRete" class="chip">Rete · QR</button><button id="campionato" class="chip">Campionato</button><button id="lostPin" class="chip">PIN dimenticato</button><button id="radio" class="chip" hidden>Radio: voce</button><button id="quit" class="chip" hidden>Esci dalla gara</button><button id="audio" type="button" class="tondo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pieno" d="M3.5 9.2v5.6h3.8L12.4 19V5L7.3 9.2z"/><path class="onda1" d="M15.6 9.2a4 4 0 0 1 0 5.6"/><path class="onda2" d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="muto" d="M15.8 9.4l5.2 5.2M21 9.4l-5.2 5.2"/></svg><span class="dice" aria-hidden="true"></span></button><button id="full" type="button" class="tondo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="apri" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="chiudi" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span class="dice" aria-hidden="true"></span></button></div>
+  <div id="tools"><button id="vediRete" class="chip">Rete · QR</button><button id="campionato" class="chip">Campionato</button><button id="lostPin" class="chip">PIN dimenticato</button><button id="radio" class="chip" hidden>Radio: voce</button><button id="audio" type="button" class="tondo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pieno" d="M3.5 9.2v5.6h3.8L12.4 19V5L7.3 9.2z"/><path class="onda1" d="M15.6 9.2a4 4 0 0 1 0 5.6"/><path class="onda2" d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="muto" d="M15.8 9.4l5.2 5.2M21 9.4l-5.2 5.2"/></svg><span class="dice" aria-hidden="true"></span></button><button id="full" type="button" class="tondo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="apri" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="chiudi" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span class="dice" aria-hidden="true"></span></button></div>
+  <button id="quit" aria-label="Esci dalla partita" hidden>Esci</button>
+  <section id="uscita" role="alertdialog" aria-modal="true" aria-labelledby="uscitaTitolo" aria-describedby="uscitaPerche" hidden><div><h2 id="uscitaTitolo"></h2><p id="uscitaPerche"></p><div><button id="resta" class="slab"></button><button id="esce" class="slab"></button></div></div></section>
   <div id="net" role="status" hidden></div>
   <div id="wipe" role="status" hidden><div></div><b></b><span></span><figure aria-hidden="true" hidden></figure></div>
 </body>

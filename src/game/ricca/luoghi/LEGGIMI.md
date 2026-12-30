@@ -15,7 +15,7 @@ Ogni pista ha un file, `<id>.js`, con due funzioni. **Si modifica solo il file d
 `k` contiene: `THREE track W place group ground(x,z) D(x,z) P(x,z) taken want scatter loft rnd pick std put bake face seeded beats wall half L spot(x,z) toRoad curve skip`.
 - `track.at(d, lat)` → `{x, z, y, h}` a `d` metri dalla partenza e `lat` metri dal centro (positivo = destra). `L` = lunghezza.
 - `ground(x, z)` quota del terreno; `D(x, z)` distanza dal centro della strada; `P(x, z)` > 0 = acqua.
-- `spot(x, z)` converte le coordinate dei dati (`modelli/luoghi/mappe/<id>-nomi.json`: `[nome, x, z, altezza, area]`) e fa funzionare anche la pista «allo specchio». **Usarla sempre** per le posizioni fisse.
+- `spot(x, z)` converte le coordinate dei dati (`modelli/luoghi/mappe/<id>-nomi.json`: `[nome, x, z, altezza, area]`). **Usarla sempre** per le posizioni fisse.
 - `k.skip.push([x, z, raggio])` toglie gli edifici automatici dove ne costruisci uno tu. `k.taken.push({ x, z, r })` tiene lontani alberi e arredi.
 - `std(colore, {roughness, metalness...})` materiale; `put(geometria, materiale, x, y, z, [rx, ry, rz])` mesh; `bake(gruppo)` fonde tutto in pochi disegni: **sempre**, poi `group.add(bake(g))`.
 - `scatter(geometria, materiale, [{x, z, y, r, s, c}])` tante copie; la `y` si somma da sola al terreno.

@@ -1,6 +1,9 @@
 /mondi/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=31536000, immutable
+/filmati/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
 
 /controller-sw.js
   Cache-Control: no-cache

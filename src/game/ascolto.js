@@ -14,7 +14,7 @@ export const SOUNDS = {
   pickup: ['pickup'], boxpop: ['scatola'], use: (e) => [`usa-${e.item}`], gust: [],
   hit: (e, { mover }) => (e.by === 'mover' ? [mover, 'hit'] : e.by === 'banana' ? ['scivolata'] : e.by === 'pacco' ? ['sorpresa', 'hit'] : e.by === 'travolto' ? ['travolto'] : ['hit']),
   boom: ['boom'], block: ['block'], zap: ['zap'], shrink: ['shrink'], paint: ['paint'], dizzy: ['dizzy'], glue: ['impiccicato'], blown: ['folata'], steal: ['preso'], robbed: ['rubato'], prank: ['pacco'],
-  boost: (e) => [e.pad ? 'striscia' : 'boost'], drift: ['derapa'], slide: [], land: ['land'], tow: ['tow'], push: ['spinta'], cut: ['scorciatoia'], cutmiss: ['mancata'], respawn: ['ripesca'],
+  boost: (e) => [e.pad ? 'striscia' : 'boost'], drift: ['derapa'], slide: [], land: ['land'], tow: ['tow'], push: ['spinta'], cut: ['scorciatoia'], stacco: [], cutmiss: ['mancata'], respawn: ['ripesca'],
   bump: (e) => [e.other === undefined ? 'bump' : e.force > 0.55 ? 'sportellatona' : 'tamponamento'],
   sector: (e) => (e.j === 2 ? [] : [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore']), laptime: (e) => [e.top && !e.first ? 'viola' : e.record ? 'verde' : 'settore'], elec: ['elettrico'], elecoff: (e) => [e.empty ? 'scarica' : 'elettricofine'], elecfull: ['piena'],
   scatto: (e) => [e.come === 'anticipo' ? 'mancata' : e.come === 'perfetto' ? 'striscia' : 'boost'], pozza: ['folata'], cascata: ['folata'], caduta: ['scivolata', 'sportellatona'], risale: ['spinta'], taglio: ['avviso'], penalita: ['scade'], duello: [], gomme: ['avviso'], box: ['regola'], boxfermo: ['pistola'], boxverde: ['pistola'], boxvia: (e) => [e.come === 'perfetta' ? 'striscia' : 'spinta'], boxfuori: [], passaboost: ['piena'], sicura: ['sicura'], sicurafine: ['avviso'], verde: ['verde'],
@@ -74,6 +74,7 @@ export function makeEar() {
           else if ((p.v - k.v) / dt > TOP * 0.79 && k.v > 5 && !(k.bounced > 0)) top('freni', 0.3 + fast);
           if (race.moto && !k.caduta && k.frena > 0.6 && k.v > 14) top('freni', 0.18 + fast * 0.5); if (race.moto && !k.off && Math.abs(k.piega) > 0.86 && k.v > 16) top('gomme', 0.16);
           if (k.off) top('erba', fast * 1.4); else if (!k.drift) { const land = race.track.landAt?.(k.dist); if (land) top(land, fast * 0.8); } // ogni terreno ha il suo fruscio
+          if (race.track.mare !== null && race.track.hy[k.idx] + k.y < race.track.mare) top('fondale', 0.35 + fast * 0.4); // sott'acqua, il rombo del mare
         }
         if (k.elec) beat(cues, live, `corrente${k.slot}`, 'corrente', 0.13, dt, 0.8);
         if (k.tow > 0.3 || k.boost > 0 || k.elec || k.y > 0.4) top('aria', Math.max(k.tow * 0.7, k.boost > 0 || k.elec ? 0.9 : 0, k.y > 0.4 ? 0.5 : 0) * Math.min(1, fast));

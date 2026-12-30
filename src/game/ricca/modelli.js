@@ -93,6 +93,8 @@ export function makeCrowd(group) {
   return {
     /** Sole basso: `x`, `z` metri d'ombra per metro d'altezza. Serve a non far comparire di colpo le ombre lunghe di chi è ancora lontano. */
     slant: null,
+    /** Oltre questi metri la nebbia copre tutto. */
+    limit: 1e9,
     /** `list`: { x, y, z, r, s, sy, c }. `reach`: oltre, modello leggero. `max`: oltre, niente; `min`: prima, niente (`loose`: due distanze che si accorciano insieme, nei riquadri piccoli). */
     add(geometry, material, list, { reach = 40, max = 1e9, min = 0, loose = false, cast = true } = {}) {
       if (!list.length) return; geometry.computeBoundingSphere(); const ball = geometry.boundingSphere, n = list.length, k = { geometry, material, faraway: distant(material), ball, reach, max, min, loose, cast, n, slots: [], colors: list.some((o) => o.c) ? new Float32Array(n * 3).fill(1) : null, mats: new Float32Array(n * 16), pos: new Float32Array(n * 4) };
@@ -114,7 +116,7 @@ export function makeCrowd(group) {
             let sx = x - dark.x, sz = z - dark.z; if (S) { const on = Math.min(2 * r * run, Math.max(0, (sx * S.x + sz * S.z) / run)) / run; sx -= S.x * on; sz -= S.z * on; } // il punto dell'ombra più vicino al centro
             if (Math.abs(sx) < half + r && Math.abs(sz) < half + r) copy(s.dark, d++, i);
           }
-          const q = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; if (q > max2 || q < min2 || q > (r * px / VIEW.tiny) ** 2) continue;
+          const q = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; if (q > max2 || q < min2 || q > (this.limit + r) ** 2 || q > (r * px / VIEW.tiny) ** 2) continue;
           let seen = true; const slack = r + 1 + Math.sqrt(q) * 0.05; for (let j = 0; j < 6 && seen; j++) { const n = P[j].normal; if (n.x * x + n.y * y + n.z * z + P[j].constant < -slack) seen = false; } if (!seen) continue;
           if (q < far2) copy(s.near, a++, i); else copy(s.far, b++, i);
         }

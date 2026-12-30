@@ -13,9 +13,9 @@ const mac = read('src/main.js'), macCss = read('src/mac.css'), pad = read('src/p
 
 test('chi conferma sa che cosa succede: niente «Sicuro?» senza dire a che cosa', () => {
   for (const f of ['src/main.js', 'src/azzera.js', 'src/pad/main.js', 'src/pad/profilo.js']) assert.ok(!/Sicuro\?/.test(read(f)), f);
-  assert.match(mac, /Cancello tutto il campionato\?/); assert.match(mac, /Azzero tutta la serata\?/); assert.match(mac, /Usciamo dalla gara\?/);
+  assert.match(mac, /Cancello tutto il campionato\?/); assert.match(mac, /Azzero tutta la serata\?/); for (const [n, t] of [['mac', mac], ['telefono', pad]]) assert.match(t, /\$\('uscitaPerche'\)\.textContent = /, n);
 });
-test('dalla gara si esce sempre in due tocchi', () => { assert.match(mac, /const go = \(id === 'back' && !cupOn\(\)\) \|\| leaving\?\.id === id/); });
+test('dalla gara, e da un torneo a metà, si esce sempre in due tocchi', () => { for (const t of [mac, pad]) assert.match(t, /\$\('quit'\)\.onclick = .*chiediUscita/); assert.match(mac, /const go = !cupOn\(\) \|\| leaving;/); });
 test('sul Mac si clicca, sul telefono si tocca', () => { for (const [n, t] of [['index.html', html], ['src/partita.js', read('src/partita.js')]]) assert.ok(!/[>'`]Tocca /.test(t), n); });
 test('ogni finestra del Mac spegne la pagina che ha sotto e la riaccende', () => {
   assert.match(mac, /for \(const k of BEHIND\) \$\(k\)\.inert = true/); assert.match(mac, /for \(const id of BEHIND\) \$\(id\)\.inert = false/);
@@ -29,9 +29,8 @@ test('il telefono dice che cosa succede mentre il Mac prepara la pista', () => {
 test('chi esce dalla partita può rientrare con un tocco', () => { assert.match(tel, /id="rientra"[^>]*>Rientra in partita</); assert.match(pad, /\$\('rientra'\)\.onclick/); assert.match(padCss, /max-height:520px[^]*#door #rientra \{ grid-area:4\/1/, 'in orizzontale sta sotto al mirino, dentro lo schermo'); });
 test('sul pianeta Moto nessuno propone una safety car che non c\'è', () => { assert.match(pad, /\$\('sicura'\)\.hidden = [^;]*st\.fine\.moto/); assert.match(mac, /id === 'sicure' && onMoto\(\)/); });
 test('nella pagina dei pianeti ci stanno tutti, col loro nome', () => {
-  assert.match(match, /--n:\$\{PLANETS\.length\}/); assert.match(padCss, /100cqh - var\(--n,3\)\*52px/);
-  // con lo spazio di un iPhone SE (circa 350 pixel) ogni pianeta resta un bersaglio comodo
-  const n = PLANETS.length; assert.ok((350 - n * 52 - 10) / (n + 0.16) >= 44, 'troppi pianeti per un telefono piccolo');
+  // in fila per tre: anche su un iPhone SE (320 pixel di larghezza) ogni pianeta resta un bersaglio comodo
+  const [, side] = padCss.match(/\.planets button \{ position:relative; width:min\((\d+)vw/); assert.match(padCss, /\.planets \{[^}]*repeat\(3,/); assert.ok(320 * side / 100 >= 44, 'pianeti troppo piccoli da toccare'); assert.ok(PLANETS.length <= 6, 'più di due righe di pianeti');
   for (const p of PLANETS) assert.ok(p.nome && mapsOf(p).length, p.id);
 });
 test('nessuna scritta dei tasti sotto i 12 pixel, nessun tasto sotto i 44', () => {

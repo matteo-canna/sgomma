@@ -8,9 +8,9 @@ const S = (v) => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); 
 
 /** Legge i dati di un posto. Tutto in coordinate della pista; `null` se quel posto non ha dati. */
 export function readPlace(track) {
-  const raw = data[`../../contenuti/luoghi/${track.theme}.json`]; if (!raw) return null; const key = `${track.theme}|${!!track.flipped}`; if (cache.has(key)) return cache.get(key);
-  const f = track.flipped ? -1 : 1, [ox, oz, cell, n] = raw.griglia, kind = new Uint8Array(n * n); { let i = 0; for (const [, c, q] of raw.suolo.matchAll(/([a-z.])(\d*)/g)) { const m = +(q || 1); kind.fill(c.charCodeAt(0), i, i + m); i += m; } }
-  const at = (x, z) => { const i = Math.round((x * f - ox) / cell), j = Math.round((z - oz) / cell); return i < 0 || j < 0 || i >= n || j >= n ? null : String.fromCharCode(kind[j * n + i]); };
+  const raw = data[`../../contenuti/luoghi/${track.theme}.json`]; if (!raw) return null; if (cache.has(track.theme)) return cache.get(track.theme);
+  const [ox, oz, cell, n] = raw.griglia, kind = new Uint8Array(n * n); { let i = 0; for (const [, c, q] of raw.suolo.matchAll(/([a-z.])(\d*)/g)) { const m = +(q || 1); kind.fill(c.charCodeAt(0), i, i + m); i += m; } }
+  const at = (x, z) => { const i = Math.round((x - ox) / cell), j = Math.round((z - oz) / cell); return i < 0 || j < 0 || i >= n || j >= n ? null : String.fromCharCode(kind[j * n + i]); };
   // Quanto manca alla riva, in metri: positivo dentro l'acqua.
   const far = (test) => { const d = new Float32Array(n * n); for (let k = 0; k < n * n; k++) d[k] = test(kind[k]) ? 0 : 1e4; const go = (i, j, a, b) => { const p = i + a, q = j + b; if (p >= 0 && q >= 0 && p < n && q < n) d[j * n + i] = Math.min(d[j * n + i], d[q * n + p] + (a && b ? 1.414 : 1)); }; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { go(i, j, -1, 0); go(i, j, 0, -1); go(i, j, -1, -1); go(i, j, 1, -1); } for (let j = n - 1; j >= 0; j--) for (let i = n - 1; i >= 0; i--) { go(i, j, 1, 0); go(i, j, 0, 1); go(i, j, 1, 1); go(i, j, -1, 1); } return d; };
   const W = 119, out = far((k) => k === W), inn = far((k) => k !== W), sea = out.map((v, k) => (inn[k] - v) * cell), hasWater = kind.includes(W);
@@ -19,26 +19,26 @@ export function readPlace(track) {
   const bil = (a, m, x, z, c, x0, z0) => { const u = Math.min(m - 1.001, Math.max(0, (x - x0) / c)), v = Math.min(m - 1.001, Math.max(0, (z - z0) / c)), i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, k = j * m + i; return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + m] * (1 - p) + a[k + m + 1] * p) * q; };
   const [kq, b64] = raw.quote, hs = Float32Array.from(atob(b64), (c) => ((c.charCodeAt(0) << 24) >> 24) * kq), span = cell * (n - 1), mid = [ox + span / 2, oz + span / 2], KM = [1, 1.6, 2.5, 4, 6.5, 10, 15];
   const place = {
-    raw, n, cell, span, scale: raw.scala, kind: at, hasWater, f,
-    shore: (x, z) => bil(sea, n, x * f, z, cell, ox, oz),
-    big: (x, z) => { const i = Math.min(n - 1, Math.max(0, Math.round((x * f - ox) / cell))), j = Math.min(n - 1, Math.max(0, Math.round((z - oz) / cell))); return !!wide[j * n + i]; },
+    raw, n, cell, span, scale: raw.scala, kind: at, hasWater, f: 1, // da che parte si guarda il file: le piste non si rovesciano mai
+    shore: (x, z) => bil(sea, n, x, z, cell, ox, oz),
+    big: (x, z) => { const i = Math.min(n - 1, Math.max(0, Math.round((x - ox) / cell))), j = Math.min(n - 1, Math.max(0, Math.round((z - oz) / cell))); return !!wide[j * n + i]; },
     /** Quanto il terreno vero sta sopra (o sotto) la strada lì vicino. */
-    rise: (x, z) => bil(hs, 48, x * f, z, span / 47, ox, oz),
+    rise: (x, z) => bil(hs, 48, x, z, span / 47, ox, oz),
     /** Le montagne all'orizzonte: la stessa altezza sull'orizzonte che hanno dal vero. */
-    ridge(x, z) { const dx = x * f - mid[0], dz = z - mid[1], r = Math.hypot(dx, dz), a = ((Math.atan2(dx, dz) / (2 * Math.PI) + 1) % 1) * 72, i = Math.floor(a) % 72, j = (i + 1) % 72, p = a - Math.floor(a), r0 = span * 0.5, t = Math.min(1, Math.max(0, (r - r0) / Math.max(120, 900 - r0))) * 6, k = Math.min(5, Math.floor(t)), q = t - k, H = raw.orizzonte, h = (c) => (H[i][c] * (1 - p) + H[j][c] * p) / (KM[c] * 1000); return (h(k) * (1 - q) + h(k + 1) * q) * r * 1.15; },
-    trees: raw.alberi.map(([x, z]) => ({ x: x * f, z })), pools: raw.piscine.map(([x, z, s]) => ({ x: x * f, z, s })), stands: raw.tribune.map(([u, s, w, d]) => ({ u, s: s * f, w, d })),
-    /** Punto dato nelle coordinate del file (utile per i luoghi famosi): vale anche per la pista allo specchio. */
-    spot: (x, z) => [x * f, z],
+    ridge(x, z) { const dx = x - mid[0], dz = z - mid[1], r = Math.hypot(dx, dz), a = ((Math.atan2(dx, dz) / (2 * Math.PI) + 1) % 1) * 72, i = Math.floor(a) % 72, j = (i + 1) % 72, p = a - Math.floor(a), r0 = span * 0.5, t = Math.min(1, Math.max(0, (r - r0) / Math.max(120, 900 - r0))) * 6, k = Math.min(5, Math.floor(t)), q = t - k, H = raw.orizzonte, h = (c) => (H[i][c] * (1 - p) + H[j][c] * p) / (KM[c] * 1000); return (h(k) * (1 - q) + h(k + 1) * q) * r * 1.15; },
+    trees: raw.alberi.map(([x, z]) => ({ x, z })), pools: raw.piscine.map(([x, z, s]) => ({ x, z, s })), stands: raw.tribune.map(([u, s, w, d]) => ({ u, s, w, d })),
+    /** Punto dato nelle coordinate del file (utile per i luoghi famosi): oggi sono le stesse della pista. */
+    spot: (x, z) => [x, z],
   };
-  place.buildings = raw.edifici.map(([c, h, ...v]) => { const p = []; let x = 0, z = 0; for (let i = 0; i < v.length; i += 2) { x += v[i]; z += v[i + 1]; p.push([(x / 2) * f, z / 2]); } if (f < 0) p.reverse(); const mx = p.reduce((a, q) => a + q[0], 0) / p.length, mz = p.reduce((a, q) => a + q[1], 0) / p.length; let area = 0; p.forEach((q, i) => { const o = p[(i + 1) % p.length]; area += q[0] * o[1] - o[0] * q[1]; }); return { c, h, p, x: mx, z: mz, area: Math.abs(area) / 2 }; });
-  cache.set(key, place); return place;
+  place.buildings = raw.edifici.map(([c, h, ...v]) => { const p = []; let x = 0, z = 0; for (let i = 0; i < v.length; i += 2) { x += v[i]; z += v[i + 1]; p.push([x / 2, z / 2]); } const mx = p.reduce((a, q) => a + q[0], 0) / p.length, mz = p.reduce((a, q) => a + q[1], 0) / p.length; let area = 0; p.forEach((q, i) => { const o = p[(i + 1) % p.length]; area += q[0] * o[1] - o[0] * q[1]; }); return { c, h, p, x: mx, z: mz, area: Math.abs(area) / 2 }; });
+  cache.set(track.theme, place); return place;
 }
 
 /** Colori del terreno vero: una trama grande quanto il posto. Il quarto valore dice quanto copre il fondo della ricetta. */
 export function soilTint(place, tones = {}) {
   const T = { f: ['#33502a', 0.55], s: ['#7c8550', 0.5], g: null, d: ['#dcc592', 0.85], r: ['#a39a8c', 0.75], p: ['#a9a9a5', 0.6], o: ['#a89f5c', 0.55], t: ['#4f9a4c', 0.7], m: ['#a8a39a', 0.95], ...tones }, { n } = place, px = new Uint8Array(n * n * 4), c = new THREE.Color(), [ox, oz, cell] = place.raw.griglia;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const t = T[place.kind((ox + i * cell) * place.f, oz + j * cell)], k = (j * n + (place.f < 0 ? n - 1 - i : i)) * 4; if (!t) { px.set([128, 128, 128, 0], k); continue; } c.set(t[0]); px.set([c.r * 255, c.g * 255, c.b * 255, t[1] * 255].map(Math.round), k); }
-  const t = new THREE.DataTexture(px, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; const x0 = place.f < 0 ? -(ox + place.span) : ox; return { map: t, at: new THREE.Vector3(x0, oz, place.span) };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const t = T[place.kind(ox + i * cell, oz + j * cell)], k = (j * n + i) * 4; if (!t) { px.set([128, 128, 128, 0], k); continue; } c.set(t[0]); px.set([c.r * 255, c.g * 255, c.b * 255, t[1] * 255].map(Math.round), k); }
+  const t = new THREE.DataTexture(px, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return { map: t, at: new THREE.Vector3(ox, oz, place.span) };
 }
 
 // ------------------------------------------------------------------ facciate: quattro campate per quattro piani, 14 x 12,8 metri

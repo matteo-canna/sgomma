@@ -25,6 +25,8 @@ def at(d, lat=0.0):
     u = (np.asarray(d, float) / STEP) % N; i = np.floor(u).astype(int) % N; j = (i + 1) % N; f = u - np.floor(u); m = lambda a: a[i] + (a[j] - a[i]) * f
     hx, hz = m(HX), m(HZ); w = m(WALL) + 1
     return np.stack([m(TX) - hz * lat, m(TY) + m(TILT) * np.clip(lat, -w, w), m(TZ) + hx * lat], -1)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import salti
+SA = salti.Salti('gola'); CU = SA.cuts[0]; GUADI = [l for l in SA.leaps if l['acqua']]   # salti e scorciatoia, come li sa il gioco
 def wide(d, a): u = (np.asarray(d, float) / STEP) % N; i = np.floor(u).astype(int) % N; j = (i + 1) % N; return a[i] + (a[j] - a[i]) * (u - np.floor(u))
 # tratti (metri dal via): dove la strada sta in aria, dove passa nella roccia, dove passa dietro la cascata
 HANG = (470, 700)      # ponte sospeso
@@ -35,6 +37,10 @@ TUNNEL = (3424, 3530)  # galleria sotto l'arco di roccia
 GALLERY = (1800, 1882) # dietro la cascata
 M = np.arange(N) * STEP; inside = lambda r, more=0: (M > r[0] - more) & (M < r[1] + more)
 AIR = inside(HANG) | inside(HIGH) | inside(LOW); CAVE = inside(TUNNEL) | inside(GALLERY)
+# la scorciatoia: un ponticello di tronchi, in aria quasi tutto. Per chi cerca spazio libero e' una strada come le altre: i suoi punti si aggiungono in coda
+_m = np.arange(6, CU.len - 5, 1.0); _q = CU.at(_m); _h = CU.verso(_m); BR = np.arange(N, N + len(_m))
+TX, TZ, TY = (np.r_[a, _q[:, k]] for a, k in ((TX, 0), (TZ, 2), (TY, 1))); HX, HZ = np.r_[HX, np.sin(_h)], np.r_[HZ, np.cos(_h)]; TILT = np.r_[TILT, 0 * _m]; WALL = np.r_[WALL, 0 * _m + CU.half + 0.8]; HALF = np.r_[HALF, 0 * _m + CU.half]
+AIR = np.r_[AIR, _m > -1]; CAVE = np.r_[CAVE, _m < -1]; M = np.r_[M, 0 * _m - 1e4]
 WATER = -10.0   # la laguna sul fondo del canyon
 
 # pezzi scolpiti e materiali fatti con Blender (modelli/gola_blender.py): se la cartella non c'e' si rifanno
@@ -131,6 +137,9 @@ for a in range(0, N, 40):
     fly = idx[AIR[idx]]
     if len(fly): # sotto ai ponti c'e' il vuoto
         d, k = cKDTree(np.c_[TX[fly], TZ[fly]]).query(np.c_[px, pz]); i = fly[k]; end = np.min([np.minimum(abs(M[i] - r[0]), abs(M[i] - r[1])) for r in BRIDGES], 0); deep = 3 if inside(LOW)[fly[0]] else 11; hi[m] = np.minimum(hi[m], TY[i] - np.minimum(deep, 1.4 + end * 0.9) + np.maximum(0, d - WALL[i] - 5) * 2.4)
+m = (abs(XX - TX[BR].mean()) < 190) & (abs(ZZ - TZ[BR].mean()) < 190); d, k = cKDTree(np.c_[TX[BR], TZ[BR]]).query(np.c_[XX[m], ZZ[m]]); end = CU.len - _m[k]; hi[m] = np.minimum(hi[m], TY[BR[k]] - np.minimum(9, 0.9 + np.maximum(0, end - 4) * 0.5) + np.maximum(0, d - CU.half - 3) * 2.4)   # sotto il ponticello c'e' il vuoto, all'uscita la riva
+for l in GUADI: # il ruscello che attraversa la strada
+    c = l['d'] + sum(l['pit']) / 2; g = (l['pit'][1] - l['pit'][0]) / 2; k = np.arange(int((c - 40) / STEP), int((c + 40) / STEP)); q, j = cKDTree(np.c_[TX[k], TZ[k]]).query(np.c_[XX.ravel(), ZZ.ravel()], distance_upper_bound=60); ok = np.isfinite(q); i = k[np.minimum(j, len(k) - 1)]; s = (M[i] + (XX.ravel() - TX[i]) * HX[i] + (ZZ.ravel() - TZ[i]) * HZ[i] - c); bed = (ok & (abs(s) < g + 1.5) & (q > WALL[i] + 1.2) & (q < WALL[i] + 17)).reshape(S2); hi[bed] = np.minimum(hi[bed], TY[int(c / STEP)] - 2.2); lo[bed] = -1e3
 arena = (abs(XX) < 52) & (ZZ > at(0)[2] - 66) & (ZZ < at(0)[2] + 58); soft = ndi.gaussian_filter(arena.astype(float), 2); nat = nat * (1 - soft) + -0.6 * soft                       # spianata delle tribune
 top = np.minimum(np.maximum(nat, lo), hi); top = np.where(arena & (edge > 1), np.minimum(top, -0.6), top)
 def ground(x, z):
@@ -253,8 +262,11 @@ for a, b in grounds:
     for s in (-1, 1): # bordo che scende nel terreno, e argine di muschio
         ribbon(a, b, lambda d: [(s * wide(d, WALL), 0.0, 0), (s * (wide(d, WALL) + 1.5), -0.3, 0), (s * (wide(d, WALL) + 2.6), -2.6, 0)], LAY['muschio'], lambda p, n: hexa('#c9d6a8') * shade(p, n)[:, None], piles['terra'], uv=False)
 def berm(a, b, s):
-    shore = lambda d: np.array([0.3 if by_water(q, s) else 1.0 for q in d]); lump = lambda d, k: (0.75 + 0.35 * np.sin(d * 0.31 + k * 2) + 0.25 * np.sin(d * 0.83 + s)) * shore(d)   # basso dove c'e' l'acqua, cosi' si vede
-    ribbon(a, b, lambda d: [(s * (wide(d, WALL) - 0.75), -0.1, 0), (s * (wide(d, WALL) - 0.55), 0.7 * lump(d, 0), 0), (s * (wide(d, WALL) + 0.1), 1.05 * lump(d, 0), 0), (s * (wide(d, WALL) + 0.9), 0.75 * lump(d, 1), 0), (s * (wide(d, WALL) + 1.6), -0.5, 0)], LAY['muschio'], lambda p, n: (np.array([0.86, 0.9, 0.66]) * (0.7 + 0.3 * np.clip(n[:, 1], 0, 1))[:, None]) * shade(p, n)[:, None], piles['base'], step=1.6, uv=False)
+    if s == CU.side: # l'argine si apre dove sbuca la scorciatoia
+        d = np.arange(a, b, 1.0); q = at(d, s * (wide(d, WALL) + 0.5)); on = ~CU.libero(q[:, 0], q[:, 2], 0.4)
+        if on.any() and b - a > 40: k = np.where(on)[0]; d[k[0]] - 1 > a + 3 and berm(a, d[k[0]] - 1, s); return berm(d[k[-1]] + 1, b, s)
+    shore = lambda d: np.array([0.3 if by_water(q, s) else 1.0 for q in d]); UP = lambda d: SA.bump(d, s * wide(d, WALL)); lump = lambda d, k: (0.75 + 0.35 * np.sin(d * 0.31 + k * 2) + 0.25 * np.sin(d * 0.83 + s)) * shore(d)   # basso dove c'e' l'acqua, cosi' si vede
+    ribbon(a, b, lambda d: [(s * (wide(d, WALL) - 0.75), -0.1 + UP(d), 0), (s * (wide(d, WALL) - 0.55), 0.7 * lump(d, 0) + UP(d), 0), (s * (wide(d, WALL) + 0.1), 1.05 * lump(d, 0) + UP(d), 0), (s * (wide(d, WALL) + 0.9), 0.75 * lump(d, 1) + UP(d), 0), (s * (wide(d, WALL) + 1.6), -0.5, 0)], LAY['muschio'], lambda p, n: (np.array([0.86, 0.9, 0.66]) * (0.7 + 0.3 * np.clip(n[:, 1], 0, 1))[:, None]) * shade(p, n)[:, None], piles['base'], step=1.6, uv=False)
 
 # ---------------------------------------------------------------- pezzi semplici
 def beam(a, b, r, pile, layer, tint=(1, 1, 1), sides=6, r2=None, caps=True):
@@ -276,9 +288,10 @@ def planks(r, tint=1.0):
 def rail(r, every=4.0, high=1.25):
     d = np.arange(r[0], r[1] + 0.1, (r[1] - r[0]) / round((r[1] - r[0]) / every))
     for s in (-1, 1):
-        p = at(d, s * (wide(d, WALL) - 0.15))
-        for q in p: stand('Paletto', *q, rng.uniform(0, 6), 1)
-        for h, rr in ((high - 0.1, 0.11), (high * 0.5, 0.09)): rope(p + [0, h, 0], rr, piles['base'], WOOD, (0.9, 0.84, 0.78))
+        p = at(d, s * (wide(d, WALL) - 0.15)); p[:, 1] += SA.bump(d, s * (wide(d, WALL) - 0.2)); ok = CU.libero(p[:, 0], p[:, 2], 0.2) | (s != CU.side)
+        for q in p[ok]: stand('Paletto', *q, rng.uniform(0, 6), 1)
+        for h, rr in ((high - 0.1, 0.11), (high * 0.5, 0.09)):
+            for k in np.split(np.arange(len(p)), np.where(np.diff(ok.astype(int)))[0] + 1): ok[k[0]] and len(k) > 1 and rope(p[k] + [0, h, 0], rr, piles['base'], WOOD, (0.9, 0.84, 0.78))
 def low_at(x, z, below):
     """Quota della roccia in (x, z), sotto una certa altezza."""
     i, k = int(np.clip(round((x - vx[0]) / V), 0, S3[0] - 1)), int(np.clip(round((z - vz[0]) / V), 0, S3[2] - 1)); j = int(np.clip((below - vy[0]) / VY, 0, S3[1] - 1))
@@ -312,11 +325,63 @@ for d in (ta, tb):
         t = at(d, s * (w + 1.0)); y = low_at(t[0], t[2], t[1] - 3) - 1; ok = clear(t[0], t[2], t[1], 0.8); b = np.array([t[0], y if ok else t[1] - 4, t[2]]); beam(b, t + [0, tall, 0], 1.0, piles['base'], WOOD, (0.9, 0.82, 0.76), 8, 0.8); beam(t + [0, tall, 0], t + [0, tall + 1.6, 0], 1.05, piles['base'], DARK, (1, 0.9, 0.8), 8, 0.2); feet.append(t)
     for h, r in ((tall - 1.2, 0.62), (tall - 4.6, 0.45)): beam(feet[0] + [0, h, 0] + (feet[0] - feet[1]) * 0.05, feet[1] + [0, h, 0] + (feet[1] - feet[0]) * 0.05, r, piles['base'], WOOD, (0.88, 0.8, 0.74), 7)
     beam(feet[0] + [0, tall - 4.6, 0], feet[1] + [0, tall - 1.2, 0], 0.28, piles['base'], WOOD, (0.8, 0.72, 0.66)); beam(feet[1] + [0, tall - 4.6, 0], feet[0] + [0, tall - 1.2, 0], 0.28, piles['base'], WOOD, (0.8, 0.72, 0.66)); beam(feet[0] - [0, 1.4, 0], feet[1] - [0, 1.4, 0], 0.6, piles['base'], WOOD, (0.8, 0.72, 0.66))
-    hanging += [(feet[0] * 0.72 + feet[1] * 0.28 + [0, tall - 5, 0]), (feet[0] * 0.28 + feet[1] * 0.72 + [0, tall - 5, 0])]
+    hanging += [feet[0] * q + feet[1] * (1 - q) + [0, tall - 4, 0] for q in (0.9, 0.1)] # ai lati e un po' più su: in mezzo, chi salta dalla pedana ci finiva contro con la telecamera
 for s in (-1, 1):
     d = np.linspace(ta, tb, 37); f = (d - ta) / (tb - ta) * 2 - 1; up = 2.6 + (tall - 2.8) * f ** 2; p = at(d, s * (wide(d, WALL) + 0.9)); rope(p + np.c_[up * 0, up, up * 0], 0.3, piles['base'], PALE, (0.85, 0.75, 0.6), 6)
     for q, h in list(zip(p, up))[1:-1]: beam(q - [0, 0.8, 0], q + [0, h, 0], 0.08, piles['base'], PALE, (0.85, 0.75, 0.6), 4, caps=False)
     for a, b in ((ta, HANG[0] - 6), (tb, HANG[1] + 6)): d = np.linspace(a, b, 9); f = np.linspace(0, 1, 9); p = at(d, s * (wide(d, WALL) + 0.9 + 2.5 * f)); up = (tall - 0.2) * (1 - f) ** 1.25 - 0.6 * f; rope(p + np.c_[up * 0, up, up * 0], 0.3, piles['base'], PALE, (0.85, 0.75, 0.6), 6)
+# ---------------------------------------------------------------- salti e scorciatoia
+STRAIN = dict(asse=PALE, legno=WOOD, muschio=LAY['muschio'], roccia=LAY['roccia'], crema=PALE, tinta=0, scuro=DARK)
+def forma(out):
+    for p, f, che, t in out: c = hexa(t) if isinstance(t, str) else np.clip(t, 0, 1); piles['base'].add(p, salti.lisce(p, f), c, STRAIN[che], f) if che in ('legno', 'muschio') else piles['base'].flat(p, f, c, STRAIN[che])
+sheets = []   # peli d'acqua dei ruscelli: li prende l'acqua dei canali
+for l in SA.leaps:
+    C = SA.cuts[l['cut']] if l['cut'] is not None else None; d0 = l['d']; k_ = l['kind']; aria = C is not None or inside((d0, d0 + l['len'])).any() and bool(AIR[int(d0 / STEP)])
+    fr = salti.Forme(SA, l, (lambda m, x, up, C=C, d0=d0: C.at(d0 + np.asarray(m, float), x, up)) if C else (lambda m, x, up, d0=d0: at(d0 + np.asarray(m, float), x) + np.stack([0 * np.broadcast_arrays(m, x, up)[2], np.broadcast_arrays(m, x, up)[2], 0 * np.broadcast_arrays(m, x, up)[2]], -1)), (lambda m, C=C: C.half + 0.3) if C else (lambda m, d0=d0: float(wide(d0 + np.mean(m), WALL))))
+    if k_ == 'radice': fr.radice('legno', 'muschio')
+    if k_ == 'pedana': fr.pedana('asse', 'legno')
+    if k_ in ('gradini', 'fossato'):
+        runs, drops = fr.tratti(); pts = np.array(l['pts'])
+        for a, b in runs:
+            if k_ == 'fossato' and a < l['pit'][0] + 0.5 < b: b, a = b, l['pit'][1] - 0.9   # sul fondo resta la strada di sempre
+            top_ = lambda d, a=a, b=b: np.interp(d - d0, [a, b], [0, l['h']]) if k_ == 'gradini' else np.interp(d - d0, pts[:, 0], pts[:, 1])
+            if C: # assi del ponticello
+                m = np.unique(np.r_[np.linspace(a, b, max(2, int((b - a) / 1.5))), pts[(pts[:, 0] > a) & (pts[:, 0] < b), 0]]); x = np.linspace(-1, 1, 5) * (C.half + 0.25); P_, F_ = salti.griglia(C.at(d0 + m[:, None], x[None], top_(d0 + m)[:, None] + 0.03)); piles['strada'].add(P_, np.tile([0, 1.0, 0], (len(P_), 1)), 0.9, LAY['assi'], F_, np.stack([np.tile(np.linspace(-1, 1, 5), len(m)) * 0.5, np.repeat((d0 + m) / 12, 5)], -1)); continue
+            u_ = [(q, 0.03, q) for q in (-1, -0.86, -0.6, -0.3, 0, 0.3, 0.6, 0.86, 1)]
+            ribbon(d0 + a, d0 + b, lambda d: [(q * wide(d, WALL), top_(d) + 0.03, q) for q, _, _ in u_], LAY['assi' if aria else 'strada'], road_tone, piles['strada'], step=1.0, long=12.0 if aria else L / round(L / 50))
+            for s in (-1, 1): ribbon(d0 + a, d0 + b, lambda d: [(s * wide(d, WALL), top_(d) + 0.03, 0), (s * (wide(d, WALL) + 0.6), top_(d) - 0.4, 0), (s * (wide(d, WALL) + 0.9), -1.0, 0)], LAY['legno' if aria else 'muschio'], hexa('#c9d6a8') if not aria else hexa('#d8c2ae'), piles['base'], step=1.0, normal_up=False, uv=False)
+        for m, up_, lo_ in drops:
+            fr.parete(m, up_, lo_, 'scuro' if aria else 'roccia', (0.8, 0.72, 0.62) if aria else (0.86, 0.78, 0.68), 0.3 if C else 0.9)
+            if aria: fr.tronco(m - 0.12, up_ - 0.15, 0.26, 'legno', (0.95, 0.86, 0.76), 0.5, int(m)); fr.schegge(m, 1, up_, 'crema', (1.0, 0.86, 0.66), 12 if C else 26)
+            else: # lastre di pietra sul ciglio
+                w = fr.mezza(m); n_ = int(w * 2 / 3.1); e = np.linspace(-w - 0.6, w + 0.6, n_ + 1)
+                for a_, b_ in zip(e, e[1:]): j = fr.r.uniform(0, 0.22); q = np.array([fr.pos(m + i, x, y) for i in (-0.95 - j, 0.10 + j) for x in (a_ + 0.05, b_ - 0.05) for y in (up_ - 0.55, up_ + 0.055)]); fr.add((q, [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [1, 5, 7], [1, 7, 3]]), 'roccia', np.array([0.95, 0.86, 0.74]) * fr.r.uniform(0.86, 1.06))
+        if k_ == 'fossato' and aria: fr.schegge(l['pit'][1] + 1.7, -1, l['pts'][-2][1] - 0.1, 'crema', (1.0, 0.86, 0.66), 12 if C else 26)
+        if l['acqua']: sheets.append(fr.ruscello())
+    forma(fr.out)
+# il ponticello: assi, corrimano di corda, cavalletti fin sulla roccia
+m = np.arange(-5, CU.len + 5.5, 1.0); x = np.linspace(-1, 1, 5) * (CU.half + 0.3); q = CU.at(m[:, None], x[None], 0.0); e_, i_ = cKDTree(np.c_[TX[:N], TZ[:N]]).query(q[..., [0, 2]].reshape(-1, 2)); sotto = ((WALL[i_] - e_) > 0.4).reshape(q.shape[:2]); q[..., 1] += np.where(sotto, -0.12, 0.012); P_, F_ = salti.griglia(q); piles['strada'].add(P_, np.tile([0, 1.0, 0], (len(P_), 1)), road_tone(P_, np.tile([0, 1.0, 0], (len(P_), 1))), LAY['assi2'], F_, np.stack([np.tile(np.linspace(-1, 1, 5), len(m)) * 0.5, np.repeat(m / 12, 5)], -1))
+edge_ = lambda s, n: (lambda p: cKDTree(np.c_[TX[:N], TZ[:N]]).query([p[0], p[2]]))(CU.at(s, n))
+for s in (-1, 1):
+    side = np.array([CU.at(v, s * (CU.half + 0.45)) for v in m]); d_, i_ = cKDTree(np.c_[TX[:N], TZ[:N]]).query(side[:, [0, 2]]); ok = d_ > WALL[i_] + 0.6; run = m[ok & (m > 0) & (m < CU.len)]; a, b = run[0], run[-1]
+    P_, F_ = salti.griglia(np.stack([CU.at(run, s * (CU.half + 0.32), 0.1), CU.at(run, s * (CU.half + 0.32), -0.9)], 1)); piles['base'].flat(P_, np.r_[F_, F_[:, ::-1]], hexa('#d8c2ae'), WOOD)
+    v = np.arange(a, b, 4.0); p = CU.at(v, s * (CU.half + 0.55)); p[:, 1] += SA.bump(v, 0 * v, 0)
+    for o in p: stand('Paletto', *o, rng.uniform(0, 6), 1, 1.1)
+    for h, rr in ((1.25, 0.11), (0.68, 0.09)): rope(p + [0, h, 0], rr, piles['base'], PALE, (0.9, 0.8, 0.66))
+    rope(CU.at(np.arange(a, b, 6.0), s * (CU.half - 0.9), -0.7), 0.42, piles['base'], WOOD, (0.74, 0.66, 0.6), 7)
+for v in np.arange(16, CU.len - 8, 19.0):
+    legs = []
+    for s in (-1, 1): t = CU.at(v, s * (CU.half - 0.6), -0.9); b = CU.at(v, s * (CU.half + 2.6)); legs.append((t, np.array([b[0], low_at(b[0], b[2], t[1] - 2) - 1, b[2]])))
+    beam(legs[0][0] - [0, 0.1, 0], legs[1][0] - [0, 0.1, 0], 0.42, piles['base'], WOOD, (0.8, 0.72, 0.66))
+    if any((lambda i: len(i) and (np.hypot(TX[i] - b[0], TZ[i] - b[2]) - WALL[i]).min() < 2)(np.where(TY[:N] < t[1] - 6)[0]) for t, b in legs) or any((np.hypot(TX[:N] - b[0], TZ[:N] - b[2]) < WALL[:N] + 0.8).any() for t, b in legs): continue
+    for t, b in legs: beam(b, t, 0.55, piles['base'], WOOD, (0.86, 0.78, 0.72), 7, 0.45)
+    tall = legs[0][0][1] - max(b[1] for _, b in legs); floors = max(1, int(tall // 9))
+    for k in range(floors): f0, f1 = k / floors + 0.03, (k + 1) / floors; g = lambda i, f: legs[i][1] + (legs[i][0] - legs[i][1]) * f; beam(g(0, f0), g(1, f1), 0.22, piles['base'], WOOD, (0.8, 0.72, 0.66)); beam(g(1, f0), g(0, f1), 0.22, piles['base'], WOOD, (0.8, 0.72, 0.66)); beam(g(0, f1), g(1, f1), 0.28, piles['base'], WOOD, (0.85, 0.77, 0.7))
+# all'imbocco: portale di tronchi con le lanterne e la tavola con la freccia
+v = 30.0; a, b = CU.at(v, -(CU.half + 1.0)), CU.at(v, CU.half + 1.0)
+for q in (a, b): beam(q - [0, 1.6, 0], q + [0, 7.4, 0], 0.5, piles['base'], WOOD, (0.9, 0.82, 0.76), 8, 0.42)
+beam(a * 1.08 - b * 0.08 + [0, 6.9, 0], b * 1.08 - a * 0.08 + [0, 6.9, 0], 0.42, piles['base'], WOOD, (0.88, 0.8, 0.74), 7); portal = [(a, h_) for a, h_ in ((a, CU.verso(v) + np.pi), (b, CU.verso(v)))]
+b = CU.at(24, CU.half + 2.9, 0.6); h = CU.verso(24) + 0.1; r_, v_ = np.array([-np.cos(h), 0, np.sin(h)]), -np.array([np.sin(h), 0, np.cos(h)]); forma(salti.cartello(lambda x, u, z: b + r_ * x + np.array([0, u, 0]) + v_ * z)); beam(CU.at(24, CU.half - 0.5, -0.8), CU.at(24, CU.half + 5.0, -0.2), 0.3, piles['base'], WOOD, (0.8, 0.72, 0.66))
 # passerella sul lago: pali nell'acqua
 planks(LOW, 0.95); rail(LOW)
 for d in np.arange(LOW[0] + 6, LOW[1], 10.0):
@@ -332,6 +397,7 @@ for a, b in grounds:
         run = []
         for d in np.arange(max(a, 66), min(b, L - 66), 4.0):
             w = float(wide(d, WALL)); p = at(d, s * (w + 1.3)); o = at(d, s * (w + 9)); far = ground(o[0], o[2]) < p[1] - 4 and not by_water(d, s)
+            far = far and bool(CU.libero(p[0], p[2], 0.6)[()]); p = p + [0, float(SA.bump(d, s * w)), 0]
             if far: run.append(p)
             if (not far or d + 4 >= min(b, L - 66)) and run:
                 if len(run) > 2:
@@ -340,9 +406,9 @@ for a, b in grounds:
                 run = []
 kap = np.array([(HX[(i + 6) % N] * HZ[i - 6] - HZ[(i + 6) % N] * HX[i - 6]) / (12 * STEP) for i in range(N)]) # >0: gira a sinistra
 last = -99
-for i in np.where((abs(kap) > 1 / 75) & ~AIR & ~CAVE)[0]:
+for i in np.where((abs(kap) > 1 / 75) & ~AIR[:N] & ~CAVE[:N])[0]:
     d = i * STEP
-    if d - last < 15 or d < 80 or d > L - 70: continue
+    if d - last < 15 or d < 80 or d > L - 70 or not CU.libero(*at(d, (1 if kap[i] > 0 else -1) * (float(WALL[i]) + 2.6))[[0, 2]], 2.5)[()]: continue
     last = d; s = 1 if kap[i] > 0 else -1; w = float(WALL[i]); p = at(d, s * (w + 2.6)); y = p[1]; t = np.array([HX[i], 0, HZ[i]]); o = np.array([-HZ[i], 0, HX[i]]) * -s; r = np.array([o[2], 0, -o[0]])   # o: verso la strada
     for e in (-1.3, 1.3): beam(p + r * e - [0, 1.5, 0], p + r * e + [0, 4.0, 0], 0.17, piles['base'], WOOD)
     c = p + [0, 3.1, 0]; box(c, (0.14, 1.15, 2.1), piles['base'], LAY['panna'], (0.98, 0.93, 0.84), np.arctan2(-r[2], r[0]) + np.pi / 2)
@@ -401,6 +467,7 @@ for d in np.arange(90, L - 70, 34.0): # lampioni lungo la strada, a lati alterni
     i = int(d / STEP) % N
     if not AIR[i] and not CAVE[i]: lamps.append((d, 1 if int(d / 34) % 2 else -1))
 for d, s in lamps: i = int(d / STEP) % N; p = at(d, s * (float(WALL[i]) + 0.55)); a = np.arctan2(HX[i], HZ[i]); places.setdefault('Lampione', []).append([round(p[0], 2), round(p[1] - 0.3, 2), round(p[2], 2), round(a if s > 0 else a + np.pi, 3), 1.15, 1.15])
+for p, a in portal: places['Lampione'].append([round(p[0], 2), round(p[1] - 0.3, 2), round(p[2], 2), round(float(a), 3), 1.1, 1.1])
 for r, tall in ((TUNNEL, 14.5), (GALLERY, 16)): # lanterne nelle gallerie
     for d in np.arange(r[0] + 14, r[1] - 8, 17.0):
         p = at(d, (0.72 if int(d / 17) % 2 or r is GALLERY else -0.72) * float(wide(d, WALL))); hanging.append(p + [0, 13.4, 0])
@@ -457,7 +524,7 @@ def cliff(x, z, face, width, span=95, lift=1.7):
 g = at((GALLERY[0] + GALLERY[1]) / 2, 0); roof = lambda x: next((z for z in np.arange(g[2] - 45, g[2], 1.0) if low_at(x, z, 60) > 20), g[2] - 20)   # quella grande, davanti alla galleria: piu' teli d'acqua, uno accanto all'altro
 for x, w, o in ((-19, 11, 0.6), (-10, 13, -0.6), (-1, 10, 1.4), (7, 12, 0), (16, 12, -0.9), (22, 7, 1.0)): z = min(roof(g[0] + x + k) for k in (-4, 0, 4)); fall(g[0] + x, z + 1.5 - o, min(low_at(g[0] + x, z + 3, 60) + 1.2, 36), WATER, w, np.pi, 5.6)
 for k, (x, z, face, w) in enumerate(CLIFFS): cliff(x, z, face, w, lift=1.2 if k >= len(CLIFFS) - len(SPILL) else 1.7)
-canals = []; print('canali', [(int(d[0]), int(d[-1]), sd, round(float(w_.max()))) for d, sd, w_ in DITCH], flush=True)
+canals = [(p, np.tile([0, 1.0, 0], (len(p), 1)), u, f if np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])[:, 1].mean() > 0 else f[:, ::-1]) for (p, f), u in sheets]; print('canali', [(int(d[0]), int(d[-1]), sd, round(float(w_.max()))) for d, sd, w_ in DITCH], flush=True)
 for d, sd, w_ in DITCH:
     t = np.linspace(0, 1, 7); w = wide(d, WALL); p = np.stack([np.c_[at(d, sd * (w + NEAR - 1.6 + (w_ + 4.2) * e))[:, 0], at(d, sd * w)[:, 1] - 1.15, at(d, sd * (w + NEAR - 1.6 + (w_ + 4.2) * e))[:, 2]] for e in t], 1); n, m = p.shape[:2]; q = np.array([[i * m + j + k for k in ((0, 1, m, 1, m + 1, m) if sd < 0 else (0, m, 1, 1, m, m + 1))] for i in range(n - 1) for j in range(m - 1)]).reshape(-1, 3); t3 = p.reshape(-1, 3)[q]; q = q if np.cross(t3[:, 1] - t3[:, 0], t3[:, 2] - t3[:, 0])[:, 1].mean() > 0 else q[:, ::-1]; canals.append((p.reshape(-1, 3), np.tile([0, 1.0, 0], (n * m, 1)), np.zeros((n * m, 2)), q))
 # ---------------------------------------------------------------- pezzi scolpiti: pilastri, pareti, massi, spalle dei ponti
@@ -546,6 +613,7 @@ for name, many in (('cascata', falls), ('lago', canals)):
     p, n, u, f, k = [], [], [], [], 0
     for a, b, c, d in many: p.append(a); n.append(b); u.append(c); f.append(d + k); k += len(a)
     p, n, u, f = map(np.concatenate, (p, n, u, f)); info['foto'].append(dict(store(p, n, np.ones((len(p), 3)), np.zeros(len(p), int), f, u), f=name))
+info['salti'] = SA.firma
 info['acqua'] = [[(X0 + X1) / 2, WATER, (Z0 + Z1) / 2, X1 - X0 - 40, Z1 - Z0 - 40]] + [[round(x, 2), round(y, 2), round(z, 2), round(rr + 3.5, 2), 0] for x, z, rr, y in pools] # altezza 0: laghetto tondo, il quarto numero e' il raggio
 # erba, fiori e foglie cadute
 for d in INFO['piccoli']:

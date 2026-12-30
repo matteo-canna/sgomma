@@ -8,7 +8,7 @@ import { checkDares, pickDares } from '../src/game/dares.js';
 import { STEPS, makeSchool, schoolTick } from '../src/game/school.js';
 import { DT, makeRace, step, useItem } from '../src/game/sim.js';
 import { makeTrack } from '../src/game/track.js';
-import { TRACKS, trackById, twistFor, variant } from '../src/game/tracks.js';
+import { PLANET_TRACKS, TRACKS, trackById, twistFor, variant } from '../src/game/tracks.js';
 import { CHARS } from '../src/game/characters.js';
 import { CARDS, LICENCES, addToAlbum, licence, loadAlbum, progress } from '../src/pad/album.js';
 
@@ -75,13 +75,16 @@ test('allenamento: si finisce in circa un minuto e mezzo, un passo alla volta', 
   }
 });
 
-test('varianti: nel GP la pista è sempre quella normale, fuori dal GP chi torna cambia', () => {
+test('varianti: nel GP la pista è sempre quella normale; fuori dal GP chi torna subito la trova di notte', () => {
   const piste = ['monza', 'prato', 'monza', 'gola', 'monza']; for (const id of ['monza', 'gola', 'albero', 'prato']) assert.equal(twistFor(id, piste, true), '');
-  assert.deepEqual([[], ['prato'], ['prato', 'prato'], ['prato', 'prato', 'prato']].map((p) => twistFor('prato', p)), ['', '~specchio', '~notte', '']);
+  assert.deepEqual([[], ['prato'], ['prato', 'prato'], ['prato', 'prato', 'prato']].map((p) => twistFor('prato', p)), ['', '~notte', '', '~notte']);
 });
-test('varianti: specchio e notte restano percorribili su ogni pista', () => {
-  for (const def of TRACKS) for (const tw of ['~specchio', '~notte']) {
-    const v = variant(def, tw), t = makeTrack(v), race = makeRace(t, four, { rng: rng(8) }); assert.equal(t.base, def.id); assert.notEqual(t.name, def.name);
+test('varianti: nessuna pista è mai allo specchio, e di notte la strada è la stessa', () => {
+  for (const def of [...TRACKS, ...PLANET_TRACKS]) { assert.equal(variant(def, '~specchio'), def, def.id); const a = makeTrack(def), b = makeTrack(variant(def, '~notte')); for (let i = 0; i < a.N; i += 40) assert.ok(a.x[i] === b.x[i] && a.z[i] === b.z[i], def.id); }
+});
+test('varianti: di notte ogni pista resta percorribile', () => {
+  for (const def of TRACKS.filter((d) => variant(d, '~notte') !== d)) {
+    const v = variant(def, '~notte'), t = makeTrack(v), race = makeRace(t, four, { rng: rng(8) }); assert.equal(t.base, def.id); assert.notEqual(t.name, def.name);
     while (!race.over && race.time < 220) step(race, []); assert.ok(race.over && race.karts.every((k) => k.done), t.id);
   }
 });

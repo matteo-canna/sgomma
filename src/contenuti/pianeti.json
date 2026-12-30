@@ -2,19 +2,17 @@
  {
   "id": "foresta",
   "nome": "Pianeta Terra",
-  "vai": "Sulla Terra!",
-  "motto": "Foglie, cascate e un albero grande come un condominio. Occhio agli scoiattoli.",
-  "testo": "Il bosco d'autunno: cascate, foglie rosse e un albero gigante.",
+  "testo": "Dal bosco d'autunno al fondo del mare, fin dentro un vulcano.",
   "mappe": [
    { "id": "albero", "km": 3.8, "difficile": 2, "testo": "Attraverso la cascata, su dentro il tronco e in mezzo alla chioma." },
-   { "id": "gola", "km": 4, "difficile": 3, "testo": "Un canyon allagato, fra cascate e laghetti: la strada si incrocia sei volte." }
+   { "id": "gola", "km": 4, "difficile": 3, "testo": "Un canyon allagato, fra cascate e laghetti: la strada si incrocia sei volte." },
+   { "id": "abisso", "km": 4.8, "difficile": 2, "testo": "Dal porto si va sott’acqua: galeone, città sommersa, piovra e vortice.", "attenti": "vongole giganti, tentacoli e un granchio enorme" },
+   { "id": "cuore", "km": 3.9, "difficile": 3, "testo": "Giù nella miniera, sul dorso di un dinosauro, attorno al cuore del vulcano.", "attenti": "geyser, fossati di lava e un carrello in corsa" }
   ]
  },
  {
   "id": "formula",
   "nome": "Formula",
-  "vai": "Su Formula!",
-  "motto": "Ventitré piste e una coppa sola. Chi arriva ultimo spolvera il trofeo.",
   "testo": "Il pianeta delle monoposto: i 23 circuiti della stagione 2026. Mappe © OpenStreetMap.",
   "monoposto": true,
   "kart": [
@@ -49,8 +47,6 @@
  {
   "id": "moto",
   "nome": "Moto",
-  "vai": "Tutti in sella!",
-  "motto": "Tre piste, due ruote. Chi non piega resta indietro, chi piega troppo raccoglie margherite.",
   "testo": "Il pianeta delle due ruote: colline, oceano e un ottovolante. Mappe © OpenStreetMap.",
   "monoposto": true,
   "moto": true,

@@ -176,6 +176,7 @@ export function motori({ voci = [], colpi = [] } = {}) {
 const RUBS = {
   gomme: ['bandpass', 1320, 4.2, 0.14], freni: ['bandpass', 2150, 5.5, 0.12], erba: ['lowpass', 380, 0.9, 0.2], aria: ['bandpass', 760, 0.9, 0.11], pioggia: ['highpass', 2600, 0.4, 0.05],
   terra: ['lowpass', 520, 0.6, 0.12], legno: ['bandpass', 210, 1.8, 0.34], pietra: ['bandpass', 980, 1.1, 0.09], corteccia: ['bandpass', 330, 1.4, 0.24], foglie: ['bandpass', 3400, 0.8, 0.1], funghi: ['lowpass', 230, 0.8, 0.16],
+  sabbia: ['bandpass', 1750, 0.6, 0.1], marmo: ['bandpass', 1240, 2.2, 0.08], roccia: ['bandpass', 640, 0.9, 0.12], corallo: ['bandpass', 1450, 1.3, 0.11], osso: ['bandpass', 420, 2.6, 0.22], basalto: ['bandpass', 560, 1.6, 0.14], cristallo: ['bandpass', 2700, 3.4, 0.1], muschio: ['lowpass', 260, 0.7, 0.17], prato: ['lowpass', 420, 0.7, 0.14], ferro: ['bandpass', 880, 4.5, 0.2], fondale: ['lowpass', 150, 1.1, 0.5],
 };
 export function rub(levels = {}) {
   if (!studio.ready()) return;

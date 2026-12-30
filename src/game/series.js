@@ -1,4 +1,4 @@
-// La serata: punti che si sommano di gara in gara e voto della prossima pista.
+// La serata: punti che si sommano di gara in gara, e la prossima pista.
 import { POINTS } from './sim.js';
 
 /** Aggiunge una gara. `rows` in ordine d'arrivo: { pid, name, char, done }; senza pid = computer. */
@@ -16,12 +16,9 @@ export function addRace(series, rows) {
 export const addBonus = (series, pid, n = 1) => { const s = series.get(pid); if (s) s.pts += n; };
 export const ranking = (series) => [...series.entries()].map(([pid, s]) => ({ pid, ...s })).sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.name.localeCompare(b.name));
 
-/** Vince la pista più votata; a pari voti si sorteggia, senza voti si pesca tra quelle non fatte di recente. */
-export function pickTrack(ids, votes, recent = [], rng = Math.random) {
-  const n = ids.map((id) => votes.filter((v) => v === id).length), top = Math.max(...n);
-  if (!top) { const late = new Set(recent.slice(-Math.floor(ids.length * 0.7))), pool = ids.filter((id) => !late.has(id)); return recent.length ? pool[Math.floor(rng() * pool.length)] : ids[0]; }
-  const tied = ids.filter((_, i) => n[i] === top);
-  return tied[Math.floor(rng() * tied.length)];
+/** La pista scelta da chi comanda; senza, una a caso tra quelle non fatte di recente. */
+export function pickTrack(ids, chosen, recent = [], rng = Math.random) {
+  if (ids.includes(chosen)) return chosen; const late = new Set(recent.slice(-Math.floor(ids.length * 0.7))), pool = ids.filter((id) => !late.has(id)); return recent.length ? pool[Math.floor(rng() * pool.length)] : ids[0];
 }
 
 /**

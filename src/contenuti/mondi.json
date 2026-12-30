@@ -1,12 +1,22 @@
 {
  "albero": {
-  "file": "albero-10dda11c.mondo",
-  "size": 14478398,
-  "sha256": "10dda11c6be74c2743de0baf9d750c515c57d221fce2bcebfbdb104814bd86bb"
+  "file": "albero-3f03e38d.mondo",
+  "size": 14756763,
+  "sha256": "3f03e38d0086246c8e99c5bec76c2511c03f15520bc11fae47c88e97e1cfbf9e"
  },
  "gola": {
-  "file": "gola-d5850fb8.mondo",
-  "size": 9191153,
-  "sha256": "d5850fb847b01e736e01a461440cb493d71c1d3d26de9489b2c7195f6866a524"
+  "file": "gola-47685b2d.mondo",
+  "size": 9418755,
+  "sha256": "47685b2de88dd96d2c7b53dec776d137ad5cb6a11ee7f0f799e9679cecd7bc06"
+ },
+ "abisso": {
+  "file": "abisso-a5477dfc.mondo",
+  "size": 8951187,
+  "sha256": "a5477dfc3c3300405e366ecacb99d7e26b0d2945704eede367802a9a1fca5618"
+ },
+ "cuore": {
+  "file": "cuore-0d8f1a1e.mondo",
+  "size": 9545423,
+  "sha256": "0d8f1a1eb8ae5e2ff85f65608c0f1b660b33fae4d8bad5f80f5bb309ad46b22b"
  }
 }

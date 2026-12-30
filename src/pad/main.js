@@ -1,3 +1,5 @@
+import { OPEN } from '../game/tribuna.js';
+import { domanda } from '../game/uscita.js';
 import { finestraPing } from '../guida-rete.js';
 import { installazione } from './installazione.js';
 import { fonts } from '../caratteri.js';
@@ -56,7 +58,7 @@ if (!charById(char)) char = null;
 $('name').value = store('sgomma.name') ?? '';
 
 let tab = null, uncover = null; // la finestra aperta dalle icone in alto: 'profile', 'prefs' o nessuna
-function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'match']) $(s).hidden = s !== id; $('undo').hidden = !BACK[id] || (id === 'door' && !accounts); for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; sky(id); if (id !== 'drive') { release(); closeTune(); } $('cima').hidden = !EVERYWHERE.has(id) || !(accounts ? me : link); if ($('cima').hidden && tab) { leaveDress(); turnTab(null); } }
+function show(id) { sheet = id === 'cups' ? id : null; for (const s of ['door', 'join', 'wait', 'cups', 'drive', 'stop', 'match']) $(s).hidden = s !== id; $('undo').hidden = !BACK[id] || (id === 'door' && !accounts); for (const [k, m] of Object.entries(entrance?.screens ?? {})) m.hidden = k !== id; sky(id); if (id !== 'drive') { release(); closeTune(); } $('uscita').hidden = true; $('cima').hidden = !EVERYWHERE.has(id) || !(accounts ? me : link); if ($('cima').hidden && tab) { leaveDress(); turnTab(null); } }
 /** Le pagine con le due icone in alto a destra: tutte, da quando si sa chi gioca, tranne mentre si guida. */
 const EVERYWHERE = new Set(['home', 'door', 'match', 'wait', 'cups']);
 
@@ -65,7 +67,7 @@ const BACK = {
   home: () => { entrance.note(''); show('start0'); }, door: () => home(), join: () => exit(HELP), stop: () => exit(HELP), cups: () => { show('wait'); render(); },
   match: () => { if (match.near()) match.away(); else if (match.back()) return; else if (st.cap && st.step !== 'ingresso') goBack({ pronti: 'pianeti', pianeti: 'scelta' }[st.step] ?? 'ingresso'); else exit(); },
   // Dalla sala chi comanda torna a che cosa si gioca (o alle piste del GP). Gli altri, e chi è a metà di un GP, escono dalla partita: per rientrare basta il codice.
-  wait: () => { if (atStart) { atStart = false; match.rewind(planetById(st.gp.p)); render(); } else if (st?.you && st.cap && (st.phase === 'lobby' || st.phase === 'end') && !(st.cup && !st.cup.done)) { playing = false; goBack('scelta'); } else exit(); },
+  wait: () => { if (atStart) { atStart = false; match.rewind(planetById(st.gp.p)); render(); } else if (st?.you && st.cap && (st.phase === 'lobby' || st.phase === 'end') && !(st.cup && !st.cup.done)) { playing = false; goBack('scelta'); } else if (st?.you && st.cap && (st.phase === 'race' || st.phase === 'count')) chiediUscita(); else exit(); },
 };
 const goBack = (k) => link.send({ t: 'step', k });
 $('undo').onclick = () => { buzz(10); if (!$('scan').hidden) stopScan(); else Object.entries(BACK).find(([id]) => (entrance?.screens[id] ?? $(id))?.hidden === false)?.[1](); };
@@ -87,7 +89,7 @@ const SKY = { start0: ground(0.36), home: ground(0.33, 1.5, 0.3), door: ground(0
 /** La schermata che si vede decide dove sta il pianeta. Dalla scelta ai pianeti quello in basso prima si allarga e riempie lo schermo (`via`), poi si torna indietro e si vedono tutti. In gara si spegne; la home ha la stessa vista della prima schermata. */
 function sky(id = scene) {
   const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : match.view().at) : id === 'wait' && $('wait').matches('.sala') ? 'sala' : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
-  const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, 'GP'); const { planet: close, chosen } = match.view(), planet = key === 'pronti' ? close : key === 'sala' && st?.gp ? st.gp.p : null, tag = [key, planet, key === 'pianeti' && chosen].filter(Boolean).join(' '); if (tag === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive', opens = key === 'pianeti' && /^(scelta|attesa)/.test(sky.at); sky.at = tag; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: planet ?? PLANETS[0].id, snap: first, time: key === 'pronti' ? 1.4 : 1.15, spin: key === 'pianeti', speed: key === 'pianeti' ? 26 : 4, via: opens ? () => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.hypot(innerWidth, innerHeight) / 2 }) : null, mini: key === 'scelta' ? () => document.querySelector('#match .gp canvas') : null, stars: { start0: 0.7, home: 0.7, pianeti: 0.6, pronti: 0.6, attesa: 0.6, scelta: 0.6, sala: 0.6, door: 0.6, auto: 0 }[key] ?? 0.1 });
+  const key = SKY[s] ? s : 'wait'; if (key === 'pianeti') entitle(cosmo, 'GP'); const { planet: close } = match.view(), planet = key === 'pronti' ? close : key === 'sala' && st?.gp ? st.gp.p : null, tag = [key, planet].filter(Boolean).join(' '); if (tag === sky.at && cosmo.on) return; const first = !cosmo.on && was !== 'drive', opens = key === 'pianeti' && /^(scelta|attesa)/.test(sky.at); sky.at = tag; cosmo.win.dataset.at = key; cosmo.awake(true); cosmo.look(null); cosmo.go(SKY[key], { id: planet ?? PLANETS[0].id, snap: first, time: key === 'pronti' ? 1.4 : 1.15, spin: key === 'pianeti', speed: key === 'pianeti' ? 26 : 4, via: opens ? () => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.hypot(innerWidth, innerHeight) / 2 }) : null, mini: key === 'scelta' ? () => document.querySelector('#match .gp canvas') : null, stars: { start0: 0.7, home: 0.7, pianeti: 0.6, pronti: 0.6, attesa: 0.6, scelta: 0.6, sala: 0.6, door: 0.6, auto: 0 }[key] ?? 0.1 });
 }
 setTimeout(() => import('../cosmo.js').then((m) => { ({ spots, entitle } = m); cosmo = m.makeCosmo(document.body, { map: 1024, most: 2, fine: false, rest: () => tab === 'prefs' || $('dress')?.hidden === false }); sky(scene); }).catch(() => {}), 60); // senza grafica 3D restano le scritte su fondo scuro
 function fail(title, text, retry = true) { $('stopTitle').textContent = title; $('stopText').textContent = text; $('retry').hidden = !retry; show('stop'); }
@@ -119,8 +121,8 @@ for (const c of CHARS) {
   $('pick').addEventListener('pointerup', (e) => { const d = x0 === null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(d) < 36) return; const open = CHARS.filter((c) => !(st?.taken ?? []).includes(c.id) || c.id === char), i = open.findIndex((c) => c.id === $('pick').dataset.c); if (open.length) { char = open[(i + (d < 0 ? 1 : -1) + open.length) % open.length].id; paintChars(); buzz(10); } }); }
 for (const t of TRACKS) {
   const b = document.createElement('button');
-  b.type = 'button'; b.dataset.id = t.id; b.innerHTML = `${drawing(t.id)}<span>${t.name}</span><b></b>`;
-  b.onclick = () => { link.send({ t: 'vote', k: t.id }); buzz(15); };
+  b.type = 'button'; b.dataset.id = t.id; b.innerHTML = `${drawing(t.id)}<span>${t.name}</span>`;
+  b.onclick = () => { link.send({ t: 'track', k: t.id }); buzz(15); };
   $('tracks').append(b);
 }
 function paintChars() {
@@ -236,9 +238,10 @@ function paintAlbum() {
   const l = licence(album), games = album.tot.gare ?? 0, c = charById(st?.you?.char ?? char) ?? CHARS[0]; $('passFace').innerHTML = FACES[c.id]; $('passName').textContent = `Patente di ${st?.you?.name ?? $('name').value}, livello ${LEVEL(l.nome)}`;
   $('licence').textContent = l.nome; $('pass').querySelector('u').style.width = `${l.next ? (games / (games + l.next.left)) * 100 : 100}%`;
   $('licenceNext').textContent = l.next ? `${l.next.left === 1 ? 'Manca una gara' : `Mancano ${l.next.left} gare`} a «${l.next.nome}».` : 'Hai la patente più alta che c\'è!';
-  $('tally').querySelector('b').textContent = `${CARDS.filter((c) => album.got.includes(c.id)).length} figurine su ${CARDS.length}`;
+  const deck = CARDS.filter((c) => OPEN || c.misura !== 'voti' || album.got.includes(c.id)); // finché non si vota, le figurine dei voti si vedono solo se le hai già
+  $('tally').querySelector('b').textContent = `${deck.filter((c) => album.got.includes(c.id)).length} figurine su ${deck.length}`;
   const near = (c) => (album.got.includes(c.id) ? 2 : progress(album, c) / c.quanto);
-  $('cards').replaceChildren(...[...CARDS].sort((a, b) => near(b) - near(a)).map((c) => { const d = document.createElement('div'), n = progress(album, c), got = album.got.includes(c.id); d.className = `${c.rarita}${got ? ' got' : ''}`; d.innerHTML = `${cardArt(c)}<b></b><small></small><i><u style="width:${(n / c.quanto) * 100}%"></u></i>`; d.children[1].textContent = c.nome; d.children[2].textContent = got ? c.testo : `${c.testo} ${n}/${c.quanto}`; return d; }));
+  $('cards').replaceChildren(...[...deck].sort((a, b) => near(b) - near(a)).map((c) => { const d = document.createElement('div'), n = progress(album, c), got = album.got.includes(c.id); d.className = `${c.rarita}${got ? ' got' : ''}`; d.innerHTML = `${cardArt(c)}<b></b><small></small><i><u style="width:${(n / c.quanto) * 100}%"></u></i>`; d.children[1].textContent = c.nome; d.children[2].textContent = got ? c.testo : `${c.testo} ${n}/${c.quanto}`; return d; }));
 }
 $('mix').onclick = () => { link.send({ t: 'mix' }); buzz(15); };
 for (const b of $('squads').querySelectorAll('button')) b.onclick = () => { link.send({ t: 'side', k: Number(b.dataset.t) }); buzz(15); };
@@ -319,7 +322,7 @@ function render() {
   else if (you.fin !== null && st.quali) wait(st.quali.via ? (you.pos === 1 ? 'Pole position!' : `Parti ${you.pos}º`) : `Giro fatto${st.quali.t ? `: ${st.quali.t}` : ''}`, st.quali.via ? 'La griglia è sul Mac: la gara parte fra poco.' : 'Adesso si vede chi fa meglio.');
   else if (you.fin !== null) wait(st.film ? 'Guarda il replay!' : st.training ? 'Allenamento finito!' : st.score ? 'Fischio finale!' : `${you.pos}º al traguardo!`, st.film ? st.score ? 'L\'ultimo gol al rallentatore, sul Mac.' : 'L\'arrivo al rallentatore, sul Mac.' : 'Aspettiamo che arrivino gli altri.');
   else if (you.wait) wait(st.training ? 'Allenamento in corso' : 'Gara in corso', 'Corri dalla prossima!');
-  else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : `Vota una pista o aspetta: il via lo dà ${st.boss}.`, phase === 'lobby');
+  else wait(`Ci sei, ${you.name}!`, st.cap ? 'Quando ci siete tutti, dai tu il via.' : `La pista e il via li dà ${st.boss}.`, phase === 'lobby');
 }
 /** Caos, bravura e numero dei computer: li cambia solo chi comanda. */
 function paintHost() {
@@ -362,8 +365,8 @@ function wait(title, text, hall = false) {
   $('mix').hidden = !boss || locked || !pairs; $('squads').hidden = !(seat && st.squads && !locked);
   if (st?.squads) for (const b of $('squads').querySelectorAll('button')) { const t = Number(b.dataset.t), q = st.squads[t]; b.setAttribute('aria-pressed', st.you?.team === t); b.firstChild.textContent = q.n; b.lastChild.textContent = q.who.join(q.who.length > 2 ? ', ' : ' e ') || 'Computer'; }
   paintQuote();
-  $('vote').hidden = !(st?.you && st.votes) || gp || !!st.gp;
-  if (st?.votes) for (const b of $('tracks').children) { b.setAttribute('aria-pressed', st.vote === b.dataset.id); b.lastChild.textContent = st.votes[b.dataset.id] || ''; }
+  $('scelta').hidden = !(st?.you && st.cap && st.pista) || gp || !!st.gp;
+  if (st?.pista) for (const b of $('tracks').children) b.setAttribute('aria-pressed', st.pista.k === b.dataset.id);
   const rank = st?.rank?.length > 1 ? st.rank : null;
   $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? `${st.cup.gp ? 'GP' : 'Torneo'} finito` : `${st.cup.gp ? 'GP' : 'Torneo'} ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(', ')}` : '';
   $('results').hidden = !st?.res; { const q = st?.phase === 'end' ? st.best : null, el = $('laps'); el.hidden = !(q?.mine || q?.top); el.replaceChildren(...(el.hidden ? [] : [q.mine && [`Il tuo giro migliore: ${q.mine}${q.record ? ', record personale' : ''}`, q.record ? 'verde' : ''], q.top && [q.top.me ? 'È il giro più veloce della gara' : `Giro veloce: ${q.top.n} ${q.top.t}`, 'viola']]).filter(Boolean).map(([t, k]) => { const s = document.createElement('span'); s.textContent = t; if (k) s.className = k; return s; })); }
@@ -428,6 +431,14 @@ for (const [k, slot] of [['lean', 'sgomma.gradi'], ['turn', 'sgomma.sterzata']])
 function closeTune() { if ($('tune').hidden) return; $('tune').hidden = true; $('options').prepend($('ctl')); voice.play('close'); }
 $('saltaGP').onclick = () => link?.send({t:'skip'});
 $('gear').onclick = () => { release(); push(true); $('tuneBody').append($('ctl')); $('tune').hidden = false; voice.play('open'); layout(); paintCtl(); };
+/** Uscire dalla partita: il pulsante c'è sempre mentre si guida, in ogni mappa e modalità, e chiede conferma. */
+function chiediUscita() {
+  release(); push(true); const d = domanda({ capo: st?.cap, gp: !!st?.cup?.gp, gare: st?.cup?.race, torneo: !!st?.cup, scuola: !!st?.training });
+  $('uscitaTitolo').textContent = d.titolo; $('uscitaPerche').textContent = d.perche; $('resta').textContent = d.resta; $('esce').textContent = d.esce; $('uscita').hidden = false; layout(); voice.play('open');
+}
+$('quit').onclick = () => { buzz(10); chiediUscita(); };
+$('resta').onclick = () => { $('uscita').hidden = true; tilt = makeTilt(); voice.play('close'); };
+$('esce').onclick = () => { buzz(20); $('uscita').hidden = true; link?.send({ t: 'esci' }); };
 $('tuned').onclick = () => { closeTune(); tilt = makeTilt(); };
 
 // ---- Comandi: sterzo a trascinamento a sinistra, tasti a destra
@@ -439,7 +450,7 @@ const input = { s: 0, g: false, b: false, e: false };
 const diametro=banco($('ctl'), hold, store, layout, ms=>buzz(ms));
 function layout() {
   const vw = innerWidth, vh = innerHeight;
-  display.resize(); turned = vh > vw; stage.classList.toggle('turned', turned); for (const e of [stage, $('tune')]) e.classList.toggle('swap', hold.swap); $('tune').classList.toggle('turned', turned);
+  display.resize(); turned = vh > vw; stage.classList.toggle('turned', turned); for (const e of [stage, $('tune')]) e.classList.toggle('swap', hold.swap); for (const e of [$('tune'), $('uscita')]) e.classList.toggle('turned', turned && !$('drive').hidden);
   [W, H] = turned ? [vh, vw] : [vw, vh];
   const R = W * 0.52, off = W * 0.48, big = Math.min(H * 0.64, R * 0.58), small = big * 0.33;
   // Sul pianeta Formula i tasti grandi sono due, in diagonale: Boost sotto la punta del pollice, freno e derapata al solito posto.
@@ -472,7 +483,7 @@ function refresh() {
 function lift(lost) { const quick = performance.now() - downAt < TAP; if (quick && !lost && !pure) { uses++; buzz(15); voice.play($('item').classList.contains('ready') ? `use-${st?.you?.item}` : 'empty'); } grab(false); }
 const range = () => Math.min(90, W * 0.11);
 $('drive').addEventListener('pointerdown', (e) => {
-  if (e.target.closest?.('#gear,#saltaGP')) return; // è un pulsante, non la guida
+  if (e.target.closest?.('#gear,#quit,#saltaGP')) return; // è un pulsante, non la guida
   e.preventDefault(); $('drive').setPointerCapture?.(e.pointerId);
   const p = local(e);
   if (hold.swap ? p.x > W * 0.52 : p.x < W * 0.48) { if (!(tilting && felt)) { /* comanda sempre l'ultimo pollice: uno rimasto appeso non blocca lo sterzo */ input.s = 0; steerTouch.id = e.pointerId; steerTouch.x0 = p.x; hinted ||= setTimeout(() => { $('hint').hidden = true; }, 1600); } } else rightTouches.set(e.pointerId, pressed(p));

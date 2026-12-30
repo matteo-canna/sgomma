@@ -17,15 +17,16 @@ def sfuma(c, a, b, v): v = np.asarray(v)[..., None]; return np.asarray(a) * (1 -
 def righe(a, b, passo): n = max(1, int(round((b - a) / passo))); return np.linspace(a, b, n + 1)
 
 # ---------------------------------------------------------------- strada
+def tappeto(P, D, L, su, land):
+    """Strada di un terreno su una griglia: `D` metri dal via, `L` da bordo (-1) a bordo (1), `su` quanto sta sopra; oltre il bordo scende."""
+    h, w = P.val(P.half, D), P.val(P.wall, D); l = L * w; edge = np.abs(L) > 1; l = np.where(edge, np.sign(L) * (w + 1.4), l); Q = P.at(D, l, np.where(edge, -.9, su)); A = np.abs(l); fr = np.where(A <= h, A / h * .8, .8 + .2 * np.clip((A - h) / (w - h), 0, 1.5))
+    if land == 'terra': U, S = np.stack([np.sign(L + 1e-9) * fr, D / 50], -1), 0
+    elif land == 'corteccia': U, S = np.stack([np.sign(L + 1e-9) * fr, D / 100], -1), 2
+    else: S = {'legno': 26, 'pietra': 27, 'foglie': 28, 'funghi': 29}[land]; m = MISURA[S]; U = np.stack([l / m[0] + 3.5, D / m[1]], -1)
+    g = .9 + .1 * onde(Q[..., 0] / 23, Q[..., 2] / 23, 0, 2, 4); return fuori(griglia(Q, U=U.reshape(-1, 2), T=np.repeat(np.clip(g, 0, 1).reshape(-1, 1), 3, 1), S=S), Q.reshape(-1, 3) - [0, 1, 0])
 def nastro(P, a, b, land, prima):
     """La strada di un terreno, fino ai bordi. L'inizio si sovrappone a quella di prima con un orlo irregolare."""
-    out = []
-    def lay(D, L, su):
-        h, w = P.val(P.half, D), P.val(P.wall, D); l = L * w; edge = np.abs(L) > 1; l = np.where(edge, np.sign(L) * (w + 1.4), l); Q = P.at(D, l, np.where(edge, -.9, su)); A = np.abs(l); fr = np.where(A <= h, A / h * .8, .8 + .2 * np.clip((A - h) / (w - h), 0, 1.5))
-        if land == 'terra': U, S = np.stack([np.sign(L + 1e-9) * fr, D / 50], -1), 0
-        elif land == 'corteccia': U, S = np.stack([np.sign(L + 1e-9) * fr, D / 100], -1), 2
-        else: S = {'legno': 26, 'pietra': 27, 'foglie': 28, 'funghi': 29}[land]; m = MISURA[S]; U = np.stack([l / m[0] + 3.5, D / m[1]], -1)
-        g = .9 + .1 * onde(Q[..., 0] / 23, Q[..., 2] / 23, 0, 2, 4); return fuori(griglia(Q, U=U.reshape(-1, 2), T=np.repeat(np.clip(g, 0, 1).reshape(-1, 1), 3, 1), S=S), Q.reshape(-1, 3) - [0, 1, 0])
+    out = []; lay = lambda D, L, su: tappeto(P, D, L, su, land)
     C = np.array([-1.01, -1, -.86, -.55, -.2, .2, .55, .86, 1, 1.01]); D = righe(a + 6, b, 4); out.append(lay(D[:, None] + 0 * C[None], C[None] + 0 * D[:, None], 0.))
     if b < P.L - 1: D = np.array([b, b + 4, b + 8.]); out.append(lay(D[:, None] + 0 * C[None], C[None] + 0 * D[:, None], np.array([0, -.03, -.05])[:, None] + 0 * C[None])) # continua un poco sotto al terreno che segue
     C = np.r_[-1.01, np.linspace(-1, 1, 49), 1.01]; j = 3.4 * onde(C * 4, a, 0, 2, 2) + .7 * rumore(C * 17, a, 0, 5) if prima else C * 0; t = np.linspace(0, 1, 5)[:, None]; D = (a - (1.5 if prima else 0) + j)[None] * (1 - t) + (a + 6) * t; out.append(lay(D, C[None] + 0 * D, .05 * (1 - t) ** .5 + 0 * D)); return out
@@ -33,7 +34,8 @@ def nastro(P, a, b, land, prima):
 # ---------------------------------------------------------------- terreno
 class Terreno:
     lo, hi, c = np.array([-520., -720.]), np.array([1144., 752.]), 4.
-    def __init__(s, P, prima=None):
+    def __init__(s, P, prima=None, sentieri=(), fossi=()):
+        # `sentieri`: scorciatoie; `fossi`: (metri dal via, larghezza, quanto oltre la barriera) dove un ruscello attraversa
         # `prima`: quote del prato intorno alla partenza, che resta com'era
         s.P = P; n = ((s.hi - s.lo) / s.c).astype(int) + 1; s.x, s.z = s.lo[0] + np.arange(n[0]) * s.c, s.lo[1] + np.arange(n[1]) * s.c; X, Z = np.meshgrid(s.x, s.z, indexing='ij'); s.terra = np.r_[P.tratto(0, 1105), P.tratto(2895, P.L - 1)]
         i, lat, D, _ = P.dove(X, Z, s.terra); s.D, s.i = D, i; w = P.wall[i]; q = P.quota(i, lat); cave = liscio(585, 610, i * P.passo) * liscio(960, 925, i * P.passo)
@@ -43,12 +45,15 @@ class Terreno:
         s.lago = np.minimum(1, 1.15 * np.exp(-(((X - 395) / 330) ** 2 + ((Z + 480) / 178) ** 2) ** 2.2)); nat = nat * (1 - s.lago) - 13 * s.lago
         # sotto il Grande albero il terreno sale sulle radici; dentro, un pozzo piano
         a = np.hypot(X - CENTRO[0], Z - CENTRO[1]); nat = nat + (3 - nat) * liscio(150, 95, a) ; nat = np.where(a < 60, .5, nat)
-        k = D < wide; H = np.where(k, q - .35, nat); free = liscio(8, 70, D - wide) * .06 + .004
+        k = D < wide; s.C = np.full(X.shape, 1e3)
+        for c in sentieri: m, n_, d = c.dove(X, Z); on = (d < c.half + 3.5) & (m > -2) & (m < c.len + 2) & ~k; q = np.where(on, c.at(m, n_)[..., 1], q); k = k | on; s.C = np.where((m > 0) & (m < c.len), np.minimum(s.C, d), s.C)
+        H = np.where(k, q - .35, nat); free = liscio(8, 70, np.minimum(D - wide, s.C - 9)) * .06 + .004
         from scipy.ndimage import gaussian_filter
         for _ in range(260): H = np.where(k, q - .35, gaussian_filter(H, 1.1) * (1 - free) + nat * free)
         # intorno alla cascata due conche d'acqua ai lati della strada
         s.pozze = []
         for lato in (-1, 1): c = P.at(574, lato * (P.val(P.wall, 574) + 15)); b = np.exp(-(((X - c[0]) ** 2 + (Z - c[2]) ** 2) / 12. ** 2) ** 1.6); H = H - 7 * b * (D > w + 3); s.pozze.append(c)
+        for c, largo, oltre in fossi: m = i * P.passo + ((X - P.x[i]) * P.tx[i] + (Z - P.z[i]) * P.tz[i]); H = H - 3.2 * liscio(largo / 2 + 3.2, largo / 2 - 1, np.abs(m - c)) * liscio(.6, 4, D - w) * liscio(oltre + 7, oltre, D - w)
         s.H = H
     def alto(s, x, z):
         u, v = (np.asarray(x) - s.lo[0]) / s.c, (np.asarray(z) - s.lo[1]) / s.c; n, m = s.H.shape; i, j = np.clip(u.astype(int), 0, n - 2), np.clip(v.astype(int), 0, m - 2); f, g = np.clip(u - i, 0, 1), np.clip(v - j, 0, 1); H = s.H; return (H[i, j] * (1 - f) + H[i + 1, j] * f) * (1 - g) + (H[i, j + 1] * (1 - f) + H[i + 1, j + 1] * f) * g
@@ -57,7 +62,7 @@ class Terreno:
         out = []; n = 8
         for a in range(0, s.H.shape[0] - n, n):
             for b in range(0, s.H.shape[1] - n, n):
-                D, H = s.D[a:a + n + 1, b:b + n + 1], s.H[a:a + n + 1, b:b + n + 1]; steep = np.ptp(H); k = 1 if D.min() < 23 else 2 if D.min() < 75 or steep > 11 else 4 if D.min() < 150 or steep > 7 else 8
+                D, H = np.minimum(s.D, s.C + 14)[a:a + n + 1, b:b + n + 1], s.H[a:a + n + 1, b:b + n + 1]; steep = np.ptp(H); k = 1 if D.min() < 23 else 2 if D.min() < 75 or steep > 11 else 4 if D.min() < 150 or steep > 7 else 8
                 if H.max() < -9.5 and D.min() > 60: k = 8
                 i = np.r_[a, np.arange(a, a + n + 1, k), a + n]; j = np.r_[b, np.arange(b, b + n + 1, k), b + n]; I, J = np.meshgrid(i, j, indexing='ij'); Y = s.H[I, J].copy(); Y[0] -= 2.5; Y[-1] -= 2.5; Y[:, 0] -= 2.5; Y[:, -1] -= 2.5; out.append((s.x[I], Y, s.z[J], I, J))
         L = []; gx, gz = np.gradient(s.H, s.c); N = np.stack([-gx, np.ones_like(gx), -gz], -1); N /= np.linalg.norm(N, axis=-1)[..., None]

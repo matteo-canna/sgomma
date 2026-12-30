@@ -7,29 +7,65 @@
 # Ne restano alberi, casa della partenza, tribune, montagne, funghi, lanterne e le immagini dei materiali.
 import os, sys, time
 from forme import *
-import strati
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import salti, strati
 
 t0 = time.time(); dove = lambda s: print(f'{time.time() - t0:5.1f}s {s}', flush=True)
 P = Pista(json.load(open(sys.argv[1]))); M = Mondo(sys.argv[2]); OUT = sys.argv[3]; os.makedirs(OUT, exist_ok=True); V = M.v; rs = np.random.RandomState(20)
 ABETE = [M.leggi(V['blocchi'][i]) for i in range(90)]; g = np.concatenate([q.P for q in ABETE if q.P[:, 0].min() < 200 and q.P[:, 0].max() > -200 and abs(q.P[:, 2]).min() < 200]); from scipy.interpolate import LinearNDInterpolator
-_u, _k = np.unique(np.round(g[:, [0, 2]] / 5), axis=0, return_index=True); prima = LinearNDInterpolator(g[_k][:, [0, 2]], g[_k][:, 1], fill_value=0.); ter = Terreno(P, prima); dove('terreno')
+_u, _k = np.unique(np.round(g[:, [0, 2]] / 5), axis=0, return_index=True); prima = LinearNDInterpolator(g[_k][:, [0, 2]], g[_k][:, 1], fill_value=0.); SA = salti.Salti('albero'); CU = SA.cuts[0]; GUADI = [l for l in SA.leaps if l['acqua']]
+ter = Terreno(P, prima, SA.cuts, [(l['d'] + sum(l['pit']) / 2, l['pit'][1] - l['pit'][0], 15) for l in GUADI]); dove('terreno')
 aperti, chiusi, copie = [], [], {}                                       # copie: nome -> [x, y, z, rotazione, scala, scala in alto]
 def metti(L): [(chiusi if c else aperti).append((q, k)) for q, k, c in L if len(q.I)]
-def copia(nome, x, y, z, r=0., s=1., sy=None): copie.setdefault(nome, []).append([round(float(v), 3) for v in (x, y, z, r, s, s if sy is None else sy)])
-def su(nome, d, lat, alto=0., r=0., s=1., sy=None): p = P.at(d, lat, alto); copia(nome, *p, P.verso(d) + r, s, sy)
+ALTI = ('Chioma', 'Liana')                                                # questi stanno sopra la testa: sul sentiero ci possono stare
+def copia(nome, x, y, z, r=0., s=1., sy=None):
+    if not nome.startswith(ALTI) and not CU.libero(x, z, .5 + .7 * s * nome.startswith('Masso'))[()]: return
+    copie.setdefault(nome, []).append([round(float(v), 3) for v in (x, y, z, r, s, s if sy is None else sy)])
+def su(nome, d, lat, alto=0., r=0., s=1., sy=None): w = float(P.val(P.wall, d)); p = P.at(d, lat, alto + float(SA.bump(d, np.clip(lat, -w, w)))); copia(nome, *p, P.verso(d) + r, s, sy)
 def a_terra(nome, x, z, r=0., s=1., sy=None, giu=.3): copia(nome, x, ter.alto(x, z) - giu, z, r, s, sy)
 
 # ------------------------------------------------ forme uniche
 TRI = {}
 def conta(nome): n = sum(len(q.I) for q, _ in aperti + chiusi); TRI[nome] = n - sum(TRI.values())
 metti(ter.pezzi()); conta('terreno'); lande = [(d, n) for d, n in zip(np.arange(P.N) * P.passo, P.land)]; tagli = [0.] + [d for (d, n), (_, m) in zip(lande[1:], lande) if n != m] + [P.L]
+def salti_(P):
+    """I salti del gioco: la strada che si alza con le sue stesse immagini, piu' legno, sassi e acqua ai cigli."""
+    out = []; NOMI = dict(asse=F.legno, legno=F.corteccia, muschio=F.muschio, roccia=F.roccia, terra=F.interno2, crema=F.crema, cappello=F.amanita, chiaro=F.crema, tinta=PIANO)
+    for l in SA.leaps:
+        C = SA.cuts[l['cut']] if l['cut'] is not None else None; d0 = l['d']; wall = (lambda m: C.half + .6) if C else (lambda m: float(P.val(P.wall, d0 + np.mean(m)))); f = salti.Forme(SA, l, (lambda m, x, up: C.at(d0 + np.asarray(m, float), x, up)) if C else (lambda m, x, up: P.at(d0 + np.asarray(m, float), x, up)), wall); k = l['kind']; dentro = C is None and LEGNO1[0] < d0 < LEGNO1[1]
+        land = 'terra' if C else str(P.land[int((d0 + 4) / P.passo)])
+        if k == 'radice': f.radice('legno', 'muschio')
+        if k == 'pedana': f.pedana('asse', 'legno')
+        if k == 'fungo': f.fungo('cappello', 'chiaro', '#ffffff')
+        if k in ('gradini', 'fossato'):
+            runs, drops = f.tratti(); E = np.array([-1.01, -1, -.86, -.55, -.2, .2, .55, .86, 1, 1.01])
+            for a, b in runs:
+                if k == 'fossato' and a < l['pit'][0] + .5 < b: b, a = b, l['pit'][1] - .9 # sul fondo resta la strada di sempre
+                m = np.unique(np.r_[righe(a, b, 1.6), [p[0] for p in l['pts'] if a < p[0] < b]]); y = SA.alto(l, m, 0. * m) if k == 'fossato' else np.interp(m, [a, b], [0, l['h']]); G = np.broadcast_to
+                out.append((tappeto(P, G(d0 + m[:, None], (len(m), 10)), G(E, (len(m), 10)), G(y[:, None] + .025, (len(m), 10)), land), 'base', dentro))
+            for m, hi, lo in drops: f.parete(m, hi, lo, 'terra' if land != 'terra' else 'roccia', (.9, .78, .62), 1.2); f.tronco(m - .12, hi - .13, .3, 'legno', (1.1, .95, .8), 1.2, int(m)); land == 'corteccia' and f.schegge(m, 1, hi, 'crema')
+            if k == 'fossato' and land == 'corteccia': f.schegge(l['pit'][1] + 1.6, -1, l['pts'][-2][1] - .1, 'crema')
+            if l['acqua']: # il ruscello, coi sassi sulle due rive
+                (V_, I_), U_ = f.ruscello(); q = Pezzo(V_, I_, U=U_); q.N[:] = (0, 1, 0); q.gira(); ACQUE.append(q)
+        out += [(Pezzo(V_, I_, T=lin(t) if isinstance(t, str) else t, S=NOMI[c]).spigoli() if c not in ('legno', 'cappello', 'muschio') else Pezzo(V_, I_, T=t if not isinstance(t, str) else lin(t), S=NOMI[c]), 'base', dentro) for V_, I_, c, t in f.out]
+    return out
+def sentiero():
+    """La scorciatoia nel bosco: terra battuta, un arco di radici all'imbocco, la tavola con la freccia."""
+    out = []; h = CU.half + 1.2; E = np.array([-1.01, -1, -.8, -.45, -.12, .12, .45, .8, 1, 1.01]); m = righe(-6, CU.len + 6, 1.5); n = np.where(np.abs(E) > 1, np.sign(E) * (h + 1.3), E * h); Q = CU.at(m[:, None], n[None], np.where(np.abs(E) > 1, -1.2, .012)[None]); U = np.stack([np.sign(E)[None] * np.where(np.abs(E) > 1, 1., np.abs(E) * .92) + 0 * m[:, None], m[:, None] / 50 + 0 * n[None]], -1); inside = np.abs(E) <= 1
+    i, lat, D, _ = P.dove(Q[..., 0], Q[..., 2]); giu = liscio(3., -1., D - P.wall[i]) * inside; Q[..., 1] -= .10 * giu   # sotto la strada vera, dove si incontrano
+    out.append((fuori(griglia(Q, U=U.reshape(-1, 2), T=np.repeat((.86 + .1 * onde(Q[..., 0] / 19, Q[..., 2] / 19, 0, 2, 4)).reshape(-1, 1), 3, 1), S=0), Q.reshape(-1, 3) - [0, 1, 0]), 'suolo', False))
+    for s, k in ((44, 3), (CU.len - 52, 6)): a = np.linspace(-.06, np.pi + .06, 23); V_, I_ = salti.tubo(CU.at(s + 1.2 * np.sin(a * 3 + k), np.cos(a) * (CU.half + 2.6), np.sin(a) * 9.4 - .6), 1.0 + .35 * np.abs(np.cos(a)) + .15 * np.sin(a * 5), 12, .10, k); q = Pezzo(V_, I_, T=.82); S_ = np.where((facce(q, q.N[:, 1]) > .35) & (rumore(*(q.P[q.I].mean(1).T / 3), k) > -.2), F.muschio, F.corteccia); out.append((vesti(q, S_), 'base', False))
+    s = 38.; b = CU.at(s, CU.half + 2.6); y = CU.verso(s) + .1; r_, v_ = np.array([-math.cos(y), 0, math.sin(y)]), -np.array([math.sin(y), 0, math.cos(y)]); g_ = np.array([b[0], float(ter.alto(b[0], b[2])), b[2]])
+    for V_, I_, c, t in salti.cartello(lambda x, u, z: g_ + r_ * x + np.array([0, u, 0]) + v_ * z): q = Pezzo(V_, I_, T=lin(t) if isinstance(t, str) else t, S={'legno': F.corteccia, 'asse': F.legno, 'tinta': PIANO}[c]); out.append((q if c == 'legno' else q.spigoli(), 'base', False))
+    return out
+ACQUE = []                                                                # peli d'acqua dei ruscelli
 STRADE = []
 for a, b in zip(tagli, tagli[1:]):
     land = str(P.land[int((a + b) / 2 / P.passo)]); STRADE.append((a, b, land))
     if land != 'funghi': [(chiusi if GROTTA[0] + 6 < (q.P[:, 0].size and a) < GROTTA[1] else aperti).append((q, 'suolo')) for q in nastro(P, a, b, land, a > 0)]
 def tratto(land): return [(a, b) for a, b, l in STRADE if l == land]
 dove('strade')
-conta('strade'); metti(tronco_caduto(P)); conta('tronco caduto'); metti(grotta(P)); conta('grotta'); L, radici = grande_albero(P); metti(L); conta('albero'); dove('tronco, grotta, albero')
+conta('strade'); metti(salti_(P)); metti(sentiero()); conta('salti e scorciatoia'); metti(tronco_caduto(P)); conta('tronco caduto'); metti(grotta(P)); conta('grotta'); L, radici = grande_albero(P); metti(L); conta('albero'); dove('tronco, grotta, albero')
 for C, R, k in radici: y = ter.alto(C[:, 0], C[:, 2]); C[:, 1] = y + R * .15; C[-1, 1] = y[-1] - 1.2; m = tubo(C, R, 13, (16, 32), .14, k); m.S[:] = F.corteccia; m.T[:] = .8; S = np.where((facce(m, m.N[:, 1]) > .4) & (rumore(*(m.P[m.I].mean(1).T / 6), 3) > -.2), F.muschio, F.corteccia); metti([(vesti(m, S, m.U * (16, 32)), 'base', False)])
 r1, r2 = tratto('corteccia'); f1, = tratto('foglie'); u1, = tratto('funghi'); metti(ramo(P, r1[0] - 6, r1[1] + 14)); metti(ramo(P, r2[0] - 14, r2[1] + 4)); conta('rami'); metti(chioma(P, *f1)); conta('chioma'); FU, gambe = funghi(P, ter, *u1); metti(FU); conta('funghi')
 for d, s, h, g_ in ((196, 3, 19, 3.4), (252, 5, 16.5, 2.7), (306, 8, 18, 3.2), (345, 2, 15.5, 2.5), (3245, 9, 17, 3.), (3300, 4, 15.5, 2.5)): metti(arco(P, d, s, h, g_))
@@ -45,7 +81,9 @@ for d in np.arange(u1[0] + 24, u1[1] + 40, 23):
 
 # tronchi che reggono rami e chioma, piantati dove sotto non passa la strada
 basse = np.r_[P.tratto(0, 1115), P.tratto(2300, P.L - 1)]; pali = []
-def libero(x, z, r, idx=basse, spazio=4.): i, _, D, _ = P.dove(np.array([x]), np.array([z]), idx); return D[0] > P.wall[i[0]] + r + spazio
+def libero(x, z, r, idx=basse, spazio=4.):
+    if not CU.libero(x, z, r + spazio)[()]: return False
+    i, _, D, _ = P.dove(np.array([x]), np.array([z]), idx); return D[0] > P.wall[i[0]] + r + spazio
 def reggi(d, lat, r, sotto, seme):
     p = P.at(d, lat); x, z = p[0], p[2]
     if not libero(x, z, r * 1.7) or math.hypot(x - CENTRO[0], z - CENTRO[1]) < 100 or any(math.hypot(x - a, z - b) < 30 for a, b, _ in pali): return
@@ -86,6 +124,7 @@ for k in range(26): # cristalli sulle pareti e sulla volta
     d = GROTTA[0] + 24 + k * 11.6; l = (-1) ** k; hall = liscio(640, 690, d) * liscio(800, 745, d); w = P.val(P.wall, d) + 2.2 + 8.5 * hall; p = P.at(d, l * w * .985, rs.uniform(3.5, 8.5) + 3 * hall); t = k % 3 == 1; copia(f'Cristallo {1 + t}', *p, P.verso(d) + (0 if l < 0 else math.pi), rs.uniform(.9, 1.7)); luci.append((p[0], p[1], p[2], (.70, .40, 1.) if t else (.20, .80, 1.), 13.))
 for d in range(1140, 1530, 48): l = 1 if rs.rand() < .4 else -1; fungo_luce(P.at(d, l * (P.val(P.wall, d) + (2.4 if l < 0 else .4)), -.4), rs.uniform(.8, 1.3), rs.uniform(0, 6), 1)
 for k in range(5): a = k * 1.26; fungo_luce((CENTRO[0] + 17 * math.cos(a), .6, CENTRO[1] + 17 * math.sin(a)), rs.uniform(1.6, 2.6), a)
+for k, m in enumerate(np.arange(24, CU.len - 20, 17.)): p = CU.at(m, (-1) ** k * (CU.half + 2.3)); D_ = P.dove(p[0:1], p[2:3]); D_[2][0] > P.wall[D_[0][0]] + 1.5 and fungo_luce((p[0], float(ter.alto(p[0], p[2])) - .1, p[2]), rs.uniform(1., 1.7), k, k % 3)
 for d in (430, 475, 512): fungo_luce(P.at(d, rs.choice((-1, 1)) * (P.val(P.wall, d) + .3), -.4), 1., d)
 def tipo(q, nome, lontano=None):
     """Un oggetto ripetuto fatto qui, con la versione leggera per quando è distante."""
@@ -137,15 +176,16 @@ from concurrent.futures import ThreadPoolExecutor
 parti = np.array_split(np.argsort([-len(q.P) for q in pz]), 1); LUCE_ = ombre(pz, ostacoli, 44); dove('ombre')
 # niente deve sporgere sulla strada: raggi in su e in avanti da ogni punto in cui un kart può passare
 from embreex import rtcore_scene as rs_; from embreex.mesh_construction import TriangleMesh
-sc = rs_.EmbreeScene(); TriangleMesh(sc, np.concatenate([q.P[q.I] for q in pz + ostacoli]).astype(np.float32)); D, L_ = np.meshgrid(np.arange(0, P.L, 1.5), np.linspace(-1, 1, 15), indexing='ij'); D, L_ = D.ravel(), L_.ravel() * (P.val(P.wall, D.ravel()) - 1.6); O = P.at(D, L_, .35).astype(np.float32); guai = {}
-for nome, W_, lim in (('sopra', np.tile([0, 1, 0], (len(D), 1)), 7.), ('davanti', P.at(D + 1.5, L_, .35) - P.at(D, L_, .35), 3.), ('davanti in alto', P.at(D + 1.5, L_, 4.5) - P.at(D, L_, 4.5), 3.)):
-    W_ = (W_ / np.linalg.norm(W_, axis=1)[:, None]).astype(np.float32); O_ = O + np.float32([0, 4.15 if 'alto' in nome else 0, 0]); t_ = sc.run(O_, W_, query='DISTANCE'); bad = t_ < lim; bad[t_ < .02] &= nome != 'sopra'
+sc = rs_.EmbreeScene(); TriangleMesh(sc, np.concatenate([q.P[q.I] for q in pz + ostacoli]).astype(np.float32)); D, L_ = np.meshgrid(np.arange(0, P.L, 1.5), np.linspace(-1, 1, 15), indexing='ij'); D, L_ = D.ravel(), L_.ravel() * (P.val(P.wall, D.ravel()) - 1.6); SALTA = np.any([(D > l['d'] - 6 - 24 * abs(l['skew'])) & (D < l['d'] + l['len'] + 3 + 24 * abs(l['skew'])) for l in SA.leaps if l['cut'] is None], 0) # i salti sporgono apposta
+SU = SA.bump(D, L_) + .35; SV = np.maximum(SU, SA.bump(D + 1.5, L_) + .35); O = P.at(D, L_, SU).astype(np.float32); guai = {}
+for nome, W_, lim in (('sopra', np.tile([0, 1, 0], (len(D), 1)), 7.), ('davanti', P.at(D + 1.5, L_, SV) - P.at(D, L_, SU), 3.), ('davanti in alto', P.at(D + 1.5, L_, 4.5) - P.at(D, L_, 4.5), 3.)):
+    W_ = (W_ / np.linalg.norm(W_, axis=1)[:, None]).astype(np.float32); O_ = O + np.float32([0, 4.15 if 'alto' in nome else 0, 0]); t_ = sc.run(O_, W_, query='DISTANCE'); bad = (t_ < lim) & ~SALTA; bad[t_ < .02] &= nome != 'sopra'
     for d, l, t in zip(D[bad], L_[bad], t_[bad]): guai.setdefault((nome, int(d // 12) * 12), []).append((round(float(l), 1), round(float(t), 1)))
 alberi_ = [cKDTree(q.P) for q in pz + ostacoli] if guai else []
 SPORGE = len(guai)
 # dalla telecamera al kart non deve esserci una parete, nemmeno per chi striscia lungo la sponda
 for alto in (4., 5.9):
-    D2, L2 = (a.ravel() for a in np.meshgrid(np.arange(0, P.L, 3.), (-1, -.5, 0, .5, 1), indexing='ij')); L2 = L2 * (P.val(P.wall, D2) - 1); K = P.at(D2, L2, 1.4); h = P.verso(D2); sl = (P.at(D2 + 4)[:, 1] - P.at(D2 - 4)[:, 1]) / 8; C = K + np.stack([-np.sin(h) * 9, alto - 1.4 - sl * 9 * .7, -np.cos(h) * 9], -1); v = C - K; n_ = np.linalg.norm(v, axis=1); t_ = sc.run(K.astype(np.float32), (v / n_[:, None]).astype(np.float32), query='DISTANCE'); bad = t_ < n_ + .4
+    D2, L2 = (a.ravel() for a in np.meshgrid(np.arange(0, P.L, 3.), (-1, -.5, 0, .5, 1), indexing='ij')); L2 = L2 * (P.val(P.wall, D2) - 1); K = P.at(D2, L2, 1.4 + SA.bump(D2, L2)); h = P.verso(D2); sl = (P.at(D2 + 4)[:, 1] - P.at(D2 - 4)[:, 1]) / 8; C = K + np.stack([-np.sin(h) * 9, alto - 1.4 - sl * 9 * .7, -np.cos(h) * 9], -1); v = C - K; n_ = np.linalg.norm(v, axis=1); t_ = sc.run(K.astype(np.float32), (v / n_[:, None]).astype(np.float32), query='DISTANCE'); bad = t_ < n_ + .4
     if bad.any(): z_ = {}; [z_.setdefault(int(d // 30) * 30, []).append(round(float(l))) for d, l in zip(D2[bad], L2[bad])]; print(f'   telecamera a {alto} m coperta:', {k: (len(v), min(v), max(v)) for k, v in z_.items()})
 for k, v in sorted(guai.items(), key=lambda q: q[0][1]): p = P.at(k[1] + 6, v[0][0], 1.5); vic = sorted((t.query(p)[0], i) for i, t in enumerate(alberi_) if i < len(pz) and pz[i].P[:, 1].max() - P.val(P.y, k[1]) > .8)[:3]; print('   SPORGE', k, len(v), v[:3], [(round(a, 1), len(pz[i].I), sorted(set(pz[i].S.tolist())), pz[i].P.mean(0).round().tolist()) for a, i in vic])
 if SPORGE or '--prova' in sys.argv: sys.exit('qualcosa sporge sulla strada' if SPORGE else 0)
@@ -163,7 +203,7 @@ def unisci_per(L):
     G = {}; [G.setdefault((k, q.U is not None), []).append(q) for q, k in L]; return [(somma(v), k) for (k, _), v in G.items()]
 for q, cl in unisci_per(aperti): M.blocco(q, cl, cl not in ('suolo', 'fine'), lod=0 if cl in ('suolo', 'fine') else 120) # terreno, strade e lamelle non fanno ombra su nessuno; le lamelle da lontano spariscono, senza sagoma
 for q, cl in unisci_per(chiusi): M.blocco(q, 'dentro' if cl != 'suolo' else cl, cl != 'suolo', lato=110.)
-for q, cl, cast in casa: M.blocco(q, cl, cast, 1000., mezzo=.5) # interi: allo specchio il gioco sposta le lettere dell'insegna dentro il loro blocco
+for q, cl, cast in casa: M.blocco(q, cl, cast, 1000., mezzo=.5) # interi: tagliate a meta' lascerebbero uno spigolo
 d = V['blocchi'][254]; q = M.leggi(d); e = M.scrivi(q); e.update(cl='lontano', cast=False); M.info['blocchi'].append(e); dove(f'blocchi: {len(M.info["blocchi"])}, triangoli {M.tri}')
 
 # alberi e piante di prima: restano dove non danno fastidio
@@ -171,6 +211,7 @@ terra_idx = ter.terra; alte = np.setdiff1d(np.arange(P.N), terra_idx); cave_idx 
 def tieni(x, z, r, h, start=True):
     """Dice quali posti sono liberi per qualcosa largo `r` e alto `h`."""
     y = ter.alto(x, z); i, _, D, _ = P.dove(x, z, terra_idx); ok = D > P.wall[i] + 3 + r * .72; i, _, D, _ = P.dove(x, z, alte); ok &= (D > P.wall[i] + 5 + r) | (y + h < P.y[i] - 13); ok &= np.hypot(x - CENTRO[0], z - CENTRO[1]) > 100 + r * .5; i, _, D, _ = P.dove(x, z, cave_idx); ok &= D > P.wall[i] + 36 + r * .3; ok &= y > -2.6
+    ok &= CU.libero(x, z, 2.2 + r * .72)
     for a, b, R in pali + [g_[:3] for g_ in giganti] + gambe: ok &= np.hypot(x - a, z - b) > R * 1.8 + r * .6
     return ok & (np.abs(x) < 1e4), y
 tot = 0
@@ -185,6 +226,16 @@ for (x, z), s, k, h in zip(cand, sc, ok, y):
 for t in V['tipi']:
     if t['albero'] and t['l']: M.info['tipi'].append(M.copia(t, l=t['l']))
 dove(f'alberi: {tot} di prima, {nuovi} nuovi')
+# il sentiero: sassi e radici basse ai due lati, funghi che fanno luce, ciuffi
+for l in (-1, 1):
+    m = 4.
+    while m < CU.len - 3:
+        s = rs.uniform(.55, .85); p = CU.at(m, l * (CU.half + .75 + s * .5)); i_, _, D_, _ = P.dove(p[0:1], p[2:3])
+        if D_[0] > P.wall[i_[0]] + s + .4: copie.setdefault(f'Masso {rs.randint(1, 5)}', []).append([round(float(v), 3) for v in (p[0], ter.alto(p[0], p[2]) - .15, p[2], rs.uniform(0, 6.28), s, s * rs.uniform(.8, 1.1))])
+        m += s * rs.uniform(1.9, 3.4)
+for l in GUADI: # sassi sulle due rive del ruscello, fuori dalla strada
+    for lato in (-1, 1):
+        for k in range(16): d = l['d'] + l['pit'][k % 2] + rs.uniform(-1.6, 1.6) + (k % 2) * 1.4; q = P.at(d, lato * (P.val(P.wall, d) + 2.2 + k)); s = rs.uniform(.6, 1.5); copia(f'Masso {rs.randint(1, 5)}', q[0], ter.alto(q[0], q[2]) - .2, q[2], rs.uniform(0, 6.28), s)
 # schiuma della cascata, ninfee sul lago, mucchi di foglie
 for l in (-1, 1):
     for k in range(9): su('Schiuma', 586 + rs.uniform(-3, 3), l * (P.val(P.wall, 586) + 1 + k * 1.7), -1.4, rs.uniform(0, 6), rs.uniform(1.4, 2.6), rs.uniform(1., 2.))
@@ -202,7 +253,7 @@ for nome, q, cut in NUOVI:
 assert not copie, copie.keys()
 # oggetti che il gioco ha già: pubblico, felci, cespugli, sassi, funghi, nuvole
 def bordo(n, stacco, r, h): # posti a caso lungo la strada a terra, appena fuori dalla sponda
-    D = np.concatenate([rs.uniform(a, b, int(n * (b - a) / sum(q[1] - q[0] for q in TERRA))) for a, b in TERRA]); l = rs.choice((-1, 1), len(D)) * (P.val(P.wall, D) + rs.uniform(*stacco, len(D))); p = P.at(D, l); i, lat, dd, _ = P.dove(p[:, 0], p[:, 2]); ok = dd > P.wall[i] + stacco[0] * .8; return [(x, z) for (x, _, z), k in zip(p, ok) if k and ter.alto(x, z) > -3 and math.hypot(x - CENTRO[0], z - CENTRO[1]) > 84]
+    D = np.concatenate([rs.uniform(a, b, int(n * (b - a) / sum(q[1] - q[0] for q in TERRA))) for a, b in TERRA]); l = rs.choice((-1, 1), len(D)) * (P.val(P.wall, D) + rs.uniform(*stacco, len(D))); p = P.at(D, l); i, lat, dd, _ = P.dove(p[:, 0], p[:, 2]); ok = dd > P.wall[i] + stacco[0] * .8; return [(x, z) for (x, _, z), k in zip(p, ok & CU.libero(p[:, 0], p[:, 2], 1.2)) if k and ter.alto(x, z) > -3 and math.hypot(x - CENTRO[0], z - CENTRO[1]) > 84]
 FACCE = ['#ff8fc0', '#ffffff', '#3d8bff', '#ffd84d', '#ff7b3a', '#8fe06a']; QUANTI = {'Felce': (420, (2.5, 16), (1., 1.9)), 'Cespuglio': (150, (4, 22), (1.2, 2.2)), 'Sasso': (110, (3, 24), (1., 2.6)), 'Amanita': (120, (4, 26), (3., 9.)), 'Orsetto': (46, (2., 3.4), (1., 1.2)), 'Micio': (46, (2., 3.4), (1., 1.2)), 'Coniglietto': (46, (2., 3.4), (1., 1.2))}
 for g_ in V['gioco']:
     if g_['p'] != 'Nuvola':
@@ -228,6 +279,7 @@ def telo(P0, P1, giu, uv, f, curva=0., nx=14, ny=12):
     s, t = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, ny), indexing='ij'); q = np.asarray(P0) * (1 - s[..., None]) + np.asarray(P1) * s[..., None] + np.asarray(giu) * t[..., None]; W = np.linalg.norm(np.asarray(P1) - P0); H = np.linalg.norm(giu); n = np.cross(np.asarray(P1) - P0, giu); n = n / np.linalg.norm(n); q = q + n * (curva * np.sqrt(np.clip(1 - (1 - t * 2.2).clip(0) ** 2, 0, 1)) + .7 * np.sin(s * 9))[..., None]; m = griglia(q, U=np.stack([s * W, -t * H], -1) if uv == 'metri' else np.stack([s, t], -1)); d = M.scrivi(m); d['f'] = f; d['largo'] = float(W); return d
 dc = GROTTA[0] - 7; w = P.val(P.wall, dc); M.info['foto'].append(telo(P.at(dc, -w - 3.2, 25), P.at(dc, w + 3.2, 25), (0, -27, 0), 'metri', 'velo', -2.5, 22, 14))
 for l in (-1, 1): M.info['foto'].append(telo(P.at(dc + 4, l * (w + 3), 26), P.at(dc + 7, l * (w + 17), 24), (0, -29, 0), 'metri', 'cascata', -2. * l, 12, 14))
+for q in ACQUE: d = M.scrivi(q); d['f'] = 'lago'; M.info['foto'].append(d)
 SOLE = np.array([.6455, .6157, -.452]); SOLE /= np.linalg.norm(SOLE)
 def raggio(p, r0, lungo): # un fascio che scende nella direzione del sole
     a = np.cross(SOLE, (0, 1, 0)); a /= np.linalg.norm(a); b = np.cross(SOLE, a)
@@ -239,6 +291,7 @@ for d, l in ((404, -.8), (437, .85), (503, .7)): raggio(P.at(d, l * 14, 15), 5.,
 M.info['acqua'] = [[395, -3.5, -478, 800, 420], *[[float(c[0]), float(c[1]) - 1.5, float(c[2]), 34, 34] for c in ter.pozze]]
 M.info['bagnato'] = [GROTTA[0] + 14, 770]; M.info['cascata'] = float(dc); M.info['chiuso'] = [list(LEGNO1), list(GROTTA)]; M.info['cavo'] = [*CENTRO, 60., 76.]; M.info['legno'] = [[round(LEGNO1[0]), round(LEGNO1[1])], [1078, 1530]]
 # il gioco controlla che questo mondo sia stato fatto per il percorso di adesso
+M.info['salti'] = SA.firma
 M.info['pista'] = [[round(float(v), 2) for v in (P.x[i], P.y[i], P.z[i], P.wall[i])] for i in range(0, P.N, 90)]
 # immagini
 n = len(V['strati']); M.info['strati'] = V['strati'] + [m for _, m in strati.NUOVI.values()]

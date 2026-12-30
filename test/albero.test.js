@@ -20,10 +20,10 @@ const def = trackById('albero'), track = makeTrack(def), rng = (s) => () => { s 
 const crew = (n) => CHARS.slice(0, n).map((c) => ({ char: c.id, name: c.name, human: false }));
 const finish = (t, n, seed) => { const race = makeRace(t, crew(n), { rng: rng(seed) }); while (!race.over && race.time < 330) step(race, []); return race; };
 
-test('albero: sta solo su Pianeta Terra, senza rampe né ostacoli, e la scheda lo dice', () => {
+test('albero: sta solo su Pianeta Terra, con i suoi salti e la sua scorciatoia, e la scheda lo dice', () => {
   assert.ok(PLANET_TRACKS.includes(def) && !TRACKS.includes(def)); const p = planetById('foresta'), [m] = mapsOf(p);
-  assert.deepEqual(allMaps(p), ['albero', 'gola']); assert.equal(howMany(p), '2 mappe'); assert.equal(m.name, 'Grande albero');
-  assert.equal(def.ramps.length + def.movers.length, 0); assert.equal(def.pads.length, 12); assert.equal(danger(m), 'Nessun ostacolo: solo turbo'); assert.deepEqual(traits(m), ['3,8 km', 'Media']);
+  assert.deepEqual(allMaps(p), ['albero', 'gola', 'abisso', 'cuore']); assert.equal(howMany(p), '4 mappe'); assert.equal(m.name, 'Grande albero');
+  assert.equal(def.ramps.length + def.movers.length, 0); assert.equal(def.pads.length, 12); assert.equal(danger(m), 'Attenti a radici, gradini e fossati'); assert.deepEqual(traits(m), ['3,8 km', 'Media', '11 salti', 'Scorciatoia']);
 });
 test('albero: partenza in piano, salite dolci, curve più larghe della strada', () => {
   assert.ok(track.length > 3700 && track.length < 3850, `${track.length}`);
@@ -40,11 +40,11 @@ test('albero: la strada passa sopra sé stessa quattro volte, sempre con spazio 
   assert.equal(spots.length, 4, JSON.stringify(spots));
 });
 test('albero: chi passa sotto la cascata lo fa sentire, una volta a giro', () => {
-  assert.equal(track.falls.length, 1); assert.equal(track.landAt(track.falls[0]), 'pietra'); const race = makeRace(track, crew(2), { rng: rng(2) }), wet = [0, 0]; while (race.time < 150) { step(race, []); for (const e of race.events.splice(0)) if (e.type === 'cascata') { wet[e.slot]++; assert.ok(Math.abs((e.d % track.length) - track.falls[0]) < 3); } } assert.deepEqual(wet, [2, 2]);
+  assert.equal(track.falls.length, 1); assert.equal(track.landAt(track.falls[0]), 'pietra'); const race = makeRace(track, crew(2), { rng: rng(2) }), wet = [0, 0]; while (race.time < 150) { step(race, []); for (const e of race.events.splice(0)) if (e.type === 'cascata') { wet[e.slot]++; assert.ok(Math.abs((e.d % track.length) - track.falls[0]) < 3); } } assert.deepEqual(wet, [3, 3]);
 });
 test('albero: quattro kart del computer finiscono 20 gare', () => { for (let s = 1; s <= 20; s++) { const r = finish(track, 4, s); assert.ok(r.over && r.karts.every((k) => k.done), `gara ${s} non finita`); assert.deepEqual(r.karts.map((k) => k.place).sort(), [1, 2, 3, 4]); } });
-test('albero: allo specchio, di notte e in sedici si arriva tutti', () => {
-  for (const [t, n] of [[makeTrack(variant(def, '~specchio')), 4], [makeTrack(variant(def, '~notte')), 4], [track, 16]]) { const r = finish(t, n, 8); assert.ok(r.over && r.karts.every((k) => k.done), `${t.id} ${n}`); }
+test('albero: di notte e in sedici si arriva tutti', () => {
+  for (const [t, n] of [[makeTrack(variant(def, '~notte')), 4], [track, 16]]) { const r = finish(t, n, 8); assert.ok(r.over && r.karts.every((k) => k.done), `${t.id} ${n}`); }
 });
 
 const w = mondi.albero, file = readFileSync(new URL(`../public/mondi/${w.file}`, import.meta.url));
