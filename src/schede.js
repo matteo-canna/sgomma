@@ -16,14 +16,14 @@ export function holdable(el, tap, hold) {
 
 /** Apre le schede; restituisce la funzione che le chiude. */
 export function openMaps(planet) {
-  document.getElementById('maps')?.remove(); const box = document.createElement('div'), back = document.activeElement; box.id = 'maps'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', `Le mappe di ${planet.nome}`); const all = mapsOf(planet);
+  document.getElementById('maps')?.querySelector('.shut').click(); const box = document.createElement('div'), back = document.activeElement; box.id = 'maps'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', `Le mappe di ${planet.nome}`); const all = mapsOf(planet);
   box.innerHTML = `<header><div><h2></h2><p></p></div><button type="button" class="shut" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><ol tabindex="0">${all.map((m, i) => `<li><div style="background-image:url(${img(m.id)})"><small>${i + 1} di ${all.length}</small></div><div><h3></h3><div class="tags">${traits(m).map(() => '<b></b>').join('')}</div><p></p><p></p></div></li>`).join('')}</ol>`;
-  box.querySelector('h2').textContent = planet.nome; box.querySelector('header p').textContent = `${howMany(planet)}, ${planet.piloti.length} piloti, ${planet.kart.length} kart`;
+  box.querySelector('h2').textContent = planet.nome; box.querySelector('header p').textContent = howMany(planet, 'pista', 'piste') + (all.length > 3 ? ': scorrete per vederle tutte' : '');
   [...box.querySelectorAll('ol > li')].forEach((li, i) => { const m = all[i], [a, b] = li.querySelectorAll('p'); li.querySelector('h3').textContent = m.name; a.textContent = m.testo; b.textContent = `${danger(m)}.`; li.querySelectorAll('.tags b').forEach((e, j) => { e.textContent = traits(m)[j]; }); });
-  const close = () => { removeEventListener('keydown', key, true); box.remove(); back?.focus?.({ preventScroll: true }); }, list = box.querySelector('ol');
+  const behind = [...document.body.children].filter((e) => !e.inert), close = () => { removeEventListener('keydown', key, true); box.remove(); for (const e of behind) e.inert = false; back?.focus?.({ preventScroll: true }); }, list = box.querySelector('ol');
   function key(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(); } }
   addEventListener('keydown', key, true); box.addEventListener('contextmenu', (e) => e.preventDefault()); box.querySelector('.shut').onclick = close;
   // Il dito che ha aperto la finestra si sta ancora alzando: quel tocco non la deve richiudere.
   const born = performance.now(); box.onclick = (e) => { if ((e.target === box || e.target === list) && performance.now() - born > 500) close(); };
-  document.body.append(box); box.querySelector('.shut').focus({ preventScroll: true }); return close;
+  for (const e of behind) e.inert = true; document.body.append(box); box.querySelector('.shut').focus({ preventScroll: true }); return close;
 }

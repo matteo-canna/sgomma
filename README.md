@@ -86,4 +86,4 @@ Per installarlo una volta, apri [il controller](https://sgomma.matteo-parkfinder
 
 Per giocare senza Internet collega i telefoni al Wi-Fi del Mac, scegli Locale e inquadra il QR della stanza. Il Mac serve direttamente il controller. Puoi usare la fotocamera anche senza installazione. Il collegamento HTTP locale può aprirsi nel browser con dati separati da quelli dell’app web. Precarica le piste sul Mac prima di scollegarti.
 
-La versione web verifica gli aggiornamenti con Internet. Quando sono pronti, chiudi tutte le finestre del controller e riaprilo. Per il gioco locale aggiorna il Mac e riapri la stanza dal QR.
+Con Internet il controller si apre sempre nell’ultima versione; senza, usa la copia salvata l’ultima volta. Per il gioco locale aggiorna il Mac e riapri la stanza dal QR.

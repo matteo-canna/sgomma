@@ -11,7 +11,9 @@
 .pilotiRete [data-stato=Ottima] span:last-child{color:#69efa9}
 .pilotiRete [data-stato=Instabile] span:last-child{color:#ffc450}
 #connessioni .consiglio{margin:1rem 0;color:#ced5ea}
-#connessioni summary{cursor:pointer;color:#ffda23}
+#connessioni summary{cursor:pointer;color:#ffda23;padding:.6rem 0;min-height:44px}
+#connessioni form .chip{min-width:44px;min-height:44px;padding:.5rem 1rem;border-radius:.8rem;background:#ffffff1a}
+#connessioni form .chip:hover{background:#ffffff33}
 #connessioni ol{padding-left:1.6rem}
 #tools:has(#vediRete){gap:1rem}
 #connessioni .pilotiRete section{grid-column:1/-1;display:flex;align-items:center;gap:1rem;color:#c5d2eb}
@@ -19,3 +21,11 @@
 #connessioni details{margin-top:1rem}
 #connessioni select{padding:.45rem;background:#25314b;color:white;border-radius:.5rem}
 #cadutaRete{position:fixed;left:50%;transform:translateX(-50%);bottom:10%;padding:.55rem 1rem;background:#080e1ded;color:#ffdd50;z-index:40;border-radius:1rem;pointer-events:none}
+#connessioni .comandi{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.4rem;margin:.4rem 0}
+#connessioni #provaRete{min-height:44px;padding:.5rem 1.2rem;border-radius:.8rem;background:#ffda23;color:#101522;font-weight:700}
+#connessioni #provaRete:hover{background:#ffe769}
+#connessioni #provaRete:disabled{background:#ffffff26;color:#fff}
+#connessioni label{display:flex;align-items:center;gap:.7rem;min-height:44px;cursor:pointer}
+#connessioni input[type=checkbox]{width:1.5rem;height:1.5rem;min-width:22px;min-height:22px;accent-color:#ffda23}
+#connessioni small{font-size:max(13px,.95rem)}
+#connessioni canvas{border-radius:.35rem;flex:none}

@@ -32,13 +32,13 @@ export function connessioni(players, locale, app, prova) {
   box.id = 'connessioni';
   box.setAttribute('aria-labelledby','titoloRete');
   box.innerHTML = `<form method="dialog"><button class="chip">Chiudi</button></form>
-    <h2 id="titoloRete">Controller</h2>
+    <h2 id="titoloRete">Controller collegati</h2>
     <select id="schedeLan" hidden aria-label="Interfaccia per il QR della partita"></select>
     <div class="invito"><div></div><p></p></div>
     <div class="pilotiRete testa"><div><span>Pilota</span><span>Ritardo</span><span>Varia di</span><span>Strada</span><span>Rete</span></div></div>
     <div class="pilotiRete righe"></div><p class="consiglio"></p>
-    <button type="button" class="chip" id="provaRete">Prova connessione · 3 s</button>
-    <label><input id="proteggiRientro" type="checkbox"> Protezione al rientro · 1 s</label>
+    <div class="comandi"><button type="button" class="chip" id="provaRete">Prova la connessione</button>
+    <label><input id="proteggiRientro" type="checkbox"><span>Chi rientra in gara non può essere urtato per un secondo</span></label></div>
     <details><summary>Installa sul telefono</summary>
       <div class="invito"><div id="qrInstalla"></div><p><strong id="urlInstalla"></strong><br>iPhone · Safari → Condividi → Aggiungi alla schermata Home → Aggiungi.<br>Android · Chrome → Menu → Installa app.<br>Per la gara locale usa il QR in alto. Chiudi tutte le finestre del controller per attivare gli aggiornamenti scaricati.</p></div>
     </details>
@@ -53,7 +53,7 @@ export function connessioni(players, locale, app, prova) {
   const test = box.querySelector('#provaRete');
   test.onclick=()=>{
     test.disabled=true; test.textContent='Misuro…'; prova();
-    setTimeout(()=>{test.disabled=false;test.textContent='Ripeti prova';paint();},3800);
+    setTimeout(()=>{test.disabled=false;test.textContent='Prova di nuovo';paint();},3800);
   };
   const rows = box.querySelector('.righe'), testa = box.querySelector('.testa');
   function paint() {
@@ -83,11 +83,10 @@ export function connessioni(players, locale, app, prova) {
         const perdita=p.perdita==null?'—':p.perdita.toFixed(1)+'%';
         const problema = now-(window.ultimoBloccoMac||0)<5000 ? 'Mac rallentato' :
           p.pausaTelefono ? 'Telefono rallentato' : stato==='Instabile'?'Verifica rete e distanza dal router':'';
-        msg.textContent=['60 s', 'Picco '+(p.picco??'—')+' ms','Ping persi '+perdita,
-          'Comandi '+(now-p.ultimoInput<600?Math.round(p.hz||0):0)+'/s',
-          p.latenza!=null?'Tocco → frame stimato '+p.latenza+' ms':'',
-          p.tempi?'Telefono / rete / attesa / simulazione / rendering (ms) '+p.tempi.join(' / '):'',problema,
-          p.interruzioni?.length?'Interruzioni '+p.interruzioni.join(', '):''].filter(Boolean).join(' · ');
+        const comandi = now-p.ultimoInput<600 ? Math.round(p.hz||0) : 0;
+        msg.textContent=[problema, p.picco!=null&&'Picco '+p.picco+' ms', p.perdita!=null&&'Messaggi persi '+perdita, comandi&&comandi+' comandi al secondo',
+          comandi&&p.latenza!=null&&'Dal dito allo schermo circa '+p.latenza+' ms'+(p.tempi?' (telefono '+p.tempi[0]+', rete '+p.tempi[1]+', gioco '+(p.tempi[2]+p.tempi[3]+p.tempi[4])+')':''),
+          p.interruzioni?.length&&'Interrotto alle '+p.interruzioni.join(', ')].filter(Boolean).join(' · ') || 'Ultimo minuto';
         panel.append(graph,msg);line.append(panel);
       }
       line.dataset.stato=stato;

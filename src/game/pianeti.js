@@ -35,7 +35,7 @@ export function leading(votes, boss = null, ids = PLANETS.map((p) => p.id)) {
 
 
 /** I passi prima di una partita, e a quale famiglia appartiene ogni modalità. */
-export const STEPS = ['scelta', 'pianeti', 'pronti', 'classica'];
+export const STEPS = ['ingresso', 'scelta', 'pianeti', 'pronti', 'classica'];
 export const FAMILIES = { singola: ['gara'], battaglia: ['corona', 'stelle', 'patata', 'calcio'], altre: ['coppie', 'pazza'] };
 export const familyOf = (mode) => Object.keys(FAMILIES).find((k) => FAMILIES[k].includes(mode));
 /** Che cosa per ora non si gioca: resta in vista, spento, con « Coming soon ». Per riaccenderlo basta toglierlo da qui. */

@@ -63,7 +63,7 @@ const EVERYWHERE = new Set(['home', 'door', 'match', 'wait', 'cups']);
 /** Il tasto Indietro è uno solo, uguale e nello stesso punto in ogni pagina: qui c'è dove porta. Manca solo nella prima pagina e mentre si guida. */
 const BACK = {
   home: () => { entrance.note(''); show('start0'); }, door: () => home(), join: () => exit(HELP), stop: () => exit(HELP), cups: () => { show('wait'); render(); },
-  match: () => { if (match.near()) match.away(); else if (match.back()) return; else if (st.cap && st.step !== 'scelta') goBack(st.step === 'pronti' ? 'pianeti' : 'scelta'); else exit(); },
+  match: () => { if (match.near()) match.away(); else if (match.back()) return; else if (st.cap && st.step !== 'ingresso') goBack({ pronti: 'pianeti', pianeti: 'scelta' }[st.step] ?? 'ingresso'); else exit(); },
   // Dalla sala chi comanda torna a che cosa si gioca (o alle piste del GP). Gli altri, e chi è a metà di un GP, escono dalla partita: per rientrare basta il codice.
   wait: () => { if (atStart) { atStart = false; match.rewind(planetById(st.gp.p)); render(); } else if (st?.you && st.cap && (st.phase === 'lobby' || st.phase === 'end') && !(st.cup && !st.cup.done)) { playing = false; goBack('scelta'); } else exit(); },
 };
@@ -83,7 +83,7 @@ const horizon = (up) => () => (wideView() ? { x: innerWidth * 0.26, y: innerHeig
 const ground = (top, r = 1.12, x = 0.52) => () => (wideView() ? horizon(0.24)() : { x: innerWidth * x, y: innerHeight * top + innerWidth * r, r: innerWidth * r });
 /** Il pianeta in testa alla pagina, dietro al titolo e al vetro. */
 const above = () => (wideView() ? { x: innerWidth * 0.24, y: innerHeight * 0.5, r: innerHeight * 0.36 } : { x: innerWidth * 0.52, y: 96 + innerWidth * 0.94, r: innerWidth });
-const SKY = { start0: ground(0.36), home: ground(0.33, 1.5, 0.3), door: ground(0.7, 1.6, 0.34), join: horizon(-0.65), wait: horizon(-0.65), cups: horizon(-0.65), stop: horizon(0.1), attesa: ground(0.74, 1.6, 0.34), scelta: ground(0.8, 1.9, 0.3), sala: above, auto: horizon(-0.65), pronti: above, pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, };
+const SKY = { start0: ground(0.36), home: ground(0.33, 1.5, 0.3), door: ground(0.7, 1.6, 0.34), join: horizon(-0.65), wait: horizon(-0.65), cups: horizon(-0.65), stop: horizon(0.1), attesa: ground(0.74, 1.6, 0.34), ingresso: ground(0.74, 1.6, 0.34), scelta: ground(0.8, 1.9, 0.3), sala: above, auto: horizon(-0.65), pronti: above, pianeti: () => { const more = spots('#match .planets button'); return { ...(more[PLANETS[0].id] ?? horizon(0)()), more }; }, };
 /** La schermata che si vede decide dove sta il pianeta. Dalla scelta ai pianeti quello in basso prima si allarga e riempie lo schermo (`via`), poi si torna indietro e si vedono tutti. In gara si spegne; la home ha la stessa vista della prima schermata. */
 function sky(id = scene) {
   const s = id === 'match' ? (st?.step === 'scelta' && !st.cap ? 'attesa' : match.view().at) : id === 'wait' && $('wait').matches('.sala') ? 'sala' : id, was = scene; scene = id; if (!cosmo) return; if (id === 'drive') { cosmo.awake(false); return; }
@@ -141,7 +141,7 @@ let seq = 0, uses = 0, horns = 0;
 const soloId = (all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.id])), invia = makeInvio((r) => { giroMio = r; link?.send({ t: 'giro', ...r }); if (st) render(); }); let giroMio = null;
 const giriMigliori = (at) => { buzz(10); openClassifica({ at, me, pick: (all) => { buzz(15); link?.send({ t: 'sfide', l: soloId(all) }); } }); };
 const libro=libretto(store,()=>accounts);
-const hello = () => { link.send({ t: 'hello', spettatore, formula:libro.leggi().config, name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look, prof: me?.id ?? null, sfide: soloId(sfide()) }); if (!spettatore && !direct.alive()) direct.start(); };
+const hello = () => { link.send({ t: 'hello', attesa: true, spettatore, formula:libro.leggi().config, name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look, prof: me?.id ?? null, sfide: soloId(sfide()) }); if (!spettatore && !direct.alive()) direct.start(); };
 const lan = new URLSearchParams(location.search).has('lan') || location.protocol === 'http:' && location.hostname !== 'localhost';
 localPeers(lan);
 const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); else if (d.t === 'fx') signal(d); else if (d.t === 'ers') cell(d); else if (d.t === 'tempo') record(d); else if (d.t === 'clip' && reel?.id === d.id) reel.job.take(d.i, d.b); });
@@ -684,7 +684,7 @@ function enter(c, twin = false) {
             dopo.contratti>prima.contratti && 'Contratto completato · Livrea Oro',
             prima.contratto && !n && dopo.contratti===prima.contratti && 'Contratto terminato senza podi',
             n && 'Contratto '+n.gare+'/3'
-          ].filter(Boolean).join(' · ');
+          ].filter(Boolean).join(' · ').replace(/^/, 'La tua carriera: ');
         }
         if (d.phase!=='lobby' || d.dive || !['pianeti','pronti'].includes(d.step)) document.querySelector('.paddock[open]')?.close();
         collect(); $('net').hidden = hostOn; render(); }

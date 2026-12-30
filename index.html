@@ -52,6 +52,7 @@
     <p id="night" class="plate" hidden><span id="nightText"></span> <button id="fresh" class="plain">Ricomincia da zero</button></p>
     <img id="saluto" alt="">
     <ol id="posti" aria-label="Sedici posti liberi"></ol>
+    <div id="avanti" hidden><p role="status"></p><button type="button" class="go">Avanti</button></div>
     <ul id="seats"></ul>
     <div id="pin" hidden><i></i><p></p></div>
     <p class="turns" hidden></p>
@@ -132,7 +133,8 @@
   </section>
 
   <div id="version"></div>
-  <div id="cadutaRete" role="status" hidden></div><div id="tools"><button id="vediRete" class="chip">Rete · QR</button><button id="lostPin" class="chip">PIN dimenticato</button><button id="radio" class="chip" hidden>Radio: voce</button><button id="audio" class="chip">Audio: pieno</button><button id="full" class="chip">Schermo intero</button><button id="quit" class="chip" hidden>Esci dalla gara</button></div>
+  <div id="cadutaRete" role="status" hidden></div>
+  <div id="tools"><button id="vediRete" class="chip">Rete · QR</button><button id="lostPin" class="chip">PIN dimenticato</button><button id="radio" class="chip" hidden>Radio: voce</button><button id="quit" class="chip" hidden>Esci dalla gara</button><button id="audio" type="button" class="tondo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pieno" d="M3.5 9.2v5.6h3.8L12.4 19V5L7.3 9.2z"/><path class="onda1" d="M15.6 9.2a4 4 0 0 1 0 5.6"/><path class="onda2" d="M18.2 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="muto" d="M15.8 9.4l5.2 5.2M21 9.4l-5.2 5.2"/></svg><span class="dice" aria-hidden="true"></span></button><button id="full" type="button" class="tondo"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="apri" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="chiudi" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg><span class="dice" aria-hidden="true"></span></button></div>
   <div id="net" role="status" hidden></div>
   <div id="wipe" role="status" hidden><div></div><b></b><span></span></div>
 </body>

@@ -1,28 +1,29 @@
-// Banco indipendente dalla stanza. I tocchi di prova non arrivano al kart.
+// Quanto sono grandi i tasti di gara, e un banco per provarli. I tocchi di prova non arrivano al kart.
+const MIN = 80, MAX = 110, BY = 5;
 export function banco(root, hold, store, layout, buzz) {
-  const scale = () => Math.min(110,Math.max(80,+store('ff.diametro') || 100));
-  const box=document.createElement('section');
-  box.innerHTML=`<label class="opt">Dimensione tasti <input type="range" min="80" max="110" step="5"><output></output></label>
-    <details id="banco"><summary>Prova comandi</summary>
-    <div><label>Sterzo<input aria-label="Sterzo di prova" type="range" min="-100" max="100" value="0"><output>0%</output></label>
+  const scale = () => Math.min(MAX, Math.max(MIN, +store('ff.diametro') || 100));
+  const size = document.createElement('div'), panel = document.createElement('details');
+  size.className = 'opt feel'; size.id = 'grandi'; panel.className = 'opt'; panel.id = 'banco';
+  size.innerHTML = '<b>Quanto sono grandi i tasti</b><div class="step"><button type="button" data-d="-1" aria-label="Tasti più piccoli">−</button><output></output><button type="button" data-d="1" aria-label="Tasti più grandi">+</button></div><small>Vale per i tasti che tocchi in gara.</small>';
+  panel.innerHTML = `<summary><b>Prova i comandi</b></summary>
+    <div><label>Sterzo<input type="range" min="-100" max="100" value="0"><output>0%</output></label>
     <section><button type="button">Gas</button><button type="button">Freno</button></section></div>
-    <small>Prova anche due dita insieme. In gara con il telefono il gas è automatico.</small></details>`;
-  root.append(box);
-  const [size,wheel]=box.querySelectorAll('input'), [value,angle]=box.querySelectorAll('output');
-  size.value=scale(); value.textContent=size.value+'%';
-  size.oninput=()=>{store('ff.diametro',size.value);value.textContent=size.value+'%';layout();};
-  const panel=box.querySelector('details');
-  const paint=()=>{
-    panel.firstElementChild.nextElementSibling.style.flexDirection=hold.swap?'row-reverse':'row';
-    for(const b of panel.querySelectorAll('button')) b.style.width=b.style.height=scale()*.54+'px';
-    angle.textContent=Math.round(+wheel.value*hold.turn/100)+'%';
+    <small>Prova anche con due dita insieme. In gara il gas è automatico.</small>`;
+  root.querySelector('#turn').after(size, panel);
+  const [less, more] = size.querySelectorAll('button'), wheel = panel.querySelector('input'), pads = panel.querySelectorAll('button');
+  const paint = () => {
+    const now = scale(); size.querySelector('output').textContent = `${now}%`; less.disabled = now === MIN; more.disabled = now === MAX;
+    panel.querySelector('div').style.flexDirection = hold.swap ? 'row-reverse' : 'row';
+    for (const b of pads) b.style.width = b.style.height = `${now * 0.72}px`;
+    panel.querySelector('output').textContent = `${Math.round(+wheel.value * hold.turn / 100)}%`;
   };
-  panel.ontoggle=wheel.oninput=paint;
-  wheel.onchange=()=>{wheel.value=0;paint();};
-  for(const b of panel.querySelectorAll('button')){
-    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);b.classList.add('attivo');buzz(25);};
-    b.onlostpointercapture=()=>b.classList.remove('attivo');
+  for (const b of [less, more]) b.onclick = () => { store('ff.diametro', String(Math.min(MAX, Math.max(MIN, scale() + b.dataset.d * BY)))); buzz(12); paint(); layout(); };
+  panel.ontoggle = () => { paint(); if (panel.open) panel.scrollIntoView({ block: 'nearest' }); };
+  wheel.oninput = paint; wheel.onchange = () => { wheel.value = 0; paint(); }; // lasciato, torna dritto come il volante
+  for (const b of pads) {
+    b.onpointerdown = (e) => { b.setPointerCapture(e.pointerId); b.classList.add('attivo'); buzz(25); };
+    b.onlostpointercapture = () => b.classList.remove('attivo');
   }
-  root.addEventListener('click',()=>queueMicrotask(paint));
-  return ()=>scale()/100;
+  root.addEventListener('click', () => queueMicrotask(paint)); paint();
+  return () => scale() / 100;
 }
