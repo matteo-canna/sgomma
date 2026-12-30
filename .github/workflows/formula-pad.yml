@@ -20,6 +20,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: |
+          ls /Applications | grep Xcode
+          latest=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select --switch "$latest/Contents/Developer"
+          xcodebuild -version
       - run: npm ci
       - run: npm test
       - run: cd ios && pod install
