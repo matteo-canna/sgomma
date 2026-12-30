@@ -14,3 +14,8 @@
 #connessioni summary{cursor:pointer;color:#ffda23}
 #connessioni ol{padding-left:1.6rem}
 #tools:has(#vediRete){gap:1rem}
+#connessioni .pilotiRete section{grid-column:1/-1;display:flex;align-items:center;gap:1rem;color:#c5d2eb}
+#connessioni canvas{width:10rem;height:2rem;position:static;background:#050919}
+#connessioni details{margin-top:1rem}
+#connessioni select{padding:.45rem;background:#25314b;color:white;border-radius:.5rem}
+#cadutaRete{position:fixed;left:50%;transform:translateX(-50%);bottom:10%;padding:.55rem 1rem;background:#080e1ded;color:#ffdd50;z-index:40;border-radius:1rem;pointer-events:none}

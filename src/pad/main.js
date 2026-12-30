@@ -1,3 +1,5 @@
+import { finestraPing } from '../guida-rete.js';
+import { installazione } from './installazione.js';
 import { fonts } from '../caratteri.js';
 import '../bandiera.css';
 import './telefono.css';
@@ -147,14 +149,25 @@ const chooser = makeChooser(near, far, lan, () => !!link?.fine()), preferSocket 
 const route = makeRoute(direct, { send:o=>link.send(o), busy:()=>link.busy() }, () => near.ms, lan, preferSocket);
 const pathDelay = () => direct.alive() && near.fresh && !preferSocket() ? near : far;
 const delay = () => pathDelay().ms;
+const probes=finestraPing();
+let provaFino=0, calibrazione=0;
+let ultimoTick=performance.now(), pausaFino=0;
+setInterval(()=>{
+  const t=performance.now();
+  if (!document.hidden && t-ultimoTick>500) pausaFino=t+4000;
+  ultimoTick=t;
+},250);
 function ping() {
   const path = pathDelay();
-  if (!path.fresh) return {t:'ping', n:performance.now()};
-  return { t:'ping', n:performance.now(), ms:Math.round(path.ms), jitter:Math.round(path.jitter), diretta:path===near };
+  const n=performance.now();
+  probes.send(n);
+  if (!path.fresh) return {t:'ping', n};
+  return { t:'ping', n, ...probes.report(n), pausa:n<pausaFino, ms:Math.round(path.ms), jitter:Math.round(path.jitter), diretta:path===near };
 }
 let msAt = 0, badFor = { k: '', at: 0 }, road = null, roadAt = 0;
 function showMs(n, way) {
-  const t = performance.now(); way.add(t - n); if (t - msAt < 900) return; msAt = t; const ms = delay(), straight = pathDelay() === near;
+  const t = performance.now(); probes.receive(n,t); way.add(t - n);
+  if (t < provaFino && way===pathDelay()) calibrazione=Math.min(90, way.ms/2 + way.jitter/4); if (t - msAt < 900) return; msAt = t; const ms = delay(), straight = pathDelay() === near;
   const now = ms < 110 ? '' : ms < 220 ? 'mid' : 'slow'; if (now !== badFor.k) badFor = { k: now, at: t }; if (!now || t - badFor.at > 1500) $('dot').className = now; // un singhiozzo non fa comparire l'avviso
   const path = lan ? (straight ? 'WebRTC locale' : 'Rete locale') : !straight ? 'Ponte online' : road === 'internet' ? 'Diretto via Internet' : 'Diretto';
   const value = Math.max(1, Math.round(ms)) + ' ms';
@@ -503,15 +516,17 @@ function push(force) {
   const now = performance.now(), late = route.every() - (now - sentAt), held = `${input.g}${input.b}${input.e}${uses}/${horns}`, urgent = held !== keys;
   if (late > 0 && !force && !urgent) { queued ??= setTimeout(() => { queued = null; push(); }, late); return; }
   // Con un ritardo vero il comando arriva tardi: mando dove sarà il dito, non dov'è.
-  const s = lead(input.s, now / 1000, Math.min(delay(), 160) / 2000 + 0.008 + Math.min(pathDelay().jitter, 16) / 4000);
+  const s = lead(input.s, now / 1000, 0.008 + (0.8*Math.min(delay()/2 + pathDelay().jitter/4,90) + 0.2*calibrazione)/1000);
   const msg = { t: 'in', s: Math.round(s * hold.turn) / 100, g: input.g, b: input.b, u: uses, h: horns, ...(pure ? { e: input.e } : {}) }, key = JSON.stringify(msg);
   if (Math.abs(s - input.s) > 0.01) queued ??= setTimeout(() => { queued = null; push(); }, 50); // il dito si è fermato? si corregge subito
   if (key === last && !force) return;
-  sentAt = now; last = key; keys = held; msg.q = ++seq; if (!route.send(msg, urgent, now)) { last = ''; queued ??= setTimeout(() => { queued = null; push(); }, 25); }
+  sentAt = now; last = key; keys = held; msg.q = ++seq;
+  if (st?.bin) Object.defineProperty(msg,'bin',{value:true});
+  if (!route.send(msg, urgent, now)) { last = ''; queued ??= setTimeout(() => { queued = null; push(); }, 25); }
 }
 // Il canale diretto può perdere un messaggio: ripeto lo stato. Il traffico continuo tiene anche sveglia l'antenna del telefono, che altrimenti sonnecchia.
 setInterval(() => { if (!document.hidden && performance.now() - sentAt >= route.still() - 5) push(true); }, 25);
-setInterval(() => { if (!document.hidden && entered && !spettatore) { direct.send(ping()); direct.check(); } }, 200);
+setInterval(() => { if (!document.hidden && entered && !spettatore) { if (direct.alive()) direct.send(ping()); direct.check(); } }, 200);
 // Cambio di rete (Wi-Fi, 5G): si cerca subito la strada nuova.
 const moved = () => setTimeout(() => { if (direct.silence() < 500) return; near.clear(); far.clear(); if (entered && !spettatore && link) direct.start(); }, 700); addEventListener('online', moved); navigator.connection?.addEventListener?.('change', moved);
 let eco = store('sgomma.eco') === 'si';
@@ -597,7 +612,7 @@ for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => { fin
 $('mirino').onclick = () => $('shoot').click();
 $('shoot').onclick = async () => {
   $('scan').hidden = false; $('zoom').hidden = true; fingers.clear(); pinch = null; const p = $('scan').querySelector('p'); p.textContent = 'Inquadra il QR sullo schermo del Mac';
-  try { const cam = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { voice.play('error'); p.textContent = 'Questo QR non è di Formula Folle'; return false; } buzz(40); $('scan').hidden = true; unscan = zoomTo = null; if (q.go) location.href = q.go; else enter(q.code); return true; }); if ($('scan').hidden) cam.stop(); else { unscan = cam.stop; zoomTo = cam.zoom; $('zoom').hidden = false; setZoom(1); } }
+  try { const cam = await scan($('scan').querySelector('video'), (text) => { const q = readQr(text, location.host); if (!q) { voice.play('error'); p.textContent = 'Questo QR non è di Formula Folle'; return false; } buzz(40); $('scan').hidden = true; unscan = zoomTo = null; if (q.go) { store('ff.mac',q.go); location.href = q.go; } else enter(q.code); return true; }); if ($('scan').hidden) cam.stop(); else { unscan = cam.stop; zoomTo = cam.zoom; $('zoom').hidden = false; setZoom(1); } }
   catch (e) { door(e?.name === 'NotAllowedError' ? 'La fotocamera è bloccata: consentila nelle impostazioni del browser, o scrivi il codice.' : 'La fotocamera non parte. Scrivi il codice.', true); }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('scan').hidden) stopScan(); });
@@ -610,7 +625,7 @@ setInterval(() => { if (offline) quota.tick(); }, 15000);
 /** Entra nella stanza. Chi ha già giocato ha nome e pilota salvati: va dritto in partita. */
 /** `twin`: la stanza era piena, si prova la gemella (c'è solo senza internet). */
 function enter(c, twin = false) {
-  direct.stop(); near.clear(); far.clear(); chooser.clear();
+  direct.stop(); probes.clear(); calibrazione=0; near.clear(); far.clear(); chooser.clear();
   voice.wake(); voice.play('code'); code = c; history.replaceState(null, '', `${location.pathname}?r=${c}${lan ? '&lan=1' : ''}`); $('room').blur(); link?.close(); st = null; lastMsg = Date.now();
   if (store('sgomma.name') && charById(char)) { entered = true; $('waitTitle').textContent = 'Entro in partita…'; if (tilting && !hearing) addEventListener('pointerup', () => { if (tilting && !hearing) askTilt(); }, { once: true }); show('wait'); render(); } else { show('join'); paintChars(); }
   link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${twin ? twinRoom(code) : code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000, calm: () => $('drive').hidden || route.steady(),
@@ -630,7 +645,11 @@ function enter(c, twin = false) {
       if (m.t === 'ice') { if (useServers(m.l) && entered && !spettatore && !direct.alive()) direct.start(); return; } // la strada veloce via internet: si riprova subito con quella
       if (m.t === 'host') { heardFx = 0; hostOn = m.on; if (m.on) { $('net').hidden = true; if (entered) hello(); } render(); return; }
       const d = m.d;
+      if (d.t === 'prova') { provaFino=performance.now()+3200; probes.clear(); return; }
       if (d.t === 'st') {
+        if (d.phase==='count' && st?.phase!=='count') { provaFino=performance.now()+3200; probes.clear(); }
+        $('ripresaPad').hidden = !d.ripresa;
+        $('ripresaPad').textContent = d.ripresa ? 'Riprendi tra '+d.ripresa+'…' : '';
         if (!st || d.phase !== st.phase) {
           store('sgomma.ultima.' + (me?.id ?? pid), code);
           // Fra una gara e l'altra lo schermo resta acceso: un telefono che si spegne esce dalla partita. Col risparmio energetico, a gara finita può spegnersi.
@@ -666,11 +685,14 @@ function enter(c, twin = false) {
     },
   });
 }
+setInterval(()=>{
+  if (performance.now()<provaFino && entered && !document.hidden && link?.fine()) link.send(ping());
+},160);
 let ticks = 0, jammed = false;
 setInterval(() => {
   const racing = !$('drive').hidden, now = ++ticks; if (document.hidden || !link || (!racing && now % 3)) return;
   // Ogni messaggio dal ponte pesa sul limite del giorno: con la via diretta che va bene basta di rado. Senza, si misura fitto: da quel ritardo dipende lo sterzo.
-  if (!link.beats() || !route.steady() || now % 6 === 0) link.send(ping());
+  if (link.fine() && (!link.beats() || !route.steady() || now % 6 === 0)) link.send(ping());
   // Risposte sparite: la rete è cambiata sotto i piedi (es. da Wi-Fi a 5G). In gara ce ne si accorge prima.
   // La propria connessione la sorveglia net.js, col battito. Con un ponte che non lo conosce (l'app sulla sola rete di casa) si va a tempo.
   if (hostOn && !link.beats() && Date.now() - lastMsg > (racing ? 2600 : 7000)) { lastMsg = Date.now(); link.renew(); }
@@ -729,4 +751,5 @@ async function open() {
 }
 /** Via la schermata di caricamento appena la prima schermata è decisa; mai oltre qualche secondo, anche se i profili non rispondono. */
 const ready = () => { const b = $('boot'); if (!b || b.classList.contains('via')) return; b.classList.add('via'); setTimeout(() => b.remove(), 800); };
+ installazione();
 open().finally(ready); setTimeout(ready, 6000);

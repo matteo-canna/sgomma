@@ -3,6 +3,14 @@ import './connessioni.css';
 // Le misure viaggiano nei ping già previsti dal controller.
 export function aggiornaRete(p, d) {
   if (!Number.isFinite(d.ms) || !Number.isFinite(d.jitter)) return;
+  const now=Date.now();
+  const hist=p.campioni??=[];
+  if (!hist.length || now-hist.at(-1).at>=750) hist.push({at:now,ms:Math.min(9999,Math.max(0,d.ms))});
+  while(hist.length && now-hist[0].at>60000) hist.shift();
+  if (Number.isFinite(d.tot) && d.tot>0 && Number.isFinite(d.persi)) {
+    p.perdita=Math.min(100,Math.max(0,d.persi/d.tot*100));
+    p.picco=Math.max(0,Math.min(10000,d.picco||0));
+  }
   p.rete = {
     ms: Math.max(0, Math.min(9999, Math.round(d.ms))),
     jitter: Math.max(0, Math.min(9999, Math.round(d.jitter))),
@@ -17,15 +25,22 @@ export function statoRete(p, now = Date.now()) {
 }
 
 /** `locale()` = si gioca sulla rete del Mac; `app` = siamo nell'app Mac, dove Locale e Online si possono scegliere. */
-export function connessioni(players, locale, app) {
+export function connessioni(players, locale, app, prova) {
   const box = document.createElement('dialog');
   box.id = 'connessioni';
   box.setAttribute('aria-labelledby','titoloRete');
   box.innerHTML = `<form method="dialog"><button class="chip">Chiudi</button></form>
-    <h2 id="titoloRete">Telefoni collegati</h2>
+    <h2 id="titoloRete">Controller</h2>
+    <select id="schedeLan" hidden aria-label="Interfaccia per il QR della partita"></select>
     <div class="invito"><div></div><p></p></div>
     <div class="pilotiRete testa"><div><span>Pilota</span><span>Ritardo</span><span>Varia di</span><span>Strada</span><span>Rete</span></div></div>
     <div class="pilotiRete righe"></div><p class="consiglio"></p>
+    <button type="button" class="chip" id="provaRete">Prova connessione · 3 s</button>
+    <label><input id="proteggiRientro" type="checkbox"> Protezione al rientro · 1 s</label>
+    <details><summary>Installa sul telefono</summary>
+      <div class="invito"><div id="qrInstalla"></div><p><strong id="urlInstalla"></strong><br>iPhone · Safari → Condividi → Aggiungi alla schermata Home → Aggiungi.<br>Android · Chrome → Menu → Installa app.<br>Per la gara locale usa il QR in alto. Chiudi tutte le finestre del controller per attivare gli aggiornamenti scaricati.</p></div>
+    </details>
+    <details><summary>Gamepad USB o Bluetooth</summary><p>Abbina il pad al computer e premi A o Croce. Frecce per il pianeta, Start per confermare. Stick sinistro per sterzare, R2 per accelerare, L2 per frenare o derapare, X su Xbox o Quadrato su PlayStation per oggetto e Boost. Comandi per mappatura standard.</p></details>
     <details><summary>Non c’è un Wi-Fi? Lo crea il Mac</summary>
     <ol><li>Collega al Mac, col cavo, il telefono che fa da hotspot (o un cavo di rete). Apri Impostazioni di Sistema, Generali, Condivisione, Condivisione Internet.</li>
     <li>Condividi da quel collegamento verso Wi-Fi, scegli nome e password nelle opzioni Wi-Fi, poi accendila.</li>
@@ -33,6 +48,11 @@ export function connessioni(players, locale, app) {
     <li>Chiudi e riapri il gioco, scegli Locale e inquadra il QR nuovo.</li></ol></details>`;
   document.body.append(box);
   box.addEventListener('keydown', (e) => e.stopPropagation()); // Invio qui dentro non deve far partire la gara
+  const test = box.querySelector('#provaRete');
+  test.onclick=()=>{
+    test.disabled=true; test.textContent='Misuro…'; prova();
+    setTimeout(()=>{test.disabled=false;test.textContent='Ripeti prova';paint();},3800);
+  };
   const rows = box.querySelector('.righe'), testa = box.querySelector('.testa');
   function paint() {
     const active = [...players.values()].filter(p=>p.on || Date.now()-p.left<30000);
@@ -44,6 +64,28 @@ export function connessioni(players, locale, app) {
       const via = live ? (r.diretta ? 'Diretta' : locale() ? 'Dal Mac' : 'Da internet') : '—';
       for (const value of [p.name+(p.spettatore?' · Tribuna':''),live?r.ms+' ms':'—',live?'± '+r.jitter+' ms':'—',via,stato]) {
         const cell = document.createElement('span'); cell.textContent=value; line.append(cell);
+      }
+      if (p.fisico) {
+        line.children[3].textContent='Gamepad'; line.children[4].textContent=p.on?'Connesso':'Scollegato';
+      } else {
+        const panel=document.createElement('section'), graph=document.createElement('canvas');
+        graph.width=200;graph.height=40;graph.setAttribute('aria-label','Ping degli ultimi 60 secondi');
+        const ctx=graph.getContext('2d'), now=Date.now();
+        const samples=(p.campioni??[]).filter(s=>now-s.at<=60000);
+        const scale=Math.max(100,...samples.map(s=>s.ms));
+        for (const s of samples) {
+          ctx.fillStyle=s.ms>110?'#ff8558':'#70ecc6';
+          ctx.fillRect(197-(now-s.at)/310,40,3,-Math.max(2,s.ms/scale*40));
+        }
+        const msg=document.createElement('small');
+        const perdita=p.perdita==null?'—':p.perdita.toFixed(1)+'%';
+        const problema = now-(window.ultimoBloccoMac||0)<5000 ? 'Mac rallentato' :
+          p.pausaTelefono ? 'Telefono rallentato' : stato==='Instabile'?'Verifica rete e distanza dal router':'';
+        msg.textContent=['60 s', 'Picco '+(p.picco??'—')+' ms','Ping persi '+perdita,
+          'Comandi '+(now-p.ultimoInput<600?Math.round(p.hz||0):0)+'/s',
+          p.latenza!=null?'Invio → frame stimato '+p.latenza+' ms':'',problema,
+          p.interruzioni?.length?'Interruzioni '+p.interruzioni.join(', '):''].filter(Boolean).join(' · ');
+        panel.append(graph,msg);line.append(panel);
       }
       line.dataset.stato=stato;
       return line;
