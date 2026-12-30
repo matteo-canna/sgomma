@@ -6,7 +6,7 @@ h1,h2,h3,b { font-weight:500; } h1,h2,h3 { line-height:1.12; text-wrap:balance; 
 button { font:inherit; color:inherit; background:none; border:0; padding:0; text-align:left; touch-action:manipulation; } button:focus-visible,input:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 
 /* Le frasi sono in Baloo, che ha le minuscole; titoli, tasti e numeri in Folle. In gara c'è solo Folle. */
-:is(.screen,.accesso,#scan) { font-family:'Baloo',system-ui,sans-serif; font-weight:500; line-height:1.28; } :is(.screen,.accesso) :is(h1,h2,.go,.slab,.seg button,.num,.step,#who,#room + span,.pin > span,.gomme i) { font-family:'Folle',system-ui,sans-serif; } :is(.screen,.accesso) :is(b,strong) { font-weight:700; } :is(.screen,.accesso) :is(.go,.slab) small { font:600 14px/1.2 'Baloo',sans-serif; letter-spacing:0; } :is(.screen,.accesso) h3 { font-weight:700; font-size:16px; color:var(--soft); }
+:is(.screen,.accesso,#scan) { font-family:'Baloo',system-ui,sans-serif; font-weight:500; line-height:1.28; } :is(.screen,.accesso,#comeInstalla) :is(h1,h2,.go,.slab,.seg button,.num,.step,#who,#room + span,.pin > span,.gomme i) { font-family:'Folle',system-ui,sans-serif; } :is(.screen,.accesso) :is(b,strong) { font-weight:700; } :is(.screen,.accesso) :is(.go,.slab) small { font:600 14px/1.2 'Baloo',sans-serif; letter-spacing:0; } :is(.screen,.accesso) h3 { font-weight:700; font-size:16px; color:var(--soft); }
 /* I titoli delle pagine: il carattere del gioco col bordo da cartone. */
 :is(#door h2,.nome h2) { font-weight:800; font-stretch:118%; font-style:italic; letter-spacing:-.01em; color:#fff; -webkit-text-stroke:.24em var(--ink); paint-order:stroke fill; text-shadow:0 .1em 0 var(--ink); } #doorNote,.say,.nome p,#match .foot p,#hello,.planets span,#griglia li { -webkit-text-stroke:3.5px var(--ink); paint-order:stroke fill; font-weight:700; }
 
@@ -231,11 +231,12 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; text
 /* Chi c'è e chi è pronto, su un fondo scuro: sopra al pianeta non si leggeva. */
 .chi:not(:empty) { align-self:flex-start; max-width:100%; padding:5px 14px; border-radius:15px; background:rgb(9 13 32/.8); box-shadow:inset 0 0 0 1.5px var(--orlo); } .chi li { -webkit-text-stroke:0; } .chi em { color:#c6d0ea; } .album { padding-left:13px !important; }
 @media (orientation:landscape) and (max-height:520px) { .anello.moto img { translate:0 13%; } } /* la moto appoggia le ruote sulla pedana */
-#wait #me .num { display:none; } /* è il numero di gara: accanto a « 4º posto » sembrava la posizione */
+.teams button { position:relative; } .teams button::after { content:''; position:absolute; inset:-4px -3px; } /* sui telefoni bassi la livrea è alta 38: il dito ne ha comunque 46 */
+#wait #me :is(.num,.tag i) { display:none; } /* è il numero di gara: accanto a « 4º posto » sembrava la posizione */
 #appPad { display:none; }
 body:has(#start0:not([hidden]),#door:not([hidden])) #appPad { position:fixed; z-index:6; right:max(12px,env(safe-area-inset-right)); bottom:calc(8px + env(safe-area-inset-bottom)); display:flex; gap:8px; }
 body:has(#start0:not([hidden])) #appPad { bottom:auto !important; top:calc(12px + env(safe-area-inset-top)); } /* nella prima pagina in alto: in basso ci sono Accedi e Registrati */
-@media (orientation:portrait) and (max-height:680px) { body:has(#door:not([hidden])) #doorNote { padding-right:128px; text-align:left; } } /* sui telefoni piccoli la nota lascia il posto a « Installa » */
+@media (orientation:portrait) and (max-height:680px),(orientation:landscape) and (max-width:800px) { body:has(#door:not([hidden])) #doorNote { padding-right:128px; text-align:left; } } /* sui telefoni piccoli la nota lascia il posto a « Installa » */
 #appPad button { min-height:44px; padding:8px 15px; border-radius:15px; background:var(--vetro); box-shadow:inset 0 0 0 2px var(--orlo); color:#fff; font:700 15px/1.2 'Baloo',system-ui,sans-serif; }
 #comeInstalla { margin:auto; width:min(440px,88vw); max-height:88vh; overflow:auto; padding:22px 24px; border:0; border-radius:22px; background:#10152a; box-shadow:inset 0 0 0 2px var(--orlo); color:#eef1f5; font:500 17px/1.4 'Baloo',system-ui,sans-serif; } #comeInstalla::backdrop { background:rgb(5 8 18/.8); } #comeInstalla h2 { font-size:22px; line-height:1.15; } #comeInstalla p { margin:12px 0; } #comeInstalla .go { width:100%; }
 #ripresaPad{position:fixed;top:24%;left:50%;transform:translateX(-50%);background:#101522;color:#ffda25;padding:7px 16px;z-index:95;pointer-events:none;border-radius:12px}
