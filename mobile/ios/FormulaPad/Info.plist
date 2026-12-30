@@ -44,6 +44,8 @@
     </dict>
     <key>NSCameraUsageDescription</key>
     <string>Inquadra il QR della partita sul Mac.</string>
+    <key>NSBonjourServices</key><array><string>_formulapad._tcp</string></array>
+    <key>NSMotionUsageDescription</key><string>Inclina il telefono per sterzare.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Collega il controller alla partita sul Mac tramite Wi-Fi.</string>
     <key>NSMicrophoneUsageDescription</key>

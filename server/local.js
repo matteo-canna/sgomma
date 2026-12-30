@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 // Server locale: pagine + stanze, con la stessa logica di Cloudflare.
 import { createSocket } from 'node:dgram';
 import { randomBytes } from 'node:crypto';
@@ -103,6 +104,19 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
     const notify=()=>{if(udp && ws.readyState===1) ws.send(JSON.stringify({t:'udp',token,port:udp.address().port}));};
     try {udp.address();notify();} catch {udp.once('listening',notify);}
   }
+  // Pubblica la porta solo mentre il Mac ospita una stanza. Il codice resta sullo schermo.
+  let service;
+  const hosts=new Set();
+  function advertise(ws) {
+    hosts.add(ws);
+    if(!service) {
+      service=spawn('/usr/bin/dns-sd',['-R','Formula Folle','_formulapad._tcp','local.',String(http.address().port)],{stdio:'ignore'});
+      const child=service;
+      const reset=()=>{if(service===child) service=null;};
+      child.once('error',reset);child.once('exit',reset);
+    }
+    ws.once('close',()=>{hosts.delete(ws);if(!hosts.size){service?.kill();service=null;}});
+  }
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_BYTES * 4 });
   http.on('upgrade', (req, socket, head) => {
     const conn = parseConnect(new URL(req.url, 'http://x'));
@@ -126,6 +140,7 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
       ws.on('close', () => { state.socks.delete(ws); onClose(room, ws, info); });
       ws.on('error', () => {});
       onOpen(room, ws, info);
+      if(process.platform==='darwin' && info.role==='host' && ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) advertise(ws);
       if(info.role==='pad' && new URL(req.url,'http://x').searchParams.get('udp')==='1')
         activate(ws,req.socket.remoteAddress,raw=>onMessage(room,ws,info,raw));
     });

@@ -17,3 +17,11 @@ Seleziona Locale sul Mac. Collega gli iPhone allo stesso Wi-Fi e consenti fotoca
 ## Android
 
 Con Android Studio e JDK 17 installati, dalla directory mobile esegui `npm ci`, poi `npx expo prebuild --platform android` e `npx expo run:android --variant release` con il telefono collegato. Per la distribuzione stabile configura una chiave di firma personale.
+
+## Comandi e profili
+
+In **Comandi** scegli uno dei due profili locali. Puoi invertire i lati, cambiare sensibilità, provare l'inclinazione su iPhone o scegliere **Modifica tasti**. Trascina un comando, poi usa − e +. Se due zone si sovrappongono, separale o scegli Ripristina. Durante la guida il primo contatto determina il centro dello sterzo. Il risparmio riduce la frequenza e disattiva le vibrazioni. I risultati restano sul dispositivo per le ultime 100 gare identificate dal Mac.
+
+Con il nuovo server Mac, **Trova Mac** usa Bonjour su iPhone. Seleziona un indirizzo e digita il codice visibile sul computer. Bonjour non pubblica il codice. Il server invia anche il tracciato, i tempi di rientro e le impostazioni di invio. Con il Mac 3.13.0 usa il QR o l'indirizzo manuale. I dati aggiuntivi richiedono la nuova versione sul Mac. Nessun aggiornamento del codice iOS viene scaricato durante la partita.
+
+Per verificare le interazioni simulate esegui `npm test` in mobile con Node 22.13+ o 24. Per il collaudo reale prova i due pollici contemporaneamente, una chiamata, una stanza scaduta, le autorizzazioni negate e il riavvio del Mac. Il modulo iOS Pit è incluso nel progetto Xcode versionato. Evita di rigenerare ios con prebuild --clean.
