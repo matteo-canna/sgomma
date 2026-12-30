@@ -16,7 +16,7 @@ import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
 import { TRACKS, trackById } from '../game/tracks.js';
 import { directPad, localPeers, useServers } from '../direct.js';
-import { makeDelay, makeRoute } from './invio.js';
+import { makeChooser, makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
 import { COLORS, hue, teamOf } from '../colori.js';
 import { MAX_ZOOM, cleanCode, isCode, readQr, scan } from './stanza.js';
@@ -143,14 +143,7 @@ const lan = new URLSearchParams(location.search).has('lan') || location.protocol
 localPeers(lan);
 const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); else if (d.t === 'fx') signal(d); else if (d.t === 'ers') cell(d); else if (d.t === 'tempo') record(d); else if (d.t === 'clip' && reel?.id === d.id) reel.job.take(d.i, d.b); });
 const near = makeDelay(), far = makeDelay();
-let socketFirst = false;
-function preferSocket() {
-  if (!far.fresh || !near.fresh || !link?.fine()) return false;
-  const delta = near.ms + near.jitter*.5 - far.ms - far.jitter*.5;
-  if (delta > 12) socketFirst = true;
-  if (delta < 3) socketFirst = false;
-  return socketFirst;
-}
+const chooser = makeChooser(near, far, lan, () => !!link?.fine()), preferSocket = () => chooser.socket();
 const route = makeRoute(direct, { send:o=>link.send(o), busy:()=>link.busy() }, () => near.ms, lan, preferSocket);
 const pathDelay = () => direct.alive() && near.fresh && !preferSocket() ? near : far;
 const delay = () => pathDelay().ms;
@@ -281,7 +274,7 @@ function render() {
   if (!entered) return accounts ? undefined : show('join');
   if (!st?.you) {
     const c = charById(char) ?? CHARS[0]; dressStage($('me'), c, $('name').value, c.name);
-    if (st?.spettatore) { wait('Tribuna', st.live ? 'Segui la classifica in diretta' : 'In attesa della gara'); return; }
+    if (st?.spettatore) { wait('Tribuna', st.live ? 'Segui la classifica in diretta.' : 'La gara non è ancora partita. Per correre anche tu tocca Indietro, poi Multiplayer.'); return; }
     if (st?.full) { wait(st.turn === 'in' ? 'Tocca a te!' : 'Sei in attesa', st.turn === 'in' ? 'Entri alla prossima gara: preparati.' : st.cup && !st.cup.done ? `È in corso un ${st.cup.gp ? 'GP' : 'torneo'}: entri appena finisce.` : st.ahead ? `Ne hai ${st.ahead} davanti. Poi tocca a te.` : 'Si corre in 16: entri dopo questa gara.'); } else wait('Entro in partita…', '');
     return;
   }
@@ -581,7 +574,7 @@ function door(note = HELP, bad = false) {
   const lastRoom = store('sgomma.ultima.' + (me?.id ?? pid));
   if (!bad && isCode(lastRoom || '')) {
     $('rientra').hidden = false;
-    $('rientra').textContent = 'Ricollegati · ' + spaced(lastRoom);
+    $('rientra').textContent = 'Rientra · ' + spaced(lastRoom);
     $('rientra').onclick = () => enter(lastRoom);
   } else $('rientra').textContent = 'Rientra in partita';
 }
@@ -617,7 +610,7 @@ setInterval(() => { if (offline) quota.tick(); }, 15000);
 /** Entra nella stanza. Chi ha già giocato ha nome e pilota salvati: va dritto in partita. */
 /** `twin`: la stanza era piena, si prova la gemella (c'è solo senza internet). */
 function enter(c, twin = false) {
-  direct.stop(); near.clear(); far.clear(); socketFirst = false;
+  direct.stop(); near.clear(); far.clear(); chooser.clear();
   voice.wake(); voice.play('code'); code = c; history.replaceState(null, '', `${location.pathname}?r=${c}${lan ? '&lan=1' : ''}`); $('room').blur(); link?.close(); st = null; lastMsg = Date.now();
   if (store('sgomma.name') && charById(char)) { entered = true; $('waitTitle').textContent = 'Entro in partita…'; if (tilting && !hearing) addEventListener('pointerup', () => { if (tilting && !hearing) askTilt(); }, { once: true }); show('wait'); render(); } else { show('join'); paintChars(); }
   link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${twin ? twinRoom(code) : code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000, calm: () => $('drive').hidden || route.steady(),
@@ -640,8 +633,8 @@ function enter(c, twin = false) {
       if (d.t === 'st') {
         if (!st || d.phase !== st.phase) {
           store('sgomma.ultima.' + (me?.id ?? pid), code);
-          if (d.phase === 'race' || d.phase === 'count') keepAwake();
-          else if (d.phase === 'end') lock?.release().catch(()=>{});
+          // Fra una gara e l'altra lo schermo resta acceso: un telefono che si spegne esce dalla partita. Col risparmio energetico, a gara finita può spegnersi.
+          if (eco && d.phase === 'end') lock?.release().catch(()=>{}); else keepAwake();
         }
         st = d; spettatore = !!d.spettatore;
         $('saltaGP').hidden = !d.sigla;
@@ -688,7 +681,7 @@ setInterval(() => {
 /** Il profilo entrato diventa il giocatore di questo telefono. */
 function wearProfile(p) { me = p; libro.apri(p); const t = tidy(p); char = t.char; look = t.look; $('name').value = p.name; store('sgomma.name', p.name); store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); entrance.greet({ ...p, ...t }); }
 function home() { tint(hue(char, look.color)); show('home'); }
-function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(isCode(code) ? 'Per entrare in questa partita serve un profilo.' : ''); show('start0'); }
+function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(lan ? 'Qui giochi sulla rete del Mac: i profili online non ci sono. Registrati una volta, resta su questo Mac.' : isCode(code) ? 'Per entrare in questa partita serve un profilo.' : ''); show('start0'); }
 /** Profilo e Impostazioni sono due finestre di vetro sopra alla pagina, una per volta: si aprono e si chiudono dalla loro icona, e aprirne una chiude l'altra. */
 function turnTab(k) {
   const was = tab; tab = k; if (was === 'profile') shutDress(); else if (was === 'prefs') { $('prefs').hidden = true; uncover(); tilt = makeTilt(); }

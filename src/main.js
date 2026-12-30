@@ -135,7 +135,7 @@ const topPlanet = () => leading([...seated().filter((p) => p.on).map((p) => p.pl
 function goStep(k) {
   if (phase !== 'lobby' || starting || !PATH.includes(k) || (k === 'pronti' && !gp)) return; if (k === 'scelta') { macVote = null; for (const p of players.values()) p.planet = null; }
   const back = PATH.indexOf(k) < PATH.indexOf(stage);
-  stage = k; if (k === 'pianeti' && !inApp) fetchAhead(); for (const p of players.values()) p.ready = false; play(back ? 'annulla' : 'conferma', 'votato'); refresh();
+  stage = k; if (k === 'pianeti') fetchAhead(); for (const p of players.values()) p.ready = false; play(back ? 'annulla' : 'conferma', 'votato'); refresh();
 }
 /** Che cosa si gioca: il GP passa dai pianeti; il resto, per ora, dalla sala con il voto. */
 function choose(k) {
@@ -147,7 +147,7 @@ async function fetchAhead() {
   const rank = (id) => (CHARS.some((c) => c.id === id) ? 0 : id === 'classico' || id.startsWith('pianeta-') ? 1 : isWorld(id) ? 3 : 2), left = [...FAR].sort((a, b) => rank(a) - rank(b));
   await Promise.all([0, 1, 2].map(async () => { while (left.length) await bring(left.shift()).catch(() => {}); }));
 }
-if (PUBLIC_URL && !inApp) setTimeout(fetchAhead, 4000);
+if (PUBLIC_URL) setTimeout(fetchAhead, 4000);
 /** Va al pianeta scelto da chi comanda; senza nome, a quello più votato. */
 function recordFormula() {
   const record = {};
@@ -236,12 +236,12 @@ function rotate() {
  */
 const COVER = 700, GONE = 9000; let silentAt = 0;
 function checkSilent() {
-  const now = Date.now(), awake = now - silentAt < 400; silentAt = now; // se è il computer che si era fermato, i comandi sono ancora in coda: non è colpa dei telefoni
+  // Se è il computer che si era fermato (costruisce un mondo, finestra coperta), i messaggi sono ancora in coda: quel tempo non si conta contro i telefoni.
+  const now = Date.now(), still = silentAt ? now - silentAt : 0, awake = still < 400; silentAt = now; if (!awake) for (const p of players.values()) { p.seen = Math.min(now, p.seen + still); if (p.ultimoInput) p.ultimoInput = Math.min(now, p.ultimoInput + still); }
   for (const p of players.values()) {
     if (!p.on) continue; const quiet = now - p.seen; if (quiet > GONE) { leave(p); refresh(); continue; } if (phase !== 'race' || !awake) continue;
-    // Un ping non garantisce che arrivino ancora comandi di guida.
+    // Un ping non garantisce che arrivino ancora comandi di guida. Fino a `COVER` si tiene l'ultimo comando: mollarlo prima spezzerebbe la derapata a ogni singhiozzo della rete.
     const fermo = p.ultimoInput ? now - p.ultimoInput : quiet;
-    if (fermo > 450) p.input = {s:0, g:false, b:false, e:false};
     if (Math.max(quiet, fermo) < COVER) continue;
     const k = kartOf(p); if (!k || k.done !== null) continue; if (!p.cover) { if (k.auto) continue; p.cover = k.auto = k.sporco = true; } k.rete = Math.max(quiet, fermo) > 1300 ? 'Rete ferma: guida il computer' : '';
   }
@@ -267,7 +267,12 @@ function onPad(pid, d, near = null) {
     if (p.assente && d?.t !== 'hello') return;
     p.seen = Date.now();
     if (d?.t === 'away') { p.assente = true; return leave(p); }
-    if (d?.t === 'ping') { aggiornaRete(p, d); return reply({ t:'pong', n:d.n }); }
+    if (d?.t === 'ping') {
+      aggiornaRete(p, d);
+      // Era solo rimasto in silenzio: rientra. In gara il kart glielo rende il primo comando, non un ping.
+      if (!p.on) { p.on = true; p.last = ''; const k = kartOf(p); if (k?.auto && k.done === null) p.cover = true; refresh(); }
+      return reply({ t:'pong', n:d.n });
+    }
     if (p.cover && (d?.t === 'in' || d?.t === 'hello')) { p.cover = false; const k = kartOf(p); if (k && !k.squalificato) { k.auto = false; k.rete = undefined; } }
     if (!p.on && d?.t !== 'hello' && d?.t !== 'in') return;
     if (!p.on) { p.on = true; p.last = ''; const k = kartOf(p); if (k && !k.squalificato) k.auto = false; refresh(); }
@@ -362,6 +367,7 @@ function leave(p) {
 
 const mateInfo = (o) => o && { n: o.name, pos: o.place };
 /** Ogni telefono riceve solo il suo stato, e solo quando cambia. */
+const live = { at: 0, list: null };
 function tellPads() {
   const q = free() && quota.current(), limit = q && (q.stato === 'vicino' || q.stato === 'quasi') ? { stato: q.stato, parte: Math.floor(q.parte * 100) / 100, manca: Math.ceil(q.manca / 300e3) * 300e3 } : null; // a scatti di cinque minuti: meno messaggi
   const cap = captain(), taken = seated().map((p) => p.char), open = free(), count = tally(), turn = changes(), line = queue();
@@ -372,14 +378,13 @@ function tellPads() {
   const squads = pairs() ? names.map((n, t) => ({ n, who: seated().filter((p) => p.on && side(p) === t).map((p) => p.name) })) : null;
   const seats = new Set(crowd()), cards = stand?.open, here = Math.max(1, seated().filter((p) => p.on).length);
   const dyed = Object.fromEntries([...new Set([...taken, ...race.karts.map((k) => k.char)])].map((c) => [c, tones.get(c)]).filter(([c, t]) => t && t !== c)), others = (p) => seated().filter((q) => q !== p).map((q) => tones.get(q.char));
-  const classificaLive = seats.size && phase === 'race' && !school && !race.quali ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0, ...(race.pure && !race.moto ? [x.lap, Math.round(x.v*3.6), Math.round(x.gomma.vita*100)] : [])]) : null;
+  // Velocità e gomme cambiano di continuo: a chi guarda bastano due aggiornamenti e mezzo al secondo, e il ponte online si riempie meno.
+  if (Date.now() - live.at >= 400) { live.at = Date.now(); live.list = seats.size && phase === 'race' && !school && !race.quali ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0, ...(race.pure && !race.moto ? [x.lap, Math.round(x.v*3.6), Math.round(x.gomma.vita*100)] : [])]) : null; }
   for (const p of players.values()) {
     if (!p.on) continue;
-    if (p.spettatore && phase === 'race' && Date.now() - p.ultimoLive < 400) continue;
-    if (p.spettatore) p.ultimoLive = Date.now();
     const k = kartOf(p) ?? ((phase === 'end' || phase === 'replay' || phase === 'griglia') && !p.wait ? race.karts.find((x) => x.pid === p.pid) : null);
     const msg = JSON.stringify({
-      t: 'st', spettatore: !!p.spettatore, flag: k && !director.active && (phase==='count'||phase==='race') ? segnale(race,k) : null, sigla: director.active && phase==='count' && p===cap, gpResult: phase==='end' && race.pure && !race.moto && !race.quali && k?.human && !k.squalificato && k.done!==null ? {tipo:'gara',id:raceId,pos:k.place,rivale:k.rivale,team:scuderiaDi(k.look.color)?.id,veloce:race.best?.lap?.slot===k.slot,pulita:!k.pen && !k.stat.wall && !k.stat.bump} : null, dive: (lobby || phase === 'end') && starting, step: lobby ? stage : null, crew: people, planets: planets && { ...planets, mine: p.planet ?? null }, gp: lobby && stage === 'pronti' ? gp : null, quota: limit, phase: phase === 'replay' || phase === 'griglia' ? 'race' : phase, film: phase === 'replay', saved: lobby && stage === 'scelta' && p === cap ? saved.map((c) => ({ id: c.id, n: c.plan.nome, r: c.race + 1, of: c.of, at: c.at })) : null, quali: !!k && race.quali ? { t: k.giro !== null ? lapTime(k.giro) : null, via: phase === 'griglia' } : null, fine: onF1() && (lobby || cupOn() || race.quali) ? { record:lobby && stage==='pronti' && !onMoto() ? recordFormula() : null, pro:cup?.pro ?? pro, endurance:gp?.serie==='endurance', gomma: p.gomma ?? adatta(laps()), mia: !!p.gomma, giri: laps(), quali: qualifica, sicura: sicuraOn, ...(onMoto() ? { moto: true } : {}) } : null, live: seats.has(p) ? classificaLive : null, stand: seats.has(p) && !race.quali ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: open || race.quali ? laps() : race.laps < 1e3 ? race.laps : laps(), pure: !!k && race.pure, moto: !!k && race.moto, best: phase === 'end' && k?.tm ? { mine: k.tm.best.lap && lapTime(k.tm.best.lap), record: !!k.newBest, top: race.best.lap && { n: race.karts[race.best.lap.slot].name, t: lapTime(race.best.lap.t), me: race.best.lap.slot === k.slot } } : null, cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: pairs() ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, bots: open ? { n: rivals(here), most: MAX_KARTS - here } : null, next: next && { k: next.pista, m: next.modo }, left: clockLeft, score: race.ball && !open ? race.goals : null, camp: open ? standingOf(season, p.pid) : null, honors: phase === 'end' ? fresh.filter((t) => t.pid === p.pid).map((t) => t.nome) : [], clip: open && clip ? { id: clip.id, n: clip.n, type: clip.type } : null, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), racconto: phase === 'end' && !!racconto, sicura: !!race.sicura && phase === 'race', award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: race.ball ? null : track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next && !MODES[modeNow()].arena ? count : null, vote: p.vote ?? null,
+      t: 'st', spettatore: !!p.spettatore, flag: k && !director.active && (phase==='count'||phase==='race') ? segnale(race,k) : null, sigla: director.active && phase==='count' && p===cap, gpResult: phase==='end' && race.pure && !race.moto && !race.quali && k?.human && !k.squalificato && k.done!==null ? {tipo:'gara',id:raceId,pos:k.place,rivale:k.rivale,team:scuderiaDi(k.look.color)?.id,veloce:race.best?.lap?.slot===k.slot,pulita:!k.pen && !k.stat.wall && !k.stat.bump} : null, dive: (lobby || phase === 'end') && starting, step: lobby ? stage : null, crew: people, planets: planets && { ...planets, mine: p.planet ?? null }, gp: lobby && stage === 'pronti' ? gp : null, quota: limit, phase: phase === 'replay' || phase === 'griglia' ? 'race' : phase, film: phase === 'replay', saved: lobby && stage === 'scelta' && p === cap ? saved.map((c) => ({ id: c.id, n: c.plan.nome, r: c.race + 1, of: c.of, at: c.at })) : null, quali: !!k && race.quali ? { t: k.giro !== null ? lapTime(k.giro) : null, via: phase === 'griglia' } : null, fine: onF1() && (lobby || cupOn() || race.quali) ? { record:lobby && stage==='pronti' && !onMoto() ? recordFormula() : null, pro:cup?.pro ?? pro, endurance:gp?.serie==='endurance', gomma: p.gomma ?? adatta(laps()), mia: !!p.gomma, giri: laps(), quali: qualifica, sicura: sicuraOn, ...(onMoto() ? { moto: true } : {}) } : null, live: seats.has(p) ? live.list : null, stand: seats.has(p) && !race.quali ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: open || race.quali ? laps() : race.laps < 1e3 ? race.laps : laps(), pure: !!k && race.pure, moto: !!k && race.moto, best: phase === 'end' && k?.tm ? { mine: k.tm.best.lap && lapTime(k.tm.best.lap), record: !!k.newBest, top: race.best.lap && { n: race.karts[race.best.lap.slot].name, t: lapTime(race.best.lap.t), me: race.best.lap.slot === k.slot } } : null, cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: pairs() ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, bots: open ? { n: rivals(here), most: MAX_KARTS - here } : null, next: next && { k: next.pista, m: next.modo }, left: clockLeft, score: race.ball && !open ? race.goals : null, camp: open ? standingOf(season, p.pid) : null, honors: phase === 'end' ? fresh.filter((t) => t.pid === p.pid).map((t) => t.nome) : [], clip: open && clip ? { id: clip.id, n: clip.n, type: clip.type } : null, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), racconto: phase === 'end' && !!racconto, sicura: !!race.sicura && phase === 'race', award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: race.ball ? null : track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next && !MODES[modeNow()].arena ? count : null, vote: p.vote ?? null,
       you: p.slot === null ? null : { slot: k?.slot ?? -1, char: p.char, name: p.name, wait: p.wait && !k, team: pairs() ? side(p) : null, mate: k ? mateInfo(race.karts.find((o) => mates(o, k))) ?? null : null, pos: k?.place ?? 0, lap: k?.lap ?? 1, pts: race.limit && k ? Math.floor(k.pts) : null, crown: !!k && race.crown?.holder === k.slot, spud: !!k && !!race.spuds?.some((s) => s.holder === k.slot), item: k?.item ?? null, roll: (k?.roll ?? 0) > 0, dizzy: (k?.dizzy ?? 0) > 0, fin: k?.done ?? null, box: !k?.gomma || race.quali ? null : k.box ? (k.box.fase === 'via' ? 'verde' : 'box') : k.gomma.vita < 0.3 && boxAperti(race, k) ? 'gomme' : null, pen: k?.pen || 0 },
     });
     if (msg !== p.last && link.send({ to: p.pid, d: JSON.parse(msg) })) p.last = msg;
@@ -1211,10 +1216,10 @@ function paintQuota(q) {
   if (offNet) { $('net').textContent = lost(q); $('net').hidden = now === 'finito' && !box.hidden; } // un avviso solo
   if (now === quotaWas || racing) return; const was = quotaWas; quotaWas = now; // in gara non si disturba: si dice dopo
   if (w) play('avviso');
-  if (was === 'finito' && now === 'ok') { notice('regalo', 'Si gioca di nuovo online!', 'Il limite di oggi è ripartito da zero.'); play('conferma', 'votato'); if (inApp && !lan && !seated().length) goOnline(); }
+  if (was === 'finito' && now === 'ok') { notice('regalo', 'Si gioca di nuovo online!', 'Il limite di oggi è ripartito da zero.'); play('conferma', 'votato'); if (inApp && wantsOnline() && !seated().length) { lan = false; goOnline(); } }
 }
 function lost(q) { return q?.stato === 'finito' ? `Limite online raggiunto: si torna online tra ${howLong(q.manca)}` : 'Collegamento perso: riprovo…'; }
-setInterval(() => { if (!lan) quota.tick(); }, 15000);
+setInterval(() => { if (!lan || wantsOnline()) quota.tick(); }, 15000);
 let bridge = location.origin; const loadPins = makeReset($('pins'), () => bridge, () => !(inApp && bridge === location.origin)); $('lostPin').onclick = () => { openSheet('pins'); loadPins(); }; $('pinsClose').onclick = closeSheets;
 async function join(origin, padOrigin, label, firstMs) {
   bridge = origin; const mac = await macPrint(); link?.close();
@@ -1242,7 +1247,9 @@ async function showQr(url) {
   $('qr').dataset.url = url; const u = new URL(url); $('code').hidden = false; $('code').firstChild.textContent = `${u.host}`; $('code').lastChild.innerHTML = [...u.searchParams.get('r')].map((c, i) => `${i === 3 ? '<u></u>' : ''}<i>${c}</i>`).join('');
 }
 let lan = inApp && (!PUBLIC_URL || ls('sgomma.rete') !== 'online');
-connessioni(players, () => lan);
+/** Chi ha scelto Online ci torna appena si può, anche se adesso si gioca in Locale perché il ponte non risponde. */
+const wantsOnline = () => !!PUBLIC_URL && ls('sgomma.rete') === 'online';
+connessioni(players, () => lan, inApp);
 function networkMode(local) {
   lan = local;
   localPeers(local);
@@ -1252,10 +1259,7 @@ function networkMode(local) {
 async function goOnline() {
   networkMode(lan);
   if (!inApp) return join(location.origin, location.origin, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 0);
-  if (!lan && await join(PUBLIC_URL, PUBLIC_URL, 'Online · Wi-Fi o dati mobili', 7000)) {
-    setTimeout(fetchAhead, 4000);
-    return;
-  }
+  if (!lan && await join(PUBLIC_URL, PUBLIC_URL, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 7000)) return;
   const fallback = !lan;
   networkMode(true);
   link?.close();
@@ -1266,7 +1270,7 @@ async function goOnline() {
     $('code').hidden = true;
     return refresh();
   }
-  await join(location.origin, `http://${ip}:${port}`, fallback ? 'Online assente · Usa la rete del Mac' : 'Locale · Collegati alla rete del Mac', 0);
+  await join(location.origin, `http://${ip}:${port}`, fallback ? 'Online non risponde: metti i telefoni sul Wi-Fi del Mac.' : 'Metti i telefoni sul Wi-Fi del Mac. Usano i dati mobili? Clicca Online.', 0);
 }
 $('reteMac').hidden = !inApp;
 $('online').hidden = !PUBLIC_URL;
@@ -1276,10 +1280,10 @@ for (const id of ['locale','online']) $(id).onclick = () => {
   location.reload();
 };
 const cacheButton = $('mappeLan');
-function cacheLabel(n) {
-  cacheButton.textContent = n === FAR.length ? 'Piste offline pronte ✓' : 'Scarica piste · ' + n + '/' + FAR.length;
-}
-if (inApp) savedAssets().then(ids => cacheLabel(ids.size)).catch(() => {});
+/** Non sono solo piste: ci sono anche piloti, kart e pianeti. Si scaricano da soli quando c'è rete; il tasto serve a farlo subito e a sapere se si può partire. */
+function cacheLabel(n) { cacheButton.textContent = n === FAR.length ? 'Pronto anche senza internet ✓' : `Scarica per giocare senza internet · ${Math.floor(n / FAR.length * 100)}%`; }
+const countSaved = () => savedAssets().then((ids) => { if (!cacheButton.disabled) cacheLabel(ids.size); return ids.size; }).catch(() => 0);
+if (inApp) { countSaved(); const look = setInterval(async () => { if (document.body.dataset.passo === 'ingresso' && await countSaved() === FAR.length) clearInterval(look); }, 3000); }
 cacheButton.onclick = async () => {
   cacheButton.disabled = true;
   try {
@@ -1290,14 +1294,14 @@ cacheButton.onclick = async () => {
       while (pending.length && phase === 'lobby') {
         try {
           await bring(pending.shift());
-          cacheButton.textContent = 'Scarico · ' + (++n) + '/' + FAR.length;
+          cacheButton.textContent = `Scarico… ${Math.floor(++n / FAR.length * 100)}%`;
         } catch { break; }
       }
     }));
     n = (await savedAssets()).size;
     cacheLabel(n);
-    if (n < FAR.length) cacheButton.textContent = 'Riprova · ' + n + '/' + FAR.length;
-  } catch { cacheButton.textContent = 'Riprova download'; }
+    if (n < FAR.length) cacheButton.textContent = `Manca la rete: riprova · ${Math.floor(n / FAR.length * 100)}%`;
+  } catch { cacheButton.textContent = 'Manca la rete: riprova'; }
   finally { cacheButton.disabled = false; }
 };
 

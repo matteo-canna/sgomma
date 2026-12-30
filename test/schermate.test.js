@@ -25,7 +25,7 @@ test('il codice della stanza non usa il carattere dei titoli, dove la A sembra u
   assert.match(macCss, /#code b \{ font-family:'Baloo'/); assert.match(padCss, /#door #typed i\) \{ font-family:'Baloo'/);
 });
 test('il telefono dice che cosa succede mentre il Mac prepara la pista', () => { assert.match(tel, /id="arrivo" role="status"/); assert.match(pad, /Il Mac prepara la pista/); assert.match(mac, /dive: \(lobby \|\| phase === 'end'\) && starting/); });
-test('chi esce dalla partita può rientrare con un tocco', () => { assert.match(tel, /id="rientra"[^>]*>Rientra in partita</); assert.match(pad, /\$\('rientra'\)\.onclick/); });
+test('chi esce dalla partita può rientrare con un tocco', () => { assert.match(tel, /id="rientra"[^>]*>Rientra in partita</); assert.match(pad, /\$\('rientra'\)\.onclick/); assert.match(padCss, /max-height:520px[^]*#door #rientra \{ grid-area:4\/1/, 'in orizzontale sta sotto al mirino, dentro lo schermo'); });
 test('sul pianeta Moto nessuno propone una safety car che non c\'è', () => { assert.match(pad, /\$\('sicura'\)\.hidden = [^;]*st\.fine\.moto/); assert.match(mac, /id === 'sicure' && onMoto\(\)/); });
 test('nella pagina dei pianeti ci stanno tutti, col loro nome', () => {
   assert.match(match, /--n:\$\{PLANETS\.length\}/); assert.match(padCss, /100cqh - var\(--n,3\)\*52px/);

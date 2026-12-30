@@ -10,7 +10,7 @@ Gioco di kart multiplayer: lo schermo è il Mac, il volante è il telefono.
 ## Come si gioca (da leggere ad alta voce)
 Nell’app Mac, prima di collegare i telefoni, scegli **Locale** (predefinita) oppure **Online**. Il Mac ricorda la scelta. In Locale usa la stessa rete del Mac e inquadra il QR generato dal Mac. Se il router isola gli ospiti, passa alla rete principale. I profili locali sono separati da quelli online.
 
-Prima di giocare senza Internet premi **Scarica piste** con la rete disponibile e attendi **Piste offline pronte**. Ripeti dopo gli aggiornamenti se il conteggio è incompleto. Il valore in ms sul telefono misura il viaggio di andata e ritorno dei messaggi. Nelle impostazioni del telefono trovi anche il percorso dei comandi.
+Mappe, piloti e pianeti si scaricano da soli quando c'è rete, circa 50 MB la prima volta. Prima di giocare senza internet aspetta **Pronto anche senza internet ✓**; il tasto **Scarica per giocare senza internet** lo fa subito. Il valore in ms sul telefono misura il viaggio di andata e ritorno dei messaggi. Nelle impostazioni del telefono trovi anche il percorso dei comandi.
 
 Benvenuti a Formula Folle! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare (o inclini il telefono), e il kart accelera da solo. A destra c'è un tasto grande: in curva tienilo premuto mentre sterzi per derapare e lascialo per la spinta; sul dritto, tenendolo, freni. Quando prendi una scatola gialla, toccalo una volta per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!
 
@@ -74,8 +74,8 @@ Scelte di progetto: [docs/progetto.md](docs/progetto.md).
 
 ### Controller e rete
 
-Apri **Rete · QR** sul Mac per mostrare il codice anche in gara, vedere il ping e la variazione tra misure, oppure consultare la guida hotspot. Un picco può dipendere anche da un dispositivo occupato. Il telefono confronta WebRTC e WebSocket e tiene conto della stabilità nella scelta. Se mancano comandi per oltre 450 ms il Mac rilascia i controlli, poi il computer può prendere la guida fino al rientro.
+Apri **Rete · QR** sul Mac per mostrare il codice anche in gara, vedere il ping e la variazione tra misure, oppure consultare la guida hotspot. Un picco può dipendere anche da un dispositivo occupato. In Locale il telefono sceglie da solo la strada più svelta e stabile; online usa sempre quella diretta, quando c'è, per non consumare il limite gratuito. Per i primi 0,7 secondi senza comandi vale l'ultimo ricevuto, poi guida il computer fino al rientro.
 
-Sul telefono scegli **Guarda la gara** per entrare in tribuna. La classifica si aggiorna fino a 2,5 volte al secondo. Da Multiplayer, nella schermata di inserimento del codice, **Ricollegati** recupera l’ultima stanza del profilo su quell’indirizzo. Se il Mac cambia IP o stanza, inquadra il nuovo codice. Il rientro conserva il kart nella gara ancora in corso usando lo stesso browser con i dati salvati.
+Sul telefono scegli **Guarda la gara** per entrare in tribuna. La classifica si aggiorna fino a 2,5 volte al secondo. Da Multiplayer, nella schermata di inserimento del codice, **Rientra** recupera l’ultima stanza del profilo su quell’indirizzo. Se il Mac cambia IP o stanza, inquadra il nuovo codice. Il rientro conserva il kart nella gara ancora in corso usando lo stesso browser con i dati salvati.
 
 Il risparmio energetico riduce effetti e vibrazioni. Schermo sempre acceso, vibrazioni e segnalazione sotto il 15% dipendono dal browser e dal sistema operativo. In particolare, su un indirizzo HTTP locale alcune API richiedono un contesto sicuro e possono mancare.

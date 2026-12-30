@@ -188,7 +188,7 @@ body:has(#sicura:not([hidden])) #cast { visibility:hidden; }
 [data-passo=pronti] #setup:not(:has(> .dial[hidden] #sicure)) { grid-template-columns:repeat(6,1fr); gap:.5rem 1.1rem; } [data-passo=pronti] #setup:not(:has(> .dial[hidden] #sicure)) .dial { grid-column:span 3; } [data-passo=pronti] #setup:not(:has(> .dial[hidden] #sicure)) .dial.half { grid-column:span 2; grid-template-columns:4.7rem minmax(0,1fr); font-size:1rem; } [data-passo=pronti] #setup .dial.half button { min-width:0; }
 .album:has(li:nth-child(19)) { gap:.85rem .95rem; } .album:has(li:nth-child(19)) button { height:4rem; }
 /* Con il tasto della radio la fila in alto è più lunga: codice e QR si spostano. */
-body:not([data-passo=ingresso]):has(#radio:not([hidden])) #card { right:37rem; }
+body:not([data-passo=ingresso]) #card { right:33.2rem; } body:not([data-passo=ingresso]):has(#radio:not([hidden])) #card { right:40.4rem; }
 .mosaic .kmh { font-size:.9em; } .mosaic .kmh s { font-size:1.48em; }
 
 [data-passo=pronti] #setup:has(> .dial:not([hidden]) #regole) {grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
@@ -196,8 +196,10 @@ body:not([data-passo=ingresso]):has(#radio:not([hidden])) #card { right:37rem; }
 [data-passo=pronti] #setup:has(> .dial:not([hidden]) #regole) .dial.half {grid-column:span 1;grid-template-columns:1fr;text-align:center;gap:.2rem}
 .pure .msg[data-flag]:not([data-flag=""]) {font-size:2em;padding-block:.4em}
 
+body[data-passo=ingresso] #card:has(#reteMac:not([hidden])) {bottom:13.1rem} /* sopra la barra dei posti */
+body[data-passo=ingresso] #card:has(#reteMac:not([hidden])) #where {color:#fff;font-weight:600}
 body[data-passo=ingresso] #reteMac:not([hidden]) {display:flex;position:absolute;top:calc(100% + 2.45rem);left:0;gap:.45rem;white-space:nowrap}
 #reteMac {display:none}
-#reteMac button {position:static;background:var(--carbonio,#101522);color:white;border-radius:.65rem;font-size:1.04rem;padding:.45rem .8rem}
+#reteMac button {position:static;background:var(--carbonio,#101522);color:white;border-radius:.65rem;font-size:1.04rem;padding:.6rem .9rem}
 #reteMac button[aria-pressed=true] {background:var(--giallo,#ffda23);color:#101522}
 #reteMac button:disabled {opacity:.8}

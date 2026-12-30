@@ -5,6 +5,8 @@
 #connessioni .invito{display:flex;align-items:center;gap:1.4rem;margin:1.1rem 0;color:var(--giallo,#ffda23);overflow-wrap:anywhere}
 #connessioni svg{display:block;width:12rem;height:12rem;background:white;padding:.7rem;border-radius:.7rem}
 .pilotiRete>div{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.4fr;gap:.45rem;padding:.48rem 0;border-bottom:1px solid #ffffff25}
+.pilotiRete.testa span{color:#aab6cc;font-size:1rem}
+.pilotiRete.testa[hidden]{display:none}
 .pilotiRete span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pilotiRete [data-stato=Ottima] span:last-child{color:#69efa9}
 .pilotiRete [data-stato=Instabile] span:last-child{color:#ffc450}

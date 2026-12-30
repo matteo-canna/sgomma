@@ -13,6 +13,18 @@ export function makeDelay() {
       ms = ms ? ms + (v - ms) * (v > ms ? 0.4 : 0.2) : v; }, clear() { ms = jitter = at = 0; previous = null; } };
 }
 
+/**
+ * Sulla rete di casa a volte il ponte dentro il Mac è più svelto della via diretta: si passa di là solo se il vantaggio è netto, e si torna indietro quando sparisce.
+ * Online mai: ogni messaggio dal ponte pesa sul limite gratuito del giorno, e la via diretta in salute basta. `fine()` = il ponte risponde.
+ */
+export function makeChooser(near, far, local, fine) {
+  let socket = false;
+  return { clear() { socket = false; }, socket() {
+    if (!local || !far.fresh || !near.fresh || !fine()) return false;
+    const gain = near.ms + near.jitter * 0.5 - far.ms - far.jitter * 0.5; if (gain > 12) socket = true; else if (gain < 3) socket = false; return socket;
+  } };
+}
+
 /** `far`: la via diretta passa da internet, più rada per non riempire la rete mobile; `spare`: la copia di riserva sul ponte, quando la via diretta va bene. */
 export const PACE = { direct: 8, far: 16, bridge: 20, still: 25, stillFar: 50, stillBridge: 200, spare: 1000 };
 /** Sotto questi millisecondi, e senza silenzi, la via diretta basta da sola: è lo stesso Wi-Fi. */
