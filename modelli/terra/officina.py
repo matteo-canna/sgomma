@@ -39,8 +39,12 @@ def tubo(C, R, lati=10, capi=True, piatto=1., giro=0.):
     return fuori(P, F)
 def fuori(P, F): a, b, c = (P[F[:, k]] - P.mean(0) for k in range(3)); return (P, F) if (a * np.cross(b, c)).sum() > 0 else (P, F[:, ::-1])
 def palla(c, r, n=16, m=10): t, f = np.meshgrid(np.linspace(0, np.pi, m), np.arange(n) / n * 2 * np.pi, indexing='ij'); return fuori(*griglia(np.stack([np.sin(t) * np.cos(f), np.cos(t), np.sin(t) * np.sin(f)], -1) * r + np.asarray(c, float), True))
-def scatola(c, half, yaw=0., incl=0., rollio=0.):
-    P = np.array([[i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], float) * half; F = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]]); return fuori(gira(P, yaw, incl, rollio) + np.asarray(c, float), F)
+def scatola(c, half, yaw=0., incl=0., rollio=0., n=1):
+    """Ogni faccia ha i suoi punti: cosi' prende la sua luce. `n`: in quanti pezzi si divide un lato."""
+    k = np.linspace(-1, 1, n + 1); A, B = np.meshgrid(k, k, indexing='ij'); L = []
+    for ax in range(3):
+        for sg in (-1, 1): q = np.empty((n + 1, n + 1, 3)); q[..., ax] = sg; q[..., (ax + 1) % 3] = A * sg; q[..., (ax + 2) % 3] = B; L.append(griglia(q))
+    P, F = unisci(*L); return fuori(gira(P * half, yaw, incl, rollio) + np.asarray(c, float), F)
 def gira(P, yaw=0., incl=0., rollio=0.):
     """Rollio attorno a z, poi inclinazione attorno a x, poi giro attorno a y: come fa il gioco."""
     c, s = math.cos(rollio), math.sin(rollio); P = P @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]); c, s = math.cos(incl), math.sin(incl); P = P @ np.array([[1, 0, 0], [0, c, s], [0, -s, c]]); c, s = math.cos(yaw), math.sin(yaw); return P @ np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
@@ -58,11 +62,46 @@ def fondi(parti, voxel, lisci=3, rumore=None, tri=None):
     if rumore is not None: p = p + n * rumore(p, n)[:, None]; o.data.vertices.foreach_set('co', su_b(p).astype(np.float32).ravel()); o.data.update()
     if tri and len(f) > tri: modify(o, 'DECIMATE', ratio=tri / len(f), use_collapse_triangulate=True); apply(o); p, n, f = legge(o.data)
     bpy.data.objects.remove(o); return p, f
+def scava(passi, voxel=2.5, leviga=1, tri=None, nome='scavo'):
+    """Il terreno si scava coi volumi di Blender: `passi` = [('+' o '-', (punti, triangoli)), ...], forme chiuse, una dopo l'altra. Restituisce punti e triangoli della roccia che resta."""
+    c = bpy.context.collection; g = bpy.data.node_groups.new(nome, 'GeometryNodeTree'); [g.interface.new_socket('forma', in_out=k, socket_type='NodeSocketGeometry') for k in ('INPUT', 'OUTPUT')]; N, L = g.nodes.new, g.links.new; obs = []; last = None; k = 0
+    def campo(PF): o = bpy.data.objects.new(f'{nome} {len(obs)}', maglia(f'{nome} {len(obs)}', *fuori(*PF))); c.objects.link(o); obs.append(o); q = N('GeometryNodeObjectInfo'); q.inputs[0].default_value = o; q.transform_space = 'ORIGINAL'; n = N('GeometryNodeMeshToSDFGrid'); n.inputs['Voxel Size'].default_value = voxel; n.inputs['Band Width'].default_value = 3; L(q.outputs['Geometry'], n.inputs['Mesh']); return n.outputs[0]
+    while k < len(passi):
+        op = passi[k][0]; group = []
+        while k < len(passi) and passi[k][0] == op: group.append(campo(passi[k][1])); k += 1
+        b = N('GeometryNodeSDFGridBoolean'); b.operation = 'UNION' if op == '+' else 'DIFFERENCE'; i1, i2 = b.inputs[0], b.inputs[1]
+        if op == '-': L(last, i1); [L(q, i2) for q in group]
+        else: [L(q, i2) for q in ([last] if last else []) + group]
+        last = b.outputs[0]
+    if leviga: f = N('GeometryNodeSDFGridMean'); f.inputs['Iterations'].default_value = leviga; L(last, f.inputs[0]); last = f.outputs[0]
+    m = N('GeometryNodeGridToMesh'); L(last, m.inputs[0]); L(m.outputs[0], N('NodeGroupOutput').inputs[0]); o = bpy.data.objects.new(nome, bpy.data.meshes.new(nome)); c.objects.link(o); q = o.modifiers.new('scavo', 'NODES'); q.node_group = g; modify(o, 'TRIANGULATE')
+    if tri: # prima si alleggerisce dove e' piatto
+        dg = bpy.context.evaluated_depsgraph_get(); n = len(o.evaluated_get(dg).data.polygons); modify(o, 'DECIMATE', ratio=min(1., tri / max(n, 1)), use_collapse_triangulate=True)
+    apply(o); P, _, F = legge(o.data); [bpy.data.objects.remove(q) for q in (*obs, o)]; bpy.data.node_groups.remove(g); return P, F
+def chiudi(R):
+    """Una fila di sezioni con lo stesso numero di punti (n, m, 3), girate tutte allo stesso modo: forma chiusa con i due tappi."""
+    P, F = griglia(R, True); n, m = R.shape[:2]; P = np.r_[P, R[0].mean(0)[None], R[-1].mean(0)[None]]; k = np.arange(m); k2 = (k + 1) % m; o = (n - 1) * m; return fuori(P, np.r_[F, np.c_[np.full(m, n * m), k2, k], np.c_[np.full(m, n * m + 1), o + k, o + k2]])
+def blocco(alto, x0, x1, z0, z1, fondo, passo=5.):
+    """Il terreno prima dello scavo: un blocco pieno che in cima segue `alto(x, z)`."""
+    x, z = np.arange(x0, x1 + passo, passo), np.arange(z0, z1 + passo, passo); X, Z = np.meshgrid(x, z, indexing='ij'); n, m = X.shape; T = np.stack([X, alto(X, Z), Z], -1); B = T.copy(); B[..., 1] = fondo; P1, F1 = griglia(T); P2, F2 = griglia(B); r = np.r_[np.arange(m), np.arange(1, n) * m + m - 1, (n - 1) * m + np.arange(m - 2, -1, -1), np.arange(n - 2, 0, -1) * m]; r2 = np.roll(r, -1); o = n * m; return fuori(np.r_[P1, P2], np.r_[F1, F2[:, ::-1] + o, np.c_[r, r2, r + o], np.c_[r2, r2 + o, r + o]])
 def leggera(P, F, tri):
     if len(F) <= tri: return P, F
     o = bpy.data.objects.new('l', maglia('l', P, F)); bpy.context.collection.objects.link(o); modify(o, 'DECIMATE', ratio=tri / len(F), use_collapse_triangulate=True); apply(o); p, _, f = legge(o.data); bpy.data.objects.remove(o); return p, f
 def normali(P, F, angolo=None):
     a, b, c = (P[F[:, k]] for k in range(3)); g = np.cross(b - a, c - a); N = np.zeros_like(P); [np.add.at(N, F[:, k], g) for k in range(3)]; return unit(N)
+
+def sposta(PF, c=(0, 0, 0), yaw=0., k=1., incl=0., rollio=0.): return gira(PF[0] * k, yaw, incl, rollio) + np.asarray(c, float), PF[1]
+def dipinge(P, *tappe):
+    """Sfumatura dal basso in alto: (quota, colore), ..."""
+    y = [t[0] for t in tappe]; c = np.array([col(t[1]) for t in tappe]); return np.stack([np.interp(P[:, 1], y, c[:, k]) for k in range(3)], -1)
+def masso(seme, half, voxel=None, tri=420, forte=.16):
+    """Un sasso: qualche uovo fuso insieme e scheggiato."""
+    g = np.random.default_rng(seme); half = np.asarray(half, float); m = half.max(); L = [sposta(palla((0, 0, 0), 1, 14, 9), g.normal(0, .32, 3) * half * [1, .5, 1]) for _ in range(5)]; L = [(q[0] * half * g.uniform(.55, .85) + q[0].mean(0) * 0, q[1]) for q in L]; return fondi(L, voxel or m * .11, 2, lambda p, n: m * forte * (noise(p, m * .7, seme) + .4 * noise(p, m * .25, seme + 1)), tri)
+class Raggi:
+    """Dove sta il suolo sotto un punto: raggi veri contro la roccia scavata."""
+    def __init__(s, P, F): from embreex.mesh_construction import TriangleMesh; from embreex.rtcore_scene import EmbreeScene; s.sc = EmbreeScene(); TriangleMesh(s.sc, P[F].astype(np.float32)); s.P, s.F = P, F; s.n = unit(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]))
+    def giu(s, x, z, y0=200., verso=(0, -1, 0)):
+        x, z, y0 = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float), np.asarray(y0, float)); O = np.stack([x, y0, z], -1).reshape(-1, 3).astype(np.float32); D = np.broadcast_to(np.asarray(verso, np.float32), O.shape); h = s.sc.run(np.ascontiguousarray(O), np.ascontiguousarray(D), output=True); t, i = h['tfar'], h['primID']; ok = i >= 0; y = np.where(ok, O[:, 1] - t, np.nan); n = np.where(ok, np.abs(s.n[np.maximum(i, 0), 1]), 0); return y.reshape(x.shape), n.reshape(x.shape)
 
 class Mondo:
     """Una mappa: la strada come la vede il gioco, la scena di Blender che le cresce attorno, e la consegna."""
@@ -108,6 +147,13 @@ class Mondo:
         P, F = PF; F = np.asarray(F)
         if not len(F): return None
         m = maglia(nome, P, F); s._riempi(m, F, pelle, tinta, uv, spigolo); o = bpy.data.objects.new(nome, m); o['chiuso'], o['vede'], o['ombra'] = int(chiuso), vede, int(ombra); bpy.data.collections['fisso'].objects.link(o); return o
+    def gruppo(s, nome, L, **come):
+        """Tanti pezzi [(forma, pelle, tinta)], fusi in un oggetto per pelle."""
+        for k in dict.fromkeys(q[1] for q in L): G = [q for q in L if q[1] == k]; P, F = unisci(*[q[0] for q in G]); s.pezzo(f'{nome} {k}', (P, F), k, np.concatenate([np.broadcast_to(col(q[2]), (len(q[0][0]), 3)) for q in G]), **come)
+    def vivo(s, che, nome, pezzi, l, moto='fermo', lontano=.3, **dati):
+        """Una cosa che si muove: la forma sta nell'origine, col muso verso z; `l` dice dove e come va. Il gioco la muove, in Blender sta al suo posto di partenza."""
+        s.modello(nome, pezzi, lontano); m = s.modelli.pop(nome); s.liste.pop(nome); s.vivi.append(dict(che=che, m=[q for q in (m['m'], m['l']) if q], dati=dict(nome=nome, moto=moto, l=l, **dati)))
+        for q in l[:40]: o = bpy.data.objects.new(nome, m['m']); o.location = (q['x'] + q.get('r', 0), -q['z'], q['y']); o.rotation_euler = (0, 0, q.get('g', 0)); o.scale = [q.get('s', 1)] * 3; bpy.data.collections['vivo'].objects.link(o)
     def modello(s, nome, pezzi, lontano=.16, **come):
         """Un oggetto che si ripete: `pezzi` = [(forma, pelle, tinta)], con la base a terra nell'origine. Tiene da se' una versione leggera per quando e' lontano."""
         def fa(nome, L):
@@ -126,51 +172,86 @@ class Mondo:
     def tratti(s, *quali):
         """I tratti [da, a, terreno] di strada, nell'ordine; con dei nomi, solo quelli."""
         k = np.r_[0, np.where(s.land[1:] != s.land[:-1])[0] + 1, s.N]; return [(a * s.step, b * s.step, str(s.land[a])) for a, b in zip(k[:-1], k[1:]) if not quali or s.land[a] in quali]
-    def nastro(s, nome, d0, d1, sezione, pelle, tinta=(1, 1, 1), passo=2.5, buchi=None, uv=None, **come):
-        """Una sezione che corre lungo la strada: `sezione(d)` -> (lat, quanto sopra). `buchi(d, lat)` dice dove manca."""
+    def nastro(s, nome, d0, d1, sezione, pelle, tinta=(1, 1, 1), passo=2.5, buchi=None, uv=None, dentro=False, **come):
+        """Una sezione che corre lungo la strada: `sezione(d)` -> (lat, quanto sopra). `buchi(d, lat)` dice dove manca. La faccia guarda lontano dalla strada (`dentro`: verso la strada)."""
         n = max(2, int(math.ceil((d1 - d0) / passo)) + 1); d = np.linspace(d0, d1, n); lat, su = sezione(d[:, None]); lat, su = np.broadcast_arrays(lat, su); lat = np.broadcast_to(lat, (n, lat.shape[1])); P, F = griglia(s.pos(d[:, None], lat, su)); D = np.broadcast_to(d[:, None], lat.shape).ravel()
         c = tinta(D, lat.ravel(), P) if callable(tinta) else tinta; u = None
         if uv: u = np.c_[lat.ravel() / uv[0], D / uv[1]]
         if buchi is not None: F = F[~buchi(D[F].mean(1), lat.ravel()[F].mean(1))]
+        a_, b_, c_ = (P[F[:, k]] for k in range(3)); g = np.cross(b_ - a_, c_ - a_); fuori_ = (a_ + b_ + c_) / 3 - s.pos(D[F].mean(1), 0, -3); F = F[:, ::-1] if ((g * fuori_).sum() < 0) != dentro else F
         return s.pezzo(nome, (P, F), pelle, c, uv=u, **come)
     def aperto(s, d, lat, r=.4):
         """Vero dove passa l'imbocco di una scorciatoia: li' il bordo non c'e'."""
         p = s.pos(d, lat); o = np.zeros(np.shape(d), bool)
         for c in s.S.cuts: m, n, q = c.dove(p[..., 0], p[..., 2]); near = np.minimum(np.abs(np.asarray(d) - c.d0), np.abs(np.asarray(d) - c.d1)) < 75; o |= near & (np.sign(lat) == c.side) & (np.abs(n) < c.half + 2.2 + r) & (m > -14) & (m < c.len + 14)
         return o
-    def forme(s, **che):
-        """I salti: rampe, cigli e pareti con le misure esatte della gara. `che[kind](forma, salto)` li veste."""
-        for i, l in enumerate(s.S.leaps):
-            if l['cut'] is None: pos = lambda m, x, up, l=l: s.pos(l['d'] + np.asarray(m, float), x, up); largo = lambda m, l=l: float(s.v('wall', l['d'] + m)) - .5
-            else: c = s.S.cuts[l['cut']]; pos = lambda m, x, up, l=l, c=c: c.at(l['d'] + np.asarray(m, float), x, up); largo = lambda m, c=c: c.half + .4
-            f = SALTI.Forme(s.S, l, pos, largo, i); che[l['kind']](f, l); at = l['d'] if l['cut'] is None else s.S.cuts[l['cut']].d0 + l['d']; buio = come if (come := s.chiusa(at)) else False
-            for k, (P, I, pelle, tinta) in enumerate(f.out): s.pezzo(f"salto {l['kind']} {i}.{k}", (P, I), 'piano' if pelle == 'tinta' else pelle, tinta, chiuso=buio, vede=300, spigolo=50)
+    def manica(s, d0, d1, profilo, passo=6.):
+        """Forma chiusa che segue la strada: `profilo(d)` -> [(lat, su), ...] in giro, sempre lo stesso numero di punti. Serve a scavare e a riempire."""
+        n = max(2, int(math.ceil((d1 - d0) / passo)) + 1); return chiudi(np.stack([(lambda q: s.pos(np.full(len(q), d), q[:, 0], q[:, 1]))(np.asarray(profilo(d), float)) for d in np.linspace(d0, d1, n)]))
+    def vesti(s, l, strada, tinta, bordo, parete, tinta_parete, ciglio='pietra', uv=None, trave='legno', asse='tavole', **che):
+        """Un salto con le misure esatte della gara: rampe con la pelle della strada, pareti sotto i cigli, lastre o tronchi sul bordo; radici, funghi e pedane come li fa modelli/salti.py."""
+        i = s.S.leaps.index(l); C = s.S.cuts[l['cut']] if l['cut'] is not None else None; d0 = l['d']; pos = (lambda m, x, up: C.at(d0 + np.asarray(m, float), x, up)) if C else (lambda m, x, up: s.pos(d0 + np.asarray(m, float), x, up)); largo = (lambda m: C.half + .35) if C else (lambda m: float(s.v('wall', d0 + np.mean(m))) + .1); f = SALTI.Forme(s.S, l, pos, largo, i); k = l['kind']; chiuso = s.chiusa(C.d0 + d0 if C else d0)
+        if k in ('radice', 'tentacolo', 'vertebra'): f.radice(che.get('corpo', 'legno'), che.get('muschio', 'muschio'))
+        elif k in ('fungo', 'conchiglia'): f.fungo(che.get('corpo', 'pelle'), che.get('segno', 'piano'), che.get('cappello', '#ff7a3c'))
+        elif k == 'pedana': f.pedana(asse, trave)
+        elif k in ('getto', 'geyser'):
+            R = l['r']; a = np.linspace(0, 2 * np.pi, 33); g = f.r; rho = np.array([1.5, 1.12, .92, .72, .5, .30, .0]); top = np.array([-.3, .16, .42, .40, .18, .02, -.1]); w = 1 + .07 * np.sin(a * 5 + d0) + .05 * np.sin(a * 9); A, Q = np.meshgrid(a, rho); f.add(SALTI.griglia(pos(R + Q * R * np.cos(A) * w, l['lat'] + Q * R * np.sin(A) * w, top[:, None] + 0 * A)), parete, tinta_parete, 'su'); f.add(SALTI.griglia(pos(R + np.array([.36, .0])[:, None] * R * np.cos(a), l['lat'] + np.array([.36, .0])[:, None] * R * np.sin(a), .24 + 0 * A[:2])), 'brace', che.get('bagliore', '#ff9a3c'), 'su')
+        else:
+            runs, drops = f.tratti(); pts = np.array(l['pts'])
+            for a, b in runs:
+                if k == 'fossato' and a < l['pit'][0] + .5 < b: b, a = b, l['pit'][1] - .9
+                m = np.unique(np.r_[np.linspace(a, b, max(2, int((b - a) / 1.4))), pts[(pts[:, 0] > a) & (pts[:, 0] < b), 0]]); alto = np.interp(m, [a, b], [0, l['h']]) if k == 'gradini' else np.interp(m, pts[:, 0], pts[:, 1]); w = np.array([largo(v) for v in m]); x = np.linspace(-1, 1, 13)[None] * w[:, None]; P, F = griglia(pos(m[:, None], x, alto[:, None] + .035)); D = np.repeat(d0 + m, 13); lat = x.ravel()
+                s.pezzo(f'salto {k} {i} {a:.0f}', (P, F), strada, tinta(D, lat, P) if callable(tinta) else tinta, uv=np.c_[lat / uv[0], D / uv[1]] if uv else None, chiuso=chiuso, vede=420)
+                for sg in (-1, 1): s.pezzo(f'salto fianco {k} {i} {a:.0f} {sg}', griglia(np.stack([pos(m, sg * w, alto + .03), pos(m, sg * (w + .7), alto - .35), pos(m, sg * (w + 1.), -1.2 + 0 * m)], 1)), bordo[0], bordo[1], chiuso=chiuso, vede=420)
+            for m, su, giu in drops:
+                f.parete(m, su, giu, parete, tinta_parete, .3 if C else .9); w = f.mezza(m)
+                if ciglio in ('legno', 'tavole'): f.tronco(m - .12, su - .15, .26, ciglio, (.95, .86, .76), .5, int(m)); f.schegge(m, 1, su, 'legno', (1., .86, .66), 12 if C else 26)
+                else:
+                    e = np.linspace(-w - .6, w + .6, int(w * 2 / 3.1) + 1)
+                    for a_, b_ in zip(e, e[1:]): j = f.r.uniform(0, .22); q = np.array([f.pos(m + t, x, y) for t in (-.95 - j, .10 + j) for x in (a_ + .05, b_ - .05) for y in (su - .55, su + .06)]); f.add((q, [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [1, 5, 7], [1, 7, 3]]), ciglio, np.asarray(tinta_parete, float) * f.r.uniform(.9, 1.15))
+        for j, (P, I, pelle, t) in enumerate(f.out): s.pezzo(f'salto {k} {i}.{j}', (P, I), {'tinta': 'piano'}.get(pelle, pelle), t, chiuso=chiuso, vede=300, spigolo=50)
     chiusa = staticmethod(lambda d: False)
     # ------------------------------------------------ luce
     def _tutto(s):
         obs = [o for o in bpy.data.collections['fisso'].objects]; return obs, np.cumsum([0] + [len(o.data.vertices) for o in obs])
-    def cuoci(s, campioni=48, rimbalzi=4, sonde=True, prende=1.):
-        """Cycles calcola quanta luce arriva a ogni vertice (`luce`) e quanto e' in un angolo (`ombra`), in due passate su tutta la scena fusa."""
+    def cuoci(s, campioni=48, rimbalzi=4, filtro=None):
+        """Cycles calcola quanta luce arriva a ogni vertice (`luce`) e quanto e' in un angolo (`ombra`), in tre passate su tutta la scena fusa: il sole e il cielo, le lampade, l'occlusione.
+        `filtro(P)`: quanto del sole e del cielo passa fin li' (l'acqua se ne mangia, prima il rosso)."""
         sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.max_bounces = rimbalzi; sc.cycles.diffuse_bounces = rimbalzi; sc.cycles.sample_clamp_indirect = 6; sc.cycles.use_denoising = False; sc.render.threads_mode = 'AUTO'; sc.render.bake.target = 'VERTEX_COLORS'; sc.render.bake.margin = 0
         obs, at = s._tutto(); P, F, C, I = [], [], [], []; nomi = list(s.mat)
         for o, k in zip(obs, at): p, n, f = legge(o.data); c = np.empty(len(p) * 4, np.float32); o.data.color_attributes['tinta'].data.foreach_get('color', c); mi = np.empty(len(o.data.polygons), np.int32); o.data.polygons.foreach_get('material_index', mi); loc = np.array([nomi.index(m.name) for m in o.data.materials]); P.append(p); F.append(f + k); C.append(c.reshape(-1, 4)); I.append(loc[mi])
         copie = [(n, i, q) for n, l in s.liste.items() for i, q in enumerate(l)]; m_ = len(copie); base = at[-1]
-        if m_: # una sonda per ogni copia: due faccine, una in su e una di lato, sospese a meta' altezza
-            X = np.array([[q[0], q[1] + max(.35, s.modelli[n].get('sonda', .5) * q[5]), q[2]] for n, _, q in copie]); e = .05; q1 = np.stack([X + v for v in ([-e, 0, -e], [e, 0, -e], [0, 0, e])], 1); P.append(q1.reshape(-1, 3)); k = np.arange(m_)[:, None] * 3 + base; F.append(k + [0, 2, 1]); C.append(np.ones((m_ * 3, 4), np.float32)); I.append(np.full(m_, nomi.index('piano')))
+        if m_: # cinque sonde attorno a ogni copia, mai dentro: quattro ai fianchi, che guardano in fuori, e una sopra. Contano le tre piu' chiare
+            ing = {}
+            for n in {q[0] for q in copie}: p_ = legge(s.modelli[n]['m'])[0]; h_ = p_[:, 1].max(); k_ = s.modelli[n].get('sonda', .55 * h_); fascia = np.abs(p_[:, 1] - k_) < max(.35 * h_, .4); ing[n] = (np.hypot(p_[fascia, 0], p_[fascia, 2]).max() if fascia.any() else .5, k_, h_)
+            T3 = []; e = .06
+            for n, _, q in copie:
+                r_, k_, h_ = ing[n]; c = np.array(q[:3], float)
+                for a in (.6, 2.17, 3.74, 5.31): o_ = np.array([math.sin(a), 0, math.cos(a)]); t_ = np.array([math.cos(a), 0, -math.sin(a)]); x_ = c + o_ * (r_ * q[4] * 1.08 + .12) + [0, max(.3, k_ * q[5]), 0]; u_ = np.array([0, .8, 0]) - o_ * .6; T3.append([x_ - t_ * e - u_ * e, x_ + t_ * e - u_ * e, x_ + u_ * e])
+                x_ = c + [0, h_ * q[5] + .25, 0]; T3.append([x_ + [-e, 0, e], x_ + [e, 0, e], x_ + [0, 0, -e]])
+            P.append(np.array(T3).reshape(-1, 3)); k = np.arange(m_ * 5)[:, None] * 3 + base; F.append(k + [0, 1, 2]); C.append(np.ones((m_ * 15, 4), np.float32)); I.append(np.full(m_ * 5, nomi.index('piano')))
         m = maglia('cottura', np.concatenate(P), np.concatenate(F)); [m.materials.append(s.mat[n]) for n in nomi]; m.polygons.foreach_set('material_index', np.concatenate(I).astype(np.int32)); a = m.color_attributes.new('tinta', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.concatenate(C).astype(np.float32).ravel()); m.uv_layers.new(name='UVMap'); m.shade_smooth()
         o = bpy.data.objects.new('cottura', m); sc.collection.objects.link(o)
         for q in obs: q.hide_render = True
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; out = {}
         vicini = np.concatenate(F)
-        for nome, tipo, n in (('luce', 'DIFFUSE', campioni), ('ombra', 'AO', max(16, campioni // 2))):
+        lumi = [q for q in bpy.data.collections['luci'].objects if q.data.type == 'POINT']; soli = [q for q in bpy.data.collections['luci'].objects if q.data.type == 'SUN']; fondo = sc.world.node_tree.nodes['Background'].inputs[1] if sc.world else None; forza = fondo.default_value if fondo else 0; splende = [m for n, m in s.mat.items() if s.pelli[n].get('luce')]
+        def accendi(quali):
+            for q in soli: q.hide_render = quali == 'lume'
+            for q in lumi: q.hide_render = quali == 'sole'
+            if fondo: fondo.default_value = 0 if quali == 'lume' else forza
+            for m_ in splende: next(q for q in m_.node_tree.nodes if q.type == 'EMISSION').inputs[1].default_value = 0 if quali == 'sole' else s.pelli[m_.name]['luce']
+        for nome, tipo, n in (('sole', 'DIFFUSE', campioni), ('lume', 'DIFFUSE', campioni), ('ombra', 'AO', max(16, campioni // 2))):
+            if nome != 'ombra': accendi(nome)
             b = m.color_attributes.new(nome, 'FLOAT_COLOR', 'POINT'); m.color_attributes.active_color = b; sc.cycles.samples = 6 if BOZZA else n; sc.render.bake.use_pass_direct = sc.render.bake.use_pass_indirect = True; sc.render.bake.use_pass_color = False
             if sc.world: sc.world.light_settings.distance = 14
             bpy.ops.object.bake(type=tipo); v = np.empty(len(m.vertices) * 4, np.float32); m.color_attributes[nome].data.foreach_get('color', v); v = v.reshape(-1, 4)[:, :3].astype(float); w = v.copy(); k = np.ones(len(v)) # una levigata leggera toglie i puntini
             for a_, b_ in ((0, 1), (1, 2), (2, 0)): np.add.at(w, vicini[:, a_], v[vicini[:, b_]] * .5); np.add.at(k, vicini[:, a_], .5)
             out[nome] = w / k[:, None]; dico('cotta', nome, len(v), 'vertici', np.percentile(out[nome].max(1), (5, 50, 95)).round(2))
+        accendi('tutto'); PP = np.concatenate(P); out['luce'] = out['sole'] * (filtro(PP) if filtro else 1) + out['lume']
         for q, k, k1 in zip(obs, at, at[1:]): q.hide_render = False; q.data.color_attributes['luce'].data.foreach_set('color', np.c_[out['luce'][k:k1], np.ones(k1 - k)].astype(np.float32).ravel()); (q.data.color_attributes.get('ombra') or q.data.color_attributes.new('ombra', 'FLOAT_COLOR', 'POINT')).data.foreach_set('color', np.c_[out['ombra'][k:k1], np.ones(k1 - k)].astype(np.float32).ravel())
         if m_:
-            v = out['luce'][base:].reshape(m_, 3, 3).mean(1); g = out['ombra'][base:].reshape(m_, 3, 3).mean((1, 2))
+            piu = lambda x: (lambda v: np.take_along_axis(v, np.argsort(-v.sum(-1), 1)[:, :3, None], 1).mean(1))(x[base:].reshape(m_, 5, 3, 3).mean(2)); v = piu(out['luce']); g = piu(out['ombra']).mean(1)
             for (n, i, q), a, b in zip(copie, v, g): q[7:] = [a, b]
         bpy.data.objects.remove(o); bpy.data.meshes.remove(m)
     def salva(s, dove): bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=dove, compress=True); dico('salvato', dove, os.path.getsize(dove) // 1024, 'KB')

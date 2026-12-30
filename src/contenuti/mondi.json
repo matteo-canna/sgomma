@@ -8,5 +8,10 @@
   "file": "gola-47685b2d.mondo",
   "size": 9418755,
   "sha256": "47685b2de88dd96d2c7b53dec776d137ad5cb6a11ee7f0f799e9679cecd7bc06"
+ },
+ "abisso": {
+  "file": "abisso-bbbab065.mondo",
+  "size": 8932784,
+  "sha256": "bbbab065543d00df4377760e13e23df5ab3aff90e3b0267a1ec17b007820ba04"
  }
 }
