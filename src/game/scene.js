@@ -14,6 +14,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { makeEffects } from './ricca/effetti.js';
 import { makeCrew } from './ricca/corsia.js';
 import { makeGuida, makeSicura } from './ricca/pista.js';
+import { makeMonete } from './ricca/moneta.js';
 import { makePodio } from './ricca/podio.js';
 import { avanti } from './weekend.js';
 import { volt } from './ricca/elettrica.js';
@@ -199,7 +200,7 @@ export function makeScene(canvas) {
   const ropeGeo = new THREE.CylinderGeometry(0.1, 0.1, 1, 8).rotateX(Math.PI / 2), ropeMat = new THREE.MeshBasicMaterial({ color: '#ff3b4e' });
 
   // Scatole: tutte in un disegno solo.
-  const crateGeo = new RoundedBoxGeometry(1.9, 1.9, 1.9, 2, 0.3), crateMat = new THREE.MeshPhysicalMaterial({ map: boxTex, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#ffb300', emissiveMap: boxTex, emissiveIntensity: 0.35 }); let crates = null; const cratePose = new THREE.Object3D();
+  const crateGeo = new RoundedBoxGeometry(1.9, 1.9, 1.9, 2, 0.3), crateMat = new THREE.MeshPhysicalMaterial({ map: boxTex, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#ffb300', emissiveMap: boxTex, emissiveIntensity: 0.35 }); let crates = null, soldi = null; const cratePose = new THREE.Object3D();
   function makeCrates(n) {
     const o = new THREE.InstancedMesh(crateGeo, crateMat, Math.max(1, n)); o.visible = n > 0; // il posto in più serve solo alla prova generale: non si vede
     o.castShadow = true; o.customDepthMaterial = DARK.plain; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return o;
@@ -266,6 +267,7 @@ export function makeScene(canvas) {
     live.clear(); setTrack(r.track); premia(null); if (guida) { stage.remove(guida.mesh); guida.drop(); guida = null; } if (sicura) sicura.visible = false;
     fetchKarts(); buildKarts();
     if (crates) { stage.remove(crates); crates.dispose(); } stage.add(crates = makeCrates(r.boxes.length)); boxY = r.boxes.map((b) => (b.y ? foot({}, b.x, b.z, b.d, true) + b.y - 1.5 : foot({}, b.x, b.z, b.d)));
+    if (soldi) { stage.remove(soldi); soldi.dispose(); } stage.add(soldi = makeMonete(r.monete, r.monete.map((m) => foot({}, m.x, m.z, m.d))));
     movers = r.movers.map(() => { const m = makeMover(r.track.mover); stage.add(m); return m; });
     if (r.ball) stage.add(ball ??= makeBall()); else if (ball) stage.remove(ball);
     cams.forEach((c) => { c.fresh = true; c.slope = c.bank = undefined; }); fast.length = 0;
@@ -345,6 +347,7 @@ export function makeScene(canvas) {
     // I cubi lontani da chi gioca non si disegnano: su qualche pista sono centinaia.
     const who = race.boxes.length > 60 ? race.karts.filter((k) => k.human) : [], eyes = who.length ? who : race.karts; let many = 0;
     race.boxes.forEach((b, i) => { if (race.boxes.length > 60 && !eyes.some((k) => (k.x - b.x) ** 2 + (k.z - b.z) ** 2 < 62500)) return; cratePose.position.set(b.x, boxY[i] + 1.5 + Math.sin(t * 2.4 + i) * 0.18, b.z); cratePose.rotation.set(0.35, t * 1.6 + i, 0); cratePose.scale.setScalar(b.off <= 0 ? 1 : 0); cratePose.updateMatrix(); crates.setMatrixAt(many++, cratePose.matrix); }); crates.count = Math.max(1, many); if (!many) { cratePose.scale.setScalar(0); cratePose.updateMatrix(); crates.setMatrixAt(0, cratePose.matrix); } crates.instanceMatrix.needsUpdate = true;
+    if (soldi.visible) soldi.tick(t, race.karts.some((k) => k.human) ? race.karts.filter((k) => k.human) : race.karts);
     if (race.pure) drawSicura(now, dt, t); if (podio) for (const m of karts) m.visible = false;
     drawWakes(t); crew.tick(race, dt, t, (k) => hue(k.char, k.look?.color).color);
     const seen = new Set();

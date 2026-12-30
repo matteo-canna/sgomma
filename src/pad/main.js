@@ -33,6 +33,9 @@ import { findAccounts, makeEntrance } from './ingresso.js';
 import { cover, customize, leaveDress, refreshDress, shutDress, tidy } from './profilo.js';
 import { FAMILIES, PLANETS, familyOf, isSoon, planetById } from '../game/pianeti.js';
 import { libretto, garageGP } from './formula.js';
+import { borsa } from './borsa.js';
+import { MONETA } from '../moneta.js';
+import { TETTO, premio } from '../../shared/monete.js';
 import { gommeSeg, makeMatch } from './partita.js';
 import { makeInvio, openClassifica, sfide } from './classifica.js';
 import { GIRI } from '../game/weekend.js';
@@ -128,7 +131,7 @@ for (const t of TRACKS) {
 function paintChars() {
   const taken = new Set(st?.taken ?? []);
   if (st?.you) taken.delete(st.you.char);
-  if (taken.has(char)) char = null;
+  if (taken.has(char) && !me) char = null; // chi ha un profilo tiene il suo: se ora ce l'ha un altro, il gioco gliene presta uno per questa partita
   // Sulla pedana c'è sempre qualcuno: chi hai scelto, o il primo libero.
   const c = charById(char ?? CHARS.find((x) => !taken.has(x.id))?.id) ?? CHARS[0]; dressStage($('pick'), c, c.name, c.trait);
   for (const b of $('chars').children) { b.disabled = taken.has(b.dataset.id); b.setAttribute('aria-pressed', b.dataset.id === char); }
@@ -143,6 +146,7 @@ let seq = 0, uses = 0, horns = 0;
 const soloId = (all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.id])), invia = makeInvio((r) => { giroMio = r; link?.send({ t: 'giro', ...r }); if (st) render(); }); let giroMio = null;
 const giriMigliori = (at) => { buzz(10); openClassifica({ at, me, pick: (all) => { buzz(15); link?.send({ t: 'sfide', l: soloId(all) }); } }); };
 const libro=libretto(store,()=>accounts);
+const soldi = borsa(store, () => accounts);
 const hello = () => { link.send({ t: 'hello', attesa: true, spettatore, formula:libro.leggi().config, name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look, prof: me?.id ?? null, sfide: soloId(sfide()) }); if (!spettatore && !direct.alive()) direct.start(); };
 const lan = new URLSearchParams(location.search).has('lan') || location.protocol === 'http:' && location.hostname !== 'localhost';
 localPeers(lan);
@@ -370,6 +374,7 @@ function wait(title, text, hall = false) {
   const rank = st?.rank?.length > 1 ? st.rank : null;
   $('evening').hidden = !rank; $('evening').textContent = rank ? `${st.cup ? (st.cup.done ? `${st.cup.gp ? 'GP' : 'Torneo'} finito` : `${st.cup.gp ? 'GP' : 'Torneo'} ${st.cup.race}/${st.cup.of}`) : 'Serata'}: ${rank.slice(0, 4).map((r) => `${r.name} ${r.pts}`).join(', ')}` : '';
   $('results').hidden = !st?.res; { const q = st?.phase === 'end' ? st.best : null, el = $('laps'); el.hidden = !(q?.mine || q?.top); el.replaceChildren(...(el.hidden ? [] : [q.mine && [`Il tuo giro migliore: ${q.mine}${q.record ? ', record personale' : ''}`, q.record ? 'verde' : ''], q.top && [q.top.me ? 'È il giro più veloce della gara' : `Giro veloce: ${q.top.n} ${q.top.t}`, 'viola']]).filter(Boolean).map(([t, k]) => { const s = document.createElement('span'); s.textContent = t; if (k) s.className = k; return s; })); }
+  { const m = st?.phase === 'end' ? st.you?.monete : null, podio = m ? premio(m.posto, m.di) : 0, n = m ? m.pista + podio : 0, el = $('monete'); el.hidden = !n || !me; if (!el.hidden) { el.innerHTML = `${MONETA}<span><b></b><small></small></span>`; el.querySelector('b').textContent = `+${n} ${n === 1 ? 'moneta' : 'monete'}`; el.querySelector('small').textContent = `${[m.pista && `${m.pista} in pista`, podio && `${podio} per il ${m.posto}º posto`].filter(Boolean).join(', ')}. Ne hai ${soldi.saldo}${soldi.saldo >= TETTO ? ', il massimo' : ''}.`; } }
   $('results').replaceChildren(...(st?.res ?? []).map((r, i) => {
     const li = document.createElement('li'); li.classList.toggle('me', r.slot === st.you?.slot); li.style.setProperty('--n', i); if (r.team !== null) li.dataset.team = r.team;
     for (const [tag, text2] of [['b', `${i + 1}º`], ['i', r.cpu ? `${r.name} (CPU)` : r.name], ['span', r.time], ['u', r.pts ? `+${r.pts}` : '']]) { const e = document.createElement(tag); e.textContent = text2; e.style.fontStyle = 'normal'; li.append(e); } if (r.char && FACES[r.char]) li.children[0].insertAdjacentHTML('afterend', FACES[r.char]);
@@ -682,6 +687,7 @@ function enter(c, twin = false) {
         st = d; spettatore = !!d.spettatore;
         $('saltaGP').hidden = !d.sigla;
         const board = document.getElementById('ingegnere'); board.hidden = !d.flag || d.phase === 'count' || !!d.sicura; board.dataset.flag = d.flag?.[0] || ''; board.textContent = d.flag?.[1] || '';
+        if (d.you?.monete) soldi.gara(d.you.monete);
         const risultato = $('bilancioGP');
         risultato.hidden = !d.gpResult;
         if (d.gpResult && risultato.dataset.gara!==d.gpResult.id) {
@@ -725,7 +731,7 @@ setInterval(() => {
 
 // ---- Profili: chi non è entrato si registra o accede, anche se arriva dal QR; poi si va in partita o nella home.
 /** Il profilo entrato diventa il giocatore di questo telefono. */
-function wearProfile(p) { me = p; libro.apri(p); const t = tidy(p); char = t.char; look = t.look; $('name').value = p.name; store('sgomma.name', p.name); store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); entrance.greet({ ...p, ...t }); }
+function wearProfile(p) { me = p; libro.apri(p); soldi.apri(p); const t = tidy(p); char = t.char; look = t.look; $('name').value = p.name; store('sgomma.name', p.name); store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); entrance.greet({ ...p, ...t }); }
 function home() { tint(hue(char, look.color)); show('home'); }
 function begin() { tint(charById(char) ?? CHARS[0]); entrance.note(lan ? 'Qui giochi sulla rete del Mac: i profili online non ci sono. Registrati una volta, resta su questo Mac.' : isCode(code) ? 'Per entrare in questa partita serve un profilo.' : ''); show('start0'); }
 /** Profilo e Impostazioni sono due finestre di vetro sopra alla pagina, una per volta: si aprono e si chiudono dalla loro icona, e aprirne una chiude l'altra. */
@@ -739,7 +745,9 @@ function turnTab(k) {
 function prefs() { $('change').hidden = !!accounts; paintAids(); paintCtl(); uncover = cover($('prefs'), $('cima')); $('prefs').hidden = false; $('options').scrollTop = 0; }
 /** Nome, pilota, colore e kart. In partita il Mac li vede subito; se il pilota ce l'ha già un altro, il Mac tiene quello di prima. */
 async function profile() {
-  const mine = accounts && me, made = await customize({ name: $('name').value, ...(mine && me), char, look, rules, album: paintAlbum, save: mine ? async (p) => { wearProfile(await accounts.save(p)); if (link) hello(); } : null });
+  const mine = accounts && me, made = await customize({ name: $('name').value, ...(mine && me), char, look, rules, album: paintAlbum, borsa: () => (mine && me ? { monete: soldi.saldo, sbloccati: me.sbloccati } : null),
+    compra: async (tipo, id) => { await soldi.invia(); const r = await accounts.compra(tipo, id); me = { ...me, ...r }; soldi.resta(r.monete); },
+    save: mine ? async (p) => { wearProfile(await accounts.save(p)); if (link) hello(); } : null });
   if (made && !mine) { char = made.char; look = made.look; store('sgomma.char', char); store('sgomma.garage', JSON.stringify(look)); if (link) hello(); }
   if (tab === 'profile') turnTab(null);
   if (made && entrance && !entrance.screens.home.hidden) home();
@@ -747,7 +755,8 @@ async function profile() {
 /** In partita piloti e colori degli altri non si possono prendere; a squadre i colori sì. */
 function rules() {
   const taken = new Set(st?.taken ?? []), busy = new Set(st?.busy ?? []); taken.delete(char); taken.delete(st?.you?.char);
-  return { taken, busy, note: TEAMS.has(st?.mode) ? 'A squadre potete avere anche lo stesso colore.' : COLORS.some((c) => busy.has(c.id)) ? 'I colori spenti li ha già un altro.' : '' };
+  const altro = charById(char) && st?.you?.char !== char ? charById(st?.you?.char) : null;
+  return { taken, busy, prestito: altro ? `${charById(char).name} ce l'ha già un altro: in questa partita guidi ${altro.name}.` : '', note: TEAMS.has(st?.mode) ? 'A squadre potete avere anche lo stesso colore.' : COLORS.some((c) => busy.has(c.id)) ? 'I colori spenti li ha già un altro.' : '' };
 }
 for (const b of $('cima').children) b.onclick = () => { buzz(10); turnTab(tab === b.dataset.k ? null : b.dataset.k); };
 // Si chiudono anche toccando fuori, o con Esc.

@@ -1,6 +1,6 @@
 # Serate pronte
 
-> Per ora in gioco non si vota: la Tribuna è spenta e pista e pianeta li sceglie chi comanda. Dove la scaletta parla di Tribuna o di voti, chi aspetta fa il tifo. Battaglia, tornei e allenamento sono « coming soon ».
+> Per ora in gioco non si vota: la Tribuna è spenta e pista e pianeta li sceglie chi comanda. Dove la scaletta parla di Tribuna o di voti, chi aspetta fa il tifo. Battaglia, tornei e allenamento sono « coming soon ». Dove si parla di scegliere l'animale o di personalizzare il garage, per ora si sceglie solo il colore: il resto si sbloccherà con le monete.
 
 Scalette e scheda di Gemini, giro 1.0. «Festa di Primavera», «Sfida nella Giungla» e «Gran Giro 1.0» sono fra i tornei del gioco.
 

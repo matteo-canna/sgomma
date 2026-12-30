@@ -11,7 +11,7 @@ export const FAR = 45; // metri oltre i quali un kart del computer non si sente
 /** Per ogni fatto i suoni che partono insieme. `[]` = lo racconta già un altro fatto dello stesso momento. */
 export const SOUNDS = {
   go: ['via'], lap: (e, { race, k }) => [k.lap === race.laps && race.laps > 1 ? 'ultimogiro' : 'lap'], finish: (e, { k }) => [k?.place === 1 ? 'traguardo-primo' : (k?.place ?? 1) <= 3 ? 'traguardo-podio' : 'traguardo-fondo', ...(k?.place === 1 ? ['urlo'] : [])], lead: ['primo'], overtake: ['sorpasso'], timeup: ['traguardo'], lastcall: ['scade'],
-  pickup: ['pickup'], boxpop: ['scatola'], use: (e) => [`usa-${e.item}`], gust: [],
+  pickup: ['pickup'], boxpop: ['scatola'], moneta: ['moneta'], use: (e) => [`usa-${e.item}`], gust: [],
   hit: (e, { mover }) => (e.by === 'mover' ? [mover, 'hit'] : e.by === 'banana' ? ['scivolata'] : e.by === 'pacco' ? ['sorpresa', 'hit'] : e.by === 'travolto' ? ['travolto'] : ['hit']),
   boom: ['boom'], block: ['block'], zap: ['zap'], shrink: ['shrink'], paint: ['paint'], dizzy: ['dizzy'], glue: ['impiccicato'], blown: ['folata'], steal: ['preso'], robbed: ['rubato'], prank: ['pacco'],
   boost: (e) => [e.pad ? 'striscia' : 'boost'], drift: ['derapa'], slide: [], land: ['land'], tow: ['tow'], push: ['spinta'], cut: ['scorciatoia'], stacco: [], cutmiss: ['mancata'], respawn: ['ripesca'],

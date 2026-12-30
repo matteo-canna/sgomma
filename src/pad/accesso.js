@@ -1,16 +1,17 @@
 // Registrarsi e accedere dal telefono. L'HTML nasce qui; i profili stanno sul server (shared/profili.js).
-// Profilo: { id, name, char, look }. `look` è quello del garage, colore compreso.
+// Profilo: { id, name, char, look, monete, sbloccati }. `look` è quello del garage, colore compreso; `sbloccati` ciò che si è comprato con le monete.
 import { cleanLook } from '../garage.js';
 import { CHARS, charById } from '../game/characters.js';
 import { hue } from '../colori.js';
 import { FACES } from '../volti.js';
+import { portafoglio, vesti } from '../../shared/monete.js';
 
 const KEY = 'sgomma.profilo', NAME = 12;
 // Se il telefono non lascia salvare niente (navigazione privata) si resta dentro finché la pagina è aperta.
 let kept = null;
 const session = { get() { try { return JSON.parse(localStorage.getItem(KEY)) ?? kept; } catch { return kept; } }, set(v) { kept = v; try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch { /* resta in memoria */ } } };
-/** Un profilo può avere un pilota che questa versione del gioco non conosce ancora. */
-const tidy = (p) => ({ id: String(p.id), name: String(p.name), char: charById(p.char) ? p.char : CHARS[0].id, look: cleanLook(p.look), ...(p.formula && { formula:p.formula }) });
+/** Un profilo può avere un pilota che questa versione del gioco non conosce ancora, o cose che non sono (più) sue: al loro posto quelle di base. */
+const tidy = (p) => { const { monete, sbloccati } = portafoglio(p); return { id: String(p.id), name: String(p.name), ...vesti({ sbloccati }, charById(p.char) ? p.char : CHARS[0].id, cleanLook(p.look)), monete, sbloccati, ...(p.formula && { formula:p.formula }) }; };
 
 // ---------------------------------------------------------------- server
 class Trouble extends Error { constructor(code, more = {}) { super(words(code, more)); this.code = code; this.more = more; } }
@@ -21,6 +22,7 @@ function words(code, { restano, secondi } = {}) {
     nome: 'Questo nome non va bene: usa lettere e numeri, al massimo 12.', nomeDoppio: 'Questo nome è già preso: scegline un altro.',
     pin: 'Il PIN deve avere 4 o 6 cifre.', pinErrato: `PIN sbagliato. ${restano === 1 ? 'Ti resta un tentativo.' : `Ti restano ${restano} tentativi.`}`, attesa: `Troppi tentativi. Riprova tra ${span(secondi ?? 60)}.`,
     assente: 'Questo profilo non c\'è più.', permesso: 'Devi accedere di nuovo con il tuo PIN.', pieno: 'Non c\'è più posto per altri giocatori.', nuovoPin: 'Codice giusto! Ora scegli un PIN nuovo.', limite: 'Il gioco online di oggi è finito: riprova domani.',
+    chiuso: 'Non è ancora disponibile.', gia: 'Ce l\'hai già.', poche: 'Non hai abbastanza monete.',
     vecchia: 'L\'app sul Mac è da aggiornare: questa versione non ha i profili.', rete: 'Non riesco a collegarmi. Controlla la rete e riprova.',
   }[code] ?? 'Qualcosa non ha funzionato. Riprova.';
 }
@@ -40,7 +42,6 @@ export async function current() {
   try { const profilo = tidy((await ask('GET', '/io', undefined, s.token)).profilo); if (session.get()?.token === s.token) session.set({ ...s, profilo }); return profilo; }
   catch (e) { if (e.code !== 'permesso') return tidy(s.profilo); if (session.get()?.token === s.token) session.set(null); return null; }
 }
-/** Cambia pilota, aspetto e, se c'è, il nome di chi è entrato. Se non riesce lancia un errore il cui `message` si può mostrare. */
 export async function salvaFormula(id,evento) {
   const s = session.get();
   if (!s?.token || s.profilo.id!==id) throw new Trouble('permesso');
@@ -49,6 +50,13 @@ export async function salvaFormula(id,evento) {
   if (attuale?.token===s.token) session.set({...attuale,profilo:{...attuale.profilo,formula}});
   return formula;
 }
+/** Il profilo salvato sul telefono, con le novità arrivate dal server; vale solo se è ancora entrato lo stesso. */
+const aggiorna = (s, more) => { const now = session.get(); if (now?.token === s.token) session.set({ ...now, profilo: { ...now.profilo, ...more } }); };
+/** Mette nel profilo le monete di una gara: restituisce quante ne ha adesso. */
+export async function salvaMonete(id, gara) { const s = session.get(); if (!s?.token || s.profilo.id !== id) throw new Trouble('permesso'); const { monete } = await ask('PUT', '/io/monete', gara, s.token); aggiorna(s, { monete }); return monete; }
+/** Compra una cosa con le monete: { monete, sbloccati }. */
+export async function compra(tipo, id) { const s = session.get(); if (!s?.token) throw new Trouble('permesso'); const { monete, sbloccati } = await ask('POST', '/io/sblocca', { tipo, id }, s.token); aggiorna(s, { monete, sbloccati }); return { monete, sbloccati }; }
+/** Cambia pilota, aspetto e, se c'è, il nome di chi è entrato. Se non riesce lancia un errore il cui `message` si può mostrare. */
 export async function save({ char, look, name }) {
   const s = session.get(); if (!s?.token) throw new Trouble('permesso');
   try { const profilo = tidy((await ask('PUT', '/io', { char, look: cleanLook(look), ...(name && { name }) }, s.token)).profilo); session.set({ ...s, profilo }); return profilo; }

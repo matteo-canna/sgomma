@@ -24,10 +24,10 @@ export function buono(t, data) {
   const [a, b] = at(0), [x, z] = at(n - 1); return lungo > 900 && Math.hypot(x - a, z - b) < 40;
 }
 
-/** `profili`: { owner(request) -> { p } , store }. `isTrack`: online si controlla che la pista esista davvero. */
-export function makeGiri(store, { owner, readBody, isTrack = pista, now = Date.now }) {
+/** `profili`: { owner(request) -> { p } , store, card(p) -> come si vede in un elenco }. `isTrack`: online si controlla che la pista esista davvero. */
+export function makeGiri(store, { owner, readBody, isTrack = pista, now = Date.now, card: chi }) {
   const seen = new Map(), chiave = (k, id = '') => `r:${k}:${id}`;
-  const card = (id, r) => { const p = store.get(`p:${id}`); return p ? { id, name: p.name, char: p.char, color: p.look.color ?? p.char, t: r.t } : null; };
+  const card = (id, r) => { const p = store.get(`p:${id}`); return p ? { ...chi(p), t: r.t } : null; };
   /** Dal più veloce; a pari tempo chi l'ha fatto prima. Chi non ha più il profilo non c'è. */
   const lista = (k) => store.list(chiave(k)).map(([key, r]) => ({ id: key.slice(chiave(k).length), r })).sort((a, b) => a.r.t - b.r.t || a.r.at - b.r.at);
   function piano(id) { const t = now(); for (const [k, v] of seen) if (t - v.at > 3600e3) seen.delete(k); const v = seen.get(id) ?? { n: 0, at: t }; v.n++; seen.set(id, v); return v.n > ORA; }
