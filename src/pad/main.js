@@ -18,7 +18,8 @@ import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
 import { TRACKS, trackById } from '../game/tracks.js';
 import { directPad, localPeers, useServers } from '../direct.js';
-import { makeChooser, makeDelay, makeRoute } from './invio.js';
+import { banco } from './banco.js';
+import { passo, makeChooser, makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
 import { COLORS, hue, teamOf } from '../colori.js';
 import { MAX_ZOOM, cleanCode, isCode, readQr, scan } from './stanza.js';
@@ -162,7 +163,7 @@ function ping() {
   const n=performance.now();
   probes.send(n);
   if (!path.fresh) return {t:'ping', n};
-  return { t:'ping', n, ...probes.report(n), pausa:n<pausaFino, ms:Math.round(path.ms), jitter:Math.round(path.jitter), diretta:path===near };
+  return { t:'ping', n, ...probes.report(n), telefono:Math.round(attesa), pausa:n<pausaFino, ms:Math.round(path.ms), jitter:Math.round(path.jitter), diretta:path===near };
 }
 let msAt = 0, badFor = { k: '', at: 0 }, road = null, roadAt = 0;
 function showMs(n, way) {
@@ -435,6 +436,7 @@ let turned = false, W = 0, H = 0, pure = false, moto = false; // `pure`: pianeta
 const steerTouch = { id: null, x0: 0 }, rightTouches = new Map();
 const input = { s: 0, g: false, b: false, e: false };
 
+const diametro=banco($('ctl'), hold, store, layout, ms=>buzz(ms));
 function layout() {
   const vw = innerWidth, vh = innerHeight;
   display.resize(); turned = vh > vw; stage.classList.toggle('turned', turned); for (const e of [stage, $('tune')]) e.classList.toggle('swap', hold.swap); $('tune').classList.toggle('turned', turned);
@@ -444,7 +446,8 @@ function layout() {
   const two = Math.min(H * 0.52, R * 0.45), pos = pure ? { item: [R - two * 0.62, H - two * 0.6, two], boost: [two * 0.62, H - two * 1.02, two], horn: [R - small * 0.72 - 6, H - two * 1.42, small] } : { item: [R - big * 0.68, H - big * 0.64, big], horn: [R - small * 0.72 - 6, H - big * 1.32, small] };
   $('boost').hidden = !pure; $('item').querySelector('em').innerHTML = moto ? 'Tieni premuto<br>per frenare' : pure ? 'Dritto frena<br>In curva derapa' : 'Tieni premuto<br>per derapare';
   // Volante a destra: i tasti si specchiano, quello grande resta sotto il pollice.
-  for (const [k, [x0, y, d]] of Object.entries(pos)) {
+  for (const [k, [x0, y, base]] of Object.entries(pos)) {
+    const d=base*diametro();
     const x = hold.swap ? R - x0 : x0; circles[k] = { x: hold.swap ? x : off + x, y, r: d / 2 };
     $(k).style.cssText = `--x:${x}px;--y:${y}px;--d:${d}px`;
   }
@@ -504,22 +507,31 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { release(); input.g = false; push(true); link.send({ t: 'away' }); return; }
   // Al rientro chiedo subito una risposta: se non arriva, la connessione è morta e ne apro un'altra.
   const asked = Date.now();
-  if (entered) { keepAwake(); hello(); push(true); }
+  if (entered) { near.clear(); far.clear(); probes.clear(); keepAwake(); hello(); push(true); moved(); }
   link.send(ping());
   setTimeout(() => { if (lastMsg < asked && !document.hidden) link?.renew(); }, 700);
 });
 
 // I tasti partono subito; lo sterzo fino a 120 volte al secondo sulla via diretta, 50 dal ponte, sempre con l'ultimo valore.
+let touchAt=0, attesa=0;
+for (const type of ['pointerdown','pointermove','pointerup']) $('drive').addEventListener(type,e=>{
+  if (e.isPrimary || type!=='pointermove') touchAt=e.timeStamp;
+},true);
 let sentAt = 0, last = '', keys = '', queued = null; const lead = makeLead();
 function push(force) {
   if ($('drive').hidden || !link) return;
-  const now = performance.now(), late = route.every() - (now - sentAt), held = `${input.g}${input.b}${input.e}${uses}/${horns}`, urgent = held !== keys;
+  const now = performance.now(), late = passo(route.every(),pathDelay()) - (now - sentAt), held = `${input.g}${input.b}${input.e}${uses}/${horns}`, urgent = held !== keys;
   if (late > 0 && !force && !urgent) { queued ??= setTimeout(() => { queued = null; push(); }, late); return; }
   // Con un ritardo vero il comando arriva tardi: mando dove sarà il dito, non dov'è.
   const s = lead(input.s, now / 1000, 0.008 + (0.8*Math.min(delay()/2 + pathDelay().jitter/4,90) + 0.2*calibrazione)/1000);
   const msg = { t: 'in', s: Math.round(s * hold.turn) / 100, g: input.g, b: input.b, u: uses, h: horns, ...(pure ? { e: input.e } : {}) }, key = JSON.stringify(msg);
   if (Math.abs(s - input.s) > 0.01) queued ??= setTimeout(() => { queued = null; push(); }, 50); // il dito si è fermato? si corregge subito
   if (key === last && !force) return;
+  if(touchAt) {
+    const dt=now-touchAt;
+    if(dt>=0 && dt<500) attesa=attesa*.75+dt*.25;
+    touchAt=0;
+  }
   sentAt = now; last = key; keys = held; msg.q = ++seq;
   if (st?.bin) Object.defineProperty(msg,'bin',{value:true});
   if (!route.send(msg, urgent, now)) { last = ''; queued ??= setTimeout(() => { queued = null; push(); }, 25); }
@@ -555,6 +567,7 @@ function jolt(k) {
 const BUZZ = { bump: [18, 20, 26], regalo: [30, 30, 30], dispetto: [120, 40, 60], spud: [60, 30, 60, 30, 60], scarica: [25, 35, 25], verde: [30, 40, 60], viola: [30, 40, 30, 40, 120], use: 20, hit: [80, 40, 120], shrink: [40, 30, 40, 30, 40], dizzy: [60, 40, 60], paint: 90, glue: [30, 30, 30, 30, 90], push: [25, 25, 120], crown: [40, 30, 140], crownlost: [120, 40, 60], star: 25, starlost: [80, 40, 80], robbed: [60, 40, 60], steal: 60, tow: 20, blown: 90, mini: [40, 40, 40], alert: [50, 40, 50] };
 let heardFx = 0;
 function signal(d) {
+  if (d.k==='bordo') return buzz(15);
   if (d.n && d.n <= heardFx && heardFx - d.n < 500) return; if (d.n) heardFx = d.n;
   if (/^[nl]\d$|^via$/.test(d.k)) { display.lights(d.k); voice.play(d.k[0] === 'l' ? 'n1' : d.k); return buzz(d.k === 'via' ? 120 : 30); }
   jolt(d.k); display.react(d.k); if (d.k !== 'use') voice.play(d.k); buzz(BUZZ[d.k] ?? 35);
