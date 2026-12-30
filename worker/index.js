@@ -6,6 +6,8 @@ import { RATE, admit, limiter, onClose, onMessage, onOpen, parseConnect } from '
 import { isProfiles, makeProfiles } from '../shared/profili.js';
 import { isGiri } from '../shared/giri.js';
 import { trackById } from '../src/game/tracks.js';
+import { BEAT } from '../src/net.js';
+import { DAILY, strada } from './strada.js';
 
 /** Ogni quanti messaggi una stanza aggiorna il conto del giorno: 2000 messaggi sono 100 richieste. */
 const BATCH = 2000;
@@ -15,11 +17,12 @@ const TTL = 6 * 60 * 60 * 1000;
 export class Room extends DurableObject {
   limits = new WeakMap();
   heard = 0;
+  told = new WeakMap();
 
   constructor(ctx, env) {
     super(ctx, env);
     // Il battito (vedi BEAT in src/net.js): risponde Cloudflare da solo, senza svegliare la stanza. Serve a chi è su una rete mobile per accorgersi subito se la sua connessione è morta.
-    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('?', '!'));
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(BEAT.ask, BEAT.reply));
   }
 
   /** Somma al conto del giorno. Se non riesce pazienza: il conto serve solo agli avvisi, la partita va avanti. */
@@ -56,7 +59,15 @@ export class Room extends DurableObject {
     server.serializeAttachment(info);
     this.count(PER); // un collegamento vale una richiesta intera
     onOpen(this.room, server, info);
+    this.ctx.waitUntil(this.faster(conn.role === 'host' ? null : server).catch(() => {}));
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** La strada veloce, se c'è: gli indirizzi arrivano solo in una stanza aperta da un computer, a `ws` o (null) a tutti. Se non riesce si gioca dal ponte. */
+  async faster(ws) {
+    if (!(await this.ctx.storage.get('key'))) return;
+    const servers = await strada(this.env, { get: () => this.ctx.storage.get('strada'), put: (v) => this.ctx.storage.put('strada', v) }, () => this.ctx.exports.Meter.getByName('oggi').another());
+    if (servers) for (const to of ws ? [ws] : this.ctx.getWebSockets()) try { to.send(JSON.stringify({ t: 'ice', l: servers })); } catch { /* già chiuso */ }
   }
 
   /** Dice ai profili su quale Mac sta giocando questo telefono. Se non riesce, si gioca lo stesso. */
@@ -67,7 +78,11 @@ export class Room extends DurableObject {
     const info = ws.deserializeAttachment();
     let ok = this.limits.get(ws);
     if (!ok) this.limits.set(ws, (ok = limiter(RATE[info.role])));
-    if (ok()) onMessage(this.room, ws, info, raw);
+    if (!ok()) return;
+    if (raw === BEAT.ask + BEAT.tell) { // i battiti passano senza svegliare la stanza, ma forse Cloudflare li conta: meglio avvisare un po' prima. Più in fretta di così non se ne possono fare.
+      const now = Date.now(); if (now - (this.told.get(ws) ?? 0) > BEAT.tell * BEAT.every * 0.8) { this.told.set(ws, now); this.count(BEAT.tell); } return;
+    }
+    onMessage(this.room, ws, info, raw);
   }
 
   webSocketClose(ws, code) {
@@ -93,6 +108,8 @@ export class Room extends DurableObject {
 export class Meter extends DurableObject {
   // Lettura e scrittura senza attese in mezzo: due stanze che scrivono insieme non si cancellano il conto.
   read(now = Date.now()) { const c = this.ctx.storage.kv.get('conto'); return c?.day === dayOf(now) ? c.n : 0; }
+  /** Un permesso in più per la strada veloce: vero finché oggi non sono troppi. */
+  another(now = Date.now()) { const c = this.ctx.storage.kv.get('strade'), n = c?.day === dayOf(now) ? c.n : 0; if (n >= DAILY) return false; this.ctx.storage.kv.put('strade', { day: dayOf(now), n: n + 1 }); return true; }
   add(n, now = Date.now()) { this.ctx.storage.kv.put('conto', { day: dayOf(now), n: this.read(now) + n }); }
 }
 

@@ -8,6 +8,10 @@ Gioco di kart multiplayer: lo schermo è il Mac, il volante è il telefono.
 - **App Mac:** [scarica Formula-Folle-mac.dmg](https://github.com/matteo-canna/sgomma/releases/latest/download/Formula-Folle-mac.dmg) (Intel e Apple Silicon). La prima volta va permessa da Impostazioni di Sistema, Privacy e sicurezza, «Apri comunque». All'avvio si aggiorna da sola all'ultima versione pubblicata.
 
 ## Come si gioca (da leggere ad alta voce)
+Nell’app Mac, prima di collegare i telefoni, scegli **Locale** (predefinita) oppure **Online**. Il Mac ricorda la scelta. In Locale usa la stessa rete del Mac e inquadra il QR generato dal Mac. Se il router isola gli ospiti, passa alla rete principale. I profili locali sono separati da quelli online.
+
+Prima di giocare senza Internet premi **Scarica piste** con la rete disponibile e attendi **Piste offline pronte**. Ripeti dopo gli aggiornamenti se il conteggio è incompleto. Il valore in ms sul telefono misura il viaggio di andata e ritorno dei messaggi. Nelle impostazioni del telefono trovi anche il percorso dei comandi.
+
 Benvenuti a Formula Folle! Inquadra il QR sul Mac con la fotocamera del telefono, funziona sia in Wi-Fi sia con i dati. Scegli nome e animale, poi gira il telefono in orizzontale: a sinistra trascini il pollice per sterzare (o inclini il telefono), e il kart accelera da solo. A destra c'è un tasto grande: in curva tienilo premuto mentre sterzi per derapare e lascialo per la spinta; sul dritto, tenendolo, freni. Quando prendi una scatola gialla, toccalo una volta per usare l'oggetto. Tre giri, schiva pecore e trappole: buon divertimento!
 
 ## Modalità e aiuti

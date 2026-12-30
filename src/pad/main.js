@@ -15,7 +15,7 @@ import { howLong, warning, watchQuota } from '../limite.js';
 import { lines } from '../contenuti/index.js';
 import { CHARS, charById } from '../game/characters.js';
 import { TRACKS, trackById } from '../game/tracks.js';
-import { directPad } from '../direct.js';
+import { directPad, localPeers, useServers } from '../direct.js';
 import { makeDelay, makeRoute } from './invio.js';
 import { img } from '../img.js';
 import { COLORS, hue, teamOf } from '../colori.js';
@@ -138,13 +138,19 @@ const soloId = (all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [
 const giriMigliori = (at) => { buzz(10); openClassifica({ at, me, pick: (all) => { buzz(15); link?.send({ t: 'sfide', l: soloId(all) }); } }); };
 const libro=libretto(store,()=>accounts);
 const hello = () => { seq = 0; link.send({ t: 'hello', formula:libro.leggi().config, name: store('sgomma.name') || $('name').value, char, u: uses, h: horns, aid, look, prof: me?.id ?? null, sfide: soloId(sfide()) }); if (!direct.alive()) direct.start(); };
+const lan = new URLSearchParams(location.search).has('lan') || location.protocol === 'http:' && location.hostname !== 'localhost';
+localPeers(lan);
 const direct = directPad((m) => link.send({ t: 'rtc', ...m }), (d) => { if (d.t === 'pong') showMs(d.n, near); else if (d.t === 'fx') signal(d); else if (d.t === 'ers') cell(d); else if (d.t === 'tempo') record(d); else if (d.t === 'clip' && reel?.id === d.id) reel.job.take(d.i, d.b); });
-const near = makeDelay(), far = makeDelay(), route = makeRoute(direct, { send: (o) => link.send(o), busy: () => link.busy() }, () => near.ms), delay = () => (direct.alive() && near.ms ? (route.sure() || !far.ms ? near.ms : Math.min(near.ms, far.ms)) : far.ms);
-let msAt = 0, badFor = { k: '', at: 0 };
+const near = makeDelay(), far = makeDelay(), route = makeRoute(direct, { send: (o) => link.send(o), busy: () => link.busy() }, () => near.ms, lan), delay = () => (direct.alive() && near.ms ? (route.steady() || !far.ms ? near.ms : Math.min(near.ms, far.ms)) : far.ms);
+let msAt = 0, badFor = { k: '', at: 0 }, road = null, roadAt = 0;
 function showMs(n, way) {
   const t = performance.now(); way.add(t - n); if (t - msAt < 900) return; msAt = t; const ms = delay(), straight = direct.alive();
   const now = ms < 110 ? '' : ms < 220 ? 'mid' : 'slow'; if (now !== badFor.k) badFor = { k: now, at: t }; if (!now || t - badFor.at > 1500) $('dot').className = now; // un singhiozzo non fa comparire l'avviso
-  $('wire').querySelector('small').textContent = `${ms < 45 ? 'Ottimo' : ms < 110 ? 'Buono' : 'Lento'}: i comandi arrivano in ${Math.max(1, Math.round(ms))} millesimi di secondo. ${straight ? 'Il telefono parla direttamente col Mac.' : 'Passa da internet: con lo stesso Wi-Fi del Mac è più svelto.'}`;
+  const path = lan ? (straight ? 'Wi-Fi diretto' : 'Rete locale') : !straight ? 'Ponte online' : road === 'internet' ? 'Diretto via Internet' : 'Diretto';
+  const value = Math.max(1, Math.round(ms)) + ' ms';
+  $('wire').querySelector('small').textContent = path + ' · ' + value + ' andata e ritorno';
+  $('pingMs').textContent = value;
+  if (straight && t - roadAt > 3000) { roadAt = t; direct.way().then((w) => { road = w; }); }
 }
 $('form').onsubmit = (e) => {
   e.preventDefault();
@@ -564,9 +570,9 @@ setInterval(() => { if (offline) quota.tick(); }, 15000);
 /** Entra nella stanza. Chi ha già giocato ha nome e pilota salvati: va dritto in partita. */
 /** `twin`: la stanza era piena, si prova la gemella (c'è solo senza internet). */
 function enter(c, twin = false) {
-  voice.wake(); voice.play('code'); code = c; history.replaceState(null, '', `${location.pathname}?r=${c}`); $('room').blur(); link?.close(); st = null; lastMsg = Date.now();
+  voice.wake(); voice.play('code'); code = c; history.replaceState(null, '', `${location.pathname}?r=${c}${lan ? '&lan=1' : ''}`); $('room').blur(); link?.close(); st = null; lastMsg = Date.now();
   if (store('sgomma.name') && charById(char)) { entered = true; $('waitTitle').textContent = 'Entro in partita…'; if (tilting && !hearing) addEventListener('pointerup', () => { if (tilting && !hearing) askTilt(); }, { once: true }); show('wait'); render(); } else { show('join'); paintChars(); }
-  link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${twin ? twinRoom(code) : code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000,
+  link = connect(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${twin ? twinRoom(code) : code}?role=pad&pid=${pid}`, { slowMs: 3600, patient: 1000, calm: () => $('drive').hidden || route.steady(),
     onstate: ({ on, final, code: c }) => {
       offline = !on && !final; if (on || quota.current()?.stato !== 'finito') $('net').textContent = 'Mi ricollego…'; $('net').hidden = on || !!final; if (offline) quota.check(true);
       if (on) { lastMsg = Date.now(); last = ''; if (entered) hello(); }
@@ -579,6 +585,7 @@ function enter(c, twin = false) {
     },
     onmessage: (m) => {
       lastMsg = Date.now();
+      if (m.t === 'ice') { if (useServers(m.l) && entered && !direct.alive()) direct.start(); return; } // la strada veloce via internet: si riprova subito con quella
       if (m.t === 'host') { heardFx = 0; hostOn = m.on; if (m.on) { $('net').hidden = true; if (entered) hello(); } render(); return; }
       const d = m.d;
       if (d.t === 'st') { st = d;
@@ -613,8 +620,9 @@ function enter(c, twin = false) {
 }
 let ticks = 0, jammed = false;
 setInterval(() => {
-  const racing = !$('drive').hidden; if (document.hidden || !link || (!racing && ++ticks % 3)) return;
-  link.send({ t: 'ping', n: performance.now() });
+  const racing = !$('drive').hidden, now = ++ticks; if (document.hidden || !link || (!racing && now % 3)) return;
+  // Ogni messaggio dal ponte pesa sul limite del giorno: con la via diretta che va bene basta di rado. Senza, si misura fitto: da quel ritardo dipende lo sterzo.
+  if (!link.beats() || !route.steady() || now % 6 === 0) link.send({ t: 'ping', n: performance.now() });
   // Risposte sparite: la rete è cambiata sotto i piedi (es. da Wi-Fi a 5G). In gara ce ne si accorge prima.
   // La propria connessione la sorveglia net.js, col battito. Con un ponte che non lo conosce (l'app sulla sola rete di casa) si va a tempo.
   if (hostOn && !link.beats() && Date.now() - lastMsg > (racing ? 2600 : 7000)) { lastMsg = Date.now(); link.renew(); }
