@@ -18,7 +18,7 @@ function faccia() {
 let geo = null, mat = null; const pose = new THREE.Object3D();
 /** `list` = le monete della gara; `low` = la quota della strada sotto a ognuna. `tick(t, eyes)`: si disegnano solo quelle vicine a chi gioca. */
 export function makeMonete(list, low) {
-  geo ??= disco(); if (!mat) { const map = faccia(); mat = new THREE.MeshStandardMaterial({ map, roughness: 0.28, metalness: 0.25, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.32 }); }
+  geo ??= disco(); if (!mat) { const map = faccia(); mat = new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0.15, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.18 }); }
   const o = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); o.visible = list.length > 0; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   o.tick = (t, eyes) => {
     let n = 0; list.forEach((m, i) => {
