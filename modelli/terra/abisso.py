@@ -3,6 +3,7 @@ citta' sommersa, fossa coi camini e la piovra, gorgo, ponte del galeone, archi d
     python3 modelli/terra/abisso.py <pelli di bosco> <pelli nuove> <cartella>      poi node scripts/mondo.mjs abisso <cartella>     (BOZZA=1: luce veloce)"""
 import sys
 from officina import *
+import arredi
 
 BOSCO, TERRA, OUT = sys.argv[1:4]; b = lambda n: f'{BOSCO}/{n}'; t = lambda n: f'{TERRA}/{n}'
 M = Mondo('abisso', {'piano': {}, 'luce': dict(luce=6), 'brace': dict(luce=2.2),
@@ -58,10 +59,10 @@ def orlo(d, lat, largo=2.2): return sm((np.abs(lat) - (H(d) - largo)) / 1.2)
 def veste(terra):
     if terra == 'sabbia': return lambda d, lat, P: (mix(col('#ffffff'), col('#ffd6a0'), orlo(d, lat)[:, None])) * onde(d, lat)[:, None] * (.95 + .08 * noise(P, 9, 41))[:, None]
     if terra == 'roccia': return lambda d, lat, P: (mix(col('#c9d6ea'), col('#6f8db0'), orlo(d, lat)[:, None])) * onde(d, lat)[:, None] * (.9 + .2 * noise(P, 7, 42))[:, None]
-    if terra == 'corallo': return lambda d, lat, P: (mix(col('#ffe3d6'), col('#ff8f8a'), orlo(d, lat)[:, None])) * onde(d, lat, .10)[:, None] * (.94 + .12 * noise(P, 7, 43))[:, None]
+    if terra == 'corallo': return lambda d, lat, P: (mix(col('#ffe9de'), col('#ff8f8a'), orlo(d, lat, 3.)[:, None])) * onde(d, lat, .13)[:, None] * (.94 + .12 * noise(P, 7, 43))[:, None]
     if terra == 'marmo': return lambda d, lat, P: np.ones((len(d), 3)) * (.97 + .08 * noise(P, 14, 44))[:, None]
     return lambda d, lat, P: np.ones((len(d), 3)) * (.95 + .10 * noise(P, 10, 45))[:, None]
-PELLE = {'sabbia': ('sabbia', None), 'roccia': ('sabbia', None), 'corallo': ('corallo', None), 'marmo': ('marmo', (22, 22)), 'legno': ('assi', (12, 12))}
+PELLE = {'sabbia': ('sabbia', None), 'roccia': ('sabbia', None), 'corallo': ('sabbia', None), 'marmo': ('marmo', (22, 22)), 'legno': ('assi', (12, 12))}
 SPAZI = [(l['d'] + l['pit'][0], l['d'] + l['pit'][1]) for l in M.S.leaps if l['pit'] and l['cut'] is None]
 def buco(d, lat): return np.any([(d > a + .2) & (d < b_ - .2) for a, b_ in SPAZI], 0) if SPAZI else np.zeros(np.shape(d), bool)
 def vuoto_legno(d, lat): return buco(d, lat) | ((d > 161) & (d < 168))
@@ -147,14 +148,13 @@ def muro(seme):
     return L_
 for k in (1, 2, 3): M.modello(f'Muro antico {k}', muro(k), .5, fino=320, vicino=60, sonda=4)
 # ---------------- legno, nave, porto
-def botte(): y = np.linspace(0, 2.1, 9); r_ = .62 + .24 * np.sin(np.pi * y / 2.1); t_ = tornio(np.c_[r_, y], 14); cer = np.zeros(len(t_[0]), bool); return [(t_, 'tavole', '#c89a68'), *[(tornio([(np.interp(v, y, r_) + .03, v - .09), (np.interp(v, y, r_) + .03, v + .09)], 14), 'ferro', '#8a7a6a') for v in (.35, .95, 1.75)], (tornio([(.62, 2.06), (.02, 2.06)], 14), 'tavole', '#b88a58')]
-M.modello('Botte', botte(), .5, fino=130, vicino=30); M.modello('Cassa', [(scatola((0, .95, 0), (.95, .95, .95)), 'tavole', '#c8a070'), *[(scatola((x, .95, z), (.13, 1., .13)), 'legno', '#8a6a48') for x in (-.92, .92) for z in (-.92, .92)], *[(scatola((0, y, z), (1., .12, .06)), 'legno', '#8a6a48') for y in (.1, 1.8) for z in (-.98, .98)]], .6, fino=140, vicino=30)
+M.modello('Botte', arredi.botte(), .5, fino=130, vicino=30); M.modello('Cassa', arredi.cassa(), .6, fino=140, vicino=30)
 M.modello('Cannone', [(tubo([[0, .95, -1.2], [0, .98, -.9], [0, 1.02, .4], [0, 1.08, 1.7], [0, 1.09, 1.85]], [.30, .46, .38, .29, .36], 14), 'ferro', '#5a6468'), (scatola((0, .45, -.3), (.5, .28, 1.)), 'legno', '#9a7448'), *[(tubo([[x * .52, .3, z], [x * .74, .3, z]], .32, 12), 'legno', '#7a5a38') for x in (-1, 1) for z in (-.9, .4)]], .4, fino=130, vicino=30)
-M.modello('Lanterna', [(tornio([(.30, 0), (.34, .1), (.26, .16)], 8), 'ferro', '#6a5a3a'), (tornio([(.02, .17), (.25, .17), (.29, .5), (.24, .84), (.02, .84)], 8), 'luce', '#ffb84a'), (tornio([(.36, .84), (.16, 1.1), (.05, 1.3)], 8), 'ferro', '#6a5a3a'), *[(tubo([[.31 * math.cos(a), .1, .31 * math.sin(a)], [.33 * math.cos(a), .9, .33 * math.sin(a)]], .035, 4), 'ferro', '#6a5a3a') for a in (.4, 1.97, 3.54, 5.1)]], None, fino=260)
-M.modello('Paletto', [(tubo([[0, -1.6, 0], [0, .6, 0], [0, 1.55, 0]], [.24, .22, .21], 8), 'legno', '#c8a078'), (palla((0, 1.6, 0), .27, 8, 6), 'legno', '#e0c090')], None, fino=170); M.modello('Bitta', [(tornio([(.5, -.2), (.42, .1), (.34, .7), (.52, .95), (.5, 1.15), (.02, 1.25)], 14), 'ferro', '#4a545a')], None, fino=150)
+M.modello('Lanterna', arredi.lanterna(), None, fino=260)
+M.modello('Paletto', arredi.paletto(), None, fino=170); M.modello('Bitta', [(tornio([(.5, -.2), (.42, .1), (.34, .7), (.52, .95), (.5, 1.15), (.02, 1.25)], 14), 'ferro', '#4a545a')], None, fino=150)
 M.modello('Boa', [(tornio([(.02, -1.1), (1.1, -.6), (1.35, .1), (1., .7), (.42, 1.3), (.3, 2.6)], 16), 'pelle', '#ff4a30'), (palla((0, 2.9, 0), .38, 10, 8), 'luce', '#ffd04a')], None, fino=400)
 def casa(seme, muri_, tetto):
-    g = np.random.default_rng(seme); w, h, p_ = g.uniform(3.4, 4.6), g.uniform(5.2, 8.6), g.uniform(3.2, 4.2); L_ = [(scatola((0, h / 2 - 2, 0), (w, h / 2 + 2, p_), n=2), 'statua', muri_)]; q = np.array([[-w - .5, h - .2, -p_ - .5], [w + .5, h - .2, -p_ - .5], [w + .5, h - .2, p_ + .5], [-w - .5, h - .2, p_ + .5], [-w - .5, h + 2.6, 0], [w + .5, h + 2.6, 0]]); L_ += [((q[f][:, :], np.array([[0, 1, 2], [0, 2, 3]])), 'tavole', tetto) for f in ([3, 2, 5, 4], [1, 0, 4, 5])] + [((q[[0, 3, 4]] * [.92, 1, .9], [[0, 1, 2]]), 'statua', muri_), ((q[[1, 5, 2]] * [.92, 1, .9], [[0, 1, 2]]), 'statua', muri_)]
+    g = np.random.default_rng(seme); w, h, p_ = g.uniform(3.4, 4.6), g.uniform(5.2, 8.6), g.uniform(3.2, 4.2); L_ = [(scatola((0, h / 2 - 2, 0), (w, h / 2 + 2, p_), n=2), 'piano', muri_)]; q = np.array([[-w - .5, h - .2, -p_ - .5], [w + .5, h - .2, -p_ - .5], [w + .5, h - .2, p_ + .5], [-w - .5, h - .2, p_ + .5], [-w - .5, h + 2.6, 0], [w + .5, h + 2.6, 0]]); L_ += [((q[f][:, :], np.array([[0, 1, 2], [0, 2, 3]])), 'tavole', tetto) for f in ([3, 2, 5, 4], [1, 0, 4, 5])] + [((q[[0, 3, 4]] * [.92, 1, .9], [[0, 1, 2]]), 'piano', muri_), ((q[[1, 5, 2]] * [.92, 1, .9], [[0, 1, 2]]), 'piano', muri_)]
     for z in (-1, 1):
         for y in np.arange(2.0, h - 1.4, 2.7):
             for x in (-w * .55, 0, w * .55):
@@ -166,20 +166,18 @@ def pino(seme): g = np.random.default_rng(seme); t_ = curva([[0, -.5, 0], [.3, 3
 M.modello('Pino 1', pino(1), .22, vicino=50); M.modello('Pino 2', pino(2), .22, vicino=50); dico('modelli')
 #COSE
 # ================================================================ i salti
+viola = lambda P_: mix(mix(col('#b8203a'), col('#ff7a4a'), np.clip(.5 + .8 * noise(P_, 5, 121), 0, 1)[:, None]), col('#6a2a8a'), np.clip(noise(P_, 9, 122) * 1.2, 0, .6)[:, None])
 BORDO = {'sabbia': ('corallo', '#ffb08a'), 'legno': ('legno', '#c8a078'), 'marmo': ('statua', '#fff2de'), 'roccia': ('grotta', '#8fa4c0'), 'corallo': ('corallo', '#ff9a90')}
 for l in M.S.leaps:
-    if l['cut'] is not None: M.vesti(l, 'ferro', '#b8c4c0', ('ferro', '#8fa8a0'), 'ferro', (.6, .7, .7), 'tavole', asse='ferro', trave='ferro', corpo='pelle', muschio='pelle'); continue
-    k = str(M.land[int(l['d'] / M.step)]); p, uv = PELLE[k]; M.vesti(l, p, veste(k), BORDO[k], *{'marmo': ('statua', (1., .94, .84), 'statua'), 'legno': ('tavole', (.8, .66, .52), 'legno'), 'roccia': ('grotta', (.72, .74, .86), 'grotta')}.get(k, ('corallo', (1., .72, .62), 'corallo')), uv=uv, corpo='pelle', muschio='pelle', cappello='#ff8fa0', segno='brace')
+    if l['cut'] is not None: M.vesti(l, 'ferro', '#b8c4c0', ('ferro', '#8fa8a0'), 'ferro', (.6, .7, .7), 'tavole', asse='ferro', trave='ferro', corpo='pelle', muschio='pelle', tinta_corpo=viola); continue
+    k = str(M.land[int(l['d'] / M.step)]); p, uv = PELLE[k]; M.vesti(l, p, veste(k), BORDO[k], *{'marmo': ('statua', (1., .94, .84), 'statua'), 'legno': ('tavole', (.8, .66, .52), 'legno'), 'roccia': ('grotta', (.72, .74, .86), 'grotta')}.get(k, ('corallo', (1., .72, .62), 'corallo')), uv=uv, corpo='pelle', muschio='pelle', cappello='#ff8fa0', segno='brace', **({'tinta_corpo': viola} if l['kind'] == 'tentacolo' else {}))
     if l['kind'] == 'conchiglia': # la valva di dietro, spalancata, e la perla che brilla dentro
         a = np.linspace(-1.35, 1.35, 41); kk = np.linspace(0, 1, 9); A, K = np.meshgrid(a, kk, indexing='ij'); r_ = 5.4 * K * (1 + .07 * np.cos(A * 13)); y_ = r_ * np.cos(A) * .96 + .1; z_ = -1.9 * np.sin(K * 2.2) * (1 + .1 * np.cos(A * 13)); pc = M.pos(l['d'] + 7.6, l['lat'] - math.copysign(1, l['lat']) * 0, 0)
         h_ = float(M.verso(l['d'])); s_ = 1 if l['lat'] > 0 else -1; q = M.pos(l['d'] + 3.4, s_ * (float(W(l['d'])) + .8), -.4); PF = griglia(np.stack([np.sin(A) * r_, y_, z_], -1)); PF = (PF[0], np.r_[PF[1], PF[1][:, ::-1]]) if False else PF
         M.pezzo(f"valva {l['d']}", sposta(PF, q, h_ + s_ * math.pi / 2 + math.pi, 1.05, -.25), 'statua', dipinge(PF[0], (0, '#ff9ab0'), (3, '#ffd8c8'), (5.4, '#b86ad0')), chiuso=True, vede=300); M.pezzo(f"valva sotto {l['d']}", sposta((PF[0] * [1, .8, .8], PF[1]), q, h_ + s_ * math.pi / 2 + math.pi, 1.05, -1.62), 'statua', '#d890c0', chiuso=True, vede=300); M.pezzo(f"perla {l['d']}", palla(q + M.pos(l['d'] + 3.4, 0, 1.2) * 0 + [0, 1.5, 0], 1.05, 18, 12), 'brace', '#fff0ff', chiuso=True, vede=300); M.lume(q + [0, 1.8, 0], '#ffd8ff', 900, 1.)
 dico('salti')
 # ================================================================ cordoli e parapetti lungo la strada
-def orlo_vivo(d0, d1, pelle, tinta, alto=1.05, largo=2.6, dentro=.6, seme=0):
-    for s_ in (-1, 1):
-        def sez(d): n_ = lambda k: (.75 + .5 * noise(np.c_[d.ravel() * .16, 0 * d.ravel() + s_ * 9 + k, 0 * d.ravel()], 1, 50 + seme))[:, None]; w = W(d); return np.concatenate([s_ * (w - dentro), s_ * (w - dentro * .4), s_ * (w + .5 * n_(1)), s_ * (w + largo * .62 * n_(2)), s_ * (w + largo)], 1), np.concatenate([-.25 + 0 * w, .55 * alto * n_(3), alto * n_(4), .8 * alto * n_(5), -1.4 + 0 * w], 1)
-        for a in np.arange(d0, d1, 120): M.nastro(f'orlo {pelle} {int(a)} {s_}', a, min(a + 120, d1), sez, pelle, tinta, passo=1.6, buchi=lambda d, lat: M.aperto(d, lat), chiuso=bool(M.v('y', a + 20) < 0), vede=520)
+orlo_vivo = M.cordolo
 def coralli_tinta(d, lat, P_): h = np.clip((.5 + .8 * noise(P_, 13, 61)) * 6, 0, 5.99); i = h.astype(int); return mix(arr[i], arr[(i + 1) % 6], sm((h - i - .5) / .5)[:, None]) * (.9 + .15 * noise(P_, 1.4, 62))[:, None]
 orlo_vivo(170, 903, 'corallo', coralli_tinta, seme=1); orlo_vivo(2062, 2832, 'grotta', lambda d, lat, P_: np.ones((len(d), 3)) * col('#8fa6c8') * (.9 + .2 * noise(P_, 3, 63))[:, None], 1.25, 3., seme=2); orlo_vivo(2832, 3428, 'corallo', coralli_tinta, seme=3); orlo_vivo(3562, 4203, 'corallo', coralli_tinta, 1.3, 2.4, seme=4)
 def corrente_fila(d0, d1, passo, f, lati=(-1, 1)):
@@ -190,12 +188,7 @@ def parapetto(d0, d1, alto=1.15):
         for a in np.arange(d0, d1, 90): M.nastro(f'parapetto {int(a)} {s_}', a, min(a + 90, d1), lambda d: (lambda w: (np.concatenate([s_ * (w - .1), s_ * (w - .1), s_ * (w + .85), s_ * (w + .85)], 1), np.concatenate([alto - .28 + 0 * w, alto + 0 * w, alto + 0 * w, alto - .28 + 0 * w], 1)))(W(d)), 'statua', '#fff4e2', passo=2.2, buchi=lambda d, lat: M.aperto(d, lat) | (noise(np.c_[d * .05, 0 * d + s_ * 3, 0 * d], 1, 71) > .33) & (d < 2100), chiuso=bool(M.v('y', a + 20) < 0), vede=420, spigolo=30)
     corrente_fila(d0 + 1, d1, 2.4, lambda d, s_, i: M.metti('Balaustro', *M.pos(d, s_ * (float(W(d)) + .38), 0), 0, 1, alto=alto / 1.12) if not M.aperto(np.array([d]), np.array([s_ * float(W(d))]))[0] and not (d < 2100 and noise(np.array([[d * .05, s_ * 3, 0]]), 1, 71)[0] > .38) else None)
 parapetto(1190, 2058); parapetto(4207, 4688)
-def corda(d0, d1, passo=4.4, alto=1.35):
-    for s_ in (-1, 1):
-        dd = np.arange(d0, d1 + .1, passo); [M.metti('Paletto', *M.pos(d, s_ * (float(W(d)) + .3), 0), R.uniform(0, 6), 1) for d in dd]; C = []
-        for a, b_ in zip(dd, dd[1:]): k = np.linspace(0, 1, 5)[:-1]; C.append(M.pos(a + (b_ - a) * k, s_ * (W(a + (b_ - a) * k) + .3), alto - .32 * 4 * k * (1 - k)))
-        if C: M.pezzo(f'corda {int(d0)} {s_}', tubo(np.concatenate(C), .10, 6), 'legno', '#f0d8b0', chiuso=bool(M.v('y', d0) < 0), vede=260)
-corda(2, 158); corda(4694, 4798); corda(3436, 3474); corda(3496, 3556)
+corda = M.corda; corda(2, 158); corda(4694, 4798); corda(3436, 3474); corda(3496, 3556)
 # ================================================================ il molo: assi, travi, piloni nell'acqua
 L_ = []
 for a, b_ in ((0, 161), (4690, M.L)):
@@ -310,6 +303,7 @@ porta(1192)
 cx, cz = 818., 206.; y0 = min(suolo(cx, cz, -30) - 1, -72.); COL = figura(tri=9000, voxel=.105); hc = math.atan2(680 - cx, 190 - cz) - .25; k_ = 4.3
 M.pezzo('colosso', sposta(COL, (cx, y0 + 8, cz), hc, k_), 'statua', '#fff2dc', chiuso=True); [M.pezzo(f'colosso base {i}', sposta(tornio([(r_, 0), (r_, h_), (.02, h_)], 48), (cx, y0 + y_, cz)), 'statua', c, chiuso=True, spigolo=30) for i, (r_, h_, y_, c) in enumerate(((19, 3.4, -1.5, '#e8dac2'), (16, 3.2, 1.5, '#f2e4cc'), (13, 4., 4.4, '#fff2dc')))]
 sf = gira(np.array([[2.45 * k_, 12.9 * k_ + 3, 1.5 * k_]]), hc)[0] + [cx, y0 + 8, cz]; M.pezzo('colosso sfera', palla(sf, 3.4, 28, 18), 'luce', '#48e8ff', chiuso=True); M.lume(sf - [0, 1, 0], '#58e8ff', 60000, 3.); [M.pezzo(f'colosso anello {i}', tubo(sf + gira(np.stack([4.8 * np.cos(np.linspace(0, 6.2832, 33)), 0 * np.linspace(0, 1, 33), 4.8 * np.sin(np.linspace(0, 6.2832, 33))], -1), i, .5 + i * .9), .22, 7), 'pelle', '#ffcc4a', chiuso=True) for i in range(2)]
+for a, f_ in ((-.7, 60000), (.7, 60000), (0, 45000)): M.lume(np.array([cx, y0 + 16, cz]) + gira(np.array([[math.sin(a) * 30, 0, math.cos(a) * 30]]), hc)[0], '#ffcf8a', f_, 3.)
 # i bracieri d'oro lungo il viale, con la fiamma che sott'acqua non si spegne
 M.modello('Braciere', [(tornio([(1.1, -.5), (1.1, .3), (.45, .7), (.34, 2.3), (.5, 2.6), (1.25, 3.3), (1.4, 3.7), (1.15, 3.6), (.02, 3.3)], 14), 'pelle', '#e8a83a'), (sposta(masso(9, (.75, 1.25, .75), tri=60), (0, 4.4, 0)), 'luce', '#ffb43a')], None, fino=330)
 for d in np.arange(1222, 2050, 34):
@@ -359,7 +353,7 @@ for i, d in enumerate(vd):
     c = M.pos(d, 0, -1.6 + kk + .5); h = float(M.verso(d)); PF = fondi([sposta(palla((0, 0, 0), 1, 14, 9), c + 0, h, 1.25), sposta(scatola((0, 1.5, 0), (.28, 1.6, .8), incl=-.3), c, h), *[sposta(scatola((s_ * 1.7, .1, 0), (1.3, .22, .5), rollio=.2 * s_), c, h) for s_ in (-1, 1)]], .22, 1, None, 260); L_.append((PF, 'statua', osso(PF)))
 c = M.pos(2372, float(W(2372)) * -1 - 7.5, 0); c[1] = suolo(c[0], c[2], c[1] + 12) + 2.2; h = float(M.verso(2372)) + 2.6; sk = fondi([(palla((0, 1, 0), 1, 22, 14)[0] * [4.6, 3.2, 5.0], palla((0, 0, 0), 1, 22, 14)[1]), tubo(curva([[1.6, .8, 3], [1.9, .5, 9], [.7, .1, 15]], 12), np.linspace(1.9, .5, 12), 10), tubo(curva([[-1.6, .8, 3], [-1.9, .5, 9], [-.7, .1, 15]], 12), np.linspace(1.9, .5, 12), 10), tubo(curva([[3.6, -1.4, 1], [4.2, -1.9, 8], [1., -1.6, 15.5]], 12), np.linspace(.95, .4, 12), 9), tubo(curva([[-3.6, -1.4, 1], [-4.2, -1.9, 8], [-1., -1.6, 15.5]], 12), np.linspace(.95, .4, 12), 9)], .34, 2, lambda p, n: .14 * noise(p, 1.2, 112), 2600); L_.append((sposta(sk, c, h), 'statua', osso(sk))); L_ += [(sposta(palla((s_ * 3.9, 1.5, 2.2), 1.25, 14, 10), c, h), 'piano', '#0c1826') for s_ in (-1, 1)] + [(sposta(palla((s_ * 4.6, 1.5, 2.6), .42, 10, 8), c, h), 'luce', '#58ffe0') for s_ in (-1, 1)]; M.gruppo('balena di ossa', L_, chiuso=True)
 # la piovra: testa in una nicchia della parete, tre braccia che passano sotto la strada (sono i salti), le altre si muovono
-OX, OZ = 172., 32.; OY = float(M.v('y', 2690)) ; h_o = math.atan2(222 - OX, 74 - OZ); O = np.array([OX, OY + 6, OZ]); viola = lambda P_: mix(mix(col('#b8203a'), col('#ff7a4a'), np.clip(.5 + .8 * noise(P_, 5, 121), 0, 1)[:, None]), col('#6a2a8a'), np.clip(noise(P_, 9, 122) * 1.2, 0, .6)[:, None])
+OX, OZ = 172., 32.; OY = float(M.v('y', 2690)) ; h_o = math.atan2(222 - OX, 74 - OZ); O = np.array([OX, OY + 6, OZ])
 TE = fondi([(palla((0, 0, 0), 1, 30, 20)[0] * [11, 13.5, 11] + [0, 13, -8], palla((0, 0, 0), 1, 30, 20)[1]), (palla((0, 0, 0), 1, 26, 16)[0] * [9.5, 6.5, 8] + [0, 3, 1], palla((0, 0, 0), 1, 26, 16)[1]), *[palla((s_ * 6.2, 7.4, 5.4), 2.9, 18, 12) for s_ in (-1, 1)], tubo(curva([[6, .5, 4], [9, 1.5, 8], [8, 3, 10.5]], 8), [2.2, 2, 1.8, 1.7, 1.6, 1.7, 1.9, 2.1], 12)], .55, 3, lambda p, n: .30 * noise(p, 2.6, 123) + .16 * noise(p, 1., 124), 7000)
 M.pezzo('piovra', sposta(TE, O, h_o), 'pelle', viola(TE[0]), chiuso=True); L_ = []
 for s_ in (-1, 1): e_ = np.array([s_ * 6.6, 8.2, 7.9]); L_ += [(sposta(palla(e_, 1.9, 22, 14), O, h_o), 'luce', '#ffd23a'), (sposta((palla((0, 0, 0), 1, 16, 10)[0] * [1.35, .42, .5] + e_ + [0, 0, 1.66], palla((0, 0, 0), 1, 16, 10)[1]), O, h_o), 'piano', '#0a0a12')]
@@ -397,6 +391,9 @@ CASE = [(4322, -1), (4340, -1), (4358, -1), (4376, -1), (4394, -1), (4416, -1), 
 for i, (d, s_) in enumerate(CASE):
     s_ = -s_ if (M.pos(d, 30, 0)[0] < M.pos(d, -30, 0)[0]) != (s_ > 0) else s_
     for fila in range(3): p = M.pos(d + R.uniform(-3, 3) + fila * 8, s_ * (float(W(d)) + 9 + fila * 13 + R.uniform(0, 2)), 0); y = suolo(p[0], p[2], 90); M.metti(f'Casa {R.integers(1, 5)}', p[0], y, p[2], float(M.verso(d)) + math.pi / 2 + R.uniform(-.12, .12), R.uniform(.9, 1.15)) if y > 3 and libero(p[0], p[2], y, 5.5)[0] else None
+for _ in range(2600): # il paese che si arrampica sulla collina
+    x, z = R.uniform(-250, -70), R.uniform(-150, 330); y, nn = RG.giu(x, z, 120.); vv = [q for k in range(1, 5) for q in M.liste[f'Casa {k}']]
+    if len(vv) < 64 and np.isfinite(y) and 5 < y < 40 and nn > .74 and math.hypot(x + 76, z + 58) > 16 and libero(x, z, y, 7)[0] and min([math.hypot(q[0] - x, q[2] - z) for q in vv] or [99]) > 11.5: M.metti(f'Casa {R.integers(1, 5)}', x, float(y) - .3, z, math.atan2(-60 - x, 120 - z) + R.uniform(-.25, .25), R.uniform(.9, 1.15))
 FX, FZ = -76., -58.; fy = suolo(FX, FZ, 90); L_ = [(sposta(tornio([(4.6 - i * .32, i * 4.4), (4.6 - (i + 1) * .32, (i + 1) * 4.4)], 26), (FX, fy - 1, FZ)), 'statua', '#e8402e' if i % 2 else '#fff8ec') for i in range(7)]; ft = fy - 1 + 30.8; L_ += [(sposta(tornio([(2.4, 0), (3.6, .5), (3.6, .9), (.02, .9)], 24), (FX, ft, FZ)), 'statua', '#fff8ec'), (sposta(tornio([(1.7, .9), (1.7, 4.4), (.02, 4.4)], 16), (FX, ft, FZ)), 'luce', '#ffe08a'), (sposta(tornio([(2.4, 4.3), (1.2, 6.2), (.2, 7.2), (.02, 9.)], 20), (FX, ft, FZ)), 'statua', '#e8402e')] + [(tubo([[FX + 1.85 * math.cos(v), ft + .9, FZ + 1.85 * math.sin(v)], [FX + 1.85 * math.cos(v), ft + 4.4, FZ + 1.85 * math.sin(v)]], .1, 5), 'ferro', '#c8d0d0') for v in np.arange(8) * .785] + [(tubo(np.c_[FX + 3.5 * np.cos(np.linspace(0, 6.2832, 25)), np.full(25, ft + 1.9), FZ + 3.5 * np.sin(np.linspace(0, 6.2832, 25))], .08, 5), 'ferro', '#c8d0d0')]; M.gruppo('faro', L_)
 for _ in range(150):
     x, z = R.uniform(-290, 60), R.uniform(-185, 340); y = suolo(x, z, 120)
@@ -410,7 +407,7 @@ L_ = [];
 for (a, b_, f0) in ((4704, 4800, 0), (8, 118, 1)):
     for s_ in (-1, 1): # gradinate di legno sull'acqua
         for r_ in range(4):
-            d = np.arange(a, b_ + .1, 6.); off = 3.2 + r_ * 1.9; h_ = .3 + r_ * 1.15; L_.append((griglia(np.stack([M.pos(d, s_ * (W(d) + off - .95), h_), M.pos(d, s_ * (W(d) + off + .95), h_)], 1)), 'tavole', TONO('#e0b888', .06))); L_.append((griglia(np.stack([M.pos(d, s_ * (W(d) + off - .95), h_), M.pos(d, s_ * (W(d) + off - .95), h_ - 1.2)], 1)), 'tavole', '#a87a50'))
+            d = np.arange(a, b_ + .1, 6.); off = 3.2 + r_ * 1.9; h_ = .3 + r_ * 1.15; L_.append((griglia(np.stack([M.pos(d, s_ * (W(d) + off - .95), h_), M.pos(d, s_ * (W(d) + off + .95), h_)], 1)), 'tavole', TONO('#ffe4bc', .06))); L_.append((griglia(np.stack([M.pos(d, s_ * (W(d) + off - .95), h_), M.pos(d, s_ * (W(d) + off - .95), h_ - 1.2)], 1)), 'tavole', '#f0c890'))
             for v in np.arange(a + 1, b_ - 1, 1.75):
                 if R.random() < .72: p = M.pos(v + R.uniform(-.3, .3), s_ * (float(W(v)) + off), h_); k = R.choice(list(folla)); folla[k].append([round(float(p[0]), 2), round(float(p[1]), 2), round(float(p[2]), 2), round(float(M.verso(v)) - s_ * -math.pi / 2 * 1., 2) if False else round(math.atan2(*(M.pos(v, 0, 0) - p)[[0, 2]]), 3), round(R.uniform(.95, 1.25), 2), round(R.uniform(.95, 1.25), 2), str(R.choice(tinte))])
         for v in np.arange(a + 3, b_, 9.): [L_.append((tubo(np.stack([q := M.pos(v, s_ * (float(W(v)) + o_), h_), q * [1, 0, 1] + [0, -18, 0]]), .32, 7), 'legno', '#8a6a4a')) for o_, h_ in ((4, .2), (9.4, 3.4))]

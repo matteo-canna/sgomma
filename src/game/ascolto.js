@@ -74,6 +74,7 @@ export function makeEar() {
           else if ((p.v - k.v) / dt > TOP * 0.79 && k.v > 5 && !(k.bounced > 0)) top('freni', 0.3 + fast);
           if (race.moto && !k.caduta && k.frena > 0.6 && k.v > 14) top('freni', 0.18 + fast * 0.5); if (race.moto && !k.off && Math.abs(k.piega) > 0.86 && k.v > 16) top('gomme', 0.16);
           if (k.off) top('erba', fast * 1.4); else if (!k.drift) { const land = race.track.landAt?.(k.dist); if (land) top(land, fast * 0.8); } // ogni terreno ha il suo fruscio
+          if (race.track.mare !== null && race.track.hy[k.idx] + k.y < race.track.mare) top('fondale', 0.35 + fast * 0.4); // sott'acqua, il rombo del mare
         }
         if (k.elec) beat(cues, live, `corrente${k.slot}`, 'corrente', 0.13, dt, 0.8);
         if (k.tow > 0.3 || k.boost > 0 || k.elec || k.y > 0.4) top('aria', Math.max(k.tow * 0.7, k.boost > 0 || k.elec ? 0.9 : 0, k.y > 0.4 ? 0.5 : 0) * Math.min(1, fast));

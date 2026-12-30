@@ -180,6 +180,17 @@ class Mondo:
         if buchi is not None: F = F[~buchi(D[F].mean(1), lat.ravel()[F].mean(1))]
         a_, b_, c_ = (P[F[:, k]] for k in range(3)); g = np.cross(b_ - a_, c_ - a_); fuori_ = (a_ + b_ + c_) / 3 - s.pos(D[F].mean(1), 0, -3); F = F[:, ::-1] if ((g * fuori_).sum() < 0) != dentro else F
         return s.pezzo(nome, (P, F), pelle, c, uv=u, **come)
+    def cordolo(s, d0, d1, pelle, tinta, alto=1.05, largo=2.6, dentro=.6, seme=0):
+        """Il bordo vivo della strada, bitorzoluto: corallo, roccia, osso, radici. Manca dove passa l'imbocco di una scorciatoia."""
+        for s_ in (-1, 1):
+            def sez(d): n_ = lambda k: (.75 + .5 * noise(np.c_[d.ravel() * .16, 0 * d.ravel() + s_ * 9 + k, 0 * d.ravel()], 1, 50 + seme))[:, None]; w = s.v('wall', d); return np.concatenate([s_ * (w - dentro), s_ * (w - dentro * .4), s_ * (w + .5 * n_(1)), s_ * (w + largo * .62 * n_(2)), s_ * (w + largo)], 1), np.concatenate([-.25 + 0 * w, .55 * alto * n_(3), alto * n_(4), .8 * alto * n_(5), -1.4 + 0 * w], 1)
+            for a in np.arange(d0, d1, 120): s.nastro(f'orlo {pelle} {int(a)} {s_}', a, min(a + 120, d1), sez, pelle, tinta, passo=1.6, buchi=lambda d, lat: s.aperto(d, lat), chiuso=s.chiusa(a + 20), vede=520)
+    def corda(s, d0, d1, passo=4.4, alto=1.35, tinta='#f0d8b0'):
+        """Paletti (il modello `Paletto`) e una corda che pende fra l'uno e l'altro."""
+        for s_ in (-1, 1):
+            dd = np.arange(d0, d1 + .1, passo); [s.metti('Paletto', *s.pos(d, s_ * (float(s.v('wall', d)) + .3), 0), s.rng.uniform(0, 6), 1) for d in dd]; C = []
+            for a, b_ in zip(dd, dd[1:]): k = np.linspace(0, 1, 5)[:-1]; C.append(s.pos(a + (b_ - a) * k, s_ * (s.v('wall', a + (b_ - a) * k) + .3), alto - .32 * 4 * k * (1 - k)))
+            if C: s.pezzo(f'corda {int(d0)} {s_}', tubo(np.concatenate(C), .10, 6), 'legno', tinta, chiuso=s.chiusa(d0), vede=260)
     def aperto(s, d, lat, r=.4):
         """Vero dove passa l'imbocco di una scorciatoia: li' il bordo non c'e'."""
         p = s.pos(d, lat); o = np.zeros(np.shape(d), bool)
@@ -209,7 +220,7 @@ class Mondo:
                 else:
                     e = np.linspace(-w - .6, w + .6, int(w * 2 / 3.1) + 1)
                     for a_, b_ in zip(e, e[1:]): j = f.r.uniform(0, .22); q = np.array([f.pos(m + t, x, y) for t in (-.95 - j, .10 + j) for x in (a_ + .05, b_ - .05) for y in (su - .55, su + .06)]); f.add((q, [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [1, 5, 7], [1, 7, 3]]), ciglio, np.asarray(tinta_parete, float) * f.r.uniform(.9, 1.15))
-        for j, (P, I, pelle, t) in enumerate(f.out): s.pezzo(f'salto {k} {i}.{j}', (P, I), {'tinta': 'piano'}.get(pelle, pelle), t, chiuso=chiuso, vede=300, spigolo=50)
+        for j, (P, I, pelle, t) in enumerate(f.out): s.pezzo(f'salto {k} {i}.{j}', (P, I), {'tinta': 'piano'}.get(pelle, pelle), che['tinta_corpo'](P) if 'tinta_corpo' in che and k in ('radice', 'tentacolo', 'vertebra') else t, chiuso=chiuso, vede=300, spigolo=50)
     chiusa = staticmethod(lambda d: False)
     # ------------------------------------------------ luce
     def _tutto(s):

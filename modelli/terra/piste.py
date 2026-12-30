@@ -31,7 +31,7 @@ CUORE = [(0, -20, 0, 20), (0, 40, 0, 20), (0, 100, 0, 20), (0, 155, -1, 18), (-1
 
 def L(kind, d, lat=0, **k): return dict(kind=kind, d=d, lat=lat, **k)
 PISTE = {
-    'abisso': dict(name='In fondo al mare', punti=MARE, soft=18, glide=16, gravity=.86, forma=1, mover='granchione',
+    'abisso': dict(name='In fondo al mare', punti=MARE, soft=18, glide=16, gravity=.86, forma=1, mover='granchione', mare=0, cascate=[172, 4184],
         terre=[(0, 'legno'), (168, 'sabbia'), (905, 'legno'), (1186, 'marmo'), (2060, 'roccia'), (2830, 'corallo'), (3430, 'legno'), (3560, 'corallo'), (4205, 'marmo'), (4690, 'legno')],
         salti=[L('pedana', 138, w=16, h=1.8), L('conchiglia', 442, -7), L('conchiglia', 466, 6), L('conchiglia', 490, -2), L('gradini', 1006, len=22, h=1.4, n=3), L('pedana', 1172, w=14, h=1.6), L('fossato', 1462, h=1.5, gap=13), L('gradini', 1782, len=20, h=1, n=2),
             L('getto', 2136, -5), L('getto', 2176, 5), L('getto', 2290, 0), L('tentacolo', 2676, skew=.2), L('tentacolo', 2706, skew=-.18), L('tentacolo', 2738, skew=.12), L('fossato', 3478, h=1.4, gap=12), L('pedana', 3905, -6, w=9), L('pedana', 3905, 6, w=9), L('fossato', 4418, h=1.4, gap=12, acqua=True),
@@ -39,7 +39,7 @@ PISTE = {
         taglio=(400, 700, dict(side=1, turn=[.45, .55], half=5.4, pads=[.2, .8])),
         turbo=[(236, 0), (560, 6), (560, -6), (1240, 0), (1390, 7), (1390, -7), (1640, 0), (2090, 0), (2420, 0), (2600, 5), (2600, -5), (3270, 0), (3640, 0), (3800, 5), (3800, -5), (4110, 0), (4560, 0)],
         correnti=[(2868, 3180, 0, 13)], mobili=[(585, 21, .55), (4530, 20, .6)]),
-    'cuore': dict(name='Il cuore della Terra', punti=CUORE, soft=18, glide=16, gravity=1, forma=1, mover='carrello',
+    'cuore': dict(name='Il cuore della Terra', punti=CUORE, soft=18, glide=16, gravity=1, forma=1, mover='carrello', cascate=[3012],
         terre=[(0, 'legno'), (176, 'terra'), (712, 'osso'), (1022, 'basalto'), (1395, 'basalto'), (1905, 'roccia'), (2030, 'cristallo'), (2180, 'muschio'), (2700, 'roccia'), (3270, 'prato'), (3655, 'ferro'), (3800, 'legno')],
         salti=[L('radice', 506, skew=.12), L('radice', 530, skew=-.12), L('gradini', 372, len=20, h=1.1, n=2), L('vertebra', 772), L('vertebra', 796), L('vertebra', 820), L('fossato', 872, h=1.4, gap=12), L('geyser', 1118, -8), L('geyser', 1150, 7), L('geyser', 1184, -1), L('fossato', 1862, h=1.5, gap=13, lava=True),
             L('pedana', 1984, -7, w=9, h=1.7), L('pedana', 1984, 7, w=9, h=1.7), L('fungo', 2496, -4), L('fungo', 2518, 4.5), L('fungo', 2540, -1), L('fossato', 2986, h=1.2, gap=11), L('radice', 3408, skew=.2), L('radice', 3434, skew=-.16), L('pedana', 3598, w=16, h=1.8),
@@ -92,6 +92,8 @@ def disegna():
         for d, lat in p['turbo']: vuoto(f'{id_} turbo', at(d, lat), c, 'SINGLE_ARROW', d=d, lat=lat)
         for a, b, lat, w in p['correnti']: vuoto(f'{id_} corrente', at(a, lat), c, 'CIRCLE', d0=a, d1=b, lat=lat, w=w)
         for d, amp, v in p['mobili']: vuoto(f'{id_} mobile', at(d), c, 'IMAGE', d=d, amp=amp, speed=v)
+        for d in p['cascate']: vuoto(f'{id_} acqua', at(d, 0, 4), c, 'CUBE', d=d)
+        if 'mare' in p: c['mare'] = p['mare']
         for d, f, n, e in cubi(p, T): vuoto(f'{id_} cubi {f}', at(p['taglio'][0] + d if 'cut' in e else d, e.get('lat', 0), 1.5 + e.get('y', 0)), c, 'CUBE', d=d, forma=f, n=n, extra=json.dumps(e))
     bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=FILE, compress=True)
 
@@ -105,6 +107,7 @@ def raccogli(c):
     d = traccia(c); L_ = campioni(d)['L']; f = lambda v: round(v / L_, 6); n = c.name; got = lambda k: [o for o in c.objects if o.type == 'EMPTY' and o.name.startswith(f'{n} {k}')]; dati = lambda o, *via: {k: pulito(o[k]) for k in o.keys() if k not in via}
     d['pads'] = [dict(f=f(o['d']), lat=o['lat']) for o in sorted(got('turbo'), key=lambda o: o['d'])]; d['movers'] = [dict(f=f(o['d']), amp=o['amp'], speed=o['speed']) for o in got('mobile')]; d['lands'] = [[f(o['d']), o['terra']] for o in sorted(got('terra'), key=lambda o: o['d'])]
     d['leaps'] = sorted((dati(o) for o in got('salto')), key=lambda s: ('cut' in s, s['d'], s['lat'])); a, b = got('scorciatoia da')[0], got('scorciatoia a')[0]; d['cuts'] = [dict(**{'from': f(a['d']), 'to': f(b['d'])}, **dati(a, 'd'))]
+    d['falls'] = [f(o['d']) for o in sorted(got('acqua'), key=lambda o: o['d'])]; d.update({'mare': c['mare']} if 'mare' in c else {})
     d['correnti'] = [dati(o) for o in got('corrente')]; d['cubi'] = [[o['d'], o['forma'], o['n'], json.loads(o['extra'])] for o in sorted(got('cubi'), key=lambda o: ('cut' in json.loads(o['extra']), o['d']))]
     r = lambda v: tondo(v, 6) if isinstance(v, float) else [r(q) for q in v] if isinstance(v, list) else {k: r(q) for k, q in v.items()} if isinstance(v, dict) else v; return r(d)
 if __name__ == '__main__':

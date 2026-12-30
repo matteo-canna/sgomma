@@ -95,7 +95,7 @@ export function makeTrack(def = TRACKS[0]) {
   track.roomAt = (d) => room(index(d));
   /** Il terreno a distanza `d`: `lands` = [da che frazione di giro, nome]. null se la pista ne ha uno solo. */
   track.forma = def.forma ?? 0; // cresce quando la pista cambia percorso: i vecchi record non valgono più
-  track.falls = (def.falls ?? []).map((f) => f * length); // cascate che si attraversano, in metri
+  track.falls = (def.falls ?? []).map((f) => f * length); track.mare = def.mare ?? null; // cascate che si attraversano, in metri; e la quota del mare, se la strada ci va sotto
   const lands = def.lands ?? null; track.lands = lands; track.landAt = (d) => { if (!lands) return null; const f = (((d / length) % 1) + 1) % 1; let k = lands.length - 1; while (k > 0 && lands[k][0] > f) k--; return lands[lands[k][0] > f ? lands.length - 1 : k][1]; };
   /** Vero se a `a` e a `b` metri si sta su due piani diversi: una strada passa sopra l'altra. */
   track.split = (a, b) => !track.flat && Math.abs(hy[index(a)] - hy[index(b)]) > 5;

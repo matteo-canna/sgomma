@@ -377,7 +377,7 @@ export function makeScene(canvas) {
     for (let i = booms.length - 1; i >= 0; i--) { const b = booms[i]; b.life -= dt; b.scale.setScalar(1 + (0.45 - b.life) * b.grow); b.material.opacity = Math.max(0, b.life / 0.45); if (b.life <= 0) { stage.remove(b); booms.splice(i, 1); } }
   }
   const clash = (x, z, n, d) => { const low = foot({}, x, z, d); effects.clash(x, z, n, low); for (const m of karts) if (Math.abs((m.low ?? 0) - low) < 5 && (m.position.x - x) ** 2 + (m.position.z - z) ** 2 < 12) { m.jolt = Math.min(1, (m.jolt ?? 0) + n / 24); if (m.spring && on('molla')) m.spring.x = Math.min(0.09, n / 160); } };
-  const splash = (x, z, d) => effects.splash(x, z, foot({}, x, z, d));
+  const splash = (x, z, d) => effects.splash(x, z, race.track.mare ?? foot({}, x, z, d));
   const confetti = (x, y, z, n, d) => effects.confetti(x, y, z, n, foot({}, x, z, d));
   function boom(x, z, big, d) { const low = foot({}, x, z, d); effects.burst(x, z, big, low); shake = big ? 0.5 : 0.25; const b = mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffb21a', transparent: true }), x, low + 0.4, z); b.life = 0.45; b.grow = big ? 27 : 13; booms.push(b); stage.add(b); }
 
