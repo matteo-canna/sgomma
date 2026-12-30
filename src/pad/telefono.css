@@ -208,8 +208,9 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; text
 #regoleNota { grid-column:1/-1; font-size:13.5px; line-height:1.3; color:var(--dim); } #corsa:not(:has(#regole:not([hidden]))) #regoleNota { display:none; }
 #match .guidaGP { min-height:44px !important; }
 
-#pingMs {position:absolute;top:100%;right:0;font:700 12px/1.3 system-ui;color:white;background:#101522bb;border-radius:6px;padding:1px 5px}
-#pingMs:empty {display:none}
+/* Il ritardo sta in fila con posizione e giro. Se la rete è lenta lo dicono già le parole; se arriva un tempo, si fa da parte. */
+#pingMs { font:600 13px/1.3 system-ui; color:#b9c3dd; font-variant-numeric:tabular-nums; }
+#pingMs:empty,#dot:is(.mid,.slow) + #pingMs,#tempo:not([hidden]) ~ #pingMs { display:none; }
 
 #lowBattery {position:fixed;bottom:calc(6px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;z-index:90;background:#ffdd52;color:#151927;border-radius:8px;font:700 13px/1.3 system-ui;text-align:center;padding:5px 12px;width:max-content;max-width:90vw}
 .eco :is(.entry,.entry *,#wait *,#match *,#drive::before,#drive::after){animation:none!important;transition-duration:0s!important}
@@ -222,3 +223,12 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; text
 }
 @media (orientation:landscape) and (max-height:340px) { #door .fields:has(#rientra:not([hidden])) h2 { display:none; } #door .fields:has(#rientra:not([hidden])) #mirino { grid-area:1/1/3/2; } #door #rientra { grid-area:3/1/4/2; } }
 @media (orientation:portrait) and (max-height:640px) { #door .fields:has(#rientra:not([hidden])) #mirino { display:none; } }
+
+/* Le pagine in cui si aspetta: le parole e l'elenco stanno su una lastra, così si leggono anche sopra al pianeta. */
+.lastra { padding:14px 18px; border-radius:20px; background:var(--vetro); box-shadow:inset 0 0 0 2px var(--orlo); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); } .lastra h2 { font-size:min(28px,7vw); line-height:1.12; text-wrap:balance; } .lastra p { margin-top:6px; font-size:17px; line-height:1.35; color:#dce6ff; text-wrap:pretty; } .lastra .crew { grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr)); gap:0 20px; } .lastra .crew li { min-height:44px; border-top:0; font-size:18px; } .lastra .crew li::before { top:auto; bottom:3px; width:34px; } .lastra .crew em { font-size:14px; }
+@media (orientation:landscape) and (max-height:520px) { #match:is([data-step=ingresso],[data-step=scelta]) #matchBody:has(.lastra) { display:grid; grid-template:auto/minmax(0,1fr) minmax(0,1fr); align-content:start; align-items:start; gap:14px; } #match .lastra h2 { grid-row:auto; font-size:24px; } .lastra p { font-size:16px; } }
+@media (orientation:portrait) and (max-width:380px) { .planets button { margin-inline:22px; } } /* « Pianeta Terra » è più largo del pianeta: sui telefoni stretti usciva a sinistra */
+/* Chi c'è e chi è pronto, su un fondo scuro: sopra al pianeta non si leggeva. */
+.chi:not(:empty) { align-self:flex-start; max-width:100%; padding:5px 14px; border-radius:15px; background:rgb(9 13 32/.8); box-shadow:inset 0 0 0 1.5px var(--orlo); } .chi li { -webkit-text-stroke:0; } .chi em { color:#c6d0ea; } .album { padding-left:13px !important; }
+@media (orientation:landscape) and (max-height:520px) { .anello.moto img { translate:0 13%; } } /* la moto appoggia le ruote sulla pedana */
+#wait #me .num { display:none; } /* è il numero di gara: accanto a « 4º posto » sembrava la posizione */

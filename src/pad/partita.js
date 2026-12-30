@@ -54,7 +54,7 @@ export function makeMatch(act) {
   }
   /** La tua macchina: la scuderia colora il cielo, la foto è il tuo pilota su quella monoposto. */
   function car() {
-    const tone = st.tones?.[st.you.char], team = teamOf(tone); if (body.dataset.di !== 'auto') { body.innerHTML = '<div class="nome"><h2></h2></div><div class="anello"><img alt=""></div><div class="vetrata"></div><div class="chi"></div>'; body.dataset.di = 'auto'; }
+    const tone = st.tones?.[st.you.char], team = teamOf(tone); if (body.dataset.di !== 'auto') { body.innerHTML = '<div class="nome"><h2></h2></div><div class="anello"><img alt=""></div><div class="vetrata"></div><div class="chi"></div>'; body.dataset.di = 'auto'; } body.querySelector('.anello').classList.toggle('moto', due());
     body.querySelector('h2').textContent = team?.nome ?? (due() ? 'La tua moto' : 'La tua macchina'); document.documentElement.style.setProperty('--sq', team?.hud ?? '#3a62d6'); const photo = body.querySelector('.anello img'); if (photo.dataset.k !== tone) { photo.dataset.k = tone; act.photo(photo, { color: tone }); }
     body.querySelector('.vetrata').innerHTML = `${garage(team)}${tyres()}<div class="due${due() && act.hasGiri() ? ' tre' : ''}"><button type="button" class="linea" role="switch" aria-checked="${act.line()}"><i></i>Linea di guida</button>${due() ? `<button type="button" class="linea freno" role="switch" aria-checked="${act.brake()}"><i></i>Frenata assistita</button>` : ''}${act.hasGiri() ? '<button type="button" class="tempi">Giri migliori</button>' : ''}</div>`; if (!due()) {
       const b=body.querySelector('.guidaGP') ?? document.createElement('button'); b.className='guidaGP'; b.textContent='Assetto e carriera  ›';
@@ -63,8 +63,14 @@ export function makeMatch(act) {
     body.querySelector('.linea').onclick = (e) => { act.turnLine(); e.currentTarget.setAttribute('aria-checked', act.line()); }; if (due()) body.querySelector('.freno').onclick = (e) => { act.turnBrake(); e.currentTarget.setAttribute('aria-checked', act.brake()); }; if (act.hasGiri()) body.querySelector('.tempi').onclick = act.giri; all('.gomme button', (k) => act.send({ t: 'gomma', k })); all('.teams button', (k) => act.send({ t: 'team', k })); body.querySelector('.chi').innerHTML = crew(); names();
   }
   const STEPS = {
+    /** Si aspettano gli altri: chi è entrato per primo dice quando ci sono tutti. */
+    ingresso() {
+      const n = st.crew.filter((c) => c[3]).length; body.innerHTML = `<section class="lastra"><h2></h2><p></p></section><section class="lastra">${crew()}</section>`; names(); const [h, p] = body.firstChild.children;
+      h.textContent = n === 1 ? 'Ci sei! Aspettiamo gli altri' : `Siete in ${n}`; p.textContent = st.cap ? (n === 1 ? 'Fai inquadrare a tutti il QR sul Mac. Quando siete al completo tocca Avanti.' : 'Ci siete tutti? Tocca Avanti per scegliere che cosa si gioca.') : `Quando ci siete tutti, ${st.boss} va avanti. Si può fare anche dal Mac.`;
+      foot.hidden = !st.cap; go.hidden = !st.cap; go.disabled = false; go.textContent = 'Avanti'; go.onclick = () => act.send({ t: 'step', k: 'scelta' }); note.textContent = '';
+    },
     scelta() {
-      if (!st.cap) { body.innerHTML = `<h2></h2><p>Sta scegliendo che cosa si gioca. Può farlo anche chi è al Mac.</p>${crew()}`; body.firstChild.textContent = `Comanda ${st.boss}`; names(); return; }
+      if (!st.cap) { body.innerHTML = `<section class="lastra"><h2></h2><p>Sta scegliendo che cosa si gioca. Può farlo anche chi è al Mac.</p></section><section class="lastra">${crew()}</section>`; body.querySelector('h2').textContent = `Comanda ${st.boss}`; names(); return; }
       body.innerHTML = `<h1 class="sr">Che cosa si gioca?</h1><button type="button" data-k="gp" class="go gp"><span>GP<small>Un pianeta,<br>una coppa</small></span><i class="stemma"></i><canvas></canvas><img alt=""></button><div class="saved"></div><div class="kinds">${LATER.map(([n, who, when]) => `<button type="button" class="go" disabled><span>${n}<small>${when}</small></span><img src="${img(`volto-${who}`)}" alt=""></button>`).join('')}</div><p class="say">Dormono ancora. Li svegliamo presto!</p>`; act.photo(body.querySelector('.gp img'));
       body.querySelector('.saved').append(...(st.saved ?? []).map((c) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<span><b></b><small></small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>'; b.querySelector('b').textContent = `Riprendi ${c.n}`; b.querySelector('small').textContent = `Gara ${c.r} di ${c.of}${c.at ? `, ${quando(c.at)}` : ''}`; b.onclick = () => act.send({ t: 'resume', k: c.id }); return b; }));
       all('[data-k]', (k) => act.send({ t: 'kind', k }));

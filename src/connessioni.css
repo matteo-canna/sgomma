@@ -11,6 +11,8 @@
 .pilotiRete [data-stato=Ottima] span:last-child{color:#69efa9}
 .pilotiRete [data-stato=Instabile] span:last-child{color:#ffc450}
 #connessioni .consiglio{margin:1rem 0;color:#ced5ea}
-#connessioni summary{cursor:pointer;color:#ffda23}
+#connessioni summary{cursor:pointer;color:#ffda23;padding:.6rem 0;min-height:44px}
+#connessioni form .chip{min-width:44px;min-height:44px;padding:.5rem 1rem;border-radius:.8rem;background:#ffffff1a}
+#connessioni form .chip:hover{background:#ffffff33}
 #connessioni ol{padding-left:1.6rem}
 #tools:has(#vediRete){gap:1rem}
