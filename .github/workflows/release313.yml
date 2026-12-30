@@ -1,0 +1,22 @@
+name: Pubblica DMG 3.13.0 verificato
+on:
+  push:
+    branches: [rilascio-dmg-313]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52664055808
+          name: Formula-Folle-mac
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo '28b5ffba2b3a20cacb2f65f46aeedc28eb216281dd11d0279ef740ef82f3fe8b  Formula-Folle-mac.dmg' | sha256sum --check
+          gh release create v3.13.0 Formula-Folle-mac.dmg --verify-tag --title "Formula Folle 3.13.0" --notes "Mac Intel e Apple Silicon. Controller regolabile, diagnostica e gestione della rete locale. Installa questo DMG per abilitare anche il canale UDP locale. Firma ad hoc, senza notarizzazione Apple."
