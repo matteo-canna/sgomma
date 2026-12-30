@@ -36,5 +36,7 @@ test('i video non entrano nel pacchetto dell\'app: li prende dal sito', () => { 
 test('in gara non ci si tuffa più nel pianeta', () => { assert.doesNotMatch(mac, /plunge|dive: true/); });
 test('il cerchio dell\'oggetto è più grande e più scuro', () => {
   const [, size] = css.match(/^\.slot \{[^}]*width:([\d.]+)em/m), [, dark] = css.match(/^\.slot \{[^}]*rgb\(\d+ \d+ \d+\/([\d.]+)\) \d+%\)/m); assert.ok(+size >= 8.4, size); assert.ok(+dark >= 0.88, dark);
+  // a schermo diviso sta sopra la posizione, non davanti al kart
+  assert.match(css, /\.split \.slot \{ left:1\.9em; bottom:9\.2em; \}/);
 });
 test('ogni pianeta ha un nome sotto e nessun conteggio di voti', () => { assert.ok(PLANETS.length >= 3); assert.doesNotMatch(match, /'voti'/); assert.doesNotMatch(party, /'voti'/); });
