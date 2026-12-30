@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PACE, makeDelay, makeRoute } from '../src/pad/invio.js';
+import { PACE, makeChooser, makeDelay, makeRoute } from '../src/pad/invio.js';
 import { retry } from '../src/direct.js';
 
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
@@ -41,10 +41,38 @@ test('stesso Wi-Fi: lo sterzo va solo per la via diretta, i tasti per tutte e du
 });
 // Lontana ma in salute: sul ponte basta una copia di riserva ogni tanto.
 test('via diretta muta o lenta: parte anche la copia dal ponte, ma mai oltre il suo passo', () => {
-  for (const [o, ms, least, most] of [[{ silence: 400 }, 8, 30, 56], [{ silence: 400 }, 80, 30, 56], [{}, 80, 4, 7]]) { const f = fake(o), r = makeRoute(f.direct, f.link, () => ms); for (let t = 1000; t < 2000; t += PACE.direct) r.send(t, false, t); const n = f.got.filter(([w]) => w === 'b').length; assert.ok(n >= least && n <= most, `${n}`); }
+  for (const [o, ms, least, most] of [[{ silence: 400 }, 8, 30, 56], [{ silence: 400 }, 80, 30, 56], [{}, 80, 1, 2]]) { const f = fake(o), r = makeRoute(f.direct, f.link, () => ms); for (let t = 1000; t < 2000; t += PACE.direct) r.send(t, false, t); const n = f.got.filter(([w]) => w === 'b').length; assert.ok(n >= least && n <= most, `${n}`); }
 });
 test('ponte intasato: lo sterzo vecchio non si accoda, i tasti sì', () => {
   const f = fake({ alive: false, busy: true }), r = makeRoute(f.direct, f.link, () => 0); assert.equal(r.send(1, false, 1000), false); assert.equal(r.send(2, true, 1010), true); assert.deepEqual(f.got, [['b', 2]]);
 });
 test('il limite di messaggi del ponte non si supera mai', async () => { const { RATE } = await import('../shared/room.js'); assert.ok(1000 / PACE.bridge + 20 < RATE.pad); });
 test('canale diretto: si riprova presto, poi sempre più di rado', () => assert.deepEqual([0, 1, 2, 3, 9].map(retry), [5000, 10000, 20000, 30000, 30000]));
+
+test('misure del ping e della sua variazione si azzerano cambiando rete', () => {
+  const d = makeDelay();
+  d.add(10); d.add(30);
+  assert.ok(d.ms>10 && d.ms<30);
+  assert.ok(d.jitter>0 && d.fresh);
+  d.clear();
+  assert.equal(d.jitter,0);
+  assert.equal(d.fresh,false);
+});
+
+test('in LAN passa al socket più stabile e conserva la via diretta se il socket si blocca', () => {
+  const sent=[];
+  let busy=false, socket=true;
+  const r=makeRoute({ alive:()=>true, silence:()=>10, send:()=>!!sent.push('rtc') },
+    {busy:()=>busy,send:()=>!!sent.push('lan')},()=>15,true,()=>socket);
+  assert.equal(r.every(),1000/60);
+  r.send({},false,60);
+  busy=true; r.send({},false,100);
+  busy=false; socket=false; r.send({},false,150);
+  assert.deepEqual(sent,['lan','rtc','rtc']);
+});
+
+test('online non si passa mai al ponte per preferenza: i messaggi pesano sul limite del giorno', () => {
+  const near = { ms: 95, jitter: 4, fresh: true }, far = { ms: 60, jitter: 4, fresh: true }; assert.equal(makeChooser(near, far, false, () => true).socket(), false);
+  const casa = makeChooser(near, far, true, () => true); assert.equal(casa.socket(), true); near.ms = 66; assert.equal(casa.socket(), true, 'non si cambia idea per poco'); near.ms = 61; assert.equal(casa.socket(), false); near.ms = 95; assert.equal(casa.socket(), true); casa.clear(); near.ms = 66; assert.equal(casa.socket(), false);
+  far.fresh = false; near.ms = 95; assert.equal(casa.socket(), false); far.fresh = true; assert.equal(makeChooser(near, far, true, () => false).socket(), false);
+});

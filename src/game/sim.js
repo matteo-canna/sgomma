@@ -602,7 +602,7 @@ function collide(race) {
   const { track } = race, ks = race.karts, reach = (race.moto ? 2 : 2.7) * (1 + (race.fx.scala - 1) * 0.8);
   for (let a = 0; a < ks.length; a++) for (let b = a + 1; b < ks.length; b++) {
     const A = ks[a], B = ks[b], dx = B.x - A.x, dz = B.z - A.z, far = track.long > 1 ? (dx * track.tx[A.idx] + dz * track.tz[A.idx]) * (1 - 1 / track.long) : 0, d = Math.hypot(dx - far * track.tx[A.idx], dz - far * track.tz[A.idx]) || 0.01; // le monoposto sono lunghe: nel verso della strada si toccano prima
-    if (A.box || B.box) continue; // in corsia box non ci si tocca
+    if (A.protettoFino > race.time || B.protettoFino > race.time || A.box || B.box) continue; // in corsia box non ci si tocca
     if (d >= reach || Math.abs(A.y - B.y) > 1.3 || Math.abs(track.hy[A.idx] - track.hy[B.idx]) > 5) continue; // più di cinque metri: uno passa sopra il ponte, l'altro sotto
     // Chi è rimpicciolito viene travolto da chi non lo è.
     if ((A.small > 0) !== (B.small > 0) && !mates(A, B)) hit(race, A.small > 0 ? A : B, 'travolto', A.small > 0 ? B : A);

@@ -1,5 +1,6 @@
 // Le schermate: quello che il controllo UX ha corretto non deve tornare. Si leggono i file, senza aprire un browser.
 import test from 'node:test';
+import { STEPS } from '../src/game/pianeti.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PLANETS, mapsOf } from '../src/game/pianeti.js';
@@ -25,7 +26,7 @@ test('il codice della stanza non usa il carattere dei titoli, dove la A sembra u
   assert.match(macCss, /#code b \{ font-family:'Baloo'/); assert.match(padCss, /#door #typed i\) \{ font-family:'Baloo'/);
 });
 test('il telefono dice che cosa succede mentre il Mac prepara la pista', () => { assert.match(tel, /id="arrivo" role="status"/); assert.match(pad, /Il Mac prepara la pista/); assert.match(mac, /dive: \(lobby \|\| phase === 'end'\) && starting/); });
-test('chi esce dalla partita può rientrare con un tocco', () => { assert.match(tel, /id="rientra"[^>]*>Rientra in partita</); assert.match(pad, /\$\('rientra'\)\.onclick/); });
+test('chi esce dalla partita può rientrare con un tocco', () => { assert.match(tel, /id="rientra"[^>]*>Rientra in partita</); assert.match(pad, /\$\('rientra'\)\.onclick/); assert.match(padCss, /max-height:520px[^]*#door #rientra \{ grid-area:4\/1/, 'in orizzontale sta sotto al mirino, dentro lo schermo'); });
 test('sul pianeta Moto nessuno propone una safety car che non c\'è', () => { assert.match(pad, /\$\('sicura'\)\.hidden = [^;]*st\.fine\.moto/); assert.match(mac, /id === 'sicure' && onMoto\(\)/); });
 test('nella pagina dei pianeti ci stanno tutti, col loro nome', () => {
   // in fila per tre: anche su un iPhone SE (320 pixel di larghezza) ogni pianeta resta un bersaglio comodo
@@ -53,3 +54,14 @@ test('nell\'ultima pagina del GP le etichette sono corte: quelle lunghe spingono
   const [, corsa] = tel.match(/<div id="corsa" hidden>(.*?)<\/div>\s*<div id="rivals"/s); const names = [...corsa.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]); assert.ok(names.length >= 4);
   for (const n of names) assert.ok(n.length <= 12, n);
 });
+
+test('audio e schermo intero: solo icone, con un nome che dice che cosa fa il clic', () => {
+  for (const id of ['audio', 'full']) assert.match(html, new RegExp(`<button id="${id}" type="button" class="tondo"><svg[^]*?</svg><span class="dice" aria-hidden="true"></span></button>`));
+  assert.match(mac, /Audio pieno: clicca per abbassarlo/); assert.match(mac, /Audio spento: clicca per riaccenderlo/); assert.match(mac, /Esci dallo schermo intero/); assert.match(mac, /setAttribute\('aria-label', label\)/); assert.match(macCss, /\.tondo:is\(:hover,:focus-visible\) \.dice/, 'la scritta compare anche con la tastiera');
+  assert.match(macCss, /\.tondo \{[^}]*width:max\(44px/);
+});
+test('chi entra per primo aspetta gli altri, poi « Avanti » dal telefono o dal Mac', () => {
+  assert.equal(STEPS[0], 'ingresso'); assert.match(html, /id="avanti" hidden><p role="status"><\/p><button type="button" class="go">Avanti</); assert.match(mac, /stage === 'ingresso'\) return void \(seated\(\)\.some/, 'Invio va avanti solo se c\'è qualcuno'); assert.match(match, /t: 'step', k: 'scelta'/);
+  assert.match(pad, /pronti: 'pianeti', pianeti: 'scelta'/, 'Indietro ripercorre i passi, fino alla pagina d\'attesa');
+});
+test('a fine gara le manopole dicono che cosa cambiano', () => assert.doesNotMatch(macCss, /\[data-passo=end\] \.dial > span \{ display:none/));

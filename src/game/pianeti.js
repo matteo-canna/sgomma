@@ -28,7 +28,7 @@ export const allMaps = (p) => p.mappe.map((m) => m.id);
 /** Toglie o rimette una mappa; l'ordine resta quello del pianeta. */
 export const toggleMap = (p, list, id) => allMaps(p).filter((x) => (x === id) !== list.includes(x));
 /** I passi prima di una partita, e a quale famiglia appartiene ogni modalità. */
-export const STEPS = ['scelta', 'pianeti', 'pronti', 'classica'];
+export const STEPS = ['ingresso', 'scelta', 'pianeti', 'pronti', 'classica'];
 export const FAMILIES = { singola: ['gara'], battaglia: ['corona', 'stelle', 'patata', 'calcio'], altre: ['coppie', 'pazza'] };
 export const familyOf = (mode) => Object.keys(FAMILIES).find((k) => FAMILIES[k].includes(mode));
 /** Che cosa per ora non si gioca: resta in vista, spento, con « Coming soon ». Per riaccenderlo basta toglierlo da qui. */

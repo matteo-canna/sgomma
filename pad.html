@@ -99,6 +99,7 @@
         <div class="opt feel" id="turn"><b>Quanto sterza il kart</b><div class="step"><button type="button" data-d="-1" aria-label="Sterza meno">−</button><output></output><button type="button" data-d="1" aria-label="Sterza di più">+</button></div><small>Più alto, curve più strette.</small></div>
         <button type="button" role="switch" class="opt" id="lineOn"><span><b>Linea di guida</b><small>Sui pianeti Formula e Moto. Verde: spingi. Giallo: preparati. Rosso: rallenta, o in curva non ci stai.</small></span><i></i></button>
         <button type="button" role="switch" class="opt" id="brakeOn"><span><b>Frenata assistita</b><small>Solo sul pianeta Moto: frena da sola prima delle curve. Chi frena da sé va più forte.</small></span><i></i></button>
+        <button type="button" class="opt" role="switch" id="eco"><span><b>Risparmio energetico</b><small>Riduce animazioni e vibrazioni sul telefono.</small></span><i></i></button>
         <div class="opt" id="wire"><b>Collegamento</b><small>Lo sto misurando…</small></div>
         <div class="opt" id="try"><div><i></i><i></i><i></i></div><span><b>Prova</b><small></small></span></div>
       </div>
@@ -131,7 +132,7 @@
         <div id="boost" class="btn" role="button" aria-label="Boost elettrico: tieni premuto" hidden><i></i><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="45" pathLength="100"/></svg><span>Boost</span><b>5,0</b><em>Tieni premuto</em></div>
         <div id="horn" class="btn" role="button" aria-label="Clacson"><i></i><span><svg viewBox="0 0 64 64"><path d="M22 28c14 0 23-5 29-18 2-3 6-2 6 2v40c0 4-4 5-6 2-6-13-15-18-29-18z" fill="currentColor"/><circle cx="14" cy="32" r="11" fill="currentColor"/></svg></span></div>
       </div>
-      <div id="top"><b id="pos"></b><span id="lap"></span><span id="mate" hidden></span><span id="tempo" role="status" hidden></span><i id="dot"></i></div>
+      <div id="top"><b id="pos"></b><span id="lap"></span><span id="mate" hidden></span><span id="tempo" role="status" hidden></span><i id="dot"></i><small id="pingMs" aria-label="Ping"></small></div>
       <div id="lights" hidden><i></i><i></i><i></i><i class="f1"></i><i class="f1"></i></div>
       <div id="bits" aria-hidden="true"></div>
       <div id="jolt" aria-hidden="true"></div>
@@ -154,5 +155,6 @@
     <button class="go" id="retry">Riprova</button>
   </main>
   <div id="net" role="status" hidden>Mi ricollego…</div>
+<div hidden role="status" id="ripresaPad"></div><div hidden role="status" id="lowBattery">Batteria sotto il 15% · Collega il caricatore</div>
 </body>
 </html>
