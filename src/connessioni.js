@@ -11,6 +11,8 @@ export function aggiornaRete(p, d) {
     p.perdita=Math.min(100,Math.max(0,d.persi/d.tot*100));
     p.picco=Math.max(0,Math.min(10000,d.picco||0));
   }
+  if(Number.isFinite(d.telefono)) p.telefono=Math.min(500,Math.max(0,d.telefono));
+  p.udp=d.udp===true;
   p.rete = {
     ms: Math.max(0, Math.min(9999, Math.round(d.ms))),
     jitter: Math.max(0, Math.min(9999, Math.round(d.jitter))),
@@ -61,7 +63,7 @@ export function connessioni(players, locale, app, prova) {
       const r = p.rete, line = document.createElement('div');
       const stato = statoRete(p), live = ['Ottima', 'Buona', 'Instabile'].includes(stato);
       debole ||= stato === 'Instabile' || p.cover;
-      const via = live ? (r.diretta ? 'Diretta' : locale() ? 'Dal Mac' : 'Da internet') : '—';
+      const via = live ? (p.udp ? 'UDP' : r.diretta ? 'Diretta' : locale() ? 'Dal Mac' : 'Da internet') : '—';
       for (const value of [p.name+(p.spettatore?' · Tribuna':''),live?r.ms+' ms':'—',live?'± '+r.jitter+' ms':'—',via,stato]) {
         const cell = document.createElement('span'); cell.textContent=value; line.append(cell);
       }
@@ -83,7 +85,8 @@ export function connessioni(players, locale, app, prova) {
           p.pausaTelefono ? 'Telefono rallentato' : stato==='Instabile'?'Verifica rete e distanza dal router':'';
         msg.textContent=['60 s', 'Picco '+(p.picco??'—')+' ms','Ping persi '+perdita,
           'Comandi '+(now-p.ultimoInput<600?Math.round(p.hz||0):0)+'/s',
-          p.latenza!=null?'Invio → frame stimato '+p.latenza+' ms':'',problema,
+          p.latenza!=null?'Tocco → frame stimato '+p.latenza+' ms':'',
+          p.tempi?'Telefono / rete / attesa / simulazione / rendering (ms) '+p.tempi.join(' / '):'',problema,
           p.interruzioni?.length?'Interruzioni '+p.interruzioni.join(', '):''].filter(Boolean).join(' · ');
         panel.append(graph,msg);line.append(panel);
       }
@@ -91,7 +94,9 @@ export function connessioni(players, locale, app, prova) {
       return line;
     }));
     testa.hidden = !active.length;
-    box.querySelector('.consiglio').textContent = !active.length ? 'Inquadra il QR per collegare il primo telefono.' :
+    box.querySelector('.consiglio').textContent = active.filter(p=>p.on && !p.fisico && !p.pausaTelefono && statoRete(p)==='Instabile').length>=2 ?
+      'Più telefoni instabili. Possibile congestione Wi-Fi. Prova la banda 5 GHz vicino al router o collega il Mac via cavo.' :
+      !active.length ? 'Inquadra il QR per collegare il primo telefono.' :
       debole ? 'Qualcuno ha la rete debole: avvicinatelo al Wi-Fi, o collegate il Mac col cavo.' :
       locale() ? 'Un telefono non entra? Controlla che sia sullo stesso Wi-Fi del Mac, non su una rete per ospiti.' : app ? 'Siete nella stessa stanza? Con Locale, dalla schermata iniziale, i comandi arrivano prima.' : 'Siete nella stessa stanza? Con lo stesso Wi-Fi per tutti i comandi arrivano prima.';
     const qr = document.getElementById('qr'), url = qr.dataset.url;

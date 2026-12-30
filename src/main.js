@@ -316,7 +316,7 @@ function onPad(pid, d, near = null) {
     if (!(d.q > (p.seq ?? 0))) return;
     const t=Date.now();
     if (p.ultimoInput && t-p.ultimoInput<450) p.hz=0.9*(p.hz||0)+0.1*Math.min(125,1000/Math.max(1,t-p.ultimoInput));
-    p.seq = d.q; p.ultimoInput = t; p.ingressoFrame=performance.now();
+    p.seq = d.q; p.ultimoInput = t; p.ingressoFrame=performance.now(); p.simAt=0;
     if (p.rientro>performance.now()) { p.uses=d.u; p.horns=d.h; return; }
     if (d.h > p.horns) { p.horns = d.h; honk(p); }
     if (d.u > p.uses) { p.uses = d.u; const k = kartOf(p); if (k) useItem(race, k); }
@@ -395,9 +395,10 @@ function tellPads() {
   const seats = new Set(crowd()), cards = stand?.open, here = Math.max(1, seated().filter((p) => p.on).length);
   const dyed = Object.fromEntries([...new Set([...taken, ...race.karts.map((k) => k.char)])].map((c) => [c, tones.get(c)]).filter(([c, t]) => t && t !== c)), others = (p) => seated().filter((q) => q !== p).map((q) => tones.get(q.char));
   // Velocità e gomme cambiano di continuo: a chi guarda bastano due aggiornamenti e mezzo al secondo, e il ponte online si riempie meno.
-  if (Date.now() - live.at >= 400) { live.at = Date.now(); live.list = seats.size && phase === 'race' && !school && !race.quali ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0, ...(race.pure && !race.moto ? [x.lap, Math.round(x.v*3.6), Math.round(x.gomma.vita*100)] : [])]) : null; }
+  if (Date.now() - live.at >= (here>=8 ? 850 : 400)) { live.at = Date.now(); live.list = seats.size && phase === 'race' && !school && !race.quali ? standings(race).map((x) => [x.slot, x.char, x.name, x.done !== null ? 1 : 0, ...(race.pure && !race.moto ? [x.lap, Math.round(x.v*3.6), Math.round(x.gomma.vita*100)] : [])]) : null; }
   for (const p of players.values()) {
     if (!p.on || p.fisico) continue;
+    if (phase==="race" && seats.has(p) && link?.busy?.()) continue;
     const k = kartOf(p) ?? ((phase === 'end' || phase === 'replay' || phase === 'griglia') && !p.wait ? race.karts.find((x) => x.pid === p.pid) : null);
     const msg = JSON.stringify({
       t: 'st', bin:true, ripresa:phase==='race' && p.rientro>performance.now()?Math.ceil((p.rientro-performance.now())/1000):0, spettatore: !!p.spettatore, flag: k && !director.active && (phase==='count'||phase==='race') ? segnale(race,k) : null, sigla: director.active && phase==='count' && p===cap, gpResult: phase==='end' && race.pure && !race.moto && !race.quali && k?.human && !k.squalificato && k.done!==null ? {tipo:'gara',id:raceId,pos:k.place,rivale:k.rivale,team:scuderiaDi(k.look.color)?.id,veloce:race.best?.lap?.slot===k.slot,pulita:!k.pen && !k.stat.wall && !k.stat.bump} : null, dive: (lobby || phase === 'end') && starting, step: lobby ? stage : null, crew: people, planets: planets && { ...planets, mine: p.planet ?? null }, gp: lobby && stage === 'pronti' ? gp : null, quota: limit, phase: phase === 'replay' || phase === 'griglia' ? 'race' : phase, film: phase === 'replay', saved: lobby && stage === 'scelta' && p === cap ? saved.map((c) => ({ id: c.id, n: c.plan.nome, r: c.race + 1, of: c.of, at: c.at })) : null, quali: !!k && race.quali ? { t: k.giro !== null ? lapTime(k.giro) : null, via: phase === 'griglia' } : null, fine: onF1() && (lobby || cupOn() || race.quali) ? { record:lobby && stage==='pronti' && !onMoto() ? recordFormula() : null, pro:cup?.pro ?? pro, endurance:gp?.serie==='endurance', gomma: p.gomma ?? adatta(laps()), mia: !!p.gomma, giri: laps(), quali: qualifica, sicura: sicuraOn, ...(onMoto() ? { moto: true } : {}) } : null, live: seats.has(p) ? live.list : null, stand: seats.has(p) && !race.quali ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: open || race.quali ? laps() : race.laps < 1e3 ? race.laps : laps(), pure: !!k && race.pure, moto: !!k && race.moto, best: phase === 'end' && k?.tm ? { mine: k.tm.best.lap && lapTime(k.tm.best.lap), record: !!k.newBest, top: race.best.lap && { n: race.karts[race.best.lap.slot].name, t: lapTime(race.best.lap.t), me: race.best.lap.slot === k.slot } } : null, cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: pairs() ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, bots: open ? { n: rivals(here), most: MAX_KARTS - here } : null, next: next && { k: next.pista, m: next.modo }, left: clockLeft, score: race.ball && !open ? race.goals : null, camp: open ? standingOf(season, p.pid) : null, honors: phase === 'end' ? fresh.filter((t) => t.pid === p.pid).map((t) => t.nome) : [], clip: open && clip ? { id: clip.id, n: clip.n, type: clip.type } : null, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), racconto: phase === 'end' && !!racconto, sicura: !!race.sicura && phase === 'race', award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: race.ball ? null : track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next && !MODES[modeNow()].arena ? count : null, vote: p.vote ?? null,
@@ -530,6 +531,7 @@ async function plunge(id) {
 }
 function startRace(asCup = false, plan = null) {
   if (starting || !free()) return; if (!seated().some((p) => p.on)) return refresh();
+  for (const p of seated()) if(p.on && !p.fisico) link?.send({to:p.pid,d:{t:'prova'}});
   director.stop(); starting = true; closeSheets(); inTurn(async () => { await plunge(plan?.gare?.[cupOn() ? cup.race : 0]?.pista); await curtain.close(); if (await worldsHere(plan)) await launch(asCup, plan); await curtain.open(); }).finally(() => { starting = false; if (phase === 'lobby') { cup = null; spot = ''; space(); refresh(); } });
 }
 /** Le mappe grandi di questa partita: se mancano si scaricano qui, al buio col tracciato. Senza rete non si parte, e si dice perché. */
@@ -997,9 +999,17 @@ function frame(now) {
       }
       p.rientro=0;
     }
+    if (phase==='race' && race.pure && p.on && !p.fisico) {
+      const bordo=!k.box && k.y<=0 && k.v>8 && Math.abs(Math.abs(k.lat)-race.track.halves[k.idx])<.38;
+      if(bordo && !p.bordo && now-(p.urtoAt||0)>500) { fx(k.slot,'bordo'); p.urtoAt=now; }
+      p.bordo=bordo;
+    }
     inputs[k.slot] = p.input; }
   if (phase === 'lobby' || ceremony) { hall.tick(now); acc = 0; }
   if (director.active) acc = 0;
+  if (phase==='race' && acc>=DT) for(const p of players.values()) {
+    if(p.ingressoFrame && !p.simAt && !p.rientro) p.simAt=performance.now();
+  }
   while (acc >= DT) { acc -= DT; if (phase === 'replay') { if (!film.play(DT)) { film.stop = () => {}; stopFilm(); endRace(); break; } if (!film.hit && film.time > tape.finishAt) { film.hit = true; scene.confetti(film.star.x, 2.5, film.star.z, 80); play('tifo', 'tow'); } continue; } step(race, inputs); tape?.record(); solo?.rec.step(race.time); if (ghost && phase === 'race') for (const [slot, rec] of ghost.recs) if (!race.quali || race.karts[slot].tm.on) rec.step(race.time - race.karts[slot].tm.from); if (school) for (const slot of schoolTick(race, school, inputs, DT)) { play('conferma', 'votato'); fx(slot, 'mini'); } for (const k of race.karts) k.lapMsg = Math.max(0, (k.lapMsg ?? 0) - DT); events(); }
   if (phase === 'count' && feud && race.time > -COUNTDOWN) { const { from, to, n } = feud, [a, b] = [to, from].map((id) => players.get(id)?.name); feud = null; if (a && b) { say('rivalita', a, race.time, String(n), b); play('sfida', 'avviso'); } }
   if (race.pure && !race.quali && phase === 'count' && race.time < 0) { const n = lamps(race.time); if (n !== lamped) { lamped = n; const box = $('lamps'); box.hidden = !n; box.classList.remove('off'); [...box.children].forEach((i, x) => i.classList.toggle('on', x < n)); if (n) { play('conto1', 'count'); for (const k of race.karts) if (k.human) fx(k.slot, `l${n}`); } } lastCount = 1; }
@@ -1016,9 +1026,11 @@ function frame(now) {
   if (phase === 'race' && race.over) { if (school) demo(); else if (race.quali) showGrid(); else if (!startFilm()) endRace(); }
   // Prima della partita si vede solo lo spazio: la pista si prepara lo stesso, ma si disegna di rado.
   const seen = phase !== 'lobby'; cosmo.awake(!seen); if (!seen && now > lookAt) { lookAt = now + 400; aim(now); }
-  if (seen || now > idleAt) { idleAt = now + 900; scene.sync(acc / DT, dt, now / 1000, phase === 'race' ? 1 : 0); scene.render(director.frame(race, dt, phase, views, starting), dt, now / 1000);
-    for (const p of players.values()) if (p.ingressoFrame && p.rete && phase==='race') {
-      p.latenza=Math.round(performance.now()-p.ingressoFrame+p.rete.ms/2);
+  if (seen || now > idleAt) { idleAt = now + 900; const renderAt=performance.now(); scene.sync(acc / DT, dt, now / 1000, phase === 'race' ? 1 : 0); scene.render(director.frame(race, dt, phase, views, starting), dt, now / 1000);
+    for (const p of players.values()) if (p.ingressoFrame && p.simAt && p.rete && phase==='race') {
+      const end=performance.now();
+      p.tempi=[p.telefono??0,p.rete.ms/2,p.simAt-p.ingressoFrame,renderAt-p.simAt,end-renderAt].map(Math.round);
+      p.latenza=p.tempi.reduce((a,b)=>a+b,0);
       p.ingressoFrame=0;
     }
   } if (film) {
