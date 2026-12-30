@@ -8,7 +8,8 @@ if (cache === 'nomi') {
   for (const f of readdirSync(to)) { const m = /^([a-z]+)\.mp4$/.exec(f); if (!m) continue; for (const old of readdirSync(to)) if (old.startsWith(`${m[1]}-`)) rmSync(path.join(to, old)); renameSync(path.join(to, f), path.join(to, `${m[1]}-${createHash('sha256').update(readFileSync(path.join(to, f))).digest('hex').slice(0, 8)}.mp4`)); }
   const all = Object.fromEntries(readdirSync(to).filter((f) => /^[a-z]+-[0-9a-f]{8}\.mp4$/.test(f)).sort().map((f) => [f.split('-')[0], f])); writeFileSync(path.join(root, 'src/contenuti/filmati.json'), `${JSON.stringify(all, null, 1)}\n`); console.log(Object.keys(all).length, 'filmati'); process.exit();
 }
-const W = 480, H = 270, FPS = 20, SHOTS = { albero: [[262, 1.9], [2076, 1.7], ['s8', 1.7], [2404, 1.6]], gola: [[575, 1.7], [1545, 1.7], ['s20', 1.6], [2490, 1.7]] };
+const W = 480, H = 270, FPS = 20, SHOTS = { albero: [[262, 1.9], [2076, 1.7], ['s8', 1.7], [2404, 1.6]], gola: [[575, 1.7], [1545, 1.7], ['s20', 1.6], [2490, 1.7]],
+  abisso: [[95, 1.8], [470, 1.6], [1010, 1.5], [2680, 1.7], ['s30', 1.5]], cuore: [[610, 1.9], [1110, 1.6], [1345, 1.6], [2050, 1.4], [3480, 1.7]] };
 process.env.PUBLIC_URL = ''; const server = await createServer({ root, configFile: `${root}/vite.app.config.js`, cacheDir: cache, logLevel: 'silent', server: { port: 0, hmr: false } }); await server.listen();
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const id of list.split(',')) {

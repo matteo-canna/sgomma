@@ -146,7 +146,7 @@ class Mondo:
         """Un pezzo unico del mondo. `pelle`: un nome, o uno per triangolo. `chiuso`: prende la luce cotta da Cycles; se no quella del sole, con le ombre vere. `vede`: da quanti metri si disegna (0 sempre)."""
         P, F = PF; F = np.asarray(F)
         if not len(F): return None
-        m = maglia(nome, P, F); s._riempi(m, F, pelle, tinta, uv, spigolo); o = bpy.data.objects.new(nome, m); o['chiuso'], o['vede'], o['ombra'] = int(chiuso), vede, int(ombra); bpy.data.collections['fisso'].objects.link(o); return o
+        m = maglia(nome, P, F); s._riempi(m, F, pelle, tinta, uv, spigolo); o = bpy.data.objects.new(nome, m); o['chiuso'], o['vede'], o['ombra'] = int(chiuso), 0 if not vede else 300 if vede < 340 else 460, int(ombra); bpy.data.collections['fisso'].objects.link(o); return o
     def gruppo(s, nome, L, **come):
         """Tanti pezzi [(forma, pelle, tinta)], fusi in un oggetto per pelle."""
         for k in dict.fromkeys(q[1] for q in L): G = [q for q in L if q[1] == k]; P, F = unisci(*[q[0] for q in G]); s.pezzo(f'{nome} {k}', (P, F), k, np.concatenate([np.broadcast_to(col(q[2]), (len(q[0][0]), 3)) for q in G]), **come)
@@ -206,7 +206,7 @@ class Mondo:
         elif k in ('fungo', 'conchiglia'): f.fungo(che.get('corpo', 'pelle'), che.get('segno', 'piano'), che.get('cappello', '#ff7a3c'))
         elif k == 'pedana': f.pedana(asse, trave)
         elif k in ('getto', 'geyser'):
-            R = l['r']; a = np.linspace(0, 2 * np.pi, 33); g = f.r; rho = np.array([1.5, 1.12, .92, .72, .5, .30, .0]); top = np.array([-.3, .16, .42, .40, .18, .02, -.1]); w = 1 + .07 * np.sin(a * 5 + d0) + .05 * np.sin(a * 9); A, Q = np.meshgrid(a, rho); f.add(SALTI.griglia(pos(R + Q * R * np.cos(A) * w, l['lat'] + Q * R * np.sin(A) * w, top[:, None] + 0 * A)), parete, tinta_parete, 'su'); f.add(SALTI.griglia(pos(R + np.array([.36, .0])[:, None] * R * np.cos(a), l['lat'] + np.array([.36, .0])[:, None] * R * np.sin(a), .24 + 0 * A[:2])), 'brace', che.get('bagliore', '#ff9a3c'), 'su')
+            R = l['r']; a = np.linspace(0, 2 * np.pi, 33); g = f.r; rho = np.array([1.5, 1.12, .92, .72, .5, .30, .0]); top = np.array([-.3, .16, .42, .40, .18, .02, -.1]); w = 1 + .07 * np.sin(a * 5 + d0) + .05 * np.sin(a * 9); A, Q = np.meshgrid(a, rho); f.add(SALTI.griglia(pos(R + Q * R * np.cos(A) * w, l['lat'] + Q * R * np.sin(A) * w, top[:, None] + 0 * A)), parete, tinta_parete, 'su'); q = np.array([.56, .47, .36, .24, .12, .0])[:, None] * w[None]; ombra = np.stack([col(c) for c in ('#1c0a0c', '#8a1e0c', '#e2480e', '#ff8a1e', '#ffc84a', '#fff0b0')]); f.add(SALTI.griglia(pos(R + q * R * np.cos(a), l['lat'] + q * R * np.sin(a), np.array([.27, .21, .15, .10, .06, .05])[:, None] + 0 * A[:6])), 'brace', np.repeat(ombra, len(a), 0) * (1 + .16 * np.sin(np.tile(a, 6) * 7 + d0))[:, None], 'su') # la gola accesa: nera sul bordo, bianca in fondo
         else:
             runs, drops = f.tratti(); pts = np.array(l['pts'])
             for a, b in runs:

@@ -83,7 +83,7 @@ export const PLANET_TRACKS = [
   ...MOTO, // quelli del pianeta Moto: scripts/moto.mjs
 ];
 /** Come la telecronaca chiama gli ostacoli. */
-export const MOVER_NAMES = { pecora: 'una pecora', rotolacampo: 'un rotolacampo', palla: 'una palla di neve', granchio: 'un granchio gigante', fantasma: 'un fantasmino', tizzone: 'un tizzone ardente', tronco: 'un tronco che rotola', ...newMoverNames };
+export const MOVER_NAMES = { pecora: 'una pecora', rotolacampo: 'un rotolacampo', palla: 'una palla di neve', granchio: 'un granchio gigante', fantasma: 'un fantasmino', tizzone: 'un tizzone ardente', tronco: 'un tronco che rotola', granchione: 'un granchio enorme', carrello: 'un carrello in corsa', ...newMoverNames };
 /** Come si corre una pista: sempre quella vera, mai rovesciata. Fuori dal GP, se è già fra le ultime corse, una volta sì e una no è di notte. */
 export const twistFor = (id, played, gp = false) => (!gp && played.filter((x) => x === id).length % 2 ? '~notte' : '');
 /** La stessa pista di notte; quelle già buie restano come sono. */

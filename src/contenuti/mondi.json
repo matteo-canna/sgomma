@@ -10,8 +10,13 @@
   "sha256": "47685b2de88dd96d2c7b53dec776d137ad5cb6a11ee7f0f799e9679cecd7bc06"
  },
  "abisso": {
-  "file": "abisso-b85baec7.mondo",
-  "size": 8934166,
-  "sha256": "b85baec7bb1383681b654cd037c0574960a76f64af98365d5843313eb7e7ffc9"
+  "file": "abisso-0b12ff15.mondo",
+  "size": 8952736,
+  "sha256": "0b12ff154993d18cc4703abd4b21ed390e27f00cc8ac207edc7d60836d47d0f9"
+ },
+ "cuore": {
+  "file": "cuore-a63c8a97.mondo",
+  "size": 9530056,
+  "sha256": "a63c8a977e099d23bc9557babe8fd59812ca5b595ec0da7e4bfc291fe2847ccd"
  }
 }

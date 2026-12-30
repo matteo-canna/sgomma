@@ -15,13 +15,13 @@ const crew = (n, human = 0) => CHARS.slice(0, n).map((c, i) => ({ char: c.id, na
 const run = (t, n, seed, see = () => {}) => { const r = makeRace(t, crew(n), { rng: rng(seed) }); while (!r.over && r.time < 300) { step(r, []); see(r, r.events.splice(0)); } return r; };
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
-for (const id of ['albero', 'gola']) {
+for (const id of ['albero', 'gola', 'abisso', 'cuore']) {
   const def = trackById(id), t = makeTrack(def);
   test(`${id}: il mondo modellato ha gli stessi salti e la stessa scorciatoia della gara`, () => {
     const all = gunzipSync(readFileSync(new URL(`../public/mondi/${mondi[id].file}`, import.meta.url))), n = all.readUInt32LE(0); let at = 4 + n, info; for (const [name, size] of JSON.parse(all.subarray(4, 4 + n))) { if (name === `${id}.json`) info = JSON.parse(all.subarray(at, at + size)); at += size; } assert.equal(info.salti, firma(t));
   });
   test(`${id}: gradini, fossati, radici, pedane e una scorciatoia`, () => {
-    const road = t.leaps.filter((l) => l.cut == null), kinds = new Set(road.map((l) => l.kind)); for (const k of ['gradini', 'fossato', 'radice', 'pedana']) assert.ok(kinds.has(k), k); assert.ok(road.length >= 9);
+    const road = t.leaps.filter((l) => l.cut == null), kinds = new Set(road.map((l) => l.kind)); for (const k of ['gradini', 'fossato', 'pedana', ...({ abisso: ['conchiglia', 'getto', 'tentacolo'], cuore: ['radice', 'vertebra', 'geyser', 'fungo'] }[id] ?? ['radice'])]) assert.ok(kinds.has(k), k); assert.ok(road.length >= 9);
     assert.equal(t.cuts.length, 1); const [c] = t.cuts; assert.ok(c.d1 - c.d0 - c.len > 40, `accorcia di ${c.d1 - c.d0 - c.len} m`); for (const l of road) assert.ok(l.d > 60 && l.d + l.len < t.length - 60, `${l.kind} a ${l.d}: troppo vicino al via`);
   });
   test(`${id}: il computer salta, prende la scorciatoia, non tocca mai un muro e non viene mai rimesso in pista`, () => {
@@ -45,7 +45,7 @@ test('fossato: chi arriva forte lo salta, chi va piano ci finisce dentro e perde
   const [fast, quick] = go(42), [slow, late] = go(8); assert.ok(fast.includes('stacco') && !fast.includes('pozza'), `${fast}`); assert.ok(slow.includes('pozza'), `${slow}`); assert.ok(late > quick * 1.3, `${quick} ${late}`);
 });
 test('slancio, salti e cubi nuovi stanno solo su Pianeta Terra: le altre piste restano come sono', () => {
-  for (const d of [...TRACKS, ...PLANET_TRACKS]) if (!['albero', 'gola'].includes(d.id)) { const t = makeTrack(d); assert.equal(t.slancio, 1, d.id); assert.equal(t.leaps.length, 0, d.id); }
+  for (const d of [...TRACKS, ...PLANET_TRACKS]) if (!['albero', 'gola', 'abisso', 'cuore'].includes(d.id)) { const t = makeTrack(d); assert.equal(t.slancio, 1, d.id); assert.equal(t.leaps.length, 0, d.id); }
 });
 test('rimonta: su ogni pista chi gioca ed è molto indietro riceve aiuto, che cresce piano; chi è primo e il computer mai', () => {
   for (const d of [...TRACKS, ...PLANET_TRACKS]) {
