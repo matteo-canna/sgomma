@@ -232,3 +232,10 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; text
 .chi:not(:empty) { align-self:flex-start; max-width:100%; padding:5px 14px; border-radius:15px; background:rgb(9 13 32/.8); box-shadow:inset 0 0 0 1.5px var(--orlo); } .chi li { -webkit-text-stroke:0; } .chi em { color:#c6d0ea; } .album { padding-left:13px !important; }
 @media (orientation:landscape) and (max-height:520px) { .anello.moto img { translate:0 13%; } } /* la moto appoggia le ruote sulla pedana */
 #wait #me .num { display:none; } /* è il numero di gara: accanto a « 4º posto » sembrava la posizione */
+#appPad { display:none; }
+body:has(#start0:not([hidden]),#door:not([hidden])) #appPad { position:fixed; z-index:6; right:max(12px,env(safe-area-inset-right)); bottom:calc(8px + env(safe-area-inset-bottom)); display:flex; gap:8px; }
+body:has(#start0:not([hidden])) #appPad { bottom:auto !important; top:calc(12px + env(safe-area-inset-top)); } /* nella prima pagina in alto: in basso ci sono Accedi e Registrati */
+@media (orientation:portrait) and (max-height:680px) { body:has(#door:not([hidden])) #doorNote { padding-right:128px; text-align:left; } } /* sui telefoni piccoli la nota lascia il posto a « Installa » */
+#appPad button { min-height:44px; padding:8px 15px; border-radius:15px; background:var(--vetro); box-shadow:inset 0 0 0 2px var(--orlo); color:#fff; font:700 15px/1.2 'Baloo',system-ui,sans-serif; }
+#comeInstalla { margin:auto; width:min(440px,88vw); max-height:88vh; overflow:auto; padding:22px 24px; border:0; border-radius:22px; background:#10152a; box-shadow:inset 0 0 0 2px var(--orlo); color:#eef1f5; font:500 17px/1.4 'Baloo',system-ui,sans-serif; } #comeInstalla::backdrop { background:rgb(5 8 18/.8); } #comeInstalla h2 { font-size:22px; line-height:1.15; } #comeInstalla p { margin:12px 0; } #comeInstalla .go { width:100%; }
+#ripresaPad{position:fixed;top:24%;left:50%;transform:translateX(-50%);background:#101522;color:#ffda25;padding:7px 16px;z-index:95;pointer-events:none;border-radius:12px}

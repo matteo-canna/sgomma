@@ -1,6 +1,7 @@
 // Canale diretto telefono <-> gioco (WebRTC). Il ponte fa solo da centralino;
 // se il canale non si apre o si interrompe, chi lo usa torna al ponte.
 // Gli indirizzi si cercano prima ancora di chiedere: il canale si apre prima.
+import { impacchetta, leggiComando } from './guida-rete.js';
 const config = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 };
 /** Gli indirizzi mandati dal ponte: con quelli il canale si apre anche fra due reti mobili (vedi worker/strada.js). Vero se sono buoni. */
 let localOnly = false;
@@ -49,7 +50,7 @@ export function directPad(signal, onmessage) {
     alive: () => dc?.readyState === 'open' && now() - heard < 900,
     /** Da quanti millisecondi non si sente il gioco per la via diretta. */
     silence: () => now() - heard,
-    send(o) { if (dc?.readyState !== 'open') return false; try { dc.send(JSON.stringify(o)); return true; } catch { return false; } },
+    send(o) { if (dc?.readyState !== 'open') return false; try { dc.send(o.t==='in' && o.bin ? impacchetta(o) : JSON.stringify(o)); return true; } catch { return false; } },
     /** Da dove passa, vedi `wayOf`. */
     way: () => (p && dc?.readyState === 'open' ? wayOf(p.pc).catch(() => null) : Promise.resolve(null)),
     /** Da chiamare ogni tanto: riprova se è muto da un po'. */
@@ -65,7 +66,12 @@ export function directHost(signal, onmessage) {
       try {
         if (m.sdp) {
           p?.pc.close(); id = m.id; const mine = m.id, me = p = peer((x) => signal({ ...x, id: mine }));
-          me.pc.ondatachannel = (e) => { ch = e.channel; const c = ch; c.onmessage = (ev) => { if (typeof ev.data === 'string' && ev.data.length < 4096) onmessage(JSON.parse(ev.data), (o) => c.readyState === 'open' && c.send(JSON.stringify(o))); }; };
+          me.pc.ondatachannel = (e) => { ch = e.channel; const c = ch; c.binaryType='arraybuffer'; c.onmessage = (ev) => {
+            let msg;
+            if (typeof ev.data==='string' && ev.data.length<4096) {
+              try { msg=JSON.parse(ev.data); } catch { return; }
+            } else msg=leggiComando(ev.data);
+            if (msg) onmessage(msg, (o) => c.readyState === 'open' && c.send(JSON.stringify(o))); }; };
           await me.remote(m.sdp); await me.pc.setLocalDescription(); signal({ sdp: me.pc.localDescription.toJSON(), id: mine });
         } else if (m.id === id) await p?.ice(m.ice);
       } catch { /* si resta sul ponte */ }

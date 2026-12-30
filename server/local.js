@@ -16,12 +16,13 @@ const MIME = {
 };
 
 /** Indirizzo del Mac sulla rete locale (o null se non è collegato). */
-export function lanAddress() {
+export function lanAddress() { return lanInterfaces()[0]?.ip ?? null; }
+export function lanInterfaces() {
   const all = Object.entries(networkInterfaces())
     .flatMap(([name, list]) => list.map((a) => ({ name, ...a })))
     .filter((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'));
   const score = (a) => (a.name.startsWith('en') ? 0 : a.name.startsWith('bridge') ? 1 : 2);
-  return all.sort((a, b) => score(a) - score(b))[0]?.address ?? null;
+  return all.sort((a,b)=>score(a)-score(b)).map(a=>({name:a.name,ip:a.address}));
 }
 
 /** L'archivio dei profili su questo Mac: un file, riscritto intero a ogni modifica. Senza `file` resta in memoria e sparisce alla chiusura. */
@@ -47,7 +48,7 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === '/lan.json') {
       res.writeHead(200, { 'content-type': 'application/json' });
-      return res.end(JSON.stringify({ ip: lanAddress(), port: http.address().port }));
+      return res.end(JSON.stringify({ ip: lanAddress(), interfaces: ['127.0.0.1','::ffff:127.0.0.1','::1'].includes(req.socket.remoteAddress) ? lanInterfaces() : undefined, port: http.address().port }));
     }
     if (isProfiles(pathname) || isGiri(pathname)) {
       try { const r = await (isGiri(pathname) ? answer.giri(toRequest(req)) : answer(toRequest(req), req.socket.remoteAddress)); res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(await r.text()); }

@@ -79,3 +79,11 @@ Apri **Rete · QR** sul Mac per mostrare il codice anche in gara, vedere il ping
 Sul telefono scegli **Guarda la gara** per entrare in tribuna. La classifica si aggiorna fino a 2,5 volte al secondo. Da Multiplayer, nella schermata di inserimento del codice, **Rientra** recupera l’ultima stanza del profilo su quell’indirizzo. Se il Mac cambia IP o stanza, inquadra il nuovo codice. Il rientro conserva il kart nella gara ancora in corso usando lo stesso browser con i dati salvati.
 
 Il risparmio energetico riduce effetti e vibrazioni. Schermo sempre acceso, vibrazioni e segnalazione sotto il 15% dipendono dal browser e dal sistema operativo. In particolare, su un indirizzo HTTP locale alcune API richiedono un contesto sicuro e possono mancare.
+
+### Controller sul telefono
+
+Per installarlo una volta, apri [il controller](https://sgomma.matteo-parkfinder.workers.dev/pad) con Internet disponibile. Su iPhone usa Safari → Condividi → Aggiungi alla schermata Home → Apri come app web (se presente) → Aggiungi. Su Android usa il menu di Chrome → Installa app. Aspetta che il primo caricamento sia completo e prova a riaprire il controller in modalità aereo prima della serata.
+
+Per giocare senza Internet collega i telefoni al Wi-Fi del Mac, scegli Locale e inquadra il QR della stanza. Il Mac serve direttamente il controller. Puoi usare la fotocamera anche senza installazione. Il collegamento HTTP locale può aprirsi nel browser con dati separati da quelli dell’app web. Precarica le piste sul Mac prima di scollegarti.
+
+Con Internet il controller si apre sempre nell’ultima versione; senza, usa la copia salvata l’ultima volta. Per il gioco locale aggiorna il Mac e riapri la stanza dal QR.

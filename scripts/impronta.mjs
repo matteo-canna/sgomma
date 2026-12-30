@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { SHELL, newer } from '../electron/aggiorna.js';
 
-const PARTS = ['src', 'public', 'shared', 'worker', 'index.html', 'pad.html', 'vite.config.js', 'vite.app.config.js', 'cloudflare.config.ts', 'scripts/pacchetto.mjs'];
+const PARTS = ['src', 'public', 'shared', 'worker', 'index.html', 'pad.html', 'vite.config.js', 'vite.app.config.js', 'cloudflare.config.ts', 'scripts/pacchetto.mjs', 'scripts/controller-pwa.mjs', 'scripts/controller-sw.js'];
 export function fingerprint(root) {
   const hash = createHash('sha256'), add = (name, data) => hash.update(`${name}\0${createHash('sha256').update(data).digest('hex')}\n`);
   for (const part of PARTS) {
