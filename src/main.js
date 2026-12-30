@@ -51,11 +51,11 @@ import { GOMMA, PIEGA, distacchi, paintLavagna, paintGaps, paintGomma, paintGrid
 import { CUP_RACES, MINI, addBonus, addCupRace, addRace, addScuderie, addTeamRace, classificaScuderie, cupDone, formTeams, keepCup, miniMondiale, newCup, packSeries, pickTrack, ranking, readCups, teamPoints, turnover, unpackSeries, wakeCup } from './game/series.js';
 import { makeTrack } from './game/track.js';
 import { MOVER_NAMES, PLANET_TRACKS, STADIUM, TRACKS, trackById, twistFor, variant } from './game/tracks.js';
-import { FAR, bring, isFar, isWorld } from './game/ricca/scarica.js';
+import { FAR, savedAssets, bring, isFar, isWorld } from './game/ricca/scarica.js';
 import { atlasesOf, recipeOf } from './game/ricca/ricette.js';
 import { makeStand } from './game/tribuna.js';
 import { cleanLook, randomLook } from './garage.js';
-import { directHost, useServers } from './direct.js';
+import { directHost, localPeers, useServers } from './direct.js';
 import { img } from './img.js';
 import { macPrint, makeReset } from './azzera.js';
 import { FAMILIES, PLANETS, STEPS as PATH, about, allMaps, homeOf, isSoon, leading, planetById, toggleMap } from './game/pianeti.js';
@@ -134,7 +134,7 @@ const topPlanet = () => leading([...seated().filter((p) => p.on).map((p) => p.pl
 function goStep(k) {
   if (phase !== 'lobby' || starting || !PATH.includes(k) || (k === 'pronti' && !gp)) return; if (k === 'scelta') { macVote = null; for (const p of players.values()) p.planet = null; }
   const back = PATH.indexOf(k) < PATH.indexOf(stage);
-  stage = k; if (k === 'pianeti') fetchAhead(); for (const p of players.values()) p.ready = false; play(back ? 'annulla' : 'conferma', 'votato'); refresh();
+  stage = k; if (k === 'pianeti' && !inApp) fetchAhead(); for (const p of players.values()) p.ready = false; play(back ? 'annulla' : 'conferma', 'votato'); refresh();
 }
 /** Che cosa si gioca: il GP passa dai pianeti; il resto, per ora, dalla sala con il voto. */
 function choose(k) {
@@ -146,7 +146,7 @@ async function fetchAhead() {
   const rank = (id) => (CHARS.some((c) => c.id === id) ? 0 : id === 'classico' || id.startsWith('pianeta-') ? 1 : isWorld(id) ? 3 : 2), left = [...FAR].sort((a, b) => rank(a) - rank(b));
   await Promise.all([0, 1, 2].map(async () => { while (left.length) await bring(left.shift()).catch(() => {}); }));
 }
-if (PUBLIC_URL) setTimeout(fetchAhead, 4000);
+if (PUBLIC_URL && !inApp) setTimeout(fetchAhead, 4000);
 /** Va al pianeta scelto da chi comanda; senza nome, a quello più votato. */
 function recordFormula() {
   const record = {};
@@ -422,7 +422,7 @@ const PLACES = {
 };
 /** Dopo il primo telefono il QR sta in un angolo: un clic lo ingrandisce, un altro lo richiude. */
 function openCard(on) { const c = $('card'), small = document.body.dataset.passo !== 'ingresso'; c.classList.toggle('open', on && small); if (small) { c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-expanded', on); c.title = 'Mostra il QR in grande'; } else for (const a of ['role', 'tabindex', 'aria-expanded', 'title']) c.removeAttribute(a); }
-$('card').addEventListener('click', (e) => { e.stopPropagation(); openCard(!$('card').classList.contains('open')); }); $('card').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); $('card').click(); } });
+$('card').addEventListener('click', (e) => { e.stopPropagation(); openCard(!$('card').classList.contains('open')); }); $('card').addEventListener('keydown', (e) => { if (e.target !== $('card')) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); $('card').click(); } });
 document.addEventListener('click', () => { if ($('card').classList.contains('open')) openCard(false); });
 let spot = null, pointed = null, tourAt = 0, touring = 0;
 /** La pista che il pianeta mostra adesso: quella puntata, quella in testa ai voti, o una dopo l'altra. */
@@ -1193,20 +1193,20 @@ function paintQuota(q) {
   if (offNet) { $('net').textContent = lost(q); $('net').hidden = now === 'finito' && !box.hidden; } // un avviso solo
   if (now === quotaWas || racing) return; const was = quotaWas; quotaWas = now; // in gara non si disturba: si dice dopo
   if (w) play('avviso');
-  if (was === 'finito' && now === 'ok') { notice('regalo', 'Si gioca di nuovo online!', 'Il limite di oggi è ripartito da zero.'); play('conferma', 'votato'); if (inApp && !seated().length) goOnline(); }
+  if (was === 'finito' && now === 'ok') { notice('regalo', 'Si gioca di nuovo online!', 'Il limite di oggi è ripartito da zero.'); play('conferma', 'votato'); if (inApp && !lan && !seated().length) goOnline(); }
 }
 function lost(q) { return q?.stato === 'finito' ? `Limite online raggiunto: si torna online tra ${howLong(q.manca)}` : 'Collegamento perso: riprovo…'; }
-setInterval(() => quota.tick(), 15000);
+setInterval(() => { if (!lan) quota.tick(); }, 15000);
 let bridge = location.origin; const loadPins = makeReset($('pins'), () => bridge, () => !(inApp && bridge === location.origin)); $('lostPin').onclick = () => { openSheet('pins'); loadPins(); }; $('pinsClose').onclick = closeSheets;
 async function join(origin, padOrigin, label, firstMs) {
-  bridge = origin; const mac = await macPrint(); link?.close(); $('online').hidden = true;
-  await showQr(`${padOrigin}/pad?r=${code}`);
+  bridge = origin; const mac = await macPrint(); link?.close();
+  await showQr(`${padOrigin}/pad?r=${code}${lan ? "&lan=1" : ""}`);
   return new Promise((done) => {
     let settled = false; const settle = (ok) => { if (!settled) { settled = true; done(ok); } };
     const url = (room) => `${origin.replace(/^http/, 'ws')}/ws/${room}?role=host&key=${key}${mac ? `&mac=${mac}` : ''}`, first = {
       maxFirstMs: firstMs, onmessage: onNet, calm: () => phase !== 'race' && phase !== 'count',
       onstate: ({ on, final, code: c }) => {
-        offNet = !on && settled; $('net').hidden = !offNet; $('net').textContent = lost(quota.current()); if (!on) quota.check(true);
+        offNet = !on && settled; $('net').hidden = !offNet; $('net').textContent = lost(quota.current()); if (!on && !lan) quota.check(true);
         if (on) { where = label; settle(true); }
         if (final && c === 4003) { newRoom(); join(origin, padOrigin, label, firstMs).then(settle); }
         else if (final && c === 4006) { $('net').hidden = false; $('net').textContent = 'Questa partita è aperta in un\'altra finestra.'; }
@@ -1223,20 +1223,68 @@ async function showQr(url) {
   $('qr').querySelector('svg').setAttribute('role', 'img'); $('qr').querySelector('svg').setAttribute('aria-label', `Codice QR per collegare un telefono: ${url}`);
   $('qr').dataset.url = url; const u = new URL(url); $('code').hidden = false; $('code').firstChild.textContent = `${u.host}`; $('code').lastChild.innerHTML = [...u.searchParams.get('r')].map((c, i) => `${i === 3 ? '<u></u>' : ''}<i>${c}</i>`).join('');
 }
-async function goOnline() {
-  if (!inApp) return join(location.origin, location.origin, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 0);
-  if (PUBLIC_URL && await join(PUBLIC_URL, PUBLIC_URL, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 7000)) return;
-  if (PUBLIC_URL) quota.check(true);
-  const { ip, port } = await (await fetch('/lan.json')).json();
-  if (!ip) { where = 'Il Mac non è collegato a nessuna rete.'; $('qr').textContent = 'Collega il Mac a internet e riprova.'; $('code').hidden = true; $('online').hidden = false; return refresh(); }
-  await join(location.origin, `http://${ip}:${port}`, 'Solo telefoni sulla stessa rete del Mac.', 0);
-  $('online').hidden = !PUBLIC_URL;
+let lan = inApp && (!PUBLIC_URL || ls('sgomma.rete') !== 'online');
+function networkMode(local) {
+  lan = local;
+  localPeers(local);
+  $('locale').setAttribute('aria-pressed', String(local));
+  $('online').setAttribute('aria-pressed', String(!local));
 }
-$('online').onclick = goOnline;
+async function goOnline() {
+  networkMode(lan);
+  if (!inApp) return join(location.origin, location.origin, 'Da qualsiasi rete: Wi-Fi o dati mobili.', 0);
+  if (!lan && await join(PUBLIC_URL, PUBLIC_URL, 'Online · Wi-Fi o dati mobili', 7000)) {
+    setTimeout(fetchAhead, 4000);
+    return;
+  }
+  const fallback = !lan;
+  networkMode(true);
+  link?.close();
+  const { ip, port } = await (await fetch('/lan.json', {cache:'no-store'})).json();
+  if (!ip) {
+    where = 'Collega il Mac alla rete e premi Locale.';
+    $('qr').textContent = 'Rete assente';
+    $('code').hidden = true;
+    return refresh();
+  }
+  await join(location.origin, `http://${ip}:${port}`, fallback ? 'Online assente · Usa la rete del Mac' : 'Locale · Collegati alla rete del Mac', 0);
+}
+$('reteMac').hidden = !inApp;
+$('online').hidden = !PUBLIC_URL;
+for (const id of ['locale','online']) $(id).onclick = () => {
+  if (seated().length || phase !== 'lobby') return;
+  ls('sgomma.rete', id);
+  location.reload();
+};
+const cacheButton = $('mappeLan');
+function cacheLabel(n) {
+  cacheButton.textContent = n === FAR.length ? 'Piste offline pronte ✓' : 'Scarica piste · ' + n + '/' + FAR.length;
+}
+if (inApp) savedAssets().then(ids => cacheLabel(ids.size)).catch(() => {});
+cacheButton.onclick = async () => {
+  cacheButton.disabled = true;
+  try {
+    const saved = await savedAssets();
+    const pending = FAR.filter(id => !saved.has(id));
+    let n = saved.size;
+    await Promise.all([0,1,2].map(async () => {
+      while (pending.length && phase === 'lobby') {
+        try {
+          await bring(pending.shift());
+          cacheButton.textContent = 'Scarico · ' + (++n) + '/' + FAR.length;
+        } catch { break; }
+      }
+    }));
+    n = (await savedAssets()).size;
+    cacheLabel(n);
+    if (n < FAR.length) cacheButton.textContent = 'Riprova · ' + n + '/' + FAR.length;
+  } catch { cacheButton.textContent = 'Riprova download'; }
+  finally { cacheButton.disabled = false; }
+};
 
 $('version').textContent = `Versione ${import.meta.env.VITE_VERSIONE}`;
 demo();
 requestAnimationFrame(frame);
-goOnline(); quota.check();
+goOnline().then(() => { if (!lan) quota.check(); });
 $('boot').classList.add('via'); setTimeout(() => $('boot').remove(), 700);
 document.documentElement.dataset.pronto = '1'; // l'app Mac controlla che il gioco sia partito

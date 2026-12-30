@@ -3,7 +3,10 @@
 // Gli indirizzi si cercano prima ancora di chiedere: il canale si apre prima.
 const config = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 };
 /** Gli indirizzi mandati dal ponte: con quelli il canale si apre anche fra due reti mobili (vedi worker/strada.js). Vero se sono buoni. */
+let localOnly = false;
+export function localPeers(on) { localOnly = on; }
 export function useServers(list) {
+  if (localOnly) return false;
   const ok = Array.isArray(list) && list.length > 0 && list.length < 8 && list.every((s) => [s?.urls].flat().every((u) => typeof u === 'string' && /^(stun|turns?):/.test(u))); if (ok) config.iceServers = list; return ok;
 }
 /** Da dove passa il canale aperto: 'casa' = stessa rete, 'internet' = strada veloce, null = non si sa. */
@@ -16,7 +19,7 @@ export async function wayOf(pc) {
 export const retry = (n) => Math.min(30000, 5000 * 2 ** n);
 
 function peer(signal) {
-  const pc = new RTCPeerConnection(config), early = [];
+  const pc = new RTCPeerConnection(localOnly ? { ...config, iceServers: [] } : config), early = [];
   pc.onicecandidate = (e) => { if (e.candidate) signal({ ice: e.candidate.toJSON() }); };
   return {
     pc,

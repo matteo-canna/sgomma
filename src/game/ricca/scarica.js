@@ -41,3 +41,11 @@ export async function openWorld(id) {
   const got = await bring(id), zip = got[0] === 0x1f && got[1] === 0x8b, all = zip ? await new Response(new Blob([got]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : got.buffer.slice(got.byteOffset, got.byteOffset + got.byteLength), n = new DataView(all).getUint32(0, true);
   let at = 4 + n; return Object.fromEntries(JSON.parse(new TextDecoder().decode(new Uint8Array(all, 4, n))).map(([name, size]) => [name, all.slice(at, at += size)]));
 }
+
+/** Conta solo le risorse che restano disponibili anche dopo il riavvio. */
+export async function savedAssets() {
+  const box = await shelf();
+  if (!box) return new Set();
+  const paths = new Set((await box.keys()).map(k => new URL(k.url).pathname));
+  return new Set(FAR.filter(id => paths.has('/mondi/' + list[id].file)));
+}

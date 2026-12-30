@@ -16,18 +16,19 @@ const NEAR = 40, QUIET = 350;
  * `direct`: { alive(), silence(), send(o) }; `link`: { send(o), busy() }; `ms`: ritardo della via diretta.
  * `send(comando, urgente)` restituisce vero se è partito da qualche parte.
  */
-export function makeRoute(direct, link, ms) {
+export function makeRoute(direct, link, ms, local = false) {
+  const interval = local ? 1000 / 60 : PACE.bridge;
   const steady = () => direct.alive() && direct.silence() < QUIET && ms() > 0, sure = () => steady() && ms() < NEAR;
   return {
     sure, steady,
     /** Ogni quanti millisecondi può partire un comando, e ogni quanto si ripete quando non cambia nulla. */
-    every: () => (direct.alive() ? (sure() || !ms() ? PACE.direct : PACE.far) : PACE.bridge),
-    still: () => (direct.alive() ? (sure() || !ms() ? PACE.still : PACE.stillFar) : PACE.stillBridge),
+    every: () => (direct.alive() ? (sure() || !ms() ? PACE.direct : PACE.far) : interval),
+    still: () => (direct.alive() ? (sure() || !ms() ? PACE.still : PACE.stillFar) : local ? 50 : PACE.stillBridge),
     last: 0,
     send(o, urgent, now) {
       const a = direct.alive() && direct.send(o); if (a && sure() && !urgent) return true;
       // La seconda copia non corre più del ponte; se il ponte è intasato, i comandi vecchi non devono fare la coda davanti ai nuovi.
-      if (!urgent && (now - this.last < (a && steady() ? PACE.spare : PACE.bridge) - 2 || link.busy())) return a;
+      if (!urgent && (now - this.last < (a && steady() ? PACE.spare : interval) - 2 || link.busy())) return a;
       const b = link.send(o); if (b) this.last = now; return a || b;
     },
   };

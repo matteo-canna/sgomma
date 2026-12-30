@@ -195,3 +195,9 @@ body:not([data-passo=ingresso]):has(#radio:not([hidden])) #card { right:37rem; }
 [data-passo=pronti] #setup:has(> .dial:not([hidden]) #regole) .dial {grid-column:span 2}
 [data-passo=pronti] #setup:has(> .dial:not([hidden]) #regole) .dial.half {grid-column:span 1;grid-template-columns:1fr;text-align:center;gap:.2rem}
 .pure .msg[data-flag]:not([data-flag=""]) {font-size:2em;padding-block:.4em}
+
+body[data-passo=ingresso] #reteMac:not([hidden]) {display:flex;position:absolute;top:calc(100% + 2.45rem);left:0;gap:.45rem;white-space:nowrap}
+#reteMac {display:none}
+#reteMac button {position:static;background:var(--carbonio,#101522);color:white;border-radius:.65rem;font-size:1.04rem;padding:.45rem .8rem}
+#reteMac button[aria-pressed=true] {background:var(--giallo,#ffda23);color:#101522}
+#reteMac button:disabled {opacity:.8}
