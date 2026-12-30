@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PACE, makeDelay, makeRoute } from '../src/pad/invio.js';
+import { PACE, makeChooser, makeDelay, makeRoute } from '../src/pad/invio.js';
 import { retry } from '../src/direct.js';
 
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
@@ -69,4 +69,10 @@ test('in LAN passa al socket più stabile e conserva la via diretta se il socket
   busy=true; r.send({},false,100);
   busy=false; socket=false; r.send({},false,150);
   assert.deepEqual(sent,['lan','rtc','rtc']);
+});
+
+test('online non si passa mai al ponte per preferenza: i messaggi pesano sul limite del giorno', () => {
+  const near = { ms: 95, jitter: 4, fresh: true }, far = { ms: 60, jitter: 4, fresh: true }; assert.equal(makeChooser(near, far, false, () => true).socket(), false);
+  const casa = makeChooser(near, far, true, () => true); assert.equal(casa.socket(), true); near.ms = 66; assert.equal(casa.socket(), true, 'non si cambia idea per poco'); near.ms = 61; assert.equal(casa.socket(), false); near.ms = 95; assert.equal(casa.socket(), true); casa.clear(); near.ms = 66; assert.equal(casa.socket(), false);
+  far.fresh = false; near.ms = 95; assert.equal(casa.socket(), false); far.fresh = true; assert.equal(makeChooser(near, far, true, () => false).socket(), false);
 });

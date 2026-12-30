@@ -6,7 +6,7 @@ h1,h2,h3,b { font-weight:500; } h1,h2,h3 { line-height:1.12; text-wrap:balance; 
 button { font:inherit; color:inherit; background:none; border:0; padding:0; text-align:left; touch-action:manipulation; } button:focus-visible,input:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 
 /* Le frasi sono in Baloo, che ha le minuscole; titoli, tasti e numeri in Folle. In gara c'è solo Folle. */
-:is(.screen,.accesso,#scan) { font-family:'Baloo',system-ui,sans-serif; font-weight:500; line-height:1.28; } :is(.screen,.accesso) :is(h1,h2,.go,.slab,.seg button,.num,.step,#who,#room + span,.pin > span,.gomme i) { font-family:'Folle',system-ui,sans-serif; } :is(.screen,.accesso) :is(b,strong) { font-weight:700; } :is(.screen,.accesso) :is(.go,.slab) small { font:600 14px/1.2 'Baloo',sans-serif; letter-spacing:0; } :is(.screen,.accesso) h3 { font-weight:700; font-size:16px; color:var(--soft); }
+:is(.screen,.accesso,#scan) { font-family:'Baloo',system-ui,sans-serif; font-weight:500; line-height:1.28; } :is(.screen,.accesso,#comeInstalla) :is(h1,h2,.go,.slab,.seg button,.num,.step,#who,#room + span,.pin > span,.gomme i) { font-family:'Folle',system-ui,sans-serif; } :is(.screen,.accesso) :is(b,strong) { font-weight:700; } :is(.screen,.accesso) :is(.go,.slab) small { font:600 14px/1.2 'Baloo',sans-serif; letter-spacing:0; } :is(.screen,.accesso) h3 { font-weight:700; font-size:16px; color:var(--soft); }
 /* I titoli delle pagine: il carattere del gioco col bordo da cartone. */
 :is(#door h2,.nome h2) { font-weight:800; font-stretch:118%; font-style:italic; letter-spacing:-.01em; color:#fff; -webkit-text-stroke:.24em var(--ink); paint-order:stroke fill; text-shadow:0 .1em 0 var(--ink); } #doorNote,.say,.nome p,#match .foot p,#hello,.planets span,#griglia li { -webkit-text-stroke:3.5px var(--ink); paint-order:stroke fill; font-weight:700; }
 
@@ -208,8 +208,39 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; text
 #regoleNota { grid-column:1/-1; font-size:13.5px; line-height:1.3; color:var(--dim); } #corsa:not(:has(#regole:not([hidden]))) #regoleNota { display:none; }
 #match .guidaGP { min-height:44px !important; }
 
-#pingMs {position:absolute;top:100%;right:0;font:700 12px/1.3 system-ui;color:white;background:#101522bb;border-radius:6px;padding:1px 5px}
-#pingMs:empty {display:none}
+/* Il ritardo sta in fila con posizione e giro. Se la rete è lenta lo dicono già le parole; se arriva un tempo, si fa da parte. */
+#pingMs { font:600 13px/1.3 system-ui; color:#b9c3dd; font-variant-numeric:tabular-nums; }
+#pingMs:empty,#dot:is(.mid,.slow) + #pingMs,#tempo:not([hidden]) ~ #pingMs { display:none; }
 
 #lowBattery {position:fixed;bottom:calc(6px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;z-index:90;background:#ffdd52;color:#151927;border-radius:8px;font:700 13px/1.3 system-ui;text-align:center;padding:5px 12px;width:max-content;max-width:90vw}
 .eco :is(.entry,.entry *,#wait *,#match *,#drive::before,#drive::after){animation:none!important;transition-duration:0s!important}
+
+/* In orizzontale « Rientra » sta sotto al mirino: nella colonna di destra finirebbe fuori dallo schermo. */
+@media (orientation:landscape) and (max-height:520px) {
+  #door .fields:has(#rientra:not([hidden])) { gap:min(12px,2.6vh); padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+  #door .fields:has(#rientra:not([hidden])) #mirino { width:min(66%,36vh); }
+  #door #rientra { grid-area:4/1/5/2; align-self:center; min-height:44px; margin:0; font-size:min(17px,2.1vw); white-space:nowrap; }
+}
+@media (orientation:landscape) and (max-height:340px) { #door .fields:has(#rientra:not([hidden])) h2 { display:none; } #door .fields:has(#rientra:not([hidden])) #mirino { grid-area:1/1/3/2; } #door #rientra { grid-area:3/1/4/2; } }
+@media (orientation:portrait) and (max-height:640px) { #door .fields:has(#rientra:not([hidden])) #mirino { display:none; } }
+
+/* Le pagine in cui si aspetta: le parole e l'elenco stanno su una lastra, così si leggono anche sopra al pianeta. */
+.lastra { padding:14px 18px; border-radius:20px; background:var(--vetro); box-shadow:inset 0 0 0 2px var(--orlo); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); } .lastra h2 { font-size:min(28px,7vw); line-height:1.12; text-wrap:balance; } .lastra p { margin-top:6px; font-size:17px; line-height:1.35; color:#dce6ff; text-wrap:pretty; } .lastra .crew { grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr)); gap:0 20px; } .lastra .crew li { min-height:44px; border-top:0; font-size:18px; } .lastra .crew li::before { top:auto; bottom:3px; width:34px; } .lastra .crew em { font-size:14px; }
+@media (orientation:landscape) and (max-height:520px) { #match:is([data-step=ingresso],[data-step=scelta]) #matchBody:has(.lastra) { display:grid; grid-template:auto/minmax(0,1fr) minmax(0,1fr); align-content:start; align-items:start; gap:14px; } #match .lastra h2 { grid-row:auto; font-size:24px; } .lastra p { font-size:16px; } }
+@media (orientation:portrait) and (max-width:380px) { .planets button { margin-inline:22px; } } /* « Pianeta Terra » è più largo del pianeta: sui telefoni stretti usciva a sinistra */
+/* Chi c'è e chi è pronto, su un fondo scuro: sopra al pianeta non si leggeva. */
+.chi:not(:empty) { align-self:flex-start; max-width:100%; padding:5px 14px; border-radius:15px; background:rgb(9 13 32/.8); box-shadow:inset 0 0 0 1.5px var(--orlo); } .chi li { -webkit-text-stroke:0; } .chi em { color:#c6d0ea; } .album { padding-left:13px !important; }
+@media (orientation:landscape) and (max-height:520px) { .anello.moto img { translate:0 13%; } } /* la moto appoggia le ruote sulla pedana */
+.teams button { position:relative; } .teams button::after { content:''; position:absolute; inset:-4px -3px; } /* sui telefoni bassi la livrea è alta 38: il dito ne ha comunque 46 */
+#wait #me :is(.num,.tag i) { display:none; } /* è il numero di gara: accanto a « 4º posto » sembrava la posizione */
+#appPad { display:none; }
+body:has(#start0:not([hidden]),#door:not([hidden])) #appPad { position:fixed; z-index:6; right:max(12px,env(safe-area-inset-right)); bottom:calc(8px + env(safe-area-inset-bottom)); display:flex; gap:8px; }
+body:has(#start0:not([hidden])) #appPad { bottom:auto !important; top:calc(12px + env(safe-area-inset-top)); } /* nella prima pagina in alto: in basso ci sono Accedi e Registrati */
+@media (orientation:portrait) and (max-height:680px),(orientation:landscape) and (max-width:800px) { body:has(#door:not([hidden])) #doorNote { padding-right:128px; text-align:left; } } /* sui telefoni piccoli la nota lascia il posto a « Installa » */
+#appPad button { min-height:44px; padding:8px 15px; border-radius:15px; background:var(--vetro); box-shadow:inset 0 0 0 2px var(--orlo); color:#fff; font:700 15px/1.2 'Baloo',system-ui,sans-serif; }
+#comeInstalla { margin:auto; width:min(440px,88vw); max-height:88vh; overflow:auto; padding:22px 24px; border:0; border-radius:22px; background:#10152a; box-shadow:inset 0 0 0 2px var(--orlo); color:#eef1f5; font:500 17px/1.4 'Baloo',system-ui,sans-serif; } #comeInstalla::backdrop { background:rgb(5 8 18/.8); } #comeInstalla h2 { font-size:22px; line-height:1.15; } #comeInstalla p { margin:12px 0; } #comeInstalla .go { width:100%; }
+#ripresaPad{position:fixed;top:24%;left:50%;transform:translateX(-50%);background:#101522;color:#ffda25;padding:7px 16px;z-index:95;pointer-events:none;border-radius:12px}
+/* « Prova i comandi », nelle impostazioni */
+#banco summary { display:flex; align-items:center; justify-content:space-between; min-height:44px; margin:-8px 0; cursor:pointer; list-style:none; } #banco summary::-webkit-details-marker { display:none; } #banco summary::after { content:''; width:10px; height:10px; margin-right:8px; border:solid var(--t); border-width:0 3px 3px 0; rotate:45deg; } #banco[open] summary::after { rotate:-135deg; }
+#banco > div { display:flex; align-items:center; justify-content:space-between; gap:20px; margin:14px 0 10px; } #banco label { flex:1; max-width:300px; display:grid; justify-items:center; color:var(--t); } #banco input { width:100%; height:44px; margin:0; accent-color:var(--giallo); touch-action:none; } #banco section { display:flex; gap:12px; }
+#banco button { display:grid; place-items:center; border-radius:50%; background:rgb(255 255 255/.14); box-shadow:inset 0 0 0 2px var(--orlo); color:var(--t); font:700 15px 'Baloo',system-ui,sans-serif; touch-action:none; } #banco button.attivo { background:var(--giallo); color:#101522; }

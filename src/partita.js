@@ -15,8 +15,8 @@ export function makeParty(box, act) {
       box.innerHTML = `<div class="kinds">${MODI.map((m) => `<button type="button" data-k="${m.k}"${isSoon(m.k) ? ' disabled' : ''}><b>${m.nome}</b><small>${isSoon(m.k) ? 'In arrivo' : m.testo}</small>${m.chi ? `<img src="${img(`volto-${m.chi}`)}" alt="">` : '<canvas></canvas>'}</button>`).join('')}</div><p class="chi"></p>`;
       text('.chi', `Scegliete da qui, o dal telefono di ${s.boss}`); on('.kinds button', (k) => (act[k] ?? act.kind)(k));
     } else if (s.step === 'pianeti') {
-      const idle = `Cliccate un pianeta, o sceglietelo dal telefono di ${s.boss}`;
-      box.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}"><span><b></b><small></small></span></button>`).join('')}</div><p class="about"></p><div class="act"><button type="button" class="slab" data-k="scelta">Indietro</button></div>`;
+      const idle = planetById(s.mira)?.testo ?? `Cliccate un pianeta, o sceglietelo dal telefono di ${s.boss}`;
+      box.innerHTML = `<div class="planets">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${s.mira === p.id}"><span><b></b><small></small></span></button>`).join('')}</div><p class="about"></p><div class="act"><button type="button" class="slab" data-k="scelta">Indietro</button></div>`;
       PLANETS.forEach((p, i) => { const b = box.querySelectorAll('.planets button')[i]; b.querySelector('b').textContent = p.nome; b.querySelector('small').textContent = howMany(p, 'pista', 'piste'); b.onpointerenter = b.onfocus = () => text('.about', p.testo); b.onpointerleave = b.onblur = () => text('.about', idle); });
       text('.about', idle); on('.planets button', act.confirm); on('.act .slab', act.step);
     } else if (s.step === 'pronti') {

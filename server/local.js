@@ -1,4 +1,7 @@
+import { spawn } from 'node:child_process';
 // Server locale: pagine + stanze, con la stessa logica di Cloudflare.
+import { createSocket } from 'node:dgram';
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -16,12 +19,13 @@ const MIME = {
 };
 
 /** Indirizzo del Mac sulla rete locale (o null se non è collegato). */
-export function lanAddress() {
+export function lanAddress() { return lanInterfaces()[0]?.ip ?? null; }
+export function lanInterfaces() {
   const all = Object.entries(networkInterfaces())
     .flatMap(([name, list]) => list.map((a) => ({ name, ...a })))
     .filter((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'));
   const score = (a) => (a.name.startsWith('en') ? 0 : a.name.startsWith('bridge') ? 1 : 2);
-  return all.sort((a, b) => score(a) - score(b))[0]?.address ?? null;
+  return all.sort((a,b)=>score(a)-score(b)).map(a=>({name:a.name,ip:a.address}));
 }
 
 /** L'archivio dei profili su questo Mac: un file, riscritto intero a ogni modifica. Senza `file` resta in memoria e sparisce alla chiusura. */
@@ -47,7 +51,7 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === '/lan.json') {
       res.writeHead(200, { 'content-type': 'application/json' });
-      return res.end(JSON.stringify({ ip: lanAddress(), port: http.address().port }));
+      return res.end(JSON.stringify({ ip: lanAddress(), interfaces: ['127.0.0.1','::ffff:127.0.0.1','::1'].includes(req.socket.remoteAddress) ? lanInterfaces() : undefined, port: http.address().port }));
     }
     if (isProfiles(pathname) || isGiri(pathname)) {
       try { const r = await (isGiri(pathname) ? answer.giri(toRequest(req)) : answer(toRequest(req), req.socket.remoteAddress)); res.writeHead(r.status, Object.fromEntries(r.headers)); return res.end(await r.text()); }
@@ -69,6 +73,50 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
     }
   });
 
+  // Una chiave effimera per connessione. UDP accetta solo comandi di guida,
+  // dallo stesso indirizzo del WebSocket che ha chiesto il canale.
+  const sessions=new Map();
+  let udp;
+  const ip4=ip=>ip?.replace(/^::ffff:/,'');
+  function activate(ws,ip,deliver) {
+    if(!udp) {
+      const sock=udp=createSocket('udp4');
+      sock.on('error',()=>{ if (udp===sock) udp=null; try {sock.close();} catch {} });
+      sock.on('message',(buf,peer)=>{
+        if(buf.length>350 || buf.length<34 || buf[32]!==32) return;
+        const s=sessions.get(buf.toString('utf8',0,32));
+        if(!s || s.ip!==peer.address || !s.ok()) return;
+        let d;
+        try {d=JSON.parse(buf.toString('utf8',33));} catch {return;}
+        if(d?.t!=='in' || !Number.isSafeInteger(d.q) || d.q<=s.last) return;
+        s.last=d.q;
+        s.deliver(JSON.stringify(d));
+        if(Date.now()-s.ack>=100) {
+          s.ack=Date.now();
+          sock.send(String(d.q),peer.port,peer.address,()=>{});
+        }
+      });
+      sock.bind(0);
+    }
+    const token=randomBytes(16).toString('hex'), key=token;
+    sessions.set(key,{ip:ip4(ip),deliver,ok:limiter(80),ack:0,last:0});
+    ws.once('close',()=>sessions.delete(key));
+    const notify=()=>{if(udp && ws.readyState===1) ws.send(JSON.stringify({t:'udp',token,port:udp.address().port}));};
+    try {udp.address();notify();} catch {udp.once('listening',notify);}
+  }
+  // Pubblica la porta solo mentre il Mac ospita una stanza. Il codice resta sullo schermo.
+  let service;
+  const hosts=new Set();
+  function advertise(ws) {
+    hosts.add(ws);
+    if(!service) {
+      service=spawn('/usr/bin/dns-sd',['-R','Formula Folle','_formulapad._tcp','local.',String(http.address().port)],{stdio:'ignore'});
+      const child=service;
+      const reset=()=>{if(service===child) service=null;};
+      child.once('error',reset);child.once('exit',reset);
+    }
+    ws.once('close',()=>{hosts.delete(ws);if(!hosts.size){service?.kill();service=null;}});
+  }
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_BYTES * 4 });
   http.on('upgrade', (req, socket, head) => {
     const conn = parseConnect(new URL(req.url, 'http://x'));
@@ -92,6 +140,9 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
       ws.on('close', () => { state.socks.delete(ws); onClose(room, ws, info); });
       ws.on('error', () => {});
       onOpen(room, ws, info);
+      if(process.platform==='darwin' && info.role==='host' && ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) advertise(ws);
+      if(info.role==='pad' && new URL(req.url,'http://x').searchParams.get('udp')==='1')
+        activate(ws,req.socket.remoteAddress,raw=>onMessage(room,ws,info,raw));
     });
   });
 
@@ -100,5 +151,5 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
     http.listen(p, () => { http.off('error', ko); ok(); });
   });
   await listen(port).catch((e) => { if (e.code !== 'EADDRINUSE') throw e; return listen(0); });
-  return { port: http.address().port, close: () => { wss.clients.forEach((c) => c.terminate()); http.close(); } };
+  return { port: http.address().port, close: () => { wss.clients.forEach((c) => c.terminate()); udp?.close(); http.close(); } };
 }
