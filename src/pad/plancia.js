@@ -18,6 +18,7 @@ export function makeShow(stage, $, say = () => {}) {
   const again = (el, name) => { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); };
   /** Scintille da un punto del telecomando: x e y in frazioni. */
   function burst(svg, x, y, n = 9) {
+    if (document.body.classList.contains('eco')) return;
     if (CALM) return; const w = stage.clientWidth, h = stage.clientHeight;
     for (let i = 0; i < n; i++) {
       const box = document.createElement('div'); box.innerHTML = svg; const el = box.firstChild; el.style.left = `${x * w}px`; el.style.top = `${y * h}px`; $('bits').append(el);

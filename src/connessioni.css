@@ -1,0 +1,14 @@
+#connessioni{margin:auto;padding:2rem;width:min(51rem,92vw);max-height:88vh;overflow:auto;background:var(--carbonio,#101522);color:white;border:1px solid #ffffff38;border-radius:1.5rem;font:600 1.12rem/1.35 'Baloo',sans-serif}
+#connessioni::backdrop{background:#050916ad}
+#connessioni form{float:right}
+#connessioni h2{font-size:2rem}
+#connessioni .invito{display:flex;align-items:center;gap:1.4rem;margin:1.1rem 0;color:var(--giallo,#ffda23);overflow-wrap:anywhere}
+#connessioni svg{display:block;width:12rem;height:12rem;background:white;padding:.7rem;border-radius:.7rem}
+.pilotiRete>div{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.4fr;gap:.45rem;padding:.48rem 0;border-bottom:1px solid #ffffff25}
+.pilotiRete span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pilotiRete [data-stato=Ottima] span:last-child{color:#69efa9}
+.pilotiRete [data-stato=Instabile] span:last-child{color:#ffc450}
+#connessioni .consiglio{margin:1rem 0;color:#ced5ea}
+#connessioni summary{cursor:pointer;color:#ffda23}
+#connessioni ol{padding-left:1.6rem}
+#tools:has(#vediRete){gap:1rem}

@@ -48,3 +48,25 @@ test('ponte intasato: lo sterzo vecchio non si accoda, i tasti sì', () => {
 });
 test('il limite di messaggi del ponte non si supera mai', async () => { const { RATE } = await import('../shared/room.js'); assert.ok(1000 / PACE.bridge + 20 < RATE.pad); });
 test('canale diretto: si riprova presto, poi sempre più di rado', () => assert.deepEqual([0, 1, 2, 3, 9].map(retry), [5000, 10000, 20000, 30000, 30000]));
+
+test('misure del ping e della sua variazione si azzerano cambiando rete', () => {
+  const d = makeDelay();
+  d.add(10); d.add(30);
+  assert.ok(d.ms>10 && d.ms<30);
+  assert.ok(d.jitter>0 && d.fresh);
+  d.clear();
+  assert.equal(d.jitter,0);
+  assert.equal(d.fresh,false);
+});
+
+test('in LAN passa al socket più stabile e conserva la via diretta se il socket si blocca', () => {
+  const sent=[];
+  let busy=false, socket=true;
+  const r=makeRoute({ alive:()=>true, silence:()=>10, send:()=>!!sent.push('rtc') },
+    {busy:()=>busy,send:()=>!!sent.push('lan')},()=>15,true,()=>socket);
+  assert.equal(r.every(),1000/60);
+  r.send({},false,60);
+  busy=true; r.send({},false,100);
+  busy=false; socket=false; r.send({},false,150);
+  assert.deepEqual(sent,['lan','rtc','rtc']);
+});

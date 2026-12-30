@@ -10,7 +10,10 @@ export function makeSpin(canvas, box, formula=false) {
   let room = null, asked = '', shown = null, on = false, frame = 0, yaw = 0.6, speed = 0, goal = null, hold = null, w = 0, h = 0, broken = false, before = 0, near = 1.12;
   function fit() { const r = box.getBoundingClientRect(), tall = Math.min(r.height - PLATE, r.width * 0.82); if (!r.width || tall < 20 || (r.width === w && tall === h)) return; w = r.width; h = tall; Object.assign(canvas.style, { top: 'auto', bottom: `${PLATE}px`, height: `${h}px` }); /* in una pagina alta resta in basso, sulla pedana */ room.size(w, h, Math.min(2, devicePixelRatio)); }
   function draw(now) {
-    frame = 0; if (!on || !room || document.hidden) return; const dt = Math.min(0.05, (now - before) / 1000); before = now;
+    frame = 0; if (!on || !room || document.hidden) return; if (document.body.classList.contains('eco') && !hold && goal === null && now - before < 100) {
+      frame = requestAnimationFrame(draw); return;
+    }
+    const dt = Math.min(0.05, (now - before) / 1000); before = now;
     if (goal !== null) { yaw += (goal - yaw) * Math.min(1, dt * 7); if (Math.abs(goal - yaw) < 0.01) goal = null; } else if (!hold) { speed += ((calm.matches ? 0 : 0.35) - speed) * Math.min(1, dt * 1.6); yaw += speed * dt; }
     fit(); room.render(yaw, now / 1000, near); frame = requestAnimationFrame(draw);
   }

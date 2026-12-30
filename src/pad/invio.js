@@ -3,8 +3,14 @@
 
 /** Ritardo di andata e ritorno di una strada: media morbida, che sale in fretta e scende piano. */
 export function makeDelay() {
-  let ms = 0;
-  return { get ms() { return ms; }, add(v) { ms = ms ? ms + (v - ms) * (v > ms ? 0.4 : 0.2) : v; }, clear() { ms = 0; } };
+  let ms = 0, jitter = 0, previous = null, at = 0;
+  return { get ms() { return ms; }, get jitter() { return jitter; }, get fresh() { return ms > 0 && performance.now()-at < 5500; },
+    add(v) {
+      if (!Number.isFinite(v) || v < 0 || v > 10000) return;
+      at = performance.now();
+      if (previous !== null) jitter += (Math.abs(v-previous)-jitter)*.2;
+      previous = v;
+      ms = ms ? ms + (v - ms) * (v > ms ? 0.4 : 0.2) : v; }, clear() { ms = jitter = at = 0; previous = null; } };
 }
 
 /** `far`: la via diretta passa da internet, più rada per non riempire la rete mobile; `spare`: la copia di riserva sul ponte, quando la via diretta va bene. */
@@ -16,17 +22,18 @@ const NEAR = 40, QUIET = 350;
  * `direct`: { alive(), silence(), send(o) }; `link`: { send(o), busy() }; `ms`: ritardo della via diretta.
  * `send(comando, urgente)` restituisce vero se è partito da qualche parte.
  */
-export function makeRoute(direct, link, ms, local = false) {
+export function makeRoute(direct, link, ms, local = false, preferSocket = () => false) {
   const interval = local ? 1000 / 60 : PACE.bridge;
-  const steady = () => direct.alive() && direct.silence() < QUIET && ms() > 0, sure = () => steady() && ms() < NEAR;
+  const fast = () => direct.alive() && !preferSocket();
+  const steady = () => fast() && direct.silence() < QUIET && ms() > 0, sure = () => steady() && ms() < NEAR;
   return {
     sure, steady,
     /** Ogni quanti millisecondi può partire un comando, e ogni quanto si ripete quando non cambia nulla. */
-    every: () => (direct.alive() ? (sure() || !ms() ? PACE.direct : PACE.far) : interval),
-    still: () => (direct.alive() ? (sure() || !ms() ? PACE.still : PACE.stillFar) : local ? 50 : PACE.stillBridge),
+    every: () => (fast() ? (sure() || !ms() ? PACE.direct : PACE.far) : interval),
+    still: () => (fast() ? (sure() || !ms() ? PACE.still : PACE.stillFar) : local ? 50 : PACE.stillBridge),
     last: 0,
     send(o, urgent, now) {
-      const a = direct.alive() && direct.send(o); if (a && sure() && !urgent) return true;
+      const a = (urgent || fast() || link.busy()) && direct.alive() && direct.send(o); if (a && sure() && !urgent) return true;
       // La seconda copia non corre più del ponte; se il ponte è intasato, i comandi vecchi non devono fare la coda davanti ai nuovi.
       if (!urgent && (now - this.last < (a && steady() ? PACE.spare : interval) - 2 || link.busy())) return a;
       const b = link.send(o); if (b) this.last = now; return a || b;

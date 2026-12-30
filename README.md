@@ -71,3 +71,11 @@ Serve un DMG nuovo solo se cambiano `electron/`, `server/` o `shared/`: in quel 
 
 Se cambia l'indirizzo pubblico: `PUBLIC_URL=https://… npm run dist:mac`.
 Scelte di progetto: [docs/progetto.md](docs/progetto.md).
+
+### Controller e rete
+
+Apri **Rete · QR** sul Mac per mostrare il codice anche in gara, vedere il ping e la variazione tra misure, oppure consultare la guida hotspot. Un picco può dipendere anche da un dispositivo occupato. Il telefono confronta WebRTC e WebSocket e tiene conto della stabilità nella scelta. Se mancano comandi per oltre 450 ms il Mac rilascia i controlli, poi il computer può prendere la guida fino al rientro.
+
+Sul telefono scegli **Guarda la gara** per entrare in tribuna. La classifica si aggiorna fino a 2,5 volte al secondo. Da Multiplayer, nella schermata di inserimento del codice, **Ricollegati** recupera l’ultima stanza del profilo su quell’indirizzo. Se il Mac cambia IP o stanza, inquadra il nuovo codice. Il rientro conserva il kart nella gara ancora in corso usando lo stesso browser con i dati salvati.
+
+Il risparmio energetico riduce effetti e vibrazioni. Schermo sempre acceso, vibrazioni e segnalazione sotto il 15% dipendono dal browser e dal sistema operativo. In particolare, su un indirizzo HTTP locale alcune API richiedono un contesto sicuro e possono mancare.
