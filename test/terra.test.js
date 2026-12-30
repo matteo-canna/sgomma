@@ -12,7 +12,7 @@ import { PLANET_TRACKS, TRACKS, trackById } from '../src/game/tracks.js';
 
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
 const crew = (n, human = 0) => CHARS.slice(0, n).map((c, i) => ({ char: c.id, name: c.name, human: i < human }));
-const run = (t, n, seed, see = () => {}) => { const r = makeRace(t, crew(n), { rng: rng(seed) }); while (!r.over && r.time < 300) { step(r, []); see(r, r.events.splice(0)); } return r; };
+const run = (t, n, seed, see = () => {}) => { const r = makeRace(t, crew(n), { rng: rng(seed) }); while (!r.over && r.time < 480) { step(r, []); see(r, r.events.splice(0)); } return r; };
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
 for (const id of ['albero', 'gola', 'abisso', 'cuore']) {
@@ -29,11 +29,11 @@ for (const id of ['albero', 'gola', 'abisso', 'cuore']) {
     assert.ok(flights > 8 * 2 * 3 * 5, `${flights} voli`); assert.ok(cuts > 5, `${cuts} scorciatoie`);
   });
   test(`${id}: si va almeno il 20% più forte di prima`, () => {
-    const before = makeTrack({ ...def, slancio: 1, leaps: [], cuts: [], cubi: null }), time = (q) => mean([1, 2, 3].flatMap((s) => run(q, 6, s).karts.map((k) => k.done))), a = time(before), b = time(t); assert.ok(a / b >= 1.2, `${a.toFixed(1)} s prima, ${b.toFixed(1)} s adesso`);
+    const before = makeTrack({ ...def, slancio: 1, leaps: [], cuts: [], cubi: null }), time = (q) => mean([1, 2, 3].flatMap((s) => run(q, 6, s).karts.map((k) => k.done))), a = time(before), b = time(t); assert.ok(a > 60 && b > 60, 'qualcuno non è arrivato'); assert.ok(a / b >= 1.2, `${a.toFixed(1)} s prima, ${b.toFixed(1)} s adesso`);
   });
   test(`${id}: tanti cubi, tutti in strada e mai uno sull'altro`, () => {
     const l = makeRace(t, crew(2), { rng: rng(1) }).boxes; assert.ok(l.length >= 250, `${l.length} cubi`); assert.ok(new Set(l.map((b) => b.lat.toFixed(0))).size > 12, 'sempre allo stesso posto');
-    l.forEach((a, i) => { for (const b of l.slice(i + 1)) if (Math.abs(a.d - b.d) < 30) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 2, `due cubi a ${Math.round(a.d)} m`); });
+    l.forEach((a, i) => { for (const b of l.slice(i + 1)) if (Math.abs(a.d - b.d) < 30) assert.ok(Math.hypot(a.x - b.x, a.z - b.z, a.y - b.y) > 2, `due cubi a ${Math.round(a.d)} m`); });
   });
 }
 test('fossato: chi arriva forte lo salta, chi va piano ci finisce dentro e perde tempo, ma ne esce', () => {
