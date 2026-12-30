@@ -41,7 +41,7 @@ test('stesso Wi-Fi: lo sterzo va solo per la via diretta, i tasti per tutte e du
 });
 // Lontana ma in salute: sul ponte basta una copia di riserva ogni tanto.
 test('via diretta muta o lenta: parte anche la copia dal ponte, ma mai oltre il suo passo', () => {
-  for (const [o, ms, least, most] of [[{ silence: 400 }, 8, 30, 56], [{ silence: 400 }, 80, 30, 56], [{}, 80, 4, 7]]) { const f = fake(o), r = makeRoute(f.direct, f.link, () => ms); for (let t = 1000; t < 2000; t += PACE.direct) r.send(t, false, t); const n = f.got.filter(([w]) => w === 'b').length; assert.ok(n >= least && n <= most, `${n}`); }
+  for (const [o, ms, least, most] of [[{ silence: 400 }, 8, 30, 56], [{ silence: 400 }, 80, 30, 56], [{}, 80, 1, 2]]) { const f = fake(o), r = makeRoute(f.direct, f.link, () => ms); for (let t = 1000; t < 2000; t += PACE.direct) r.send(t, false, t); const n = f.got.filter(([w]) => w === 'b').length; assert.ok(n >= least && n <= most, `${n}`); }
 });
 test('ponte intasato: lo sterzo vecchio non si accoda, i tasti sì', () => {
   const f = fake({ alive: false, busy: true }), r = makeRoute(f.direct, f.link, () => 0); assert.equal(r.send(1, false, 1000), false); assert.equal(r.send(2, true, 1010), true); assert.deepEqual(f.got, [['b', 2]]);

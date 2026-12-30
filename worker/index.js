@@ -6,6 +6,7 @@ import { RATE, admit, limiter, onClose, onMessage, onOpen, parseConnect } from '
 import { isProfiles, makeProfiles } from '../shared/profili.js';
 import { isGiri } from '../shared/giri.js';
 import { trackById } from '../src/game/tracks.js';
+import { BEAT } from '../src/net.js';
 import { DAILY, strada } from './strada.js';
 
 /** Ogni quanti messaggi una stanza aggiorna il conto del giorno: 2000 messaggi sono 100 richieste. */
@@ -16,11 +17,12 @@ const TTL = 6 * 60 * 60 * 1000;
 export class Room extends DurableObject {
   limits = new WeakMap();
   heard = 0;
+  told = new WeakMap();
 
   constructor(ctx, env) {
     super(ctx, env);
     // Il battito (vedi BEAT in src/net.js): risponde Cloudflare da solo, senza svegliare la stanza. Serve a chi è su una rete mobile per accorgersi subito se la sua connessione è morta.
-    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('?', '!'));
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(BEAT.ask, BEAT.reply));
   }
 
   /** Somma al conto del giorno. Se non riesce pazienza: il conto serve solo agli avvisi, la partita va avanti. */
@@ -76,7 +78,11 @@ export class Room extends DurableObject {
     const info = ws.deserializeAttachment();
     let ok = this.limits.get(ws);
     if (!ok) this.limits.set(ws, (ok = limiter(RATE[info.role])));
-    if (ok()) onMessage(this.room, ws, info, raw);
+    if (!ok()) return;
+    if (raw === BEAT.ask + BEAT.tell) { // i battiti passano senza svegliare la stanza, ma forse Cloudflare li conta: meglio avvisare un po' prima. Più in fretta di così non se ne possono fare.
+      const now = Date.now(); if (now - (this.told.get(ws) ?? 0) > BEAT.tell * BEAT.every * 0.8) { this.told.set(ws, now); this.count(BEAT.tell); } return;
+    }
+    onMessage(this.room, ws, info, raw);
   }
 
   webSocketClose(ws, code) {

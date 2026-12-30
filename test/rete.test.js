@@ -1,6 +1,6 @@
 // La rete mobile: una connessione che tace senza chiudersi si sostituisce senza perdere il controller.
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 
 globalThis.document ??= { addEventListener() {}, visibilityState: 'visible' };
 globalThis.window ??= { addEventListener() {} };
@@ -17,7 +17,8 @@ function bridge({ beats = true } = {}) {
   }
   globalThis.WebSocket = Sock; return all;
 }
-const start = (opts) => { const all = bridge(opts), seen = [], link = connect('ws://x', { slowMs: 3600, patient: 300, onmessage() {}, onstate: (s) => seen.push(s) }); return { all, seen, link }; };
+const links = []; afterEach(() => { for (const l of links.splice(0)) l.close(); }); // anche se una prova va male
+const start = (opts) => { const all = bridge(opts), seen = [], link = connect('ws://x', { calm: opts?.calm, slowMs: 3600, patient: 300, onmessage() {}, onstate: (s) => seen.push(s) }); links.push(link); return { all, seen, link }; };
 
 test('una connessione morta in silenzio si cambia, e nel frattempo nessuno risulta scollegato', async () => {
   const { all, seen, link } = start(); await dorme(800); assert.ok(link.beats() && link.fine()); all[0].mute = true; await dorme(QUIET.dead + 900);
@@ -30,3 +31,19 @@ test('un\'altra scheda che prende il posto ferma davvero', async () => { const {
 test('con un ponte che non conosce il battito non si cambia connessione per niente', async () => { const { all, link } = start({ beats: false }); await dorme(QUIET.dead + 1000); assert.equal(all.length, 1); assert.ok(link.fine()); assert.ok(!link.busy()); link.close(); });
 test('mentre la rete tace non si mettono in coda comandi vecchi', async () => { const { all, link } = start(); await dorme(800); assert.ok(!link.busy()); all[0].mute = true; await dorme(QUIET.slow + 400); assert.ok(link.busy()); link.close(); });
 test('se cade del tutto ci si ricollega da capo', async () => { const { all, seen, link } = start(); await dorme(200); all[0].shut(1006); assert.equal(seen.at(-1).on, false); await dorme(700); assert.equal(seen.at(-1).on, true); assert.equal(all.length, 2); link.close(); });
+const asks = (sock) => sock.sent.filter((d) => d === BEAT.ask).length;
+test('se dal ponte arriva già altro non si chiede niente: ogni messaggio pesa sul limite del giorno', async () => {
+  const { all, link } = start(); await dorme(700); const before = asks(all[0]), chat = setInterval(() => all[0].onmessage({ data: '{"t":"m"}' }), 60); await dorme(1700); clearInterval(chat); assert.equal(asks(all[0]), before); assert.ok(link.fine() && !link.busy());
+  all[0].mute = true; await dorme(QUIET.dead + 1300); assert.equal(all.length, 2, 'se poi tace ce ne si accorge lo stesso'); link.close();
+});
+test('quando va tutto bene si chiede di rado, e una connessione morta si scopre comunque', async () => {
+  const { all, link } = start({ calm: () => true }); await dorme(700); const before = asks(all[0]); await dorme(2200); assert.equal(asks(all[0]), before); assert.ok(link.fine() && !link.busy(), 'il silenzio voluto non è una rete ferma');
+  all[0].mute = true; await dorme(3300); assert.equal(all.length, 2); link.close();
+});
+test('finita la calma, il silenzio di prima non fa cambiare connessione', async () => {
+  let calm = true; const { all, link } = start({ calm: () => calm }); await dorme(3000); calm = false; await dorme(120); assert.ok(link.fine() && !link.busy()); await dorme(900); assert.equal(all.length, 1); link.close();
+});
+test('il ponte viene a sapere quante domande sono passate', async () => {
+  const { tell, every } = BEAT; Object.assign(BEAT, { tell: 3, every: 60, heard: 40 }); const { all, link } = start(); await dorme(900); Object.assign(BEAT, { tell, every, heard: 250 });
+  const told = all[0].sent.filter((d) => d === '?3').length; assert.ok(told >= 1 && told <= asks(all[0]) / 3, `${told} su ${asks(all[0])}`); link.close();
+});

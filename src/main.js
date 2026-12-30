@@ -1204,7 +1204,7 @@ async function join(origin, padOrigin, label, firstMs) {
   return new Promise((done) => {
     let settled = false; const settle = (ok) => { if (!settled) { settled = true; done(ok); } };
     const url = (room) => `${origin.replace(/^http/, 'ws')}/ws/${room}?role=host&key=${key}${mac ? `&mac=${mac}` : ''}`, first = {
-      maxFirstMs: firstMs, onmessage: onNet,
+      maxFirstMs: firstMs, onmessage: onNet, calm: () => phase !== 'race' && phase !== 'count',
       onstate: ({ on, final, code: c }) => {
         offNet = !on && settled; $('net').hidden = !offNet; $('net').textContent = lost(quota.current()); if (!on) quota.check(true);
         if (on) { where = label; settle(true); }

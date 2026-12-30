@@ -8,7 +8,7 @@ export function makeDelay() {
 }
 
 /** `far`: la via diretta passa da internet, più rada per non riempire la rete mobile; `spare`: la copia di riserva sul ponte, quando la via diretta va bene. */
-export const PACE = { direct: 8, far: 16, bridge: 20, still: 25, stillFar: 50, stillBridge: 200, spare: 200 };
+export const PACE = { direct: 8, far: 16, bridge: 20, still: 25, stillFar: 50, stillBridge: 200, spare: 1000 };
 /** Sotto questi millisecondi, e senza silenzi, la via diretta basta da sola: è lo stesso Wi-Fi. */
 const NEAR = 40, QUIET = 350;
 
@@ -19,7 +19,7 @@ const NEAR = 40, QUIET = 350;
 export function makeRoute(direct, link, ms) {
   const steady = () => direct.alive() && direct.silence() < QUIET && ms() > 0, sure = () => steady() && ms() < NEAR;
   return {
-    sure,
+    sure, steady,
     /** Ogni quanti millisecondi può partire un comando, e ogni quanto si ripete quando non cambia nulla. */
     every: () => (direct.alive() ? (sure() || !ms() ? PACE.direct : PACE.far) : PACE.bridge),
     still: () => (direct.alive() ? (sure() || !ms() ? PACE.still : PACE.stillFar) : PACE.stillBridge),
