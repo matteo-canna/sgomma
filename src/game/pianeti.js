@@ -33,4 +33,13 @@ export const FAMILIES = { singola: ['gara'], battaglia: ['corona', 'stelle', 'pa
 export const familyOf = (mode) => Object.keys(FAMILIES).find((k) => FAMILIES[k].includes(mode));
 /** Che cosa per ora non si gioca: resta in vista, spento, con « Coming soon ». Per riaccenderlo basta toglierlo da qui. */
 export const SOON = ['battaglia', 'cups', 'school'];
+/** Che cosa si può scegliere sulla TV, nell'ordine in cui si vede: le stesse modalità del telefono, più la gara pazza. `chi`: il pilota che le accompagna. */
+export const MODI = [
+  { k: 'gp', nome: 'GP', testo: 'Un pianeta, tutte le sue piste, una coppa' },
+  { k: 'singola', nome: 'Singola gara', testo: 'Una pista, chi arriva primo vince', chi: 'coniglio' },
+  { k: 'pazza', nome: 'Gara pazza', testo: 'Tre giri, e può succedere di tutto', chi: 'volpe' },
+  { k: 'battaglia', nome: 'Battaglia', chi: 'leone' },
+  { k: 'cups', nome: 'Tornei', chi: 'unicorno' },
+  { k: 'school', nome: 'Allenamento', chi: 'gufo' },
+];
 export const isSoon = (k) => SOON.includes(k) || SOON.includes(familyOf(k));

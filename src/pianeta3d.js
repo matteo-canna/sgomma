@@ -88,7 +88,7 @@ export function makePlanets(canvas, { map = 2048, fine = true } = {}) {
     stamp(id, sheet, turn) {
       const g = globes[PLACES_IDS.indexOf(id)], el = gl.domElement, k = el.width / wide, n = Math.min(sheet.width, el.width, el.height), m = n / k / 2, r = m * 0.9; if (g.model === null && g.tilt) return;
       const own = g.fit ?? 1; for (const o of globes) { o.body.visible = o === g; o.air.visible = false; if (o.extra) { o.extra.visible = o === g; if (o === g) { o.extra.position.set(m, -m, 0); o.extra.scale.setScalar(r * own * 0.8); } } }  stars.visible = false; g.body.position.set(m, -m, 0); g.body.scale.setScalar(r * own * (g.extra ? 0.8 : 1)); /* con l'anello serve più posto */ g.body.rotation.set((g.home[0] - g.tilt) * Math.PI / 180, (turn - g.mid) * Math.PI / 180, 0);
-      if (g.formula) g.formula.update(t.value, g.body.position, r * own * 0.8); else g.model?.update(t.value, g.light, g.body.position, r, k); shine(g, r); gl.setScissor(0, el.height - n, n, n); gl.setScissorTest(true); gl.render(scene, cam); gl.setScissorTest(false); stars.visible = true;
+      if (g.formula) g.formula.update(t.value, g.body.position, r * own * 0.8); else g.model?.update(t.value, g.light, g.body.position, r, k); shine(g, r); gl.setScissor(0, el.height - n, n, n); gl.setScissorTest(true); const shade = day.shadow; shade.intensity = 0; shade.autoUpdate = false; /* le ombre sono misurate sul pianeta grande: su questo farebbero notte */ gl.render(scene, cam); shade.intensity = 1; shade.autoUpdate = true; gl.setScissorTest(false); stars.visible = true;
       const x = sheet.getContext('2d'); x.clearRect(0, 0, sheet.width, sheet.height); x.drawImage(el, 0, 0, n, n, 0, 0, sheet.width, sheet.height);
     },
     frame(dt) {

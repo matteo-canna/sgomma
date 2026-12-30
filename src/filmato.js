@@ -1,4 +1,4 @@
-// Le anteprime video delle mappe: qualche secondo di gara vera, muto, che si ripete. Sotto resta la foto, finché il filmato non parte (o se non può partire).
+// Le anteprime video delle mappe sul telefono (la TV ha le sue, in anteprima.js): qualche secondo di gara vera, muto, che si ripete. Sotto resta la foto, finché il filmato non parte (o se non può partire).
 // I filmati li gira modelli/filmati.mjs e stanno in public/filmati: come i mondi grandi, l'app li prende dal sito.
 import list from './contenuti/filmati.json' with { type: 'json' };
 
