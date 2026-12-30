@@ -1,13 +1,13 @@
 name: Formula Pad iPhone
 on:
   push:
-    branches: [main, formula-pad-ios]
+    branches: [verifica-ios-315]
     paths: ['mobile/**', '.github/workflows/formula-pad.yml']
 permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 40
     defaults:
       run:
