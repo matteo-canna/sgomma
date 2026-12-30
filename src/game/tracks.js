@@ -2,6 +2,7 @@ import { FIELD } from './campo.js';
 import { TERRA } from './terra.js';
 import { newMoverNames, newTracks } from '../contenuti/index.js';
 import FORMULA from '../contenuti/formula.json' with { type: 'json' };
+import BLENDER from '../contenuti/terra.json' with { type: 'json' };
 import MOTO from '../contenuti/moto.json' with { type: 'json' };
 
 // Scorciatoie: tagliano l'interno di una curva fra due punti del giro (`from`, `to`), dal lato `side` (1 = destra). `pads`: strisce turbo, in frazioni del corridoio.
@@ -77,6 +78,7 @@ export const PLANET_TRACKS = [
   // La gola: sei incroci uno sopra l'altro e sei strettoie (`lanes`). Il canyon attorno lo costruisce modelli/gola.py: se cambia una misura qui, va rifatto.
   {"id":"gola","name":"La gola","theme":"gola","grip":1,"mover":null,"start":55,"half":17,"wall":21,"pace":1.1,"bank":9,"soft":20,"points":[[0,33],[0,100],[2,166],[33,232],[100,271],[183,262],[254,212],[291,139],[304,50],[305,-41],[325,-124],[390,-173],[465,-149],[495,-78],[457,-12],[382,12],[304,10],[224,3],[158,25],[138,86],[178,139],[249,138],[332,116],[423,113],[515,100],[596,125],[634,196],[613,274],[540,312],[457,299],[405,241],[390,158],[390,75],[397,-17],[402,-108],[407,-207],[390,-290],[324,-340],[241,-315],[179,-262],[125,-232],[58,-249],[50,-315],[116,-357],[191,-324],[224,-249],[199,-174],[136,-136],[66,-108],[17,-50]],"hills":[[0,0],[0.0329,0],[0.1415,28],[0.1769,28],[0.2477,18],[0.2729,17],[0.374,-6.5],[0.4524,-6.5],[0.6116,40],[0.6571,40],[0.7076,41.5],[0.7405,41.5],[0.8163,25],[0.8415,22],[0.93,0]],"lanes":[[0,0.0291,20,25],[0.978,1,20,25],[0.1327,0.1883,11,12.2],[0.3993,0.4296,12,14],[0.4675,0.4877,11.5,13.5],[0.6166,0.7152,13,14.2],[0.8036,0.834,12.5,15],[0.8845,0.9047,12,14]],"pads":[{"f":0.0278,"lat":6},{"f":0.0278,"lat":-6},{"f":0.1478,"lat":0},{"f":0.2388,"lat":6},{"f":0.2388,"lat":-6},{"f":0.3172,"lat":5},{"f":0.3172,"lat":-5},{"f":0.4271,"lat":0},{"f":0.5193,"lat":6},{"f":0.5193,"lat":-6},{"f":0.628,"lat":0},{"f":0.6785,"lat":5},{"f":0.6785,"lat":-5},{"f":0.7761,"lat":0},{"f":0.8554,"lat":5},{"f":0.8554,"lat":-5},{"f":0.9464,"lat":0}],"ramps":[],"movers":[]},
   ].map((t) => ({ ...t, ...TERRA[t.id] })), // salti, scorciatoie e cubi: terra.js
+  ...BLENDER, // le mappe di Pianeta Terra disegnate con Blender: le scrive modelli/terra/piste.py
   ...FORMULA, // i circuiti del pianeta Formula: li scrive scripts/formula.mjs
   ...MOTO, // quelli del pianeta Moto: scripts/moto.mjs
 ];

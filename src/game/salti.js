@@ -17,7 +17,15 @@ const KINDS = {
   fossato: ({ h = 1.4, up = 18, gap = 11, to = 1.1, down = 18 }) => ({ h, pts: [[0, 0], [up, h], [up + 0.02, 0], [up + gap - 3.4, 0], [up + gap, to], [up + gap + down, 0]], lips: [up], kick: 0.12, most: 8, pit: [up + 0.02, up + gap - 2.6] }),
   /** Cappello di fungo: rimbalza. */
   fungo: ({ h = 1, r = 3.6 }) => ({ r, h, len: r * 2, lips: [r], kick: 0.17, most: 9.5 }),
+  /** Soffio d'acqua o di vapore da un foro nella strada: manda più in alto di tutto. */
+  getto: ({ h = 0.4, r = 3.4 }) => ({ r, h, len: r * 2, lips: [r], kick: 0.3, most: 15 }),
+  /** Come un getto, ma erutta a tempo: `ritmo` = ogni quanti secondi e per quanti. Da spento è solo un dosso. */
+  geyser: ({ h = 0.4, r = 3.6, ritmo = [4.2, 2.3] }) => ({ r, h, ritmo, len: r * 2, lips: [r], kick: 0.32, most: 15.5 }),
 };
+/** Stesso salto, altro aspetto: lo sa solo chi modella il mondo. */
+Object.assign(KINDS, { conchiglia: KINDS.fungo, tentacolo: KINDS.radice, vertebra: ({ h = 0.45, len = 5 }) => KINDS.radice({ h, len }) });
+/** Un geyser erutta in questo momento? `t` = secondi di gara: quelli vicini vanno uno dopo l'altro. */
+export const erutta = (l, t) => { const [ogni, per] = l.ritmo, q = ((t - l.d * 0.031) % ogni + ogni) % ogni; return q < per; };
 /** Un salto pronto da usare: `len` metri di strada, `at(s, x)` = altezza a `s` metri dall'inizio e `x` metri dal suo centro. */
 export function makeLeap(o) {
   const q = KINDS[o.kind](o), len = q.len ?? q.pts.at(-1)[0], w = q.r ? q.r * 2 : o.w ?? null, skew = o.skew ?? 0;

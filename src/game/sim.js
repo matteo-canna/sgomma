@@ -1,6 +1,7 @@
 import { CHARS } from './characters.js';
 import { LAST, MODES, NORMAL, RULES } from './modes.js';
 import { layBoxes } from './cubi.js';
+import { erutta } from './salti.js';
 import { CUT } from './track.js';
 import { MATCH_ITEMS, matchTable, setupMatch, stepMatch, useInMatch } from './calcio.js';
 import { ERS, charge, clockKart, setupPure, wantsBoost } from './guida.js';
@@ -523,11 +524,11 @@ function leap(race, k) {
   for (const l of track.leaps) {
     if (l.cut !== k.cut) continue; const s = (c ? d - l.d : (((d - l.d) % L) + L + 40) % L - 40) - l.skew * (lat - l.lat); if (s > l.len + 6 || s < 0 || (l.w && Math.abs(lat - l.lat) > l.w / 2)) continue;
     const x = lat - l.lat, h = l.at(s, x); if (h > up) { up = h; pend = (l.at(s + 0.4, x) - h) / 0.4; } if (l.pit && s > l.pit[0] && s < l.pit[1]) hole = l;
-    if (k.y <= 0.02 && went > 0 && went < 6) for (const at of l.lips) if (s >= at && s - went < at) { const top = l.at(at - 0.01, x); if (top > 0.2) fly = { top, vy: Math.min(l.most, k.v * l.kick) }; }
+    if (k.y <= 0.02 && went > 0 && went < 6) for (const at of l.lips) if (s >= at && s - went < at) { const top = l.at(at - 0.01, x); if (top > 0.2) { const on = !l.ritmo || erutta(l, race.time); fly = { top, vy: on ? Math.min(l.most, k.v * l.kick) : Math.min(2, k.v * 0.05), getto: on && l.most > 12 }; } }
   }
   k.wasAt = d; k.onCut = k.cut; k.su = up; k.pend = Math.max(-0.6, Math.min(0.6, pend));
   k.pit = !!hole && !fly && k.y <= 0.05 && was - up <= 0.35; if (k.pit && !dip && hole.acqua) emit(race, 'pozza', k, { x: k.x, z: k.z }); // chi stacca adesso il fondo non lo tocca
-  if (fly) { k.y = Math.max(0, fly.top - up); k.vy = fly.vy; k.air = 0; if (k.y > 0 || k.vy > 0) emit(race, 'stacco', k); }
+  if (fly) { k.y = Math.max(0, fly.top - up); k.vy = fly.vy; k.air = 0; if (k.y > 0 || k.vy > 0) emit(race, 'stacco', k, fly.getto ? { getto: true } : undefined); }
   else if (k.y > 0.02) k.y = Math.max(0.001, k.y + was - up);
   else if (was - up > 0.35) { k.y = was - up; k.vy = 0; k.air = 0; }
 }
@@ -548,6 +549,8 @@ function jump(race, k) {
       k.y = 0; k.vy = 0; k.air = 0;
     }
   }
+  // Correnti: finché ci si sta dentro spingono.
+  if (track.correnti.length && race.time > 0) { let dentro = false; if (k.cut === null && k.y < 4) for (const c of track.correnti) { const d = ((k.dist % track.length) + track.length) % track.length; if (d > c.d0 && d < c.d1 && Math.abs(k.lat - c.lat) < c.w) dentro = true; } if (dentro) { if (!k.corrente) emit(race, 'boost', k, { pad: true }); k.boost = Math.max(k.boost, 0.25); } k.corrente = dentro; }
   if (k.y > 0.3 || race.time < 0 || k.pad > 0) return;
   if (k.cut === null) for (const p of track.pads) if (Math.abs(gap(track, k.dist, p.d)) < 3 && Math.abs(k.lat - p.lat) < 2.8) { k.boost = Math.max(k.boost, 0.9); k.pad = 1; emit(race, 'boost', k, { pad: true }); }
 }

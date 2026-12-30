@@ -45,6 +45,8 @@ export function makeTrack(def = TRACKS[0]) {
     }
     measure();
   }
+  // Punti con la quota, e volendo la larghezza: [x, z, quota, mezza strada]. Così escono dalla curva disegnata in Blender.
+  if (points[0].length > 2) { const at = (i) => cum[i * 60] / cum.at(-1); def = { ...def, hills: points.map((p, i) => [at(i), p[2]]), ...(points[0].length > 3 && { widths: points.map((p, i) => [at(i), p[3], p[3] + (def.edge ?? 4)]) }) }; }
   const length = cum.at(-1), N = Math.round(length), step = length / N;
   const x = new Float64Array(N), z = new Float64Array(N), tx = new Float64Array(N), tz = new Float64Array(N), curv = new Float64Array(N);
   for (let i = 0, k = 0; i < N; i++) {
@@ -149,6 +151,7 @@ export function makeTrack(def = TRACKS[0]) {
     }
     return best;
   };
+  track.correnti = def.correnti ?? []; // zone che spingono: { d0, d1, lat, w } in metri, `w` di qua e di là
   track.cubi = def.cubi ?? null; // cubi oggetto messi a mano (cubi.js); senza, le solite righe
   /** Salti (salti.js): `d` metri dal via, oppure dall'inizio della scorciatoia `cut`. */
   track.leaps = (def.leaps ?? []).map((o) => makeLeap({ cut: null, ...o }));
