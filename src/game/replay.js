@@ -8,8 +8,8 @@ export function makeReplay(race) {
   let clip = null, goal = null; // al calcio si rivede l'ultimo gol
   let pass = null, pending = null;
   let tape = [], cut = null, star = null; const every = 2; let n = 0;
-  const shot = () => ({ t: race.time, karts: race.karts.map((k) => KART.map((f) => k[f])), lists: LISTS.map((l) => race[l].map((o) => ({ ...o }))), ball: race.ball && { ...race.ball }, boxes: race.boxes.map((b) => b.off), movers: race.movers.map((m) => ({ ...m })) });
-  const put = (s) => { race.time = s.t; if (s.ball) Object.assign(race.ball, s.ball); s.karts.forEach((vals, i) => KART.forEach((f, j) => { race.karts[i][f] = vals[j]; })); LISTS.forEach((l, i) => { race[l] = s.lists[i].map((o) => ({ ...o })); }); race.boxes.forEach((b, i) => { b.off = s.boxes[i]; }); race.movers.forEach((m, i) => Object.assign(m, s.movers[i])); };
+  const shot = () => ({ t: race.time, karts: race.karts.map((k) => KART.map((f) => k[f])), lists: LISTS.map((l) => race[l].map((o) => ({ ...o }))), ball: race.ball && { ...race.ball }, boxes: race.boxes.map((b) => b.off), monete: race.monete.map((m) => m.off), movers: race.movers.map((m) => ({ ...m })) });
+  const put = (s) => { race.time = s.t; if (s.ball) Object.assign(race.ball, s.ball); s.karts.forEach((vals, i) => KART.forEach((f, j) => { race.karts[i][f] = vals[j]; })); LISTS.forEach((l, i) => { race[l] = s.lists[i].map((o) => ({ ...o })); }); race.boxes.forEach((b, i) => { b.off = s.boxes[i]; }); race.monete.forEach((m, i) => { m.off = s.monete[i]; }); race.movers.forEach((m, i) => Object.assign(m, s.movers[i])); };
   return {
     /** Da chiamare a ogni passo di gara. `star` = il primo al traguardo fra le persone: intorno a lui si taglia il pezzo da rivedere. */
     sorpasso(k) {

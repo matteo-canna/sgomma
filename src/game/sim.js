@@ -1,6 +1,7 @@
 import { CHARS } from './characters.js';
 import { LAST, MODES, NORMAL, RULES } from './modes.js';
 import { layBoxes } from './cubi.js';
+import { conMonete, layMonete, raccogli } from './monete.js';
 import { erutta } from './salti.js';
 import { CUT } from './track.js';
 import { MATCH_ITEMS, matchTable, setupMatch, stepMatch, useInMatch } from './calcio.js';
@@ -89,11 +90,12 @@ export const IDLE = Object.freeze({ s: 0, g: false, b: false, e: false });
 /** entries: da 1 a 12 voci { char, name, human, team, aid } in ordine di griglia. team 0/1 solo nella Sfida a Coppie; aid = come guida { gas, steer, hand }: i due aiuti e la derapata a mano. */
 /**
  * mode: una delle MODES; caos 0-2; intro = secondi in più prima del via, per leggere le regole.
+ * `monete`: ci sono le monete da prendere (monete.js).
  * Contenuti: schemes per le Stelle, minis e avoid (coppie vietate) per la Gara Pazza. Pianeta Formula: quali = giro di qualifica, sky = il cielo della gara, entries[i].gomma.
  */
-export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode = 'gara', caos = 1, intro = 0, schemes = [], minis = [], avoid = [], spudRules = null, level = 1, quali = false, sky = null } = {}) {
+export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode = 'gara', caos = 1, intro = 0, schemes = [], minis = [], avoid = [], spudRules = null, level = 1, quali = false, sky = null, monete = true } = {}) {
   const limit = MODES[mode].limit ?? null;
-  const lv = LEVELS[level] ?? LEVELS[1], race = { lv, rubs: new Map(), mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, spudRules, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], peels: [], glues: [], rockets: [], bombs: [], fakes: [], movers: [], zap: 0, pure: !!track.pure, events: [], over: false, firstDone: null, nextId: 1, moto: !!track.moto };
+  const lv = LEVELS[level] ?? LEVELS[1], race = { lv, rubs: new Map(), mode, caos, limit, rule: RULES[mode] ?? {}, fx: NORMAL, schemes, minis, avoid, spudRules, track, laps: limit ? Infinity : laps, rng, time: -COUNTDOWN - intro, karts: [], boxes: [], monete: [], peels: [], glues: [], rockets: [], bombs: [], fakes: [], movers: [], zap: 0, pure: !!track.pure, events: [], over: false, firstDone: null, nextId: 1, moto: !!track.moto };
   entries.forEach((e, i) => {
     // Sulle strade larghe si parte in quattro per fila; sulle altre in due, più stretti se siete in tanti.
     const row = track.moto ? [-5.2, 0, 5.2] : track.wide > 1.4 ? [-3.2, 3.2, -9.6, 9.6] : [-3.6, 3.6], d = -(7 + i * (track.moto ? 3.2 : row.length > 2 ? 2.8 : entries.length > 4 ? 4.3 : 5.5)), lat = row[i % row.length], p = track.at(d, lat);
@@ -102,7 +104,7 @@ export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode 
       x: p.x, z: p.z, h: p.h, dir: p.h, v: 0, px: 0, pz: 0, ox: p.x, oz: p.z, oh: p.h,
       idx: track.locate(p.x, p.z, track.N - Math.round(-d / track.step)), dist: d, lat, lap: 1, place: i + 1,
       y: 0, oy: 0, vy: 0, air: 0, su: 0, osu: 0, pend: 0, rinc: 0, shield: 0, small: 0, paint: 0, dizzy: 0, pad: 0, glued: 0, tow: 0, towed: false, wake: null, let: 0, held: 0, after: null, ghost: 0, ghost0: 0, bounced: 0,
-      boost: 0, drift: 0, charge: 0, spin: 0, safe: 0, pull: 0, prey: null, gust: 0, pts: 0, ease: 1, own: null, ownFor: 0, cut: null, want: null, tried: -1, worst: 0, stat: {}, item: null, roll: 0, off: false, wrong: 0, stuck: 0,
+      boost: 0, drift: 0, charge: 0, spin: 0, safe: 0, pull: 0, prey: null, gust: 0, pts: 0, ease: 1, own: null, ownFor: 0, cut: null, want: null, tried: -1, worst: 0, stat: {}, item: null, roll: 0, off: false, wrong: 0, stuck: 0, monete: 0,
       done: null, steer: 0, aiLat: (rng() - 0.5) * 8 * track.wide, aiItem: 0, skill: ((track.pure ? lv.passo : lv.skill)[0] + rng() * (track.pure ? lv.passo : lv.skill)[1]) * (EDGE[NATURE[e.char]] ?? 1),
     });
   });
@@ -113,6 +115,7 @@ export function makeRace(track, entries, { laps = LAPS, rng = Math.random, mode 
     const d = f * track.length, p = track.at(d, lat);
     race.boxes.push({ x: p.x, z: p.z, d, lat, off: 0 });
   }
+  if (monete && conMonete(race)) race.monete = layMonete(track, race.boxes);
   if (race.pure) { setupPure(race); setupWeekend(race, entries, { quali, sky }); if (race.moto) setupMoto(race); }
   race.hurt = (k, by) => hit(race, k, by);
   if (MODES[mode].arena) { setupMatch(race); return race; }
@@ -668,6 +671,7 @@ export function step(race, inputs) {
       break;
     }
   }
+  raccogli(race, DT, apart);
   race.peels = race.peels.filter((o) => {
     o.life -= DT; o.arm -= DT;
     if (o.life <= 0) return false;

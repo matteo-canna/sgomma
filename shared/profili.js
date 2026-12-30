@@ -9,6 +9,8 @@
 //   POST /profili/entra    { id, pin }                -> { token, profilo }
 //   GET  /profili/io       col token                  -> { profilo }
 //   PUT  /profili/io       col token, { char, look, name? }  -> { profilo }
+//   PUT  /profili/io/monete   col token, { id, pista, posto, di }  paga una gara -> { monete, prese }
+//   POST /profili/io/sblocca  col token, { tipo, id }  compra una cosa -> { monete, sbloccati }
 //   POST /profili/esci     col token
 //   POST /profili/mac      { mac }                    i giocatori a cui questo Mac può azzerare il PIN, e il suo gruppo
 //   POST /profili/gruppo   { mac, nome, password, crea }  crea un gruppo di Mac, o ci entra
@@ -22,6 +24,7 @@
 
 import { aggiorna, carriera } from './formula.js';
 import { makeGiri } from './giri.js';
+import { accredita, portafoglio, sblocca, vesti } from './monete.js';
 
 export const PATH = '/profili', MAX_NAME = 12;
 const MAX_BODY = 2048, MAX_PROFILES = 500, MAX_TOKENS = 5, TOKEN_LIFE = 180 * 86400e3;
@@ -30,8 +33,8 @@ const ROUNDS = 20000;
 /** Dopo FREE errori di fila si aspetta, ogni volta di più. Dopo un giorno senza errori si riparte da zero. */
 export const FREE = 5, WAITS = [60e3, 5 * 60e3, 15 * 60e3, 60 * 60e3];
 const FORGET = 86400e3, RESET = 10 * 60e3, MAX_MACS = 10, MAX_GROUPS = 200, GROUP_MACS = 20;
-/** In un'ora, dallo stesso indirizzo: PIN sbagliati su qualunque profilo, e registrazioni. Larghi, perché in salotto l'indirizzo è uno per tutti. */
-export const HOURLY = { wrong: 60, join: 40 };
+/** In un'ora, dallo stesso indirizzo: PIN sbagliati su qualunque profilo, e registrazioni. Larghi, perché in salotto l'indirizzo è uno per tutti. `gare`: quante gare si pagano in un'ora allo stesso profilo. */
+export const HOURLY = { wrong: 60, join: 40, gare: 40 };
 
 const enc = new TextEncoder(), hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 const isPhone = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v), isMac = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
@@ -74,9 +77,10 @@ async function readBody(request, most = MAX_BODY) {
   return body && typeof body === 'object' && !Array.isArray(body) ? body : no(400, 'dati');
 }
 
-export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.cleanLook, isTrack, now = Date.now, rounds = ROUNDS } = {}) {
+export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.cleanLook, isTrack, listino, now = Date.now, rounds = ROUNDS } = {}) {
   const seen = new Map(); // indirizzo -> quanti in quest'ora; solo in memoria, non si salva chi si collega
-  const full = ({ id, name, char, look, formula }) => ({ id, name, char, look, ...(formula && {formula}) }), card = ({ id, name, char, look }) => ({ id, name, color: look.color ?? char, char });
+  // Si vede solo ciò che uno ha: la scelta di prima resta scritta nel profilo finché non se ne salva un'altra.
+  const full = (p) => { const { monete, sbloccati } = portafoglio(p); return { id: p.id, name: p.name, ...vesti(p, p.char, p.look), monete, sbloccati, ...(p.formula && { formula: p.formula }) }; }, card = (p) => { const { char, look } = vesti(p, p.char, p.look); return { id: p.id, name: p.name, color: look.color ?? char, char }; };
   function hourly(kind, who) {
     const t = now(); for (const [k, v] of seen) if (t - v.at > 3600e3) seen.delete(k);
     const key = `${kind} ${who}`, v = seen.get(key) ?? { n: 0, at: t }; if (v.n >= HOURLY[kind]) no(429, 'attesa', { secondi: Math.ceil((v.at + 3600e3 - t) / 1000) });
@@ -103,7 +107,7 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
     free(); hourly('join', who);
     const id = random(8), salt = random(16), hash = await hashPin(body.pin, salt, rounds);
     free(); // durante il conto qualcun altro può aver preso lo stesso nome
-    const p = { id, name, char: body.char, look: cleanLook(body.look), salt, hash, rounds }; store.put(`p:${id}`, p); store.put(key, id);
+    const p = { id, name, ...vesti(null, body.char, cleanLook(body.look)), salt, hash, rounds }; store.put(`p:${id}`, p); store.put(key, id);
     return reply({ profilo: full(p) }, 201);
   }
 
@@ -157,7 +161,17 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
     const { p: { id } } = await owner(request), body = await readBody(request); if (!isChar(body.char)) no(400, 'pilota');
     const old = store.get(`p:${id}`), name = body.name === undefined ? old.name : cleanName(body.name) ?? no(400, 'nome'), was = nameKey(old.name), key = nameKey(name);
     if (key !== was) { if (store.get(`n:${key}`)) no(409, 'nomeDoppio'); store.delete(`n:${was}`); store.put(`n:${key}`, id); }
-    const p = { ...old, name, char: body.char, look: cleanLook(body.look) }; store.put(`p:${id}`, p); return reply({ profilo: full(p) });
+    const p = { ...old, name, ...vesti(old, body.char, cleanLook(body.look)) }; store.put(`p:${id}`, p); return reply({ profilo: full(p) });
+  }
+
+  /** Paga una gara. Una già pagata, o senza monete, non cambia niente e risponde lo stesso: il telefono la può togliere dalla coda. */
+  async function pay(request) {
+    const { p: { id } } = await owner(request), body = await readBody(request), old = store.get(`p:${id}`), w = portafoglio(old), next = accredita(w, body); if (next === w) return reply({ monete: w.monete, prese: 0 });
+    hourly('gare', id); store.put(`p:${id}`, { ...old, ...next }); return reply({ monete: next.monete, prese: next.monete - w.monete });
+  }
+  async function unlock(request) {
+    const { p: { id } } = await owner(request), body = await readBody(request), old = store.get(`p:${id}`), { w, errore } = sblocca(portafoglio(old), body.tipo, body.id, listino); if (errore) no(409, errore);
+    store.put(`p:${id}`, { ...old, ...w }); return reply({ monete: w.monete, sbloccati: w.sbloccati });
   }
 
   /** Risponde a una richiesta sotto /profili. `who` = indirizzo di chi chiede. */
@@ -174,6 +188,8 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
         if (formula !== old.formula) store.put('p:'+id, {...old,formula});
         return reply({formula});
       }
+      if (what === 'PUT /io/monete') return await pay(request);
+      if (what === 'POST /io/sblocca') return await unlock(request);
       if (what === 'PUT /io') return await change(request);
       if (what === 'POST /esci') { store.delete((await owner(request)).key); await phone(request, null); return reply({}); }
       if (what === 'POST /mac') { const body = await readBody(request), all = await knownTo(body); return open(reply({ profili: all.map(card).sort((a, b) => a.name.localeCompare(b.name, 'it')), gruppo: about(groupOf(await printOf(body))) })); }
@@ -185,7 +201,7 @@ export function makeProfiles(store, { isChar = SHAPE.isChar, cleanLook = SHAPE.c
     } catch (e) { if (e instanceof Refused) return /\/(mac|azzera|gruppo|scollega)$/.test(what) ? open(reply(e.body, e.status)) : reply(e.body, e.status); throw e; }
   }
   // La classifica dei giri vive nello stesso archivio: vuole gli stessi profili e gli stessi token.
-  const laps = makeGiri(store, { owner, readBody, isTrack, now }), giri = async (request) => { try { return await laps(request); } catch (e) { if (e instanceof Refused) return reply(e.body, e.status); throw e; } };
+  const laps = makeGiri(store, { owner, readBody, isTrack, now, card }), giri = async (request) => { try { return await laps(request); } catch (e) { if (e instanceof Refused) return reply(e.body, e.status); throw e; } };
   return Object.assign(handle, { played, giri });
 }
 export const isProfiles = (pathname) => pathname === PATH || pathname.startsWith(`${PATH}/`);

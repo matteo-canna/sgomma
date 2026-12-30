@@ -305,6 +305,10 @@ export function buildBank(s) {
       kick(220, 88, 0.07, { vol: 0.18 });
       [N.E6, N.G6, N.B6].forEach((f, i) => chime(f, 0.13, { vol: 0.13, at: 0.02 + i * 0.045, rev: 0.34 }));
     },
+    moneta: () => { // un tintinnio di metallo: due colpetti e la coda
+      note(1480, 0.05, { type: 'triangle', vol: 0.1, attack: 0.001, fmRatio: 2.76, fmDepth: 900, jitter: 0.02, revSend: 0.2 });
+      note(2217, 0.2, { type: 'sine', vol: 0.13, at: 0.045, attack: 0.002, decay: 0.08, sustain: 0.3, release: 0.12, fmRatio: 2.76, fmDepth: 700, jitter: 0.02, revSend: 0.34 });
+    },
     scatola: () => {
       burst(0.11, { from: 2800, to: 750, vol: 0.15, q: 1.6, revSend: 0.24 });
       kick(200, 82, 0.07, { vol: 0.16 });

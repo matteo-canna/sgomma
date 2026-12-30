@@ -3,7 +3,6 @@ import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { startServer } from '../server/local.js';
-import { randomLook } from '../src/garage.js';
 
 // Il modulo del telefono, senza schermo: stile e immagini li mette Vite, qui si saltano.
 registerHooks({ load: (url, ctx, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : url.endsWith('/src/img.js') ? { format: 'module', source: 'export const img = () => "";', shortCircuit: true } : next(url, ctx)) });
@@ -14,11 +13,11 @@ const real = globalThis.fetch, server = await startServer({ root: tmpdir(), port
 const post = async (path, body) => (await online(`/profili${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
 test.after(() => server.close());
 
-test('accesso: esporta quello che l\'ingresso si aspetta', () => { assert.deepEqual(Object.keys(accesso).sort(), ['current', 'logout', 'openLogin', 'openRegister', 'salvaFormula', 'save']); });
+test('accesso: esporta quello che l\'ingresso si aspetta', () => { assert.deepEqual(Object.keys(accesso).sort(), ['compra', 'current', 'logout', 'openLogin', 'openRegister', 'salvaFormula', 'salvaMonete', 'save']); });
 test('accesso: chi è entrato resta, si modifica, esce', async () => {
   assert.equal(await current(), null); await assert.rejects(save({ char: 'orso', look: null }), /accedere di nuovo/);
   const { profilo } = await post('', { name: 'Anna', pin: '4821', char: 'volpe', look: {} }), inside = await post('/entra', { id: profilo.id, pin: '4821' }); memory.set(KEY, JSON.stringify(inside)); assert.deepEqual(await current(), profilo);
-  const look = { ...randomLook(), color: 'nero' }, next = await save({ char: 'mucca', look }); assert.deepEqual(next, { id: profilo.id, name: 'Anna', char: 'mucca', look }); assert.deepEqual(await current(), next);
+  const look = { body: null, hat: null, sticker: null, color: 'nero' }, next = await save({ char: 'mucca', look: { ...look, hat: 'crown' } }); assert.deepEqual(next, { id: profilo.id, name: 'Anna', char: 'volpe', look, monete: 0, sbloccati: [] }); // la mucca e la corona non sono ancora sue assert.deepEqual(await current(), next);
   globalThis.fetch = async () => { throw new Error('rete'); }; assert.deepEqual(await current(), next); await assert.rejects(save({ char: 'orso', look }), /Controlla la rete/);
   globalThis.fetch = async () => new Response('Pagina non trovata', { status: 404 }); await assert.rejects(save({ char: 'orso', look }), /da aggiornare/); assert.deepEqual(await current(), next); globalThis.fetch = online;
   await logout(); assert.equal(await current(), null); assert.equal(memory.size, 0); assert.equal((await online('/profili/io', { headers: { authorization: `Bearer ${inside.token}` } })).status, 401);

@@ -114,15 +114,24 @@
 - **Probabilità:** gli oggetti da lasciare dietro toccano soprattutto a chi è davanti; chi è ultimo riceve più turbo e razzi.
 
 ## Profili dei giocatori
-- **Che cosa sono:** `{ id, name, char, look }`, con `look` uguale a quello del garage. Un nome vale una volta sola, senza badare a maiuscole, accenti e spazi.
+- **Che cosa sono:** `{ id, name, char, look, monete, sbloccati }`, con `look` uguale a quello del garage. Un nome vale una volta sola, senza badare a maiuscole, accenti e spazi.
 - **Dove stanno:** online in un Durable Object a parte (`Profiles` in `worker/index.js`), uno solo per tutti; nell'app Mac in `Application Support/Sgomma/profili.json`. Regole e API sono le stesse (`shared/profili.js`), ma **i due archivi non si parlano**: chi si è registrato online, senza internet si registra di nuovo sul Mac.
 - **PIN:** sul server resta solo l'impronta (PBKDF2 con sale). Un PIN ha poche combinazioni, quindi a difenderlo è il limite ai tentativi: dopo 5 errori si aspetta 1, 5, 15 e poi 60 minuti, e in un'ora al massimo 60 errori dallo stesso indirizzo. Chi conosce un nome può quindi bloccarne l'accesso per un po'; chi è già entrato non se ne accorge.
 - **PIN dimenticato:** sul Mac, tasto «PIN dimenticato» in alto a destra (si vede anche senza nessuno in sala). Compaiono solo i giocatori che su quel Mac, o su un altro dello stesso gruppo, hanno già giocato dopo l'accesso: online chiunque può aprire lo schermo del gioco, quindi essere «un Mac» non basta. Esce un codice di 6 cifre che vale 10 minuti e una volta sola; sul telefono si scrive al posto del PIN e se ne sceglie uno nuovo. Il server riconosce il Mac da un segreto (`sgomma.mac`), di cui tiene solo l'impronta, e il telefono dal suo `sgomma.pid`. Chi non ha mai giocato col profilo su nessuno di quei Mac non può azzerarlo.
 - **Gruppo di Mac:** un nome e una password (almeno 8 caratteri, stessi limiti ai tentativi del PIN). I Mac collegati vedono gli stessi giocatori. Non c'è una password sola per tutto il gioco: la sceglierebbe il primo che apre il sito. Vale solo online; password dimenticata: da un Mac già collegato si crea un gruppo nuovo.
 - **Token:** 32 byte a caso sul telefono (`sgomma.profilo`), sul server solo la sua impronta. Dura 180 giorni, cinque per profilo.
 - **Personaggi:** online si controlla che esistano davvero. Il server dell'app Mac controlla solo la forma, perché non conosce quelli arrivati dopo con gli aggiornamenti; il telefono sostituisce ciò che non conosce.
-- **Telefono:** `src/pad/accesso.js` crea le sue schermate da solo ed esporta `openRegister`, `openLogin`, `current`, `save` e `logout`.
+- **Telefono:** `src/pad/accesso.js` crea le sue schermate da solo ed esporta `openRegister`, `openLogin`, `current`, `save`, `logout`, `salvaMonete` e `compra`.
 - **Per provare:** `npm run dev`, oppure `SGOMMA_PROFILI=/percorso/profili.json npm run serve`. Senza quella variabile i profili restano in memoria.
+
+## Monete e cose da sbloccare
+- **Regole:** tutte in `shared/monete.js`, usate da server, schermo e telefono. Tetto 999 (`TETTO`), podio 30/20/10 (`PODIO`), al massimo 99 prese in pista per gara (`IN_GARA`). Il podio paga solo chi ha battuto almeno uno.
+- **Mettere in vendita qualcosa:** si scrive il prezzo in `PREZZI`, per esempio `'char:leone': 200` (tipi: `char`, `body`, `hat`, `sticker`). Senza prezzo si vede in grigio col lucchetto. `BASE` dice che cosa hanno tutti; i colori sono liberi.
+- **Nel profilo** ci sono `monete`, `sbloccati` (solo ciò che si è comprato) e `pagate` (le ultime 32 gare, così la stessa non conta due volte). `PUT /profili/io/monete` paga una gara, `POST /profili/io/sblocca` compra. Chi aveva scelto altro prima delle monete si vede con le cose di base: la scelta vecchia resta scritta finché non salva di nuovo.
+- **Fiducia:** le monete le conta lo schermo e le manda il telefono di chi le ha vinte, come i giri. Il server controlla che i numeri siano possibili e che non siano più di 40 gare l'ora.
+- **In pista** (`src/game/monete.js`): otto file di tre, sei sulle piste corte, sempre negli stessi punti, lontane da cubi, salti e ostacoli; una fila in ogni scorciatoia. Le prendono solo le persone: i computer le ignorano e la loro corsa non cambia. Tornano dopo 4 secondi. Il disegno è `ricca/moneta.js`, uno solo per tutte.
+- **A fine gara** (`paga` in `main.js`): contano le monete prese e il posto; chi esce prima non prende niente; nel Kart-Calcio la squadra che vince vale come primo posto. Il telefono le mette in coda (`pad/borsa.js`) finché il server non risponde: senza rete, o con un'app Mac che non le conosce ancora, restano lì.
+- **Un personaggio per gara:** con la sola Zoe disponibile, dal secondo giocatore in poi `freeChar` presta il primo pilota libero. Il profilo resta com'è, e lo dice.
 
 ## Ingresso del telefono con i profili
 - **Schermate** (`src/pad/ingresso.js`): prima schermata (Accedi, Registrati), home (Profilo, Impostazioni, Cambia giocatore, Single player, Multiplayer). Dalla partita ci si torna con Indietro. `profilo.js` è la personalizzazione. Niente ospiti: chi arriva dal QR senza profilo si registra e accede. Dopo l'accesso si apre sempre la home, anche dal QR: Multiplayer porta a quella partita senza riscrivere il codice. Solo chi stava guidando e ricarica la pagina entro un minuto torna subito in gara.

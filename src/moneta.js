@@ -1,0 +1,2 @@
+/** La moneta disegnata, per lo schermo e per il telefono: la stessa che si vede in pista (game/ricca/moneta.js). */
+export const MONETA = '<svg class="moneta" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#f39a00"/><circle cx="32" cy="31" r="28" fill="#ffd21f"/><circle cx="32" cy="31.5" r="21.5" fill="#ffc21a" stroke="#f0a000" stroke-width="2.5"/><path d="M24 18h19v7H32v5.5h9.5V37H32v10h-8z" fill="#8a4b00"/></svg>';

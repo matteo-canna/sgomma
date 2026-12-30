@@ -50,7 +50,8 @@ Si scelgono dallo schermo d'attesa o dal telefono del primo giocatore.
 - **Da soli:** si corre contro il proprio record, un kart trasparente che rifà la gara migliore.
 - **Replay** dell'arrivo, o dell'ultimo gol, al rallentatore: un tocco lo salta. Se lo si guarda diventa un video, da salvare sul Mac o da mandare agli amici dal telefono.
 - **Campionato:** punti, vittorie, coppe, titoli e record delle piste restano da una serata all'altra. Si apre dal Mac; ognuno vede il suo posto nell'Album, dentro al Profilo. Le persone si riconoscono dal nome.
-- **Profilo:** il kart, l'album e la patente, sul telefono di ognuno. Le decorazioni cambiano solo l'aspetto.
+- **Profilo:** il kart, l'album, la patente e le monete, sul telefono di ognuno. Le decorazioni cambiano solo l'aspetto.
+- **Monete:** fino a 999 a testa. Si prendono in pista, in file di tre, e salendo sul podio: 30 al primo, 20 al secondo, 10 al terzo, se si è battuto almeno un avversario. Sul pianeta Formula, sulle moto e nel Kart-Calcio in pista non ce ne sono: paga solo il risultato. Serviranno a sbloccare personaggi, kart e accessori. Per ora ognuno ha Zoe, il kart di serie e tutti i colori; il resto si vede in grigio, « non ancora disponibile ». Zoe è una sola per gara: se la guida già un altro, il gioco presta un altro pilota per quella partita.
 - **Sfide lampo:** un piccolo obiettivo a testa in ogni gara, vale un punto in più per la serata.
 - **Premi e cartolina:** a fine gara, dal Mac o dal telefono del primo giocatore; la cartolina si salva dal telefono.
 - **Allenamento:** otto passi per chi non ha mai giocato.

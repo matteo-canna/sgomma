@@ -23,7 +23,7 @@ function setup() {
 const dump = (store) => JSON.stringify(store.list(''));
 
 test('profili: ci si registra, non si è ancora dentro, poi si entra col PIN', async () => {
-  const s = setup(), r = await s.call('POST', '', ANNA); assert.equal(r.status, 201); assert.deepEqual(Object.keys(r.profilo).sort(), ['char', 'id', 'look', 'name']); assert.deepEqual(r.profilo.look, LOOK); assert.equal(r.token, undefined);
+  const s = setup(), r = await s.call('POST', '', ANNA); assert.equal(r.status, 201); assert.deepEqual(Object.keys(r.profilo).sort(), ['char', 'id', 'look', 'monete', 'name', 'sbloccati']); assert.equal(r.profilo.monete, 0); assert.deepEqual(r.profilo.sbloccati, []); assert.deepEqual(r.profilo.look, LOOK); assert.equal(r.token, undefined);
   const e = await s.login(r.profilo.id, '4821'); assert.equal(e.status, 200); assert.match(e.token, /^[0-9a-f]{64}$/); assert.deepEqual(e.profilo, r.profilo);
   assert.deepEqual((await s.call('GET', '/io', null, { token: e.token })).profilo, r.profilo);
 });
@@ -63,10 +63,10 @@ test('profili: chi prova lo stesso PIN su tutti viene fermato, chi gioca da un\'
   assert.equal((await s.login(ids[0], '4821', { who: 'ladro' })).status, 429); assert.equal((await s.login(ids[0], '4821')).status, 200); s.wait(3600e3 + 1); assert.equal((await s.login(ids[0], '4821', { who: 'ladro' })).status, 200);
 });
 test('profili: si modifica solo col proprio token', async () => {
-  const s = setup(), a = await s.join(), b = await s.join({ name: 'Luca' }), { token } = await s.login(a.id, '4821'), next = { char: 'mucca', look: { ...LOOK, color: 'bianco' } };
+  const s = setup(), a = await s.join(), b = await s.join({ name: 'Luca' }), { token } = await s.login(a.id, '4821'), next = { char: 'volpe', look: { ...LOOK, color: 'bianco' } };
   for (const t of [undefined, 'x', 'f'.repeat(64), a.id]) { const r = await s.call('PUT', '/io', next, { token: t }); assert.equal(r.status, 401); assert.equal(r.errore, 'permesso'); }
-  const r = await s.call('PUT', '/io', { ...next, id: b.id, hash: 'x', salt: 'x' }, { token }); assert.equal(r.status, 200); assert.deepEqual(r.profilo, { id: a.id, name: 'Anna', ...next });
-  assert.equal((await s.login(b.id, '4821')).profilo.char, 'volpe'); assert.equal((await s.login(a.id, '4821')).profilo.char, 'mucca');
+  const r = await s.call('PUT', '/io', { ...next, id: b.id, hash: 'x', salt: 'x' }, { token }); assert.equal(r.status, 200); assert.deepEqual(r.profilo, { id: a.id, name: 'Anna', ...next, monete: 0, sbloccati: [] });
+  assert.equal((await s.login(b.id, '4821')).profilo.look.color, 'nero'); assert.equal((await s.login(a.id, '4821')).profilo.look.color, 'bianco');
 });
 test('profili: il nome si cambia, ma non con quello di un altro, e quello vecchio torna libero', async () => {
   const s = setup(), a = await s.join(); await s.join({ name: 'Luca' }); const { token } = await s.login(a.id, '4821'), put = (name) => s.call('PUT', '/io', { char: 'volpe', look: LOOK, name }, { token });
@@ -129,7 +129,7 @@ test('profili: col server locale le stesse API, e restano dopo la chiusura', asy
   const dir = await mkdtemp(join(tmpdir(), 'sgomma-')), file = join(dir, 'dati', 'profili.json'); try {
     const on = () => startServer({ root: dir, port: 0, profiles: file }), go = (s, method, path, body, token) => fetch(`http://127.0.0.1:${s.port}/profili${path}`, { method, headers: { ...(body && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) });
     let s = await on(); const r = await go(s, 'POST', '', ANNA), { profilo } = await r.json(); assert.equal(r.status, 201); assert.equal((await go(s, 'POST', '', ANNA)).status, 409); const { token } = await (await go(s, 'POST', '/entra', { id: profilo.id, pin: '4821' })).json(); s.close();
-    assert.ok(!holds(JSON.parse(await readFile(file, 'utf8')), '4821')); s = await on(); assert.equal((await go(s, 'PUT', '/io', { char: 'orso', look: LOOK })).status, 401); assert.equal((await (await go(s, 'PUT', '/io', { char: 'orso', look: LOOK }, token)).json()).profilo.char, 'orso'); assert.equal((await go(s, 'POST', '', { ...ANNA, name: 'x'.repeat(5000) })).status, 413); s.close();
+    assert.ok(!holds(JSON.parse(await readFile(file, 'utf8')), '4821')); s = await on(); const blu = { char: 'volpe', look: { ...LOOK, color: 'blu' } }; assert.equal((await go(s, 'PUT', '/io', blu)).status, 401); assert.equal((await (await go(s, 'PUT', '/io', blu, token)).json()).profilo.look.color, 'blu'); assert.equal((await (await go(s, 'PUT', '/io/monete', { id: 'gara-1', pista: 5, posto: 1, di: 4 }, token)).json()).monete, 35); s.close(); s = await on(); assert.equal((await (await go(s, 'GET', '/io', undefined, token)).json()).profilo.monete, 35); assert.equal((await go(s, 'POST', '', { ...ANNA, name: 'x'.repeat(5000) })).status, 413); s.close();
     await writeFile(file, '{rotto'); s = await on(); assert.deepEqual(await (await go(s, 'GET', '')).json(), { profili: [] }); s.close(); assert.ok((await readdir(join(dir, 'dati'))).includes('profili.json.rovinato'));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
