@@ -222,6 +222,8 @@ export function makeScene(canvas) {
   let karts = [], movers = [], race = null, ball = null, boxY = [];
   // Sulle piste con i saliscendi la simulazione ragiona in altezza dalla strada: qui si aggiunge la quota. `o` ricorda dov'era, così la ricerca costa niente.
   /** `d`: metri di strada di ciò che si appoggia, per scegliere il piano giusto dove la pista passa sopra sé stessa. `bare`: senza i salti, che per i kart li sa già la gara. */
+  /** Un kart spostato di colpo (replay, ripartenza) può finire vicino a dov'era ma su un altro piano: si ricomincia a cercare da `d`. In gara lo scarto non passa i 60 m, in fondo a una scorciatoia. */
+  function hop(m, d) { const T = race.track, n = T.N; if (m.gt === T && Math.abs((((d / T.step - m.gi) % n) + n * 1.5) % n - n / 2) > 90) m.gt = null; }
   function foot(o, x, z, d, bare = false) { const T = race.track; if (T.flat) return 0; if (o.gt !== T || Math.abs(T.x[o.gi] - x) + Math.abs(T.z[o.gi] - z) > 60) { o.gt = T; o.gi = T.find(x, z, d); } else o.gi = T.locate(x, z, o.gi); return bare ? T.over(o.gi, x, z) : T.top(o.gi, x, z); }
   /** Appoggia `m` sulla strada, inclinato come lei; `y` = quanto sta sopra, `r` = verso dove guarda. */
   function settle(m, x, y, z, r, d) { m.position.set(x, foot(m, x, z, d) + y, z); const [a, b] = race.track.flat ? [0, 0] : race.track.lean(m.gi, r, x, z); m.rotation.set(a, r, b, 'YXZ'); }
@@ -311,7 +313,7 @@ export function makeScene(canvas) {
     servizio?.(race);
     race.karts.forEach((k, i) => {
       const alpha = ahead && k.spin <= 0 && Math.abs(k.x - k.ox) + Math.abs(k.z - k.oz) < 3 ? now + ahead : now;
-      const m = karts[i], X = k.ox + (k.x - k.ox) * alpha, Z = k.oz + (k.z - k.oz) * alpha, up = m.up = Math.max(0, k.oy + (k.y - k.oy) * alpha), road = foot(m, X, Z, k.dist, true), swell = (k.osu ?? 0) + ((k.su ?? 0) - (k.osu ?? 0)) * alpha, low = m.low = road + swell; m.high = road + (swell + up) * 0.55; m.position.set(X, low + up, Z);
+      hop(karts[i], k.dist); const m = karts[i], X = k.ox + (k.x - k.ox) * alpha, Z = k.oz + (k.z - k.oz) * alpha, up = m.up = Math.max(0, k.oy + (k.y - k.oy) * alpha), road = foot(m, X, Z, k.dist, true), swell = (k.osu ?? 0) + ((k.su ?? 0) - (k.osu ?? 0)) * alpha, low = m.low = road + swell; m.high = road + (swell + up) * 0.55; m.position.set(X, low + up, Z);
       m.scale.setScalar(m.scale.x + ((k.small > 0 ? 0.5 : 1) * race.fx.scala * (k.own?.scala ?? 1) - m.scale.x) * 0.18);
       { const h = on('ombra') ? Math.min(8, up) : 0; m.shadow.position.y = 0.07 - up / m.scale.x; m.shadow.scale.set(1 + 0.14 * h, 1, (m.shadow.z0 ??= m.shadow.scale.z) * (1 + 0.14 * h)); m.shadow.material.opacity = 0.55 * Math.exp(-0.22 * h); } // più si vola alti, più l'ombra è larga e chiara
       springy(m, k, up, dt); m.jack = (m.jack ?? 0) + ((k.box?.fase === 'fermo' ? 0.2 : 0) - (m.jack ?? 0)) * Math.min(1, dt * 12); m.position.y += m.jack; // ai box la macchina sale sui cavalletti
