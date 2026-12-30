@@ -52,3 +52,11 @@ export function makeRoute(direct, link, ms, local = false, preferSocket = () => 
     },
   };
 }
+
+// In congestione riduci solo i campioni di sterzo, mai i cambi di pulsante.
+export function passo(base, path) {
+  if (!path.fresh) return base;
+  if (path.jitter>30 || path.ms>120) return Math.max(base,1000/30);
+  if (path.jitter>12 || path.ms>50) return Math.max(base,1000/45);
+  return base;
+}

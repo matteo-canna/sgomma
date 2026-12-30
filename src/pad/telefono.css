@@ -226,3 +226,9 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; text
 body:has(#start0:not([hidden]),#door:not([hidden])) #appPad {display:flex;position:fixed;bottom:calc(6px + env(safe-area-inset-bottom));right:10px;z-index:6;gap:6px}
 #appPad button {background:#142445;color:white;border-radius:12px;padding:8px;font:700 14px system-ui}
 #ripresaPad{position:fixed;top:24%;left:50%;transform:translateX(-50%);background:#101522;color:#ffda25;padding:7px 16px;z-index:95;pointer-events:none;border-radius:12px}
+#banco{padding:12px;background:#142445;color:white;border-radius:14px}
+#banco>div{display:flex;align-items:center;justify-content:space-around;margin:12px 0}
+#banco label{display:grid;text-align:center;gap:8px}
+#banco input{width:28vw}
+#banco button{background:#324471;color:white;border-radius:50%;touch-action:none;font:bold 12px system-ui}
+#banco button.attivo{background:#8ff2b0;color:#142445}

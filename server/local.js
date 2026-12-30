@@ -1,4 +1,6 @@
 // Server locale: pagine + stanze, con la stessa logica di Cloudflare.
+import { createSocket } from 'node:dgram';
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -70,6 +72,37 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
     }
   });
 
+  // Una chiave effimera per connessione. UDP accetta solo comandi di guida,
+  // dallo stesso indirizzo del WebSocket che ha chiesto il canale.
+  const sessions=new Map();
+  let udp;
+  const ip4=ip=>ip?.replace(/^::ffff:/,'');
+  function activate(ws,ip,deliver) {
+    if(!udp) {
+      const sock=udp=createSocket('udp4');
+      sock.on('error',()=>{ if (udp===sock) udp=null; try {sock.close();} catch {} });
+      sock.on('message',(buf,peer)=>{
+        if(buf.length>350 || buf.length<34 || buf[32]!==32) return;
+        const s=sessions.get(buf.toString('utf8',0,32));
+        if(!s || s.ip!==peer.address || !s.ok()) return;
+        let d;
+        try {d=JSON.parse(buf.toString('utf8',33));} catch {return;}
+        if(d?.t!=='in' || !Number.isSafeInteger(d.q) || d.q<=s.last) return;
+        s.last=d.q;
+        s.deliver(JSON.stringify(d));
+        if(Date.now()-s.ack>=100) {
+          s.ack=Date.now();
+          sock.send(String(d.q),peer.port,peer.address,()=>{});
+        }
+      });
+      sock.bind(0);
+    }
+    const token=randomBytes(16).toString('hex'), key=token;
+    sessions.set(key,{ip:ip4(ip),deliver,ok:limiter(80),ack:0,last:0});
+    ws.once('close',()=>sessions.delete(key));
+    const notify=()=>{if(udp && ws.readyState===1) ws.send(JSON.stringify({t:'udp',token,port:udp.address().port}));};
+    try {udp.address();notify();} catch {udp.once('listening',notify);}
+  }
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_BYTES * 4 });
   http.on('upgrade', (req, socket, head) => {
     const conn = parseConnect(new URL(req.url, 'http://x'));
@@ -93,6 +126,8 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
       ws.on('close', () => { state.socks.delete(ws); onClose(room, ws, info); });
       ws.on('error', () => {});
       onOpen(room, ws, info);
+      if(info.role==='pad' && new URL(req.url,'http://x').searchParams.get('udp')==='1')
+        activate(ws,req.socket.remoteAddress,raw=>onMessage(room,ws,info,raw));
     });
   });
 
@@ -101,5 +136,5 @@ export async function startServer({ root, port = 4747, profiles = process.env.SG
     http.listen(p, () => { http.off('error', ko); ok(); });
   });
   await listen(port).catch((e) => { if (e.code !== 'EADDRINUSE') throw e; return listen(0); });
-  return { port: http.address().port, close: () => { wss.clients.forEach((c) => c.terminate()); http.close(); } };
+  return { port: http.address().port, close: () => { wss.clients.forEach((c) => c.terminate()); udp?.close(); http.close(); } };
 }
