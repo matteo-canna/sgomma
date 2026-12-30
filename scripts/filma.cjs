@@ -1,18 +1,19 @@
 // Filma le anteprime delle mappe: due inquadrature di volo dietro ai kart, senza scritte, in public/anteprime/<pista>.webm e, in piccolo, in public/anteprime/mini. Serve Playwright e ffmpeg.
 // Prima: npx cf dev --port 8798. Uso: node scripts/filma.cjs <cartella dei fotogrammi> monza,spa [frazioni di giro, 0.08,0.45] [fotogrammi per inquadratura, 40]
+// Prima del ciak i fotogrammi vanno a passo lento: a disegnare di corsa il pianeta della sala, senza scheda grafica, il browser si ferma.
 // Il tempo del gioco va avanti di un ventesimo di secondo a fotogramma, quindi il video è fluido anche su un computer lento.
 const { chromium } = require('playwright'), WS = require('../node_modules/ws'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const U = 'http://localhost:8798', FPS = 20, [out, list, where = '0.08,0.45', many = '40'] = process.argv.slice(2), to = path.join(__dirname, '../public/anteprime');
 const orologio = () => {
   const real = performance.now.bind(performance), raf = window.requestAnimationFrame.bind(window); let now = null, queue = [], n = 0;
-  performance.now = () => now ?? real(); window.requestAnimationFrame = (f) => (now === null ? raf((t) => (now === null ? f(t) : queue.push(f))) : (queue.push(f), ++n));
+  performance.now = () => now ?? real(); window.requestAnimationFrame = (f) => (now === null ? setTimeout(() => raf((t) => (now === null ? f(t) : queue.push(f))), 250) : (queue.push(f), ++n));
   window.__ciak = () => { now = real(); }; window.__avanti = (ms) => { now += ms; const q = queue; queue = []; for (const f of q) f(now); return document.querySelector('#game').toDataURL('image/jpeg', 0.93); };
 };
 async function filma(b, pista) {
-  const m = await b.newPage({ viewport: { width: 704, height: 396 } }); m.setDefaultTimeout(300000); m.on('pageerror', (e) => console.log(pista, 'ERR', e.message.slice(0, 200))); await m.addInitScript(orologio); await m.addInitScript(() => { localStorage.setItem('sgomma.qualifica', 'no'); localStorage.setItem('sgomma.bot', '7'); localStorage.setItem('sgomma.pianeti', ''); });
+  const m = await b.newPage({ viewport: { width: 704, height: 396 } }); m.setDefaultTimeout(400000); m.on('pageerror', (e) => console.log(pista, 'ERR', e.message.slice(0, 200))); await m.addInitScript(orologio); await m.addInitScript(() => { localStorage.setItem('sgomma.qualifica', 'no'); localStorage.setItem('sgomma.bot', '7'); localStorage.setItem('sgomma.pianeti', ''); });
   await m.goto(`${U}/?pista=${pista}`); await m.waitForFunction(() => document.documentElement.dataset.pronto && document.querySelector('#qr').dataset.url); const room = await m.evaluate(() => new URL(document.querySelector('#qr').dataset.url).searchParams.get('r'));
   const s = new WS(`ws://localhost:8798/ws/${room}?role=pad&pid=finto-1-000000`); await new Promise((ok) => s.on('open', ok)); const put = (d) => s.readyState === 1 && s.send(JSON.stringify(d)); put({ t: 'hello', name: 'Anna', char: 'volpe', u: 0, h: 0, aid: { gas: true, steer: true, hand: true } }); const vivo = setInterval(() => put({ t: 'ping' }), 900);
-  await m.waitForSelector('#party button', { state: 'attached' }); put({ t: 'kind', k: 'singola' }); await m.waitForTimeout(500); put({ t: 'start' }); await m.waitForFunction(() => ['count', 'race'].includes(__race().phase) && document.querySelector('#wipe').hidden);
+  await m.waitForSelector('#party button', { state: 'attached' }); for (let i = 0; i < 20 && (await m.evaluate(() => __race().phase === 'lobby' && !document.body.classList.contains('dive'))); i++) { put({ t: 'kind', k: 'singola' }); await m.waitForTimeout(500); put({ t: 'start' }); await m.waitForTimeout(3000); } await m.waitForFunction(() => ['count', 'race'].includes(__race().phase) && document.querySelector('#wipe').hidden);
   await m.addStyleTag({ content: 'body > :not(#game){visibility:hidden!important}' }); await m.evaluate(() => { __race().race.time = -0.05; __race().scene.setQuality(1.5, 1); __race().tuner.frame = () => {}; }); await m.waitForFunction(() => __race().phase === 'race');
   const dir = path.join(out, pista); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); let n = 0; await m.evaluate(() => __ciak());
   for (const [i, f] of where.split(',').map(Number).entries()) {
