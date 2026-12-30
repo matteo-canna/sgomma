@@ -27,17 +27,19 @@ export const about = (id) => homeOf(id)?.mappe.find((m) => m.id === id) ?? CLASS
 export const allMaps = (p) => p.mappe.map((m) => m.id);
 /** Toglie o rimette una mappa; l'ordine resta quello del pianeta. */
 export const toggleMap = (p, list, id) => allMaps(p).filter((x) => (x === id) !== list.includes(x));
-/** Il pianeta in testa ai voti. A pari merito decide chi comanda; senza voti non c'è, tranne quando la scelta è una sola. */
-export function leading(votes, boss = null, ids = PLANETS.map((p) => p.id)) {
-  if (ids.length === 1) return ids[0]; const n = ids.map((id) => votes.filter((v) => v === id).length), top = Math.max(...n); if (!top) return null;
-  const tied = ids.filter((_, i) => n[i] === top); return tied.includes(boss) ? boss : tied[0];
-}
-
-
 /** I passi prima di una partita, e a quale famiglia appartiene ogni modalità. */
 export const STEPS = ['scelta', 'pianeti', 'pronti', 'classica'];
 export const FAMILIES = { singola: ['gara'], battaglia: ['corona', 'stelle', 'patata', 'calcio'], altre: ['coppie', 'pazza'] };
 export const familyOf = (mode) => Object.keys(FAMILIES).find((k) => FAMILIES[k].includes(mode));
 /** Che cosa per ora non si gioca: resta in vista, spento, con « Coming soon ». Per riaccenderlo basta toglierlo da qui. */
 export const SOON = ['battaglia', 'cups', 'school'];
+/** Che cosa si può scegliere sulla TV, nell'ordine in cui si vede: le stesse modalità del telefono, più la gara pazza. `chi`: il pilota che le accompagna. */
+export const MODI = [
+  { k: 'gp', nome: 'GP', testo: 'Un pianeta, tutte le sue piste, una coppa' },
+  { k: 'singola', nome: 'Singola gara', testo: 'Una pista, chi arriva primo vince', chi: 'coniglio' },
+  { k: 'pazza', nome: 'Gara pazza', testo: 'Tre giri, e può succedere di tutto', chi: 'volpe' },
+  { k: 'battaglia', nome: 'Battaglia', chi: 'leone' },
+  { k: 'cups', nome: 'Tornei', chi: 'unicorno' },
+  { k: 'school', nome: 'Allenamento', chi: 'gufo' },
+];
 export const isSoon = (k) => SOON.includes(k) || SOON.includes(familyOf(k));

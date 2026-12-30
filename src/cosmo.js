@@ -19,7 +19,7 @@ export function makeCosmo(box, { map = 2048, most = 1.5, fine = true, rest = () 
   const win = document.createElement('div'), canvas = document.createElement('canvas'), name = document.createElement('p'); win.className = 'cosmo'; win.setAttribute('aria-hidden', 'true'); name.className = 'behind'; win.append(name, canvas); box.prepend(win);
   const planet = makePlanets(canvas, { map, fine }), { at, ids } = planet, full = () => [0, 0, innerWidth, innerHeight, 0], copy = () => Object.fromEntries(ids.map((id) => [id, { ...at[id] }])); let who = ids[0];
   const where = (f) => { const o = f(), r = Math.max(1, o.r ?? 1), main = ids.indexOf(who); return { at: Object.fromEntries(ids.map((id, i) => [id, i === main ? { x: o.x, y: o.y, r } : o.more?.[id] ?? { x: i < main ? -1.4 * r : innerWidth + 1.4 * r, y: o.y, r }])), clip: o.clip ?? full() }; };
-  let place = () => ({ x: innerWidth / 2, y: innerHeight / 2, r: innerHeight / 3 }), from = null, to = null, k = 1, sec = 1, curve = slow, clip = full(), cut = '', on = false, asked = 0, last = 0, swell = 1, wide = 1, grow = 0, next = null, mini = null, turn = 0, odd = false, arrive = () => {};
+  let place = () => ({ x: innerWidth / 2, y: innerHeight / 2, r: innerHeight / 3 }), from = null, to = null, k = 1, sec = 1, curve = slow, clip = full(), cut = '', on = false, asked = 0, last = 0, swell = 1, wide = 1, grow = 0, next = null, mini = null, cell = null, turn = 0, odd = false, arrive = () => {};
   function fit() {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); planet.resize(w, h, Math.min(dpr, most, 2200 / Math.max(w, h)));
     if (next) next.to = where(place); else to = where(place); if (k >= 1) set(to);
@@ -32,15 +32,18 @@ export function makeCosmo(box, { map = 2048, most = 1.5, fine = true, rest = () 
     }
     wide += (swell - wide) * (1 - Math.exp(-dt * 7)); const r = at[who].r; at[who].r = r * wide;
     const [x, y, w, h, a] = clip, s = `inset(${y.toFixed(1)}px ${(innerWidth - x - w).toFixed(1)}px ${(innerHeight - y - h).toFixed(1)}px ${x.toFixed(1)}px round ${a.toFixed(1)}px)`; if (s !== cut) win.style.clipPath = cut = s;
-    if (mini && (turn += calm.matches ? 0 : dt * 20, odd = !odd)) { const s = mini(), n = s ? Math.round(s.clientWidth * Math.min(devicePixelRatio || 1, most)) : 0; if (n) { if (s.width !== n) s.width = s.height = n; planet.stamp(who, s, turn); } } // un disegno sì e uno no: basta, e costa la metà
+    if (mini && (turn += calm.matches ? 0 : dt * 20, odd = !odd)) { const s = mini(), n = s ? Math.round(s.clientWidth * Math.min(devicePixelRatio || 1, most)) : 0; if (n) { cell = still(s); if (s.width !== n) s.width = s.height = n; planet.stamp(who, s, turn); } } // un disegno sì e uno no: basta, e costa la metà
     planet.frame(calm.matches && !grow ? 0 : dt); at[who].r = r; grow = Math.max(0, grow - 1); ask();
   }
+  /** Una copia di quello che si vede adesso, che svanisce da sola sopra al disegno nuovo. */
+  function ghost() { planet.frame(0); const e = document.createElement('canvas'); e.width = canvas.width; e.height = canvas.height; e.getContext('2d').drawImage(canvas, 0, 0); win.prepend(e); e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => e.remove()); }
   const ask = () => { if (on && !asked) asked = requestAnimationFrame(draw); };
   addEventListener('resize', fit); document.addEventListener('visibilitychange', () => { last = performance.now(); ask(); }); fit(); set(to);
   return {
     win, name,
-    /** Si sposta alla schermata. `id`: il pianeta in primo piano. `snap`: senza movimento. `spin`: ogni pianeta fa il giro completo. `via`: una tappa prima di arrivare. `mini`: dà il foglio dove lo stesso pianeta gira anche in piccolo. `dive`: ci si tuffa. Restituisce una promessa: è arrivato. */
-    go(f, { id = who, snap = false, dive = false, time: secs = 1.15, speed = 4, stars = 1, spin = false, via = null, mini: sheet = null } = {}) {
+    /** Si sposta alla schermata. `id`: il pianeta in primo piano. `snap`: senza movimento. `spin`: ogni pianeta fa il giro completo. `via`: una tappa prima di arrivare. `emerge`: i pianeti escono dal foglio piccolo di prima (vedi `mini`), mentre la vista di prima svanisce. `mini`: dà il foglio dove lo stesso pianeta gira anche in piccolo. `dive`: ci si tuffa. Restituisce una promessa: è arrivato. */
+    go(f, { id = who, snap = false, dive = false, time: secs = 1.15, speed = 4, stars = 1, spin = false, via = null, emerge = false, mini: sheet = null } = {}) {
+      if (emerge && cell && on && !calm.matches) { ghost(); const x = cell.left + cell.width / 2, y = cell.top + cell.height / 2, r = cell.width * 0.45; for (const i of ids) Object.assign(at[i], { x, y, r: i === who ? r : r * 0.4 }); clip = full(); } cell = null;
       place = f; if (at[id]) who = id; from = { at: copy(), clip }; to = where(f); next = null; mini = sheet; curve = dive ? fall : slow; sec = secs; swell = 1; planet.speed(speed); planet.spin(spin); planet.stars(stars); arrive(); grow = 60;
       if (snap || calm.matches || !on) { k = 1; set(to); ask(); return Promise.resolve(); } if (via) { next = { to, sec }; to = where(via); sec = 0.8; } k = 0; ask(); return new Promise((ok) => { arrive = ok; });
     },

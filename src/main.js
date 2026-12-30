@@ -9,7 +9,7 @@ import './mac.css';
 import { portrait } from './game/ricca/ritratto.js';
 import { wave } from './pad/sventola.js';
 import { mountTitle } from './titolo.js';
-import { entitle, makeCosmo, spots, still } from './cosmo.js';
+import { entitle, makeCosmo, spots } from './cosmo.js';
 import { drawing } from './tracciati.js';
 import { assignTeams, assign, hue, teamOf as scuderiaDi, teamsOf } from './colori.js';
 import { countUp, kick } from './vivo.js';
@@ -59,7 +59,7 @@ import { cleanLook, randomLook } from './garage.js';
 import { directHost, localPeers, useServers } from './direct.js';
 import { img } from './img.js';
 import { macPrint, makeReset } from './azzera.js';
-import { FAMILIES, PLANETS, STEPS as PATH, about, allMaps, homeOf, isSoon, leading, planetById, toggleMap } from './game/pianeti.js';
+import { FAMILIES, PLANETS, STEPS as PATH, about, allMaps, homeOf, isSoon, planetById, toggleMap } from './game/pianeti.js';
 import { makeParty } from './partita.js';
 import { twinRoom, twoRooms } from './doppia.js';
 import { connect, randomCode } from './net.js';
@@ -75,7 +75,7 @@ const PUBLIC_URL = (import.meta.env.VITE_PUBLIC_URL ?? '').replace(/\/$/, '');
 // Solo in sviluppo: ?giri=1 accorcia la gara, ?pista=ghiaccio la sceglie e __race espone lo stato ai test.
 /** Quanti giri: sul pianeta Formula si scelgono, e un GP già cominciato tiene i suoi. */
 const laps = () => (import.meta.env.DEV && Number(new URLSearchParams(location.search).get('giri'))) || (onF1() ? (cupOn() && cup.giri) || (gp?.serie === 'endurance' ? 8 : giri) : LAPS);
-if (import.meta.env.DEV) window.__race = () => ({ race, phase, players, series, cup, tuner, scene, season, clip });
+if (import.meta.env.DEV) window.__race = () => ({ race, phase, players, series, cup, tuner, scene, season, clip, /** Una telecamera libera, per filmare le mappe. */ guarda: (pose) => { director.stop(); views = [{ slot: null, pose, x: 0, y: 0, w: 1, h: 1 }]; } });
 const forced = import.meta.env.DEV && new URLSearchParams(location.search).get('pista'), wantSky = import.meta.env.DEV && new URLSearchParams(location.search).get('meteo'); let lastSky = null; // il cielo dell'ultima gara sul pianeta Formula
 
 // ---------------------------------------------------------------- giocatori
@@ -130,10 +130,9 @@ function setChaos(n) { if (!free()) return; const next = n % CHAOS.length, up = 
 function shuffle() { if (!free() || cupOn()) return; const ps = seated().filter((p) => p.on).sort(() => Math.random() - 0.5); ps.forEach((p, i) => { p.side = i % 2; }); newNames(); play('squadra', 'use'); refresh(); }
 const cupOn = () => !!cup && !cupDone(cup), isGp = () => !!cup?.plan?.gp;
 // I passi prima di una partita: scelta, pianeti, pronti; « classica » è la sala con il voto della pista. Li cambiano solo il Mac e il primo telefono collegato.
-let stage = 'scelta', gp = null, macVote = null; // gp = { p: pianeta, l: mappe che si corrono }; macVote = il voto dato dal Mac
-const topPlanet = () => leading([...seated().filter((p) => p.on).map((p) => p.planet), macVote], captain()?.planet ?? macVote);
+let stage = 'scelta', gp = null; // gp = { p: pianeta, l: mappe che si corrono }
 function goStep(k) {
-  if (phase !== 'lobby' || starting || !PATH.includes(k) || (k === 'pronti' && !gp)) return; if (k === 'scelta') { macVote = null; for (const p of players.values()) p.planet = null; }
+  if (phase !== 'lobby' || starting || !PATH.includes(k) || (k === 'pronti' && !gp)) return;
   const back = PATH.indexOf(k) < PATH.indexOf(stage);
   stage = k; if (k === 'pianeti' && !inApp) fetchAhead(); for (const p of players.values()) p.ready = false; play(back ? 'annulla' : 'conferma', 'votato'); refresh();
 }
@@ -148,7 +147,6 @@ async function fetchAhead() {
   await Promise.all([0, 1, 2].map(async () => { while (left.length) await bring(left.shift()).catch(() => {}); }));
 }
 if (PUBLIC_URL && !inApp) setTimeout(fetchAhead, 4000);
-/** Va al pianeta scelto da chi comanda; senza nome, a quello più votato. */
 function recordFormula() {
   const record = {};
   for (const id of allMaps(planetById('formula'))) {
@@ -157,7 +155,8 @@ function recordFormula() {
   }
   return record;
 }
-function confirmPlanet(id = topPlanet()) { if (phase !== 'lobby' || stage !== 'pianeti' || !id) return; gp = { p: id, l: allMaps(planetById(id)) }; stage = 'pronti'; for (const p of players.values()) p.ready = false; play('pianeta', 'conferma'); refresh(); }
+/** Va al pianeta scelto da chi comanda. */
+function confirmPlanet(id) { if (phase !== 'lobby' || stage !== 'pianeti' || !id) return; gp = { p: id, l: allMaps(planetById(id)) }; stage = 'pronti'; for (const p of players.values()) p.ready = false; play('pianeta', 'conferma'); refresh(); }
 const choosing = () => phase === 'lobby' && stage === 'pronti' && !starting;
 function itinerario(id) {
   if (!choosing() || !onF1() || onMoto()) return;
@@ -186,8 +185,6 @@ function go() {
   if (phase === 'lobby' && stage === 'pronti') return gp.l.length && startRace(true, { gp: true, p: gp.p, sosta: gp.serie === 'endurance', nome: TROFEI.find(o=>o.id===gp.serie)?.nome ?? (gp.mini ? 'Mini mondiale' : `GP ${planetById(gp.p).nome}`), gare: gp.l.map((pista) => ({ pista, modo: 'gara' })) });
   if (phase === 'end' || stage === 'classica') startRace();
 }
-/** Chi ha votato ogni pianeta: { id: [piloti] }. */
-const planetVotes = () => { const v = {}; for (const p of seated()) if (p.on && p.planet) (v[p.planet] ??= []).push(p.char); return v; };
 const crew = () => seated().map((p) => ({ n: p.name, c: p.char, on: p.on, boss: p === captain(), pronto: !!p.ready }));
 const votes = () => seated().filter((p) => p.on).map((p) => p.vote);
 const tally = () => Object.fromEntries(TRACK_IDS.map((id) => [id, votes().filter((v) => v === id).length]));
@@ -303,7 +300,6 @@ function onPad(pid, d, near = null) {
   } else if (d?.t === 'vote' && trackById(d.k)) { p.vote = p.vote === d.k ? null : d.k; if (p.vote) play('votato', 'use'); refresh(); }
   else if (d?.t === 'stand') { if (stand && crowd().includes(p) && stand.vote(pid, d.k)) { play('voto', 'use'); tellPads(); } }
   else if (d?.t === 'skip') { if (director.active && p === captain()) director.stop(); else if (phase === 'griglia') toRace(); else skipFilm(); }
-  else if (d?.t === 'planet' && planetById(d.k) && phase === 'lobby' && stage === 'pianeti') { p.planet = p.planet === d.k ? null : d.k; if (p.planet) play('votato', 'use'); refresh(); }
   else if (d?.t === 'ready' && phase === 'lobby' && stage === 'pronti' && p !== captain()) {
     p.ready = !p.ready;
     const on = seated().filter((q) => q.on);
@@ -365,7 +361,7 @@ const mateInfo = (o) => o && { n: o.name, pos: o.place };
 function tellPads() {
   const q = free() && quota.current(), limit = q && (q.stato === 'vicino' || q.stato === 'quasi') ? { stato: q.stato, parte: Math.floor(q.parte * 100) / 100, manca: Math.ceil(q.manca / 300e3) * 300e3 } : null; // a scatti di cinque minuti: meno messaggi
   const cap = captain(), taken = seated().map((p) => p.char), open = free(), count = tally(), turn = changes(), line = queue();
-  const cupInfo = cup && { race: cup.race, of: cup.of, done: cupDone(cup), gp: isGp() }, lobby = phase === 'lobby', people = lobby ? crew().map((c) => [c.c, c.n, c.boss ? 2 : c.pronto ? 1 : 0, c.on ? 1 : 0]) : null, planets = lobby && stage === 'pianeti' ? { top: topPlanet(), v: Object.fromEntries(Object.entries(planetVotes()).map(([k, l]) => [k, l.length + (macVote === k ? 1 : 0)])) } : null;
+  const cupInfo = cup && { race: cup.race, of: cup.of, done: cupDone(cup), gp: isGp() }, lobby = phase === 'lobby', people = lobby ? crew().map((c) => [c.c, c.n, c.boss ? 2 : c.pronto ? 1 : 0, c.on ? 1 : 0]) : null;
   const now = pairs() && open ? teamsNow().teams : null, next = open ? planned() : null;
   const clockLeft = race.limit && !open ? Math.max(0, Math.ceil(race.limit - Math.max(0, race.time))) : null;
   const side = (p) => (now ? now.get(p.pid) : race.karts.find((k) => k.pid === p.pid)?.team) ?? null;
@@ -379,7 +375,7 @@ function tellPads() {
     if (p.spettatore) p.ultimoLive = Date.now();
     const k = kartOf(p) ?? ((phase === 'end' || phase === 'replay' || phase === 'griglia') && !p.wait ? race.karts.find((x) => x.pid === p.pid) : null);
     const msg = JSON.stringify({
-      t: 'st', spettatore: !!p.spettatore, flag: k && !director.active && (phase==='count'||phase==='race') ? segnale(race,k) : null, sigla: director.active && phase==='count' && p===cap, gpResult: phase==='end' && race.pure && !race.moto && !race.quali && k?.human && !k.squalificato && k.done!==null ? {tipo:'gara',id:raceId,pos:k.place,rivale:k.rivale,team:scuderiaDi(k.look.color)?.id,veloce:race.best?.lap?.slot===k.slot,pulita:!k.pen && !k.stat.wall && !k.stat.bump} : null, dive: (lobby || phase === 'end') && starting, step: lobby ? stage : null, crew: people, planets: planets && { ...planets, mine: p.planet ?? null }, gp: lobby && stage === 'pronti' ? gp : null, quota: limit, phase: phase === 'replay' || phase === 'griglia' ? 'race' : phase, film: phase === 'replay', saved: lobby && stage === 'scelta' && p === cap ? saved.map((c) => ({ id: c.id, n: c.plan.nome, r: c.race + 1, of: c.of, at: c.at })) : null, quali: !!k && race.quali ? { t: k.giro !== null ? lapTime(k.giro) : null, via: phase === 'griglia' } : null, fine: onF1() && (lobby || cupOn() || race.quali) ? { record:lobby && stage==='pronti' && !onMoto() ? recordFormula() : null, pro:cup?.pro ?? pro, endurance:gp?.serie==='endurance', gomma: p.gomma ?? adatta(laps()), mia: !!p.gomma, giri: laps(), quali: qualifica, sicura: sicuraOn, ...(onMoto() ? { moto: true } : {}) } : null, live: seats.has(p) ? classificaLive : null, stand: seats.has(p) && !race.quali ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: open || race.quali ? laps() : race.laps < 1e3 ? race.laps : laps(), pure: !!k && race.pure, moto: !!k && race.moto, best: phase === 'end' && k?.tm ? { mine: k.tm.best.lap && lapTime(k.tm.best.lap), record: !!k.newBest, top: race.best.lap && { n: race.karts[race.best.lap.slot].name, t: lapTime(race.best.lap.t), me: race.best.lap.slot === k.slot } } : null, cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: pairs() ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, bots: open ? { n: rivals(here), most: MAX_KARTS - here } : null, next: next && { k: next.pista, m: next.modo }, left: clockLeft, score: race.ball && !open ? race.goals : null, camp: open ? standingOf(season, p.pid) : null, honors: phase === 'end' ? fresh.filter((t) => t.pid === p.pid).map((t) => t.nome) : [], clip: open && clip ? { id: clip.id, n: clip.n, type: clip.type } : null, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), racconto: phase === 'end' && !!racconto, sicura: !!race.sicura && phase === 'race', award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: race.ball ? null : track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next && !MODES[modeNow()].arena ? count : null, vote: p.vote ?? null,
+      t: 'st', spettatore: !!p.spettatore, flag: k && !director.active && (phase==='count'||phase==='race') ? segnale(race,k) : null, sigla: director.active && phase==='count' && p===cap, gpResult: phase==='end' && race.pure && !race.moto && !race.quali && k?.human && !k.squalificato && k.done!==null ? {tipo:'gara',id:raceId,pos:k.place,rivale:k.rivale,team:scuderiaDi(k.look.color)?.id,veloce:race.best?.lap?.slot===k.slot,pulita:!k.pen && !k.stat.wall && !k.stat.bump} : null, dive: (lobby || phase === 'end') && starting, step: lobby ? stage : null, crew: people, gp: lobby && stage === 'pronti' ? gp : null, quota: limit, phase: phase === 'replay' || phase === 'griglia' ? 'race' : phase, film: phase === 'replay', saved: lobby && stage === 'scelta' && p === cap ? saved.map((c) => ({ id: c.id, n: c.plan.nome, r: c.race + 1, of: c.of, at: c.at })) : null, quali: !!k && race.quali ? { t: k.giro !== null ? lapTime(k.giro) : null, via: phase === 'griglia' } : null, fine: onF1() && (lobby || cupOn() || race.quali) ? { record:lobby && stage==='pronti' && !onMoto() ? recordFormula() : null, pro:cup?.pro ?? pro, endurance:gp?.serie==='endurance', gomma: p.gomma ?? adatta(laps()), mia: !!p.gomma, giri: laps(), quali: qualifica, sicura: sicuraOn, ...(onMoto() ? { moto: true } : {}) } : null, live: seats.has(p) ? classificaLive : null, stand: seats.has(p) && !race.quali ? (cards ? { left: Math.max(1, Math.ceil(cards.until - race.time)), mine: cards.votes.get(p.pid) ?? null, c: cards.cards.map(({ ev, slot }) => ({ n: ev.nome, k: ev.tipo, who: slot === null ? 'a tutti' : race.karts[slot].name })) } : { c: null }) : null, laps: open || race.quali ? laps() : race.laps < 1e3 ? race.laps : laps(), pure: !!k && race.pure, moto: !!k && race.moto, best: phase === 'end' && k?.tm ? { mine: k.tm.best.lap && lapTime(k.tm.best.lap), record: !!k.newBest, top: race.best.lap && { n: race.karts[race.best.lap.slot].name, t: lapTime(race.best.lap.t), me: race.best.lap.slot === k.slot } } : null, cap: p === cap, boss: cap?.name ?? '', full: p.slot === null, taken, tones: dyed, busy: pairs() ? [] : others(p), cup: cupInfo, mode: open ? modeNow() : race.mode, caos: CHAOS[chaos], level: LEVELS[skill].id, bots: open ? { n: rivals(here), most: MAX_KARTS - here } : null, next: next && { k: next.pista, m: next.modo }, left: clockLeft, score: race.ball && !open ? race.goals : null, camp: open ? standingOf(season, p.pid) : null, honors: phase === 'end' ? fresh.filter((t) => t.pid === p.pid).map((t) => t.nome) : [], clip: open && clip ? { id: clip.id, n: clip.n, type: clip.type } : null, mini: open ? null : race.mini?.nome ?? null, prizes: phase === 'end' && hasPrizes(), racconto: phase === 'end' && !!racconto, sicura: !!race.sicura && phase === 'race', award: given?.find((a) => a.pid === p.pid) ?? null, given: given && phase === 'end' ? given.map(({ name, char, titolo }) => ({ name, char, titolo })) : null, penalty: penalty?.pid === p.pid ? penalty.text : null, squads, aid: p.aid, dare: phase === 'end' && dares.has(p.pid) ? { n: dares.get(p.pid).nome, ok: dares.get(p.pid).done, now: dares.get(p.pid).now ?? 0, of: dares.get(p.pid).quanto } : null, sum: phase === 'end' && k?.human ? { id: raceId, c: forAlbum(k.stat), p: race.ball ? null : track.base, k: k.char } : null, school: school && k ? lesson(k.slot) : null, training: !!school, win: phase === 'end' && winner !== null ? { t: winner, n: sides[winner] } : null, turn: turn.out.includes(p.pid) ? 'out' : turn.in.includes(p.pid) ? 'in' : null, ahead: p.slot === null ? line.indexOf(p) : 0, res: phase === 'end' && k ? results : null, rank: phase === 'end' ? evening : null, fun: phase === 'end' ? funniest(night, postcard.momenti) : null, votes: open && !next && !MODES[modeNow()].arena ? count : null, vote: p.vote ?? null,
       you: p.slot === null ? null : { slot: k?.slot ?? -1, char: p.char, name: p.name, wait: p.wait && !k, team: pairs() ? side(p) : null, mate: k ? mateInfo(race.karts.find((o) => mates(o, k))) ?? null : null, pos: k?.place ?? 0, lap: k?.lap ?? 1, pts: race.limit && k ? Math.floor(k.pts) : null, crown: !!k && race.crown?.holder === k.slot, spud: !!k && !!race.spuds?.some((s) => s.holder === k.slot), item: k?.item ?? null, roll: (k?.roll ?? 0) > 0, dizzy: (k?.dizzy ?? 0) > 0, fin: k?.done ?? null, box: !k?.gomma || race.quali ? null : k.box ? (k.box.fase === 'via' ? 'verde' : 'box') : k.gomma.vita < 0.3 && boxAperti(race, k) ? 'gomme' : null, pen: k?.pen || 0 },
     });
     if (msg !== p.last && link.send({ to: p.pid, d: JSON.parse(msg) })) p.last = msg;
@@ -417,7 +413,7 @@ let views = [{ slot: null, x: 0, y: 0, w: 1, h: 1 }], huds = [];
 
 // Una targhetta per ogni posto: si vedono solo quelle dei kart schierati, almeno quattro.
 const inHall = () => Math.max(4, seated().length);
-$('saluto').src = img('saluto'); $('posti').replaceChildren(...Array.from({ length: MAX_KARTS }, (_, i) => { const li = document.createElement('li'); li.textContent = i + 1; return li; })); wave();
+$('posti').replaceChildren(...Array.from({ length: MAX_KARTS }, (_, i) => { const li = document.createElement('li'); li.textContent = i + 1; return li; })); wave();
 /** Il ritratto di un pilota, vestito com'è adesso, in un'immagine: arriva quando è pronto, e se intanto è cambiato vale l'ultimo. */
 async function pose(el, char, look) { const key = JSON.stringify([char, look]); if (el.dataset.chi === key) return; el.dataset.chi = key; const url = await portrait(char, look); if (url && el.dataset.chi === key) { el.src = url; el.classList.add('qui'); } }
 const plates = Array.from({ length: MAX_KARTS }).map(() => { const li = document.createElement('li'); $('seats').append(li); return li; });
@@ -432,14 +428,14 @@ const cosmo = makeCosmo(document.body), rem = () => parseFloat(getComputedStyle(
 mountTitle(document.querySelector('#lobby h1'), 'hero');
 /** Dove sta il pianeta in ogni schermata. L'unità è quella dell'interfaccia: 80 per 45 su uno schermo 16:9. */
 const PLACES = {
-  ingresso: () => ({ x: innerWidth * 0.83, y: innerHeight * 0.96, r: 33 * rem() }), // la strada scende verso chi guarda: sopra c'è il pilota di #saluto
-  scelta: () => { const b = still(document.querySelector('#party .gp')); if (!b?.width) return PLACES.ingresso(); return { x: b.left + b.width / 2, y: b.top + b.height * 0.5, r: b.height * 0.345, clip: [b.left, b.top, b.width, b.height, 1.6 * rem()] }; },
+  ingresso: () => ({ x: innerWidth * 0.83, y: innerHeight * 0.96, r: 33 * rem() }), // la strada scende verso chi guarda
+  scelta: () => PLACES.ingresso(), // la stessa vista dell'attesa: nel tasto GP lo stesso pianeta gira in piccolo
   pianeti: () => { const more = spots('#party .planets button'); return { ...(more[PLANETS[0].id] ?? PLACES.ingresso()), more }; },
   pronti: () => ({ x: innerWidth * 0.212, y: innerHeight * 0.52, r: 12 * rem() }),
   classica: () => ({ x: innerWidth * 0.212, y: innerHeight * 0.52, r: 12 * rem() }),
 };
 /** Dopo il primo telefono il QR sta in un angolo: un clic lo ingrandisce, un altro lo richiude. */
-function openCard(on) { const c = $('card'), small = document.body.dataset.passo !== 'ingresso'; c.classList.toggle('open', on && small); if (small) { c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-expanded', on); c.title = 'Mostra il QR in grande'; } else for (const a of ['role', 'tabindex', 'aria-expanded', 'title']) c.removeAttribute(a); }
+function openCard(on) { const c = $('card'), small = !['ingresso', 'scelta'].includes(document.body.dataset.passo); c.classList.toggle('open', on && small); if (small) { c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-expanded', on); c.title = 'Mostra il QR in grande'; } else for (const a of ['role', 'tabindex', 'aria-expanded', 'title']) c.removeAttribute(a); }
 $('card').addEventListener('click', (e) => { e.stopPropagation(); openCard(!$('card').classList.contains('open')); }); $('card').addEventListener('keydown', (e) => { if (e.target !== $('card')) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); $('card').click(); } });
 document.addEventListener('click', () => { if ($('card').classList.contains('open')) openCard(false); });
 let spot = null, pointed = null, tourAt = 0, touring = 0;
@@ -453,8 +449,8 @@ function aim(now = performance.now()) {
 /** La schermata di adesso: chi l'ha già non si muove. */
 function space() {
   const s = phase !== 'lobby' ? '' : !seated().length ? 'ingresso' : stage; document.body.dataset.passo = s || phase; if (s === 'pianeti') entitle(cosmo, 'GP'); if (s === spot) return; const from = spot; spot = s; pointed = null; $('pin').dataset.k = '';
-  document.body.classList.remove('dive'); if (!s) return;
-  cosmo.awake(true); cosmo.go(PLACES[s], { id: s === 'pronti' ? gp.p : PLANETS[0].id, snap: from === null, speed: s === 'scelta' ? 14 : s === 'pianeti' ? 9 : 4, stars: s === 'pronti' || s === 'classica' ? 0.22 : s === 'pianeti' ? 0.6 : 1 }); aim(); openCard(false);
+  if (!s) return;
+  cosmo.awake(true); cosmo.go(PLACES[s], { id: s === 'pronti' ? gp.p : PLANETS[0].id, snap: from === null, emerge: s === 'pianeti' && from === 'scelta', time: s === 'pianeti' ? 1.5 : s === 'pronti' ? 1.35 : 1.15, mini: s === 'scelta' ? () => document.querySelector('#party .kinds canvas') : null, speed: s === 'pianeti' ? 9 : 4, stars: s === 'pronti' || s === 'classica' ? 0.22 : s === 'pianeti' ? 0.6 : 1 }); aim(); openCard(false);
 }
 
 function demo() {
@@ -462,7 +458,7 @@ function demo() {
   setSolo(null); setGhost(false); if (grid) { clearTimeout(grid.timer); grid = null; } $('griglia').hidden = true; stopFilm(); tape = null; endCeremony(); school = null; stand = null; feud = null; dares.clear();
   if (track.arena) track = home ?? trackOf(TRACK_IDS[0]); fresh = [];
   phase = 'lobby'; given = penalty = null; shownRule = null; ruled.clear(); closeSheets(); results = null; evening = null; cup = null; winner = null; sides = null; stage = 'scelta'; hush(); song(null); opening(true);
-  for (const p of players.values()) { p.wait = false; p.ready = false; p.planet = null; } macVote = null;
+  for (const p of players.values()) { p.wait = false; p.ready = false; }
   salgono = false; document.body.classList.remove('finale'); racconto = null; zitto(); gather(); setViews(); sweep(); refresh(); space();
 }
 /** Schiera i kart sulla pista di adesso. */
@@ -489,7 +485,7 @@ function scenery() {
 }
 
 /** Un giro di prova senza rivali né punti: ognuno fa i suoi otto passi. */
-function startSchool() { if (!isSoon('school') && free() && !cupOn() && !starting) { starting = true; inTurn(async () => { await plunge('prato'); await curtain.close('Allenamento', 'Un giro senza rivali'); await scene.ready(trackOf('prato')); goSchool(); await curtain.open(); }).finally(() => { starting = false; }); } }
+function startSchool() { if (!isSoon('school') && free() && !cupOn() && !starting) { starting = true; inTurn(async () => { await curtain.close('Allenamento', 'Un giro senza rivali', { id: 'prato' }); await scene.ready(trackOf('prato')); goSchool(); await curtain.open(); }).finally(() => { starting = false; }); } }
 function goSchool() {
   if (!free() || cupOn()) return; sweep();
   const ps = seated().filter((p) => p.on); if (!ps.length) return refresh();
@@ -502,14 +498,11 @@ function goSchool() {
 }
 
 let starting = false;
-/** Dal pianeta alla pista: ci si tuffa dentro, verso il punto dove si corre. */
-async function plunge(id) {
-  if (phase !== 'lobby' || !cosmo.on) return; document.body.classList.add('dive'); const count = tally(), top = Math.max(...Object.values(count)); id ??= top ? TRACK_IDS.find((t) => count[t] === top) : null; cosmo.look(id);
-  await cosmo.go(() => ({ x: innerWidth / 2, y: innerHeight / 2, r: Math.max(innerWidth, innerHeight) * 2 }), { id: homeOf(id)?.id, dive: true, time: 1.25 }); const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
-}
+/** La pista che si sta per correre, se si sa già, e la sua cartolina: da lì parte il video. */
+function posterOf(plan) { const count = tally(), top = Math.max(...Object.values(count)), id = trackById(forced)?.id ?? (plan ? plan.gare?.[cupOn() ? cup.race : 0]?.pista : planned()?.pista ?? (top ? TRACK_IDS.find((t) => count[t] === top) : null)); if (!id || (!plan && MODES[modeNow()].arena)) return {}; const b = phase === 'lobby' && document.querySelector(`.album [data-k="${id}"]`), from = b ? b.getBoundingClientRect() : null; return { id, from: from?.width ? from : null }; }
 function startRace(asCup = false, plan = null) {
   if (starting || !free()) return; if (!seated().some((p) => p.on)) return refresh();
-  director.stop(); starting = true; closeSheets(); inTurn(async () => { await plunge(plan?.gare?.[cupOn() ? cup.race : 0]?.pista); await curtain.close(); if (await worldsHere(plan)) await launch(asCup, plan); await curtain.open(); }).finally(() => { starting = false; if (phase === 'lobby') { cup = null; spot = ''; space(); refresh(); } });
+  director.stop(); starting = true; closeSheets(); inTurn(async () => { await curtain.close('', '', posterOf(plan)); if (await worldsHere(plan)) await launch(asCup, plan); await curtain.open(); }).finally(() => { starting = false; if (phase === 'lobby') { cup = null; spot = ''; space(); refresh(); } });
 }
 /** Le mappe grandi di questa partita: se mancano si scaricano qui, al buio col tracciato. Senza rete non si parte, e si dice perché. */
 async function worldsHere(plan) {
@@ -587,7 +580,7 @@ function showGrid() {
 function toRace() {
   if (phase !== 'griglia' || !grid || starting) return; clearTimeout(grid.timer); const { rows } = grid; grid = null; starting = true;
   inTurn(async () => {
-    await curtain.close(track.name, isGp() ? `${cup.plan.nome}: gara ${cup.race + 1} di ${cup.of}` : 'Si corre'); if (phase !== 'griglia') return curtain.open(0); $('griglia').hidden = true;
+    await curtain.close(track.name, isGp() ? `${cup.plan.nome}: gara ${cup.race + 1} di ${cup.of}` : 'Si corre', { id: track.base }); if (phase !== 'griglia') return curtain.open(0); $('griglia').hidden = true;
     const ps = rows.filter((r) => r.human && players.get(r.pid)?.on).map((r) => players.get(r.pid)); if (!ps.length) { demo(); return curtain.open(); }
     for (const p of ps) p.input = { s: 0, g: false, b: false };
     const kind = track.moto ? 'moto' : 'formula', fresh = !ruled.has(kind); ruled.add(kind); shownRule = kind; ruleCard(); feud = hottest(duels, ps.map((p) => p.pid));
@@ -1089,7 +1082,6 @@ function events() {
 const quota = watchQuota(() => (inApp ? PUBLIC_URL : location.origin), paintQuota); let quotaWas = 'ok', offNet = false;
 let where = 'Mi collego…'; const over0 = () => phase === 'end';
 function refresh() {
-  if (!choosing()) document.querySelector('.paddock[open]')?.close();
   if (free()) dye();
   document.body.classList.toggle('racing', phase === 'race' || phase === 'count'); document.body.classList.toggle('moto', !!race.moto); document.body.classList.toggle('f1', !!race.pure && (phase === 'race' || phase === 'count' || phase === 'griglia')); if (phase !== 'race' && phase !== 'count') { $('lamps').hidden = true; lamped = 0; } // il tema del pianeta Formula vive solo dal via al traguardo
   $('lobby').hidden = phase !== 'lobby'; $('end').hidden = phase !== 'end'; $('dash').hidden = !free(); $('huds').hidden = phase === 'end'; if (phase === 'end') $('map').hidden = true; $('quit').hidden = phase !== 'race' && phase !== 'count' && phase !== 'griglia'; $('tools').hidden = phase === 'replay'; $('lostPin').hidden = !free();
@@ -1102,6 +1094,7 @@ function refresh() {
     li.innerHTML = `<img alt="">${FACES[c.id]}<i>${CHARS.indexOf(c) + 1}</i><span><b></b><small></small></span>${t === null || t === undefined ? '' : badge(t)}`; li.querySelector('i').style.background = shade(c.id).color; if (phase === 'lobby' && stage === 'pronti') pose(li.firstChild, c.id, worn(c.id, p?.look)); li.style.setProperty('--c', shade(c.id).color); kick(li, 'new');
     li.querySelector('b').textContent = p ? p.name : c.name; li.querySelector('small').textContent = p ? (p.on ? (p === captain() ? 'Comanda' : stage === 'pronti' && phase === 'lobby' ? (p.ready ? 'Pronto' : 'Si prepara') : '') : 'Scollegato') : 'Computer';
   });
+  [...$('posti').children].forEach((li, i) => { const p = ps[i], k = p ? JSON.stringify([p.name, p.on, shade(p.char).color, p.char]) : ''; if (li.dataset.k === k) return; li.dataset.k = k; li.className = p ? (p.on ? 'qui' : 'qui gone') : ''; if (!p) { li.textContent = i + 1; return; } li.innerHTML = `${FACES[p.char]}<b></b>`; li.style.setProperty('--c', shade(p.char).color); li.lastChild.textContent = p.name; });
   { const more = ps.length ? Math.min(MAX_KARTS, ps.length + wild) - plates.filter((li) => !li.hidden).length : 0; $('seats').dataset.piu = more > 0 ? `+${more} computer` : ''; } // in fila se ne vedono pochi: gli altri si contano
   const count = tally();
   const top = Math.max(...Object.values(count));
@@ -1112,7 +1105,7 @@ function refresh() {
   $('saveClip').hidden = !over0() || !clip; $('season').hidden || paintSeason();
   const ready = ps.some((p) => p.on);
   // Finché non c'è nessuno si spiega come entrare; poi arrivano i comandi.
-  const over = phase === 'end', live = ready || over; if (!ps.length && phase === 'lobby') stage = 'scelta'; const classic = over || stage === 'classica'; $('launch').hidden = !live || !classic; $('dash').querySelector('.vote').hidden = $('launch').hidden || (over && isGp()); $('setup').hidden = !live || !(classic || stage === 'pronti') || (over && isGp()); /* in un GP i computer si scelgono una volta sola, prima di partire */ $('mode').hidden = !classic || isGp(); $('party').hidden = !live || classic; $('dash').dataset.step = live && !classic ? stage : ''; $('toSteps').hidden = over; if (!$('party').hidden) paintParty({ step: stage, boss: captain().name, votes: planetVotes(), top: topPlanet(), mac: macVote, gp, saved: stage === 'scelta' ? saved.map((c) => ({ id: c.id, n: c.plan.nome, r: c.race + 1, of: c.of, at: c.at, top: ranking(new Map(c.scores)).find((x) => !String(x.pid).startsWith('cpu:'))?.name ?? '' })) : [], crew: stage === 'pronti' ? crew() : [] }); $('pin').hidden = phase !== 'lobby' || !(stage === 'pronti' || stage === 'classica') || !ps.length; space();
+  const over = phase === 'end', live = ready || over; if (!ps.length && phase === 'lobby') stage = 'scelta'; const classic = over || stage === 'classica'; $('launch').hidden = !live || !classic; $('dash').querySelector('.vote').hidden = $('launch').hidden || (over && isGp()); $('setup').hidden = !live || !(classic || stage === 'pronti') || (over && isGp()); /* in un GP i computer si scelgono una volta sola, prima di partire */ $('mode').hidden = !classic || isGp(); $('party').hidden = !live || classic; $('dash').dataset.step = live && !classic ? stage : ''; $('toSteps').hidden = over; if (!$('party').hidden) paintParty({ step: stage, boss: captain().name, gp, crew: stage === 'pronti' ? crew() : [] }); $('pin').hidden = phase !== 'lobby' || !(stage === 'pronti' || stage === 'classica') || !ps.length; space();
   $('boss').textContent = ready ? `${over && isGp() && cupOn() ? `Prossima pista: ${trackById(cup.plan.gare[cup.race].pista).name}. Si parte anche dal` : 'oppure dal'} telefono di ${captain().name}` : over ? 'Nessun telefono collegato: riaprite il gioco dal telefono.' : '';
   $('start').disabled = !ready; $('start').textContent = !over ? 'Inizia la gara' : cupOn() ? 'Prossima gara' : isGp() ? 'Un altro GP' : cup ? 'Gara singola' : 'Rivincita';
   $('cup').hidden = !!cup || isSoon('cups'); $('school').hidden = over || isSoon('school'); $('prizes').hidden = !over || !hasPrizes(); $('mode').disabled = cupOn();
@@ -1156,7 +1149,7 @@ addEventListener('keydown', (e) => {
 // Il torneo libero usa la modalità scelta; quelli pronti hanno già piste e modalità.
 $('cupList').replaceChildren(...[null, ...waiting.tornei].map((t) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b></b><small></small>${t ? `<span>${t.gare.map((g) => `<i style="background-image:url(${img(g.pista)})">${{ gara: 'Gara', coppie: 'Coppie', corona: 'Corona', stelle: 'Stelle', pazza: 'Pazza', patata: 'Patata', calcio: 'Calcio' }[g.modo]}</i>`).join('')}</span>` : ''}`; b.querySelector('b').textContent = t?.nome ?? 'Torneo libero'; b.querySelector('small').textContent = t?.descrizione ?? `${CUP_RACES} gare nella modalità scelta, sulle piste che votate voi.`; b.onclick = () => startRace(true, t); return b; }));
 $('school').onclick = () => { unlock(); startSchool(); };
-const paintParty = makeParty($('party'), { kind: (k) => { unlock(); choose(k); }, step: goStep, vote(id) { if (stage !== 'pianeti') return; unlock(); macVote = macVote === id ? null : id; play('votato', 'use'); refresh(); }, confirm: () => confirmPlanet(), itinerario, record:recordFormula, maps: setMaps, map: setMap, mini: setMini, resume: (id) => { unlock(); resumeCup(id); }, start: () => { unlock(); go(); }, school: () => { unlock(); startSchool(); }, cups: () => openSheet('cups'), season: () => $('seasonOpen').onclick(), point: (id) => { pointed = id; tourAt = performance.now() + 2800; aim(); }, swell: (v) => cosmo.swell(v ? 1.09 : 1), photo: (el) => { const p = captain(); if (p) pose(el, p.char, worn(p.char, p.look)); } });
+const paintParty = makeParty($('party'), { kind: (k) => { unlock(); choose(k); }, step: goStep, confirm: (id) => { unlock(); confirmPlanet(id); }, maps: setMaps, map: setMap, mini: setMini, start: () => { unlock(); go(); }, school: () => { unlock(); startSchool(); }, cups: () => openSheet('cups'), point: (id) => { pointed = id; tourAt = performance.now() + 2800; aim(); } });
 $('cupsClose').onclick = closeSheets;
 /** Il Campionato: classifica di sempre, record delle piste e titoli. */
 function paintSeason() {
@@ -1166,7 +1159,7 @@ function paintSeason() {
   line($('seasonTimes'), [...TRACKS, ...PLANET_TRACKS].sort((a, b) => !season.records[a.id] - !season.records[b.id]).map((t) => /* prima le piste che un record ce l'hanno */ { const r = season.records[t.id]; return [`<i style="background-image:url(${img(t.id)})"></i><span data-t></span><small data-t></small><em data-t></em>`, [t.name, r?.name ?? '', r ? clock(r.t) : '–']]; }));
   line($('seasonTitles'), TITLES.map((t) => { const who = all.filter((p) => p.titles.includes(t.id)), near = all.map((p) => ({ p, n: titleProgress(p, t) })).sort((a, b) => b.n - a.n)[0]; return [`<div class="${who.length ? 'got' : ''}"><b data-t></b><small data-t></small><u style="transform:scaleX(${who.length ? 1 : (near?.n ?? 0) / t.quanto})"></u></div>`, [t.nome, who.length ? who.map((p) => p.name).slice(0, 4).join(', ') : t.testo]]; }));
 }
-$('seasonOpen').onclick = () => { paintSeason(); openSheet('season'); }; $('seasonClose').onclick = closeSheets;
+$('seasonOpen').onclick = $('campionato').onclick = () => { paintSeason(); openSheet('season'); }; $('seasonClose').onclick = closeSheets;
 $('saveClip').onclick = () => { if (!clip) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([clip.bytes], { type: clip.type })); a.download = fileName(clip.type); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
 $('prizes').onclick = $('awardsNext').onclick = () => { unlock(); showPrizes(); }; $('awardsClose').onclick = () => { unlock(); endCeremony(true); };
 // Un tocco per sbaglio non deve cancellare la serata: serve la conferma. Il campionato vecchio resta da parte.

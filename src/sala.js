@@ -1,5 +1,6 @@
 // I kart veri schierati per l'arrivo e i premi, e il passaggio che copre i cambi di pista.
 const GAP = 2.95, AHEAD = 21, FAR = 13.5; // metri: fra un kart e l'altro, oltre il traguardo, dalla telecamera
+import { filmato, redraw } from './anteprima.js';
 import { drawing } from './tracciati.js';
 import { PODIO } from './game/scene.js';
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -78,14 +79,25 @@ export function makeHall(scene, plates, room, side, land = () => {}) {
   };
 }
 
-/** Il passaggio fra una schermata e una gara: buio, il tracciato che si disegna, il nome della pista. */
+/** Dalla scelta alla pista: la cartolina della mappa si stacca, col suo video, e si allarga al centro sotto al nome; quando la gara è pronta il video riempie lo schermo e ci si ritrova dentro. */
 export function makeCurtain(el, play = () => {}) {
-  const big = el.querySelector('b'), small = el.querySelector('span'), shape = el.querySelector('div'), write = (title, note, id) => { big.textContent = title; small.textContent = note; shape.innerHTML = id ? drawing(id, true) : ''; };
+  const big = el.querySelector('b'), small = el.querySelector('span'), shape = el.querySelector('div'), frame = el.querySelector('figure'), SHOW = 2600; let since = 0, showing = '';
+  const write = (title, note, id) => { big.textContent = title; small.textContent = note; shape.innerHTML = id ? drawing(id, true) : ''; };
+  const move = (steps, ms, easing) => frame.animate(steps, { duration: calm.matches ? 1 : ms, easing, fill: 'both' });
+  /** Mette nel riquadro il video di una pista. `from`: il riquadro da cui parte; senza, cresce sul posto. */
+  function film(id, from) {
+    if (showing === id) return; showing = id; frame.hidden = !id; for (const a of frame.getAnimations()) a.cancel(); if (!id) { frame.innerHTML = ''; return; } redraw(frame, filmato(id)); since = performance.now(); const to = frame.getBoundingClientRect(); if (!to.width) return;
+    const k = from ? from.width / to.width : 0.86, x = from ? from.left + from.width / 2 - to.left - to.width / 2 : 0, y = from ? from.top + from.height / 2 - to.top - to.height / 2 : 26; move([{ transform: `translate(${x}px,${y}px) scale(${k})`, opacity: from ? 1 : 0 }, { transform: 'none', opacity: 1 }], from ? 900 : 600, 'cubic-bezier(.3,.05,.15,1)');
+  }
   return {
-    async close(title = '', note = '') { play('sipario'); write(title, note); el.hidden = false; el.className = ''; void el.offsetWidth; el.className = title ? 'in named' : 'in'; await wait(calm.matches ? 120 : 420); },
-    async title(title, note = '', id = '') { write(title, note, id); void el.offsetWidth; el.classList.add('named'); await painted(); },
+    async close(title = '', note = '', { id = '', from = null } = {}) { play('sipario'); el.hidden = false; el.className = ''; showing = ''; write(title, note, title ? id : ''); film(id, from); void el.offsetWidth; el.className = title ? 'in named' : 'in'; await wait(calm.matches ? 120 : from ? 950 : 420); },
+    async title(title, note = '', id = '') { write(title, note, id); film(id); void el.offsetWidth; el.classList.add('named'); await painted(); },
     /** Cambia solo la riga piccola, senza ridisegnare il tracciato. */
     note(text) { small.textContent = text; },
-    async open(hold = 700) { await painted(); await wait(hold); play('siparioapre'); el.classList.add('out'); await wait(calm.matches ? 120 : 620); el.hidden = true; el.className = ''; },
+    async open(hold = 700) {
+      await painted(); await wait(Math.max(hold, showing ? SHOW - (performance.now() - since) : 0)); play('siparioapre'); el.classList.add('out');
+      if (showing) { const r = frame.getBoundingClientRect(), k = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.02; move([{ transform: 'none' }, { transform: `translate(${innerWidth / 2 - r.left - r.width / 2}px,${innerHeight / 2 - r.top - r.height / 2}px) scale(${k})` }], 700, 'cubic-bezier(.6,0,.25,1)'); await wait(calm.matches ? 60 : 640); el.classList.add('via'); }
+      await wait(calm.matches ? 120 : 620); el.hidden = true; el.className = ''; film('');
+    },
   };
 }

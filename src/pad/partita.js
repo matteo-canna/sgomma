@@ -20,8 +20,8 @@ export function makeMatch(act) {
   let drawn = '', st = null, near = null, picked = null, page = null; const all = (sel, job) => { for (const b of body.querySelectorAll(sel)) b.onclick = () => job(b.dataset.k); };
   /** `near`: il pianeta che guarda da vicino chi non comanda, mentre gli altri scelgono ancora. */
   const close = () => near ?? (st.step === 'pronti' ? st.gp.p : null);
-  /** Toccare un pianeta lo vota. A chi comanda si accende, e si parte con la targa in basso; gli altri ci si avvicinano. */
-  function pick(id) { if (st.planets.mine !== id) act.send({ t: 'planet', k: id }); if (st.cap) picked = id; else near = id; repaint(); act.sky(); }
+  /** A chi comanda il pianeta toccato si accende, e si parte con la targa in basso; gli altri ci si avvicinano. */
+  function pick(id) { if (st.cap) picked = id; else near = id; repaint(); act.sky(); }
   /** Chi comanda vede prima le piste e poi, dove ci sono le scuderie, la sua macchina; gli altri il contrario. */
   const leaf = (p) => (near || !p.monoposto ? 'piste' : page ?? (st.cap ? 'piste' : 'auto'));
   function turnTo(k) { page = k; repaint(); act.sky(); }
@@ -70,10 +70,10 @@ export function makeMatch(act) {
       all('[data-k]', (k) => act.send({ t: 'kind', k }));
     },
     pianeti() {
-      const { v, mine } = st.planets, cap = st.cap, now = cap ? picked ?? mine ?? PLANETS.at(-1).id : mine; foot.hidden = false; go.hidden = !cap; note.textContent = cap ? '' : `Decide ${st.boss}, o chi è al Mac.`; if (near) return world(planetById(near));
-      body.innerHTML = `<div class="planets" style="--n:${PLANETS.length}">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${now === p.id}"><img alt="" hidden><span><b></b><small></small></span></button>`).join('')}</div><p class="say"></p>`; body.querySelector('.say').textContent = cap ? planetById(now).motto : mine ? `Hai votato ${planetById(mine).nome}.` : 'Tocca un pianeta per votarlo.';
+      const cap = st.cap, now = cap ? picked ?? PLANETS.at(-1).id : null; foot.hidden = false; go.hidden = !cap; note.textContent = cap ? '' : `Decide ${st.boss}, o chi è al Mac.`; if (near) return world(planetById(near));
+      body.innerHTML = `<div class="planets" style="--n:${PLANETS.length}">${PLANETS.map((p) => `<button type="button" data-k="${p.id}" aria-pressed="${now === p.id}"><img alt="" hidden><span><b></b><small></small></span></button>`).join('')}</div><p class="say"></p>`; body.querySelector('.say').textContent = cap ? planetById(now).motto : 'Tocca un pianeta per vedere le sue piste.';
       go.disabled = false; go.textContent = cap ? planetById(now).vai : ''; go.onclick = () => act.send({ t: 'confirm', k: now });
-      PLANETS.forEach((p, i) => { const b = body.querySelectorAll('.planets button')[i]; b.querySelector('b').textContent = p.nome; b.querySelector('small').textContent = v[p.id] ? `${v[p.id]} ${v[p.id] === 1 ? 'voto' : 'voti'}` : howMany(p, 'pista', 'piste'); if (now === p.id) { const f = b.querySelector('img'); f.hidden = false; act.photo(f); } }); all('.planets button', pick);
+      PLANETS.forEach((p, i) => { const b = body.querySelectorAll('.planets button')[i]; b.querySelector('b').textContent = p.nome; b.querySelector('small').textContent = howMany(p, 'pista', 'piste'); if (now === p.id) { const f = b.querySelector('img'); f.hidden = false; act.photo(f); } }); all('.planets button', pick);
     },
     pronti() {
       const on = st.crew.filter((c) => c[3]), ready = on.filter((c) => c[2]).length, me = st.crew.find((c) => c[0] === st.you.char)?.[2], count = st.gp.l.length, p = planetById(st.gp.p), at = leaf(p); if (at === 'auto') car(); else world(p);
@@ -84,7 +84,7 @@ export function makeMatch(act) {
   };
   let since = 0;
   function repaint() {
-    const key = JSON.stringify([near, picked, page, st.step, st.cap, st.boss, st.crew, st.planets, st.gp, st.you.char, st.tones, st.fine, st.saved]); if (key === drawn) return; const view = close() ? `${close()} ${leaf(planetById(close()))}` : st.step, moved = box.dataset.vista !== view; drawn = key; if (moved) box.dataset.da = box.dataset.vista ?? '';
+    const key = JSON.stringify([near, picked, page, st.step, st.cap, st.boss, st.crew, st.gp, st.you.char, st.tones, st.fine, st.saved]); if (key === drawn) return; const view = close() ? `${close()} ${leaf(planetById(close()))}` : st.step, moved = box.dataset.vista !== view; drawn = key; if (moved) box.dataset.da = box.dataset.vista ?? '';
     const at = moved ? 0 : body.scrollTop; box.dataset.vista = view; box.dataset.step = close() ? 'pronti' : st.step; if (!close()) delete body.dataset.di; foot.hidden = true; go.classList.remove('on'); note.classList.remove('all'); STEPS[st.step](); body.scrollTop = at;
     if (moved) { since = Date.now(); box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); } else if (Date.now() - since > 1600) box.classList.remove('in'); // quello che si ridisegna dopo non rientra da capo
   }
