@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Formula Pad", "slug": "formula-pad", "version":"1.0.0",
+    "orientation":"landscape", "userInterfaceStyle":"dark",
+    "ios":{"bundleIdentifier":"it.sgomma.formulapad","infoPlist":{
+      "NSLocalNetworkUsageDescription":"Collega il controller alla partita sul Mac tramite Wi-Fi.",
+      "NSAppTransportSecurity":{"NSAllowsLocalNetworking":true}
+    }},
+    "android":{"package":"it.sgomma.formulapad","blockedPermissions":["android.permission.RECORD_AUDIO"]},
+    "plugins":[["expo-camera",{"cameraPermission":"Inquadra il QR della partita sul Mac.","recordAudioAndroid":false,"barcodeScannerEnabled":true}],["expo-build-properties",{"android":{"usesCleartextTraffic":true}}]]
+  }
+}

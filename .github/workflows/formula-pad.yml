@@ -1,0 +1,27 @@
+name: Formula Pad iPhone
+on:
+  push:
+    branches: [main, formula-pad-ios]
+    paths: ['mobile/**', '.github/workflows/formula-pad.yml']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      COCOAPODS_DISABLE_STATS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: cd ios && pod install
+      - run: |
+          set -o pipefail
+          xcodebuild -workspace ios/FormulaPad.xcworkspace -scheme FormulaPad -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | tail -100
